@@ -37,7 +37,8 @@
 
 static int CdfBase(Stack stack,int rhs, int opt, int lhs,
 		   int inarg,int oarg,const int pos[],const char *option,
-		   const char *errnames,int which,int (*fonc)(),
+		   const char *errnames,int which,
+		   int (*fonc)(void),
 		   void (*foncErr)(int status,double bound,double boundbis, int i, int m, int n));
 
 static void cdfbetErr (int status,double bound,double boundbis, int i, int m, int n);
@@ -88,25 +89,29 @@ int int_cdfbet(Stack stack, int rhs, int opt, int lhs)
     case 2: 
       {
 	static const int callpos[6] = {4,5,0,1,2,3};
-	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","X,Y,A and B",1,cdf_cdfbet,cdfbetErr);
+	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","X,Y,A and B",1,
+		       (int (*)(void)) cdf_cdfbet,cdfbetErr);
       }
       break;
     case 3 :
       {
 	static const int callpos[6] = {2,3,4,5,0,1};
-	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"XY","A,B,P and Q",2,cdf_cdfbet, cdfbetErr);
+	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"XY","A,B,P and Q",2,
+		       (int (*)(void)) cdf_cdfbet, cdfbetErr);
       }
       break;
     case 0 :
       {
 	static const int callpos[6] = {1,2,3,4,5,0};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"A","B,P,Q,X and Y",3,cdf_cdfbet,cdfbetErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"A","B,P,Q,X and Y",3,
+		       (int (*)(void))cdf_cdfbet,cdfbetErr);
       }
       break;
     case 1 : 
       {
 	static const int callpos[6] = {0,1,2,3,4,5};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"B","P,Q,X,Y and A",4,cdf_cdfbet, cdfbetErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"B","P,Q,X,Y and A",4,
+		       (int (*)(void))cdf_cdfbet, cdfbetErr);
       }
     }
   return RET_BUG;
@@ -157,25 +162,25 @@ int int_cdfbin(Stack stack, int rhs, int opt, int lhs)
     case 0 : /* "PQ" */
       {
 	static const int callpos[6] = {4,5,0,1,2,3};
-	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","S,Xn,Pr and Ompr",1,cdf_cdfbin,cdfbinErr);
+	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","S,Xn,Pr and Ompr",1,(int (*)(void))cdf_cdfbin,cdfbinErr);
       }
       break;
     case 2: /* "S" */
       {
 	static const int callpos[6] = {3,4,5,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"S","Xn,Pr,Ompr,P and Q",2,cdf_cdfbin,cdfbinErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"S","Xn,Pr,Ompr,P and Q",2,(int (*)(void))cdf_cdfbin,cdfbinErr);
       }
       break;
     case 3: /* "Xn" */
       {
 	static const int callpos[6] = {2,3,4,5,0,1};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Xn","Pr,OMPr,P,Q and S",3,cdf_cdfbin,cdfbinErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Xn","Pr,OMPr,P,Q and S",3,(int (*)(void))cdf_cdfbin,cdfbinErr);
       }
       break;
     case 1: /* "PrOmpr" */
       {
 	static const int callpos[6] = {0,1,2,3,4,5};
-	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PrOmpr","P,Q,S  and Xn",4,cdf_cdfbin,cdfbinErr);
+	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PrOmpr","P,Q,S  and Xn",4,(int (*)(void))cdf_cdfbin,cdfbinErr);
       }
       break;
     }
@@ -225,19 +230,19 @@ int int_cdfchi(Stack stack, int rhs, int opt, int lhs)
     case 1: /* "PQ" */
       {
 	static const int callpos[4] = {2,3,0,1};
-	return CdfBase(stack,rhs,opt,lhs,2,2,callpos,"PQ","X and Df",1,cdf_cdfchi,cdfchiErr);      
+	return CdfBase(stack,rhs,opt,lhs,2,2,callpos,"PQ","X and Df",1,(int (*)(void))cdf_cdfchi,cdfchiErr);      
       }
       break;
     case 2: /* "X" */
       {
 	static const int callpos[4] = {1,2,3,0};
-	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"X","Df, P and Q",2,cdf_cdfchi,cdfchiErr);
+	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"X","Df, P and Q",2,(int (*)(void))cdf_cdfchi,cdfchiErr);
       }
       break;
     case 0: /* "Df" */
       {
 	static const int callpos[4] = {0,1,2,3};
-	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"Df","P,Q and X",3,cdf_cdfchi,cdfchiErr);
+	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"Df","P,Q and X",3,(int (*)(void))cdf_cdfchi,cdfchiErr);
       }
       break;
     }
@@ -284,25 +289,25 @@ int int_cdff(Stack stack, int rhs, int opt, int lhs)
     case 3: /* "PQ" */
       {
 	static const int callpos[5] = {3,4,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","F,Dfn and Dfd",1,cdf_cdff,cdffErr);
+	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","F,Dfn and Dfd",1,(int (*)(void))cdf_cdff,cdffErr);
       }
       break;
     case 2: /* "F" */
       {
 	static const int callpos[5] = {2,3,4,0,1};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"F","Dfn,Dfd,P and Q",2,cdf_cdff,cdffErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"F","Dfn,Dfd,P and Q",2,(int (*)(void))cdf_cdff,cdffErr);
       }
       break;
     case 1: /* "Dfn" */
       {
 	static const int callpos[5] = {1,2,3,4,0};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Dfn","Dfd,P,Q and F",3,cdf_cdff,cdffErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Dfn","Dfd,P,Q and F",3,(int (*)(void))cdf_cdff,cdffErr);
       }
       break;
     case 0: /* "Dfd" */
       {
 	static const int callpos[5] = {0,1,2,3,4};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Dfd","P,Q,F and Dfn",4,cdf_cdff,cdffErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Dfd","P,Q,F and Dfn",4,(int (*)(void))cdf_cdff,cdffErr);
       }
       break;
     }
@@ -350,31 +355,31 @@ int int_cdffnc(Stack stack, int rhs, int opt, int lhs)
     case 4: /* "PQ" */
       {
 	static const int callpos[6] = {4,5,0,1,2,3};
-	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","F,Dfn,Dfd and Pnonc",1,cdf_cdffnc,cdffncErr);
+	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","F,Dfn,Dfd and Pnonc",1,(int (*)(void))cdf_cdffnc,cdffncErr);
       }
       break;
     case 2: /* "F" */
       {
 	static const int callpos[6] = {3,4,5,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"F","Dfn,Dfd,Pnonc,P and Q",2,cdf_cdffnc,cdffncErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"F","Dfn,Dfd,Pnonc,P and Q",2,(int (*)(void))cdf_cdffnc,cdffncErr);
       }
       break;
     case 1: /* "Dfn" */
       {
 	static const int callpos[6] = {2,3,4,5,0,1};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Dfn","Dfd,Pnonc,P,Q and F",3,cdf_cdffnc,cdffncErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Dfn","Dfd,Pnonc,P,Q and F",3,(int (*)(void))cdf_cdffnc,cdffncErr);
       }
       break;
     case 0: /* "Dfd" */
       {
 	static const int callpos[6] = {1,2,3,4,5,0};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Dfd","Pnonc,P,Q,F and Dfn",4,cdf_cdffnc,cdffncErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Dfd","Pnonc,P,Q,F and Dfn",4,(int (*)(void))cdf_cdffnc,cdffncErr);
       }
       break;
     case 3: /* "Pnonc" */
       {
 	static const int callpos[6] = {0,1,2,3,4,5};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Pnonc","P,Q,F,Dfn and Dfd",5,cdf_cdffnc,cdffncErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Pnonc","P,Q,F,Dfn and Dfd",5,(int (*)(void))cdf_cdffnc,cdffncErr);
       }
     }
   return 0;
@@ -430,25 +435,25 @@ int int_cdfgam(Stack stack, int rhs, int opt, int lhs)
     case 0: /* "PQ" */
       {
 	static const int callpos[5] = {3,4,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","X,Shape and Rate",1,cdf_cdfgam,cdfgamErr);
+	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","X,Shape and Rate",1,(int (*)(void))cdf_cdfgam,cdfgamErr);
       }
       break;
     case 3: /* "X" */
       {
 	static const int callpos[5] = {2,3,4,0,1};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"X","Shape,Rate,P and Q",2,cdf_cdfgam,cdfgamErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"X","Shape,Rate,P and Q",2,(int (*)(void))cdf_cdfgam,cdfgamErr);
       }
       break;
     case 2: /* "Shape" */
       {
 	static const int callpos[5] = {1,2,3,4,0};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Shape","Rate,P,Q and X",3,cdf_cdfgam,cdfgamErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Shape","Rate,P,Q and X",3,(int (*)(void))cdf_cdfgam,cdfgamErr);
       }
       break;
     case 1: /* "Rate" */
       {
 	static const int callpos[5] = {0,1,2,3,4};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Rate","P,Q,X and Shape",4,cdf_cdfgam,cdfgamErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Rate","P,Q,X and Shape",4,(int (*)(void))cdf_cdfgam,cdfgamErr);
       }
     }
   return 0;
@@ -495,26 +500,26 @@ int int_cdfnbn(Stack stack, int rhs, int opt, int lhs)
     case 0: /* "PQ" */
       {
 	static const int callpos[6] = {4,5,0,1,2,3};
-	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","S,XN,PR and OMPR",1,cdf_cdfnbn,cdfnbnErr);
+	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PQ","S,XN,PR and OMPR",1,(int (*)(void))cdf_cdfnbn,cdfnbnErr);
       }
       break;
     case 2: /* "S" */
       {
 	static const int callpos[6] = {3,4,5,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"S","XN,PR,OMPR,P and Q",2,cdf_cdfnbn,cdfnbnErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"S","XN,PR,OMPR,P and Q",2,(int (*)(void))cdf_cdfnbn,cdfnbnErr);
       }
       break;
     case 3: /* "Xn" */
       {
 	static const int callpos[6] = {2,3,4,5,0,1};
-	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Xn","PR,OMPR,P,Q and S",3,cdf_cdfnbn,cdfnbnErr);
+	return CdfBase(stack,rhs,opt,lhs,5,1,callpos,"Xn","PR,OMPR,P,Q and S",3,(int (*)(void))cdf_cdfnbn,cdfnbnErr);
 	return 0;
       }
       break;
     case 1: /* "PrOmpr" */
       {
 	static const int callpos[6] = {0,1,2,3,4,5};
-	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PrOmpr","P,Q,S and Xn",4,cdf_cdfnbn,cdfnbnErr);
+	return CdfBase(stack,rhs,opt,lhs,4,2,callpos,"PrOmpr","P,Q,S and Xn",4,(int (*)(void))cdf_cdfnbn,cdfnbnErr);
       }
     }
   return 0;
@@ -560,25 +565,25 @@ int int_cdfnor(Stack stack, int rhs, int opt, int lhs)
     case 1: /* "PQ" */
       {
 	static const int callpos[5] = {3,4,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","X,Mean and Std",1,cdf_cdfnor,cdfnorErr);
+	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","X,Mean and Std",1,(int (*)(void))cdf_cdfnor,cdfnorErr);
       }
       break;
     case 3: /* "X" */
       {
 	static const int callpos[5] = {2,3,4,0,1};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"X","Mean,Std,P and Q",2,cdf_cdfnor,cdfnorErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"X","Mean,Std,P and Q",2,(int (*)(void))cdf_cdfnor,cdfnorErr);
       }
       break;
     case 0: /* "Mean" */
       {
 	static const int callpos[5] = {1,2,3,4,0};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Mean","Std,P,Q and X",3,cdf_cdfnor,cdfnorErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Mean","Std,P,Q and X",3,(int (*)(void))cdf_cdfnor,cdfnorErr);
       }
       break;
     case 2: /* "Std" */
       {
 	static const int callpos[5] = {0,1,2,3,4};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Std","P,Q,X and Mean",4,cdf_cdfnor,cdfnorErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Std","P,Q,X and Mean",4,(int (*)(void))cdf_cdfnor,cdfnorErr);
       }
     }
   return 0;
@@ -621,19 +626,19 @@ int int_cdfpoi(Stack stack, int rhs, int opt, int lhs)
     case 0: /* "PQ" */
       {
 	static const int callpos[4] = {2,3,0,1};
-	return CdfBase(stack,rhs,opt,lhs,2,2,callpos,"PQ","S and Xlam",1,cdf_cdfpoi,cdfpoiErr);
+	return CdfBase(stack,rhs,opt,lhs,2,2,callpos,"PQ","S and Xlam",1,(int (*)(void))cdf_cdfpoi,cdfpoiErr);
       }
       break;
     case 1: /* "S" */
       {
 	static const int callpos[4] = {1,2,3,0};
-	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"S","Xlam,P and Q",2,cdf_cdfpoi,cdfpoiErr);
+	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"S","Xlam,P and Q",2,(int (*)(void))cdf_cdfpoi,cdfpoiErr);
       }
       break;
     case 2: /* "Xlam" */
       {
 	static const int callpos[4] = {0,1,2,3};
-	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"Xlam","P,Q and S",3,cdf_cdfpoi,cdfpoiErr);
+	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"Xlam","P,Q and S",3,(int (*)(void))cdf_cdfpoi,cdfpoiErr);
       }
     }
   return 0;
@@ -680,19 +685,19 @@ int int_cdft(Stack stack, int rhs, int opt, int lhs)
     case 1: /* "PQ" */
       {
 	static const int callpos[4] = {2,3,0,1};
-	return CdfBase(stack,rhs,opt,lhs,2,2,callpos,"PQ","T and Df",1,cdf_cdft,cdftErr);
+	return CdfBase(stack,rhs,opt,lhs,2,2,callpos,"PQ","T and Df",1,(int (*)(void))cdf_cdft,cdftErr);
       }
       break;
     case 2: /* "T" */
       {
 	static const int callpos[4] = {1,2,3,0};
-	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"T","Df, P and Q",2,cdf_cdft,cdftErr);
+	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"T","Df, P and Q",2,(int (*)(void))cdf_cdft,cdftErr);
       }
       break;
     case 0: /* "Df" */
       {
 	static const int callpos[4] = {0,1,2,3};
-	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"Df","P,Q and T",3,cdf_cdft,cdftErr);
+	return CdfBase(stack,rhs,opt,lhs,3,1,callpos,"Df","P,Q and T",3,(int (*)(void))cdf_cdft,cdftErr);
       }
     }
   return 0;
@@ -736,25 +741,25 @@ int int_cdftnc(Stack stack, int rhs, int opt, int lhs)
     case 1: /* "PQ" */
       {
 	static const int callpos[5] = {3,4,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","T, Df and Pnonc",1,cdf_cdftnc,cdftncErr);
+	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","T, Df and Pnonc",1,(int (*)(void))cdf_cdftnc,cdftncErr);
       }
       break;
     case 2: /* "T" */
       {
 	static const int callpos[5] = {2,3,4,0,1};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"T","Df, Pnonc, P and Q",2,cdf_cdftnc,cdftncErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"T","Df, Pnonc, P and Q",2,(int (*)(void))cdf_cdftnc,cdftncErr);
       }
       break;
     case 0: /* "Df" */
       {
 	/* XXX here pnonc should be five */
 	static const int callpos[5] = {1,2,3,4,0};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Df","Pnonc, P,Q and T",3,cdf_cdftnc,cdftncErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Df","Pnonc, P,Q and T",3,(int (*)(void))cdf_cdftnc,cdftncErr);
       }
     case 3: /* "Pnonc" */
       {
 	static const int callpos[5] = {0,1,2,3,4};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Pnonc","P,Q, T,and Df",4,cdf_cdftnc,cdftncErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Pnonc","P,Q, T,and Df",4,(int (*)(void))cdf_cdftnc,cdftncErr);
       }
     }
   return 0;
@@ -799,25 +804,25 @@ int int_cdfchn(Stack stack, int rhs, int opt, int lhs)
     case 2: /* "PQ" */
       {
 	static const int callpos[5] = {3,4,0,1,2};
-	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","X,Df and Pnonc",1,cdf_cdfchn,cdfchnErr);
+	return CdfBase(stack,rhs,opt,lhs,3,2,callpos,"PQ","X,Df and Pnonc",1,(int (*)(void))cdf_cdfchn,cdfchnErr);
       }
       break;
     case 3: /* "X" */
       {
 	static const int callpos[5] = {2,3,4,0,1};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"X","Df,Pnonc,P and Q",2,cdf_cdfchn,cdfchnErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"X","Df,Pnonc,P and Q",2,(int (*)(void))cdf_cdfchn,cdfchnErr);
       }
       break;
     case 0: /* "Df" */
       {
 	static const int callpos[5] = {1,2,3,4,0};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Df","Pnonc,P,Q and X",3,cdf_cdfchn,cdfchnErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Df","Pnonc,P,Q and X",3,(int (*)(void))cdf_cdfchn,cdfchnErr);
       }
       break;
     case 1: /* "Pnonc" */
       {
 	static const int callpos[5] = {0,1,2,3,4};
-	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Pnonc","P,Q,X and Df",4,cdf_cdfchn,cdfchnErr);
+	return CdfBase(stack,rhs,opt,lhs,4,1,callpos,"Pnonc","P,Q,X and Df",4,(int (*)(void))cdf_cdfchn,cdfchnErr);
       }
     }
   return 0;
@@ -1098,6 +1103,13 @@ void Dcd_Interf_Info(int i, char **fname, function (**f))
  * A utility function for the cdf family 
  */
 
+typedef int (*F_cdf10) (int *which, double *p, double *q, double *x, double *y, double *a,
+			double *b, int *status, double *bound, double *boundbis);
+typedef int (*F_cdf08) (int *which, double *p, double *q, double *x, double *df,
+			int *status, double *bound, double *boundbis);
+typedef int (*F_cdf09) (int *which, double *p, double *q, double *x, double *df, double *pnonc,
+			int *status, double *bound, double *boundbis);
+
 static int CdfBase(Stack stack,int rhs, int opt, int lhs,
 		   int inarg,int oarg,const int pos[],const char *option,
 		   const char *errnames,int which,int (*fonc)(),void (*foncErr)(int status,double bound, double boundbis, int i, int m, int n))
@@ -1139,7 +1151,8 @@ static int CdfBase(Stack stack,int rhs, int opt, int lhs,
     case 5:
       for ( i=0 ; i < M[0]->mn ; i++) 
 	{
-	  (*fonc)(&which,M[pos[0]]->R+i,M[pos[1]]->R+i,M[pos[2]]->R+i,M[pos[3]]->R+i,M[pos[4]]->R+i, &status,&bound,&boundbis);
+	  ((F_cdf09) *fonc)(&which,M[pos[0]]->R+i,M[pos[1]]->R+i,M[pos[2]]->R+i,M[pos[3]]->R+i,M[pos[4]]->R+i,
+			    &status,&bound,&boundbis);
 	  if (status != 0) 
 	    {
 	      (*foncErr)(status,bound,boundbis,i,M[0]->m,M[0]->n); return RET_BUG;
@@ -1149,7 +1162,8 @@ static int CdfBase(Stack stack,int rhs, int opt, int lhs,
     case 6:
       for ( i=0 ; i < M[0]->mn ; i++) 
 	{
-	  (*fonc)(&which,M[pos[0]]->R+i,M[pos[1]]->R+i,M[pos[2]]->R+i,M[pos[3]]->R+i,M[pos[4]]->R+i,M[pos[5]]->R+i, &status,&bound,&boundbis);
+	  ((F_cdf10) *fonc)(&which,M[pos[0]]->R+i,M[pos[1]]->R+i,M[pos[2]]->R+i,M[pos[3]]->R+i,M[pos[4]]->R+i,M[pos[5]]->R+i,
+			    &status,&bound,&boundbis);
 	  if (status != 0) 
 	    {
 	      (*foncErr)(status,bound,boundbis,i,M[0]->m,M[0]->n); return  RET_BUG;
@@ -1159,7 +1173,7 @@ static int CdfBase(Stack stack,int rhs, int opt, int lhs,
     case 4:
       for ( i=0 ; i <  M[0]->mn ; i++) 
 	{
-	  (*fonc)(&which,M[pos[0]]->R+i,M[pos[1]]->R+i, M[pos[2]]->R+i,M[pos[3]]->R+i, &status,&bound,&boundbis);
+	  ((F_cdf08) *fonc)(&which,M[pos[0]]->R+i,M[pos[1]]->R+i, M[pos[2]]->R+i,M[pos[3]]->R+i, &status,&bound,&boundbis);
 	  if (status != 0) 
 	    {
 	      (*foncErr)(status,bound,boundbis,i,M[0]->m,M[0]->n); return RET_BUG;

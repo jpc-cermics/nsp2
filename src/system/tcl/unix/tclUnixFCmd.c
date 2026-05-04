@@ -163,9 +163,9 @@ static int		TraverseUnixTree (
  */
 
 int
-nsp_rename_file(src, dst)
-    char *src;			/* Pathname of file or dir to be renamed. */
-    char *dst;			/* New pathname of file or directory. */
+nsp_rename_file(char *src, char *dst)
+/* Pathname of file or dir to be renamed. */
+/* New pathname of file or directory. */
 {
     if (rename(src, dst) == 0) {
 	return TCL_OK;
@@ -255,9 +255,9 @@ nsp_rename_file(src, dst)
  */
 
 int 
-nsp_copy_file(src, dst)
-    char *src;			/* Pathname of file to be copied. */
-    char *dst;			/* Pathname of file to copy to. */
+nsp_copy_file(char *src, char *dst)
+/* Pathname of file to be copied. */
+/* Pathname of file to copy to. */
 {
     struct stat srcStatBuf, dstStatBuf;
     char link[MAXPATHLEN];
@@ -342,10 +342,10 @@ nsp_copy_file(src, dst)
  */
 
 static int 
-CopyFile(src, dst, srcStatBufPtr) 
-    char *src;                   /* Pathname of file to copy. */
-    char *dst;                   /* Pathname of file to create/overwrite. */
-    struct stat *srcStatBufPtr;  /* Used to determine mode and blocksize */
+CopyFile(char * src, char * dst,struct stat * srcStatBufPtr) 
+                 /* Pathname of file to copy. */
+                  /* Pathname of file to create/overwrite. */
+ /* Used to determine mode and blocksize */
 {
     int srcFd;
     int dstFd;
@@ -418,8 +418,8 @@ CopyFile(src, dst, srcStatBufPtr)
  */
 
 int
-nsp_delete_file(path) 
-    char *path;			/* Pathname of file to be removed. */
+nsp_delete_file(char *path) 
+/* Pathname of file to be removed. */
 {
     if (unlink(path) != 0) {
 	return TCL_ERROR;
@@ -454,8 +454,8 @@ nsp_delete_file(path)
  */
 
 int
-nsp_create_directory(path)
-    char *path;			/* Pathname of directory to create. */
+nsp_create_directory(char *path)
+/* Pathname of directory to create. */
 {
     mode_t mode;
 
@@ -501,11 +501,11 @@ nsp_create_directory(path)
  */
 
 int
-nsp_copy_directory(src, dst, errorPtr)
-    char *src;			/* Pathname of directory to be copied.  */
-    char *dst;			/* Pathname of target directory. */
-    nsp_tcldstring *errorPtr;	/* If non-NULL, initialized DString for
-				 * error reporting. */
+nsp_copy_directory(char *src,char *dst, nsp_tcldstring * errorPtr)
+    /* char *src;			/\* Pathname of directory to be copied.  *\/ */
+    /* char *dst;			/\* Pathname of target directory. *\/ */
+    /* nsp_tcldstring *errorPtr;	/\* If non-NULL, initialized DString for */
+    /* 				 * error reporting. *\/ */
 {
     int result;
     nsp_tcldstring srcBuffer;
@@ -549,13 +549,13 @@ nsp_copy_directory(src, dst, errorPtr)
  */
  
 int
-nsp_remove_directory(path, recursive, errorPtr) 
-    char *path;			/* Pathname of directory to be removed. */
-    int recursive;		/* If non-zero, removes directories that
-				 * are nonempty.  Otherwise, will only remove
-				 * empty directories. */
-    nsp_tcldstring *errorPtr;	/* If non-NULL, initialized DString for
-				 * error reporting. */
+nsp_remove_directory(char *path,int  recursive, nsp_tcldstring * errorPtr) 
+    /* char *path;			/\* Pathname of directory to be removed. *\/ */
+    /* int recursive;		/\* If non-zero, removes directories that */
+    /* 				 * are nonempty.  Otherwise, will only remove */
+    /* 				 * empty directories. *\/ */
+    /* nsp_tcldstring *errorPtr;	/\* If non-NULL, initialized DString for */
+    /* 				 * error reporting. *\/ */
 {
     int result;
     nsp_tcldstring buffer;
@@ -608,15 +608,16 @@ nsp_remove_directory(path, recursive, errorPtr)
  */
 
 static int 
-TraverseUnixTree(traverseProc, sourcePtr, targetPtr, errorPtr)
-    TraversalProc *traverseProc;/* Function to call for every file and
-				 * directory in source hierarchy. */
-    nsp_tcldstring *sourcePtr;	/* Pathname of source directory to be
-				 * traversed. */
-    nsp_tcldstring *targetPtr;	/* Pathname of directory to traverse in
-				 * parallel with source directory. */
-    nsp_tcldstring *errorPtr;	/* If non-NULL, an initialized DString for
-				 * error reporting. */
+TraverseUnixTree(TraversalProc *traverseProc,nsp_tcldstring * sourcePtr,
+		 nsp_tcldstring * targetPtr,nsp_tcldstring * errorPtr)
+    /* TraversalProc *traverseProc;/\* Function to call for every file and */
+    /* 				 * directory in source hierarchy. *\/ */
+    /* nsp_tcldstring *sourcePtr;	/\* Pathname of source directory to be */
+    /* 				 * traversed. *\/ */
+    /* nsp_tcldstring *targetPtr;	/\* Pathname of directory to traverse in */
+    /* 				 * parallel with source directory. *\/ */
+    /* nsp_tcldstring *errorPtr;	/\* If non-NULL, an initialized DString for */
+    /* 				 * error reporting. *\/ */
 {
     struct stat statbuf;
     char *source, *target, *errfile;
@@ -753,13 +754,13 @@ TraverseUnixTree(traverseProc, sourcePtr, targetPtr, errorPtr)
  */
 
 static int 
-TraversalCopy(src, dst, sbPtr, type, errorPtr) 
-    char *src;			/* Source pathname to copy. */
-    char *dst;                  /* Destination pathname of copy. */
-    struct stat *sbPtr;		/* Stat info for file specified by src. */
-    int type;                   /* Reason for call - see TraverseUnixTree(). */
-    nsp_tcldstring *errorPtr;	/* If non-NULL, initialized DString for
-				 * error return. */
+TraversalCopy(char *src,char * dst, struct stat *sbPtr,int  type,nsp_tcldstring * errorPtr) 
+    /* char *src;			/\* Source pathname to copy. *\/ */
+    /* char *dst;                  /\* Destination pathname of copy. *\/ */
+    /* struct stat *sbPtr;		/\* Stat info for file specified by src. *\/ */
+    /* int type;                   /\* Reason for call - see TraverseUnixTree(). *\/ */
+    /* nsp_tcldstring *errorPtr;	/\* If non-NULL, initialized DString for */
+    /* 				 * error return. *\/ */
 {
     switch (type) {
 	case DOTREE_F:
@@ -813,13 +814,13 @@ TraversalCopy(src, dst, sbPtr, type, errorPtr)
  */
 
 static int
-TraversalDelete(src, ignore, sbPtr, type, errorPtr) 
-    char *src;			/* Source pathname. */
-    char *ignore;		/* Destination pathname (not used). */
-    struct stat *sbPtr;		/* Stat info for file specified by src. */
-    int type;                   /* Reason for call - see TraverseUnixTree(). */
-    nsp_tcldstring *errorPtr;	/* If non-NULL, initialized DString for
-				 * error return. */
+TraversalDelete(char *src, char *ignore,struct stat * sbPtr, int type,  nsp_tcldstring * errorPtr) 
+    /* char *src;			/\* Source pathname. *\/ */
+    /* char *ignore;		/\* Destination pathname (not used). *\/ */
+    /* struct stat *sbPtr;		/\* Stat info for file specified by src. *\/ */
+    /* int type;                   /\* Reason for call - see TraverseUnixTree(). *\/ */
+    /* nsp_tcldstring *errorPtr;	/\* If non-NULL, initialized DString for */
+    /* 				 * error return. *\/ */
 {
     switch (type) {
         case DOTREE_F:
@@ -865,10 +866,10 @@ TraversalDelete(src, ignore, sbPtr, type, errorPtr)
  */
 
 static int
-CopyFileAtts(src, dst, statBufPtr) 
-    char *src;                 /* Path name of source file */
-    char *dst;                 /* Path name of target file */
-    struct stat *statBufPtr;   /* ptr to stat info for source file */
+CopyFileAtts(char *src, char *dst, struct stat * statBufPtr) 
+    /* char *src;                 /\* Path name of source file *\/ */
+    /* char *dst;                 /\* Path name of target file *\/ */
+    /* struct stat *statBufPtr;   /\* ptr to stat info for source file *\/ */
 {
     struct utimbuf tval;
     mode_t newMode;
@@ -919,10 +920,10 @@ CopyFileAtts(src, dst, statBufPtr)
  */
 
 static int 
-GetGroupAttribute(objIndex, fileName, attributePtrPtr)
-     int objIndex;		/* The index of the attribute. */
-     char *fileName;		/* The name of the file. */
-     NspObject **attributePtrPtr;	/* A pointer to return the object with. */
+GetGroupAttribute(int objIndex,char * fileName,  NspObject ** attributePtrPtr)
+     /* int objIndex;		/\* The index of the attribute. *\/ */
+     /* char *fileName;		/\* The name of the file. *\/ */
+     /* NspObject **attributePtrPtr;	/\* A pointer to return the object with. *\/ */
 {
     struct stat statBuf;
     struct group *groupPtr;
@@ -963,10 +964,10 @@ GetGroupAttribute(objIndex, fileName, attributePtrPtr)
  */
 
 static int
-GetOwnerAttribute( objIndex, fileName, attributePtrPtr)
-    int objIndex;		/* The index of the attribute. */
-    char *fileName;		/* The name of the file. */
-    NspObject **attributePtrPtr;	/* A pointer to return the object with. */
+GetOwnerAttribute(int objIndex,  char * fileName, NspObject ** attributePtrPtr)
+    /* int objIndex;		/\* The index of the attribute. *\/ */
+    /* char *fileName;		/\* The name of the file. *\/ */
+    /* NspObject **attributePtrPtr;	/\* A pointer to return the object with. *\/ */
 {
     struct stat statBuf;
     struct passwd *pwPtr;
@@ -1008,10 +1009,10 @@ GetOwnerAttribute( objIndex, fileName, attributePtrPtr)
  */
 
 static int
-GetPermissionsAttribute( objIndex, fileName, attributePtrPtr)
-    int objIndex;		    /* The index of the attribute. */
-    char *fileName;		    /* The name of the file. */
-    NspObject **attributePtrPtr;	    /* A pointer to return the object with. */
+GetPermissionsAttribute(int objIndex,char * fileName,  NspObject **attributePtrPtr)
+    /* int objIndex;		    /\* The index of the attribute. *\/ */
+    /* char *fileName;		    /\* The name of the file. *\/ */
+    /* NspObject **attributePtrPtr;	    /\* A pointer to return the object with. *\/ */
 {
     struct stat statBuf;
     char returnString[7];
@@ -1044,10 +1045,10 @@ GetPermissionsAttribute( objIndex, fileName, attributePtrPtr)
  *----------------------------------------------------------------------
  */
 
-static int SetGroupAttribute( objIndex, fileName, attributePtr)
-    int objIndex;		    /* The index of the attribute. */
-    char *fileName;		    /* The name of the file. */
-    NspObject *attributePtr;	    /* The attribute to set. */
+static int SetGroupAttribute(int objIndex,char * fileName,   NspObject *attributePtr)
+    /* int objIndex;		    /\* The index of the attribute. *\/ */
+    /* char *fileName;		    /\* The name of the file. *\/ */
+    /* NspObject *attributePtr;	    /\* The attribute to set. *\/ */
 {
   gid_t groupNumber;
   long placeHolder;
@@ -1105,10 +1106,10 @@ static int SetGroupAttribute( objIndex, fileName, attributePtr)
  */
 
 static int
-SetOwnerAttribute( objIndex, fileName, attributePtr)
-    int objIndex;		    /* The index of the attribute. */
-    char *fileName;		    /* The name of the file. */
-    NspObject *attributePtr;	    /* The attribute to set. */
+SetOwnerAttribute(int objIndex,char * fileName,    NspObject *  attributePtr)
+    /* int objIndex;		    /\* The index of the attribute. *\/ */
+    /* char *fileName;		    /\* The name of the file. *\/ */
+    /* NspObject *attributePtr;	    /\* The attribute to set. *\/ */
 {
   uid_t userNumber;
   long placeHolder;
@@ -1164,10 +1165,10 @@ SetOwnerAttribute( objIndex, fileName, attributePtr)
  */
 
 static int
-SetPermissionsAttribute( objIndex, fileName, attributePtr)
-    int objIndex;		    /* The index of the attribute. */
-    char *fileName;		    /* The name of the file. */
-    NspObject *attributePtr;	    /* The attribute to set. */
+SetPermissionsAttribute(int objIndex,char * fileName,  NspObject * attributePtr)
+    /* int objIndex;		    /\* The index of the attribute. *\/ */
+    /* char *fileName;		    /\* The name of the file. *\/ */
+    /* NspObject *attributePtr;	    /\* The attribute to set. *\/ */
 {
   mode_t newMode;
 

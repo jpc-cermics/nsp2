@@ -802,7 +802,7 @@ static int _wrap_diagram_select_and_hilite(void *self,Stack stack, int rhs, int 
   int ix,iy;
   double pt1[2];
   int rep;
-  NspObject *bool;
+  NspObject *boolv;
   NspMatrix *pt;
   CheckRhs(1,1);
   CheckLhs(-1,1);
@@ -812,9 +812,9 @@ static int _wrap_diagram_select_and_hilite(void *self,Stack stack, int rhs, int 
   ix=pt->R[0];iy=pt->R[1];
   nsp_axes_i2f(((NspGraphic *) self)->obj->Axe,ix,iy,pt1);
   rep= nsp_diagram_select_and_hilite(((NspDiagram *) self),pt1);
-  if ((bool = nsp_create_boolean_object(NVOID,(rep == OK) ? TRUE : FALSE))
+  if ((boolv = nsp_create_boolean_object(NVOID,(rep == OK) ? TRUE : FALSE))
       == NULLOBJ) return RET_BUG;
-  MoveObj(stack,1,bool);
+  MoveObj(stack,1,boolv);
   return 1;
 }
 
@@ -828,7 +828,7 @@ static int _wrap_diagram_select_and_toggle_hilite(void *self,Stack stack, int rh
 {
   int rep,ix,iy;
   double pt1[2];
-  NspObject *bool;
+  NspObject *boolv;
   NspMatrix *pt;
   CheckRhs(1,1);
   CheckLhs(-1,1);
@@ -838,9 +838,9 @@ static int _wrap_diagram_select_and_toggle_hilite(void *self,Stack stack, int rh
   ix=pt->R[0];iy=pt->R[1];
   nsp_axes_i2f(((NspGraphic *) self)->obj->Axe,ix,iy,pt1);
   rep= nsp_diagram_select_and_toggle_hilite(((NspDiagram *) self),pt1);
-  if ((bool = nsp_create_boolean_object(NVOID,(rep == OK) ? TRUE : FALSE))
+  if ((boolv = nsp_create_boolean_object(NVOID,(rep == OK) ? TRUE : FALSE))
       == NULLOBJ) return RET_BUG;
-  MoveObj(stack,1,bool);
+  MoveObj(stack,1,boolv);
   return 1;
 }
 
@@ -1070,21 +1070,21 @@ static int _wrap_diagram_insert_diagram(void *self,Stack stack, int rhs, int opt
 
 static int _wrap_diagram_get_selection(void *self,Stack stack, int rhs, int opt, int lhs)
 {
-  NspObject *obj,*bool;
+  NspObject *obj,*boolv;
   CheckRhs(0,0);
   CheckLhs(2,2);
   if ((obj = nsp_diagram_get_hilited(((NspDiagram *) self)))== NULL) 
     {
-      if ((bool = nsp_create_boolean_object(NVOID,FALSE)));
-      MoveObj(stack,1,bool);
-      if ((bool = nsp_create_boolean_object(NVOID,FALSE)));
-      MoveObj(stack,2,bool);
+      if ((boolv = nsp_create_boolean_object(NVOID,FALSE)));
+      MoveObj(stack,1,boolv);
+      if ((boolv = nsp_create_boolean_object(NVOID,FALSE)));
+      MoveObj(stack,2,boolv);
       return 2;
     }
   /* since obj is kept on the frame we must return a copy */
   if ((obj=nsp_object_copy(obj)) == NULLOBJ) return RET_BUG;
-  if ((bool = nsp_create_boolean_object(NVOID,TRUE)));
-  MoveObj(stack,1,bool);
+  if ((boolv = nsp_create_boolean_object(NVOID,TRUE)));
+  MoveObj(stack,1,boolv);
   MoveObj(stack,2,obj);
   return 2;
 }
@@ -1098,20 +1098,20 @@ static int _wrap_diagram_get_selection(void *self,Stack stack, int rhs, int opt,
 /* get a full copy of the first hilited object */
 static int _wrap_diagram_get_selection_copy(void *self,Stack stack, int rhs, int opt, int lhs)
 {
-  NspObject *obj,*bool;
+  NspObject *obj,*boolv;
   CheckRhs(0,0);
   CheckLhs(2,2);
   if ((obj = nsp_diagram_get_hilited(((NspDiagram *) self)))== NULL) 
     {
-      if ((bool = nsp_create_boolean_object(NVOID,FALSE)));
-      MoveObj(stack,1,bool);
-      if ((bool = nsp_create_boolean_object(NVOID,FALSE)));
-      MoveObj(stack,2,bool);
+      if ((boolv = nsp_create_boolean_object(NVOID,FALSE)));
+      MoveObj(stack,1,boolv);
+      if ((boolv = nsp_create_boolean_object(NVOID,FALSE)));
+      MoveObj(stack,2,boolv);
       return 2;
     }
   if ((obj = nsp_object_full_copy(obj))== NULLOBJ)  return RET_BUG;
-  if ((bool = nsp_create_boolean_object(NVOID,TRUE)));
-  MoveObj(stack,1,bool);
+  if ((boolv = nsp_create_boolean_object(NVOID,TRUE)));
+  MoveObj(stack,1,boolv);
   MoveObj(stack,2,obj);
   return 2;
 }

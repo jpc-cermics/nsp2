@@ -124,7 +124,10 @@ extern void		TclPlatformExit (int status);
 extern void		nsp_tclplatform_init (void);
 extern char *		TclWordEnd (char *start, char *lastChar, int nested, int *semiPtr);
 
-extern void             nsp_create_exit_handler();
+
+typedef void (*FNCleanup) (ClientData clientData);
+
+extern void             nsp_create_exit_handler(FNCleanup, ClientData);
 extern int              nsp_match_files(char *separators,  nsp_tcldstring *dirPtr, char *pattern, char *tail, NspSMatrix *S);
 
 

@@ -27,8 +27,8 @@
 typedef struct 
 {
   char name[NAME_MAXL];  /* name of interface */
-  int (*func)();         /* entrypoint for the interface */
-  int (*func_info)();    /* entrypoint for the interface */
+  int (*func)(int num, Stack stack, int rhs, int opt, int lhs);         /* entrypoint for the interface */
+  int (*func_info)(int num, Stack stack, int rhs, int opt, int lhs);    /* entrypoint for the interface */
   int Nshared;           /* id of the shared library */
   int ok;                /* flag set to 1 if entrypoint can be used */
 } Iel;

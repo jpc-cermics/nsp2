@@ -62,7 +62,7 @@ int nsp_dynamic_interface(nsp_const_string shared_lib,nsp_const_string interface
   int n=strlen(interface),k,ret=FAIL;
   int i,rhs=2,inum,ninterf;
   char *names[3];
-  int (*info)();
+  int (*info)(int num, char **,  function **);
   
   if ((names[0] =new_nsp_string_n(n+strlen(interf))) == (nsp_string) 0) return FAIL;
   if ((names[1] =new_nsp_string_n(n+strlen(interf_info))) == (nsp_string) 0) 
@@ -108,12 +108,12 @@ int nsp_dynamic_interface(nsp_const_string shared_lib,nsp_const_string interface
   
   /* store the linked function in the interface function table DynInterf */
   DynInterf[inum].Nshared = *ilib;
-  if ( nsp_link_search(names[0],*ilib,&DynInterf[inum].func) < 0 ) 
+  if ( nsp_link_search(names[0],*ilib,(function **) &DynInterf[inum].func) < 0 ) 
     {
       Scierror("Error: addinter failed, %s not  found!\n",names[0]);
       goto err;
     }
-  if ( nsp_link_search(names[1],*ilib,&DynInterf[inum].func_info) < 0 ) 
+  if ( nsp_link_search(names[1],*ilib,(function **) &DynInterf[inum].func_info) < 0 ) 
     {
       Scierror("Error: addinter failed, %s not  found!\n",names[1]);
       goto err;
@@ -128,7 +128,7 @@ int nsp_dynamic_interface(nsp_const_string shared_lib,nsp_const_string interface
    * in the nsp function table funtab 
    */
 
-  info= DynInterf[inum].func_info;
+  info= (int (*)(int num, char **, function **)) DynInterf[inum].func_info;
   k=0;
   ninterf= inum +  DYN_INTERF_START ;
   while (1) 
@@ -178,7 +178,7 @@ static void nsp_interfaces_initialize(void)
       for ( i= 0 ; i < MAXINTERF ; i++) 
 	{ 
 	  DynInterf[i].ok=0;
-	  DynInterf[i].func = nsp_default_interface;
+	  DynInterf[i].func = (int (*)(int num, Stack stack, int rhs, int opt, int lhs)) nsp_default_interface;
 	}
       first_entry++;
     }
@@ -201,7 +201,8 @@ void nsp_remove_interface(int Nshared)
       if (DynInterf[i].ok == 1 &&  DynInterf[i].Nshared == Nshared ) 
 	{
 	  DynInterf[i].ok = 0;
-	  DynInterf[i].func = nsp_default_interface;
+	  DynInterf[i].func =(int (*)(int num, Stack stack, int rhs, int opt, int lhs))
+	    nsp_default_interface;
 	  nsp_delete_interface_functions(i +  DYN_INTERF_START );
 	  break;
 	}

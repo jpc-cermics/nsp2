@@ -149,7 +149,8 @@ void nsp_setenv_deprecated(const char *name,const char *value)
 int nsp_putenv_deprecated(const char *string)
 {
     int nameLength;
-    char *name, *value;
+    char *name;
+    const char*value;
 
     if (string == NULL) {
 	return 0;

@@ -483,7 +483,7 @@ static NspObject *get_function(Stack stack, int pos,opt_simul_data *data)
 	  return obj;
 	}
       /* search string in the dynamically linked functions */
-      if ( nsp_link_search(str,-1,&func)  == -1 )
+      if ( nsp_link_search(str,-1,(function **) &func)  == -1 )
 	{
 	  Scierror("Error: function %s is not dynamically linked in nsp\n",str);
 	  return NULL;

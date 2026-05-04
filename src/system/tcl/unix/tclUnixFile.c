@@ -57,10 +57,8 @@ static void	FreeExecutableName (ClientData clientData);
  *----------------------------------------------------------------------
  */
 
-	/* ARGSUSED */
-static void
-FreeCurrentDir(clientData)
-     ClientData clientData;	/* Not used. */
+static void FreeCurrentDir(ClientData clientData)
+/* Not used. */
 {
   if (currentDir != (char *) NULL) {
     ckfree(currentDir);
@@ -90,8 +88,7 @@ FreeCurrentDir(clientData)
 
 	/* ARGSUSED */
 static void
-FreeExecutableName(clientData)
-     ClientData clientData;	/* Not used. */
+FreeExecutableName(ClientData  clientData)
 {
   if (tclExecutableName != (char *) NULL) {
     ckfree(tclExecutableName);
@@ -205,9 +202,7 @@ char *nsp_get_cwd(void)
  *----------------------------------------------------------------------
  */
 
-void
-nsp_find_executable(argv0)
-    char *argv0;		/* The value of the application's argv[0]. */
+void nsp_find_executable(char *argv0)	/* The value of the application's argv[0]. */
 {
     char *name, *p, *cwd;
     nsp_tcldstring buffer;
@@ -342,11 +337,11 @@ nsp_find_executable(argv0)
  */
 
 char *
-nsp_get_user_home(name, bufferPtr)
-    char *name;			/* User name to use to find home directory. */
-    nsp_tcldstring *bufferPtr;	/* May be used to hold result.  Must not hold
-				 * anything at the time of the call, and need
-				 * not even be initialized. */
+nsp_get_user_home(char *name,nsp_tcldstring * bufferPtr)
+/* User name to use to find home directory. */
+/* May be used to hold result.  Must not hold
+ * anything at the time of the call, and need
+ * not even be initialized. */
 {
     struct passwd *pwPtr;
 
@@ -385,12 +380,12 @@ nsp_get_user_home(name, bufferPtr)
  */
 
 int
-nsp_match_files( separators, dirPtr, pattern, tail,S)
-    char *separators;		/* Path separators to pass to nsp_do_glob. */
-    nsp_tcldstring *dirPtr;	/* Contains path to directory to search. */
-    char *pattern;		/* Pattern to match against. */
-    char *tail;			/* Pointer to end of pattern. */
-    NspSMatrix *S;
+nsp_match_files(char * separators,nsp_tcldstring * dirPtr,char * pattern,char * tail,NspSMatrix *S)
+    /* char *separators;		/\* Path separators to pass to nsp_do_glob. *\/ */
+    /* nsp_tcldstring *dirPtr;	/\* Contains path to directory to search. *\/ */
+    /* char *pattern;		/\* Pattern to match against. *\/ */
+    /* char *tail;			/\* Pointer to end of pattern. *\/ */
+    /* NspSMatrix *S; */
 {
     char *dirName, *patternEnd = tail;
     char savedChar = 0;		/* Initialization needed only to prevent

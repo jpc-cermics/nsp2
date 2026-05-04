@@ -271,7 +271,7 @@ void nsp_link_initialize(void)
  *  in case of failure)
  **/
 
-int  nsp_link_search(nsp_const_string op, int ilib, int (**realop) ())
+int  nsp_link_search(nsp_const_string op, int ilib, function **realop)
 {
   NspEpoints *ep =nsp_epoints_table_find(op);
   *realop = NULL;

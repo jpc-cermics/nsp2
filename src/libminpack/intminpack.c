@@ -857,7 +857,7 @@ static NspObject *get_function_obj(Stack stack, int pos,NspObject *obj,HYBR_ftyp
       char *str = ((NspSMatrix *)obj)->S[0];
       int (*func) (void);
       /* search string in the dynamically linked functions */
-      if ( nsp_link_search(str,-1,&func)  == -1 )
+      if ( nsp_link_search(str,-1,(function **) &func)  == -1 )
 	{
 	  Scierror("Error: function %s is not dynamically linked in nsp\n",str);
 	  return NULL;

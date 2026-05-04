@@ -60,11 +60,9 @@ nsp_get_errno()
  *----------------------------------------------------------------------
  */
 
-void
-nsp_set_errno(err)
-    int err;			/* The new value. */
+void nsp_set_errno(int err)
 {
-    errno = err;
+  errno = err;
 }
 
 /*

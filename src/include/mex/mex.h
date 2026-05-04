@@ -42,9 +42,11 @@ extern "C" {
 #ifndef __cplusplus
 #ifdef MEXLIB
   /* should not be inserted when compiling suitesparse */
-  typedef int bool;
 #endif
 #endif
+
+  typedef int boolv;
+
   
 #ifndef true 
 #define true TRUE 
@@ -88,24 +90,24 @@ extern "C" {
 
   extern int *mxGetJc(const mxArray *ptr);
   extern int *mxGetIr(const mxArray *ptr);
-  extern bool mxIsChar(const mxArray *ptr);
+  extern boolv mxIsChar(const mxArray *ptr);
 
   extern int mxGetNumberOfDimensions (const mxArray *ptr);
   extern int mxGetNumberOfFields (const mxArray *ptr);
   extern int mxGetNumberOfElements(const mxArray *ptr);
-  extern bool mxIsStruct(const mxArray *ptr);
+  extern boolv mxIsStruct(const mxArray *ptr);
   extern mxArray *mxCreateStructMatrix(int m, int n, int nfields, const char **field_names);
   extern double mxGetInf(void);
   extern double mxGetNaN(void);
   extern double mxGetEps(void);
-  extern bool mxIsInf(double x);
-  extern bool mxIsFinite(double x);
-  extern bool mxIsNaN(double x);
+  extern boolv mxIsInf(double x);
+  extern boolv mxIsFinite(double x);
+  extern boolv mxIsNaN(double x);
   extern double mxGetScalar(const mxArray *ptr);
   extern mxArray *mxGetField (const mxArray *pa, int i,const char *fieldname);
   extern void mxSetField (mxArray *pa, int i, const char *fieldname, mxArray *value);
   extern void mexWarnMsgTxt(const char *error_msg);
-  extern bool mxIsCell (const mxArray *ptr);
+  extern boolv mxIsCell (const mxArray *ptr);
   extern mxArray *mxGetCell(const mxArray *ptr, int index);
   extern void mxSetCell(mxArray *ptr, int index, mxArray *value);
   extern mxArray *mxCreateCellMatrix(int m, int n);
@@ -170,16 +172,16 @@ extern "C" {
 
   extern mxArray *mxCreateScalarDouble(double value);
   extern mxArray *mxCreateDoubleScalar(double value);
-  extern bool mxIsEmpty(const mxArray *array_ptr);
+  extern boolv mxIsEmpty(const mxArray *array_ptr);
   extern void mexMakeArrayPersistent(mxArray *array_ptr);
   extern mxArray *mxCreateLogicalScalar(mxLogical value);
   extern void mexMakeMemoryPersistent(void *ptr);
-  extern bool mxIsLogicalScalarTrue(const mxArray *array_ptr);
+  extern boolv mxIsLogicalScalarTrue(const mxArray *array_ptr);
   extern void mexLock(void); 
   extern void mexUnlock(void); 
-  extern bool mexIsLocked(void);
-  extern bool mxIsLogicalScalar(const mxArray *array_ptr);
-  extern bool mxIsLogical(const mxArray *array_ptr);
+  extern boolv mexIsLocked(void);
+  extern boolv mxIsLogicalScalar(const mxArray *array_ptr);
+  extern boolv mxIsLogical(const mxArray *array_ptr);
 
   extern const char *mxGetFieldNameByNumber(const mxArray *array_ptr, 
 					    int field_number);
@@ -199,22 +201,22 @@ extern "C" {
   extern const char *mxGetClassName(const mxArray *array_ptr);
 
   
-  extern bool mxIsSharedArray(const mxArray *array_ptr);
+  extern boolv mxIsSharedArray(const mxArray *array_ptr);
   extern void mxUnshareArray(const mxArray *array_ptr);
 
   extern mxArray *mxCreateLogicalArray(int ndim, const int *dims);
   extern mxArray *mxCreateLogicalMatrix(int m, int n);
 
-  extern bool mxIsDouble(const mxArray *array_ptr);
+  extern boolv mxIsDouble(const mxArray *array_ptr);
 
-  extern bool mxIsInt8(const mxArray *array_ptr);
-  extern bool mxIsInt16(const mxArray *array_ptr);
-  extern bool mxIsInt32(const mxArray *array_ptr);
-  extern bool mxIsInt64(const mxArray *array_ptr);
-  extern bool mxIsUint8(const mxArray *array_ptr);
-  extern bool mxIsUint16(const mxArray *array_ptr);
-  extern bool mxIsUint32(const mxArray *array_ptr);
-  extern bool mxIsUint64(const mxArray *array_ptr);
+  extern boolv mxIsInt8(const mxArray *array_ptr);
+  extern boolv mxIsInt16(const mxArray *array_ptr);
+  extern boolv mxIsInt32(const mxArray *array_ptr);
+  extern boolv mxIsInt64(const mxArray *array_ptr);
+  extern boolv mxIsUint8(const mxArray *array_ptr);
+  extern boolv mxIsUint16(const mxArray *array_ptr);
+  extern boolv mxIsUint32(const mxArray *array_ptr);
+  extern boolv mxIsUint64(const mxArray *array_ptr);
 
 
   extern mxArray *mxCreateStructArray(int ndim, const int *dims, int nfields,

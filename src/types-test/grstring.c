@@ -1166,7 +1166,7 @@ static int nsp_getbounds_grstring(NspGraphic *Obj,double *bounds)
   BCG *Xgc;
   if ( S->mn != 1)
     {
-      if (( str =nsp_smatrix_elts_concat(S,"\n",1," ",1))== NULL) goto false;
+      if (( str =nsp_smatrix_elts_concat(S,"\n",1," ",1))== NULL) goto t_false;
     }
   else
     {
@@ -1183,7 +1183,7 @@ static int nsp_getbounds_grstring(NspGraphic *Obj,double *bounds)
       break;
     case GR_in_box :
       /* here we need a Figure */
-      if ( F == NULL || (Xgc = F->Xgc) == NULL) goto false;
+      if ( F == NULL || (Xgc = F->Xgc) == NULL) goto t_false;
       /* centered in a box  */
       if ( P->obj->size != -1 )
 	{
@@ -1203,7 +1203,7 @@ static int nsp_getbounds_grstring(NspGraphic *Obj,double *bounds)
       break;
     case GR_no_box :
       /* no box case */
-      if ( F == NULL || (Xgc = F->Xgc) == NULL) goto false;
+      if ( F == NULL || (Xgc = F->Xgc) == NULL) goto t_false;
       if ( P->obj->size != -1 )
 	{
 	  Xgc->graphic_engine->xget_font(Xgc,fontid, FALSE);
@@ -1320,7 +1320,7 @@ static int nsp_getbounds_grstring(NspGraphic *Obj,double *bounds)
   
   if ( S->mn != 1) nsp_string_destroy(&str) ;
   return TRUE;
-  false:
+  t_false:
     if ( S->mn != 1) nsp_string_destroy(&str) ;
   return FALSE;
 }

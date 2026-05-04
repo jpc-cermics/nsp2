@@ -42,7 +42,7 @@ extern int nsp_string_match(char *string,char * pattern);
 extern nsp_string nsp_absolute_file_name(const char *fname);
 extern nsp_string nsp_dirname (const char *fileName);
 extern nsp_string nsp_tail(const char *fileName);
-extern void nsp_create_exit_handler();
+extern void nsp_create_exit_handler(void (*) (void*), void *);
 extern void nsp_finalize_environment (void);
 extern void nsp_tclplatform_init (void);
 extern void nsp_update_exec_dir(const char *filename, char *exec_dir,char *filename_exec,unsigned int length);

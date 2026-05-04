@@ -980,7 +980,7 @@ int mxGetNumberOfFields (const mxArray *ptr)
  * Return value: %TRUE or %FALSE 
  **/
 
-bool mxIsChar(const mxArray *ptr)
+boolv mxIsChar(const mxArray *ptr)
 {
   return  IsSMat(ptr) ;
 }
@@ -1047,7 +1047,7 @@ double mxGetEps(void)
  * Return value: %TRUE or %FALSE 
  **/
 
-bool mxIsInf(double x)
+boolv mxIsInf(double x)
 {
   return isinf(x);
 }
@@ -1061,7 +1061,7 @@ bool mxIsInf(double x)
  * Return value: %TRUE or %FALSE 
  **/
 
-bool mxIsFinite(double x)
+boolv mxIsFinite(double x)
 {
   return finite(x);
 }
@@ -1075,7 +1075,7 @@ bool mxIsFinite(double x)
  * Return value: %TRUE or %FALSE 
  **/
 
-bool mxIsNaN(double x)
+boolv mxIsNaN(double x)
 {
   return isnan(x);
 }
@@ -1119,7 +1119,7 @@ int mxGetNumberOfElements(const mxArray *ptr)
  * Return value: %TRUE or %FALSE 
  **/
 
-bool mxIsStruct(const mxArray *ptr)
+boolv mxIsStruct(const mxArray *ptr)
 {
   return IsHash(ptr);
 }
@@ -1133,7 +1133,7 @@ bool mxIsStruct(const mxArray *ptr)
  * Return value: %TRUE or %FALSE 
  **/
 
-bool mxIsCell(const mxArray *ptr)
+boolv mxIsCell(const mxArray *ptr)
 {
   return IsCells(ptr);
 }
@@ -1655,7 +1655,7 @@ int mexCallMATLAB(int nlhs, mxArray *plhs[], int nrhs,
  * and logical 0 (false) otherwise.
  **/
 
-bool mxIsEmpty(const mxArray *array_ptr)
+boolv mxIsEmpty(const mxArray *array_ptr)
 {
   if (array_ptr == NULL
       || nsp_object_get_size(array_ptr,1) == 0 
@@ -1731,7 +1731,7 @@ mxArray *mxCreateLogicalScalar(mxLogical value)
  *  scalar element is true, and logical 0 (false) otherwise.
  **/
 
-bool mxIsLogicalScalarTrue(const mxArray *array_ptr)
+boolv mxIsLogicalScalarTrue(const mxArray *array_ptr)
 {
   if ( IsBMat(array_ptr) && ((NspBMatrix *) array_ptr)->mn == 1
        && ((NspBMatrix *) array_ptr)->B[0] == TRUE)
@@ -1759,7 +1759,7 @@ bool mxIsLogicalScalarTrue(const mxArray *array_ptr)
  * and logical 0 (false) otherwise.
  **/
 
-bool mxIsLogicalScalar(const mxArray *array_ptr)
+boolv mxIsLogicalScalar(const mxArray *array_ptr)
 {
   if ( IsBMat(array_ptr) && ((NspBMatrix *) array_ptr)->mn == 1 ) 
     {
@@ -1774,7 +1774,7 @@ bool mxIsLogicalScalar(const mxArray *array_ptr)
 }
 
 /* mxIsLogical: 
- * bool mxIsLogical(const #mxArray *array_ptr);
+ * boolv mxIsLogical(const #mxArray *array_ptr);
  * array_ptr: Pointer to an #mxArray.
  * Description
 
@@ -1792,7 +1792,7 @@ bool mxIsLogicalScalar(const mxArray *array_ptr)
  * logical 0 (false) otherwise.
  **/
 
-bool mxIsLogical(const mxArray *array_ptr)
+boolv mxIsLogical(const mxArray *array_ptr)
 {
   return IsBMat(array_ptr);
 }
@@ -1848,7 +1848,7 @@ void mexUnlock(void)
  *
  */
 
-bool mexIsLocked(void)
+boolv mexIsLocked(void)
 {
   return FALSE;
 }
@@ -1910,7 +1910,7 @@ void *mxGetData(const mxArray *array_ptr)
  * Returns: %FALSE 
  **/
 
-bool mxIsSharedArray(const mxArray *array_ptr)
+boolv mxIsSharedArray(const mxArray *array_ptr)
 {
   return false;
 }
@@ -2348,7 +2348,7 @@ mxArray *mxCreateLogicalArray(int ndim, const int *dims)
  * 
  * Return value: true or flase;
  **/
-bool mxIsDouble(const mxArray *array_ptr)
+boolv mxIsDouble(const mxArray *array_ptr)
 {
   if ( IsMat(array_ptr) )
     return true; 
@@ -2367,7 +2367,7 @@ bool mxIsDouble(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsInt8(const mxArray *array_ptr)
+boolv mxIsInt8(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_gint8)
     return true; 
@@ -2384,7 +2384,7 @@ bool mxIsInt8(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsInt16(const mxArray *array_ptr)
+boolv mxIsInt16(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_gint16)
     return true; 
@@ -2401,7 +2401,7 @@ bool mxIsInt16(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsInt32(const mxArray *array_ptr)
+boolv mxIsInt32(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_gint32)
     return true; 
@@ -2418,7 +2418,7 @@ bool mxIsInt32(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsInt64(const mxArray *array_ptr)
+boolv mxIsInt64(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_gint64)
     return true; 
@@ -2436,7 +2436,7 @@ bool mxIsInt64(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsUint8(const mxArray *array_ptr)
+boolv mxIsUint8(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_guint8)
     return true; 
@@ -2453,7 +2453,7 @@ bool mxIsUint8(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsUint16(const mxArray *array_ptr)
+boolv mxIsUint16(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_guint16)
     return true; 
@@ -2470,7 +2470,7 @@ bool mxIsUint16(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsUint32(const mxArray *array_ptr)
+boolv mxIsUint32(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_guint32)
     return true; 
@@ -2487,7 +2487,7 @@ bool mxIsUint32(const mxArray *array_ptr)
  * Return value: true or flase;
  **/
 
-bool mxIsUint64(const mxArray *array_ptr)
+boolv mxIsUint64(const mxArray *array_ptr)
 {
   if ( IsIMat(array_ptr) && ((NspIMatrix *)array_ptr)->itype == nsp_guint64)
     return true; 
