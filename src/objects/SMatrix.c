@@ -3193,19 +3193,19 @@ NspBMatrix *nsp_smatrix_has(NspSMatrix *A, NspSMatrix *x, int lhs, NspMatrix **i
 /* test if a vector of string is ordered */
 static Boolean array_is_sorted(char **x, int n, int inc, Boolean strict_order)
 {
-  Boolean bool = TRUE;
+  Boolean boolv = TRUE;
   int i, j;
 
-  if ( n < 1 ) return bool;
+  if ( n < 1 ) return boolv;
 
   if ( strict_order ) 
-    for ( i = 1, j = inc ; i < n && bool ; i++, j+=inc )
-      bool = strcmp(x[j-inc],x[j]) < 0;
+    for ( i = 1, j = inc ; i < n && boolv ; i++, j+=inc )
+      boolv = strcmp(x[j-inc],x[j]) < 0;
   else
-    for ( i = 1, j = inc ; i < n && bool ; i++, j+=inc )
-      bool = strcmp(x[j-inc],x[j]) <= 0;
+    for ( i = 1, j = inc ; i < n && boolv ; i++, j+=inc )
+      boolv = strcmp(x[j-inc],x[j]) <= 0;
 
-  return bool;
+  return boolv;
 }
 
 /* compare 2 vectors of strings x and y in the lexicographic meaning */
@@ -3243,7 +3243,7 @@ static Boolean compare_vect(char **x, char **y, int n, int inc, Boolean strict_o
 NspBMatrix *nsp_smatrix_issorted(NspSMatrix *A, int flag, Boolean strict_order)
 {
   NspBMatrix *C;
-  Boolean bool = TRUE;
+  Boolean boolv = TRUE;
   int i, j;
 
   if ( flag == test_sort_c )
@@ -3283,15 +3283,15 @@ NspBMatrix *nsp_smatrix_issorted(NspSMatrix *A, int flag, Boolean strict_order)
       break;
 
     case test_sort_lr:  /* are rows sorted in the lexicographic meaning ? */
-      for ( i = 1 ; i < A->m && bool ; i++ )
-	bool = compare_vect( &(A->S[i-1]),  &(A->S[i]), A->n, A->m, strict_order);
-      C->B[0] = bool;
+      for ( i = 1 ; i < A->m && boolv ; i++ )
+	boolv = compare_vect( &(A->S[i-1]),  &(A->S[i]), A->n, A->m, strict_order);
+      C->B[0] = boolv;
       break;
 
     case test_sort_lc: /* are columns sorted in the lexicographic meaning ? */
-      for ( j = 1 ; j < A->n && bool ; j++ )
-	bool = compare_vect( &(A->S[(j-1)*A->m]),  &(A->S[j*A->m]), A->m, 1, strict_order);
-      C->B[0] = bool;
+      for ( j = 1 ; j < A->n && boolv ; j++ )
+	boolv = compare_vect( &(A->S[(j-1)*A->m]),  &(A->S[j*A->m]), A->m, 1, strict_order);
+      C->B[0] = boolv;
       break;
     }
   

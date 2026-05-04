@@ -32,8 +32,52 @@ struct _opt_simul_data
   int pausecatch ;
 };
 
+typedef void (*U_icsef) (int *indf, double *t, double *y1, double *u1, double *uluv, double *f1, double *fy,
+			 double *fu,double *b, int *itu, double *dtu, double * t0,double * tf,double * dti,double * dtf,
+			 double *ermx, int *iu1,int *nuc, int *nuv, int *ilin, int *nti, int *ntf, int *ny, int *nea, int *itmx,
+			 int *nex, int *nob, int *ntob, int *ntobi, int *nitu, int *ndtu,
+			 char *, char *, char *, long int, long int, long int);
 
-typedef void (*U_fp)();
+typedef int (*U_icse0) (int *nu, double *t0, double *tf, double *dti,double *dtf, 
+			double *ermx, int *iu, int *nuc,int *nuv, int *ilin, int *nti, 
+			int *ntf, int *ny,int *nea, int *itmx, int *nex, int *nob, 
+			int *ntob,int *ntobi, int *nitu, int *ndtu, int *nitv,int *nrtv, int *ndtv);
+
+typedef int (*U_icse1) (int *ind, int *nu, double *u, U_icsef icsef, double *y0,double *ytot, 
+			double *f, double *b, double *fy,double *fu, int *ipv1, double *dm,
+			double *yold,double *smold, double *yint, double *yerr,double *dif1,
+			double *dif2, double *dif3, int *itu,double *dtu, double *t0, double *tf,
+			double *dti,double *dtf, double *ermx, int *iu, int *nuc,int *nuv, int *ilin,
+			int *nti, int *ntf, int *ny,int *nea, int *itmx, int *nex, int *nob, 
+			int *ntob,int *ntobi, int *nitu, int *ndtu);
+
+
+typedef int (*U_icsec2) (int *indc, int *nu, double *tob, double *obs, double *cof,
+			 double *ytob, double *ob, double *u, double *c__, double *cy,
+			 double *g, double *yob, double *d__, int *itu, double *dtu,
+			 double *t0, double *tf, double *dti, double *dtf, double *ermx,
+			 int *iu, int *nuc, int *nuv, int *ilin, int *nti, int *ntf,
+			 int *ny, int *nea, int *itmx, int *nex, int *nob, int *ntob,
+			 int *ntobi, int *nitu, int *ndtu,
+			 char *, char *, char *, long int , long int , long int );
+
+typedef void (*U_icsei)(int *indi, int *nui, double *u, double *y0, double *y0u,
+			int *itu, double *dtu, double *t0, double *tf, double *dti,
+			double *dtf, double *ermx, int *iu, int *nuc, int *nuv,
+			int *ilin, int *nti, int *ntf, int *ny, int *nea, int *itmx,
+			int *nex, int *nob, int *ntob, int *ntobi, int *nitu, int *ndtu,
+			char *, char *, char *, long int , long int , long int );
+
+typedef int (*U_icse2) (int *ind, int *nu, double *u, double *co, double *g,U_icsef icsef,
+			U_icsec2 icsec2, U_icsei icsei, double *y0,double *tob, double *obs,
+			double *ob, double *ytot,double *f, double *b, double *fy, double *fu,
+			int *ipv2, int *itob, double *cof, double *ytob,double *c2y, double *y0u,
+			double *dmy, double *smy,double *oldmu, double *y, double *oldp,
+			double *p,double *p0, double *gt, double *yob, double *d__,int *itu,
+			double *dtu, double *t0, double *tf,double *dti, double *dtf,
+			double *ermx, int *iu,int *nuc, int *nuv, int *ilin, int *nti,
+			int *ntf,int *ny, int *nea, int *itmx, int *nex, int *nob,int *ntob,
+			int *ntobi, int *nitu, int *ndtu,char *nomf, char *nomc, char *nomi);
 
 /* for icse */
 extern int nsp_dgefa (double *, int *, int *, int *, int *);
@@ -72,15 +116,15 @@ extern int optim_gcbd (int *indgc, opt_simul simul, char *nomf, int *n, double *
 extern int optim_icscof (int *ico, int *ntob, int *nex, int *nob, double *yob, double *ob, double *cof);
 
 extern int optim_icse (int *ind, int *nu, double *u, double *co, double *g,    
-		       int *itv, double *rtv, double *dtv, U_fp icsef,    
-		       U_fp icsec2, U_fp icsei);
+		       int *itv, double *rtv, double *dtv, U_icsef icsef,    
+		       U_icsec2 icsec2, U_icsei icsei);
 
 extern int optim_icse0 (int *nu, double *t0, double *tf, double *dti,double *dtf, 
 			double *ermx, int *iu, int *nuc,int *nuv, int *ilin, int *nti, 
 			int *ntf, int *ny,int *nea, int *itmx, int *nex, int *nob, 
 			int *ntob,int *ntobi, int *nitu, int *ndtu, int *nitv,int *nrtv, int *ndtv);
 
-extern int optim_icse1 (int *ind, int *nu, double *u, U_fp icsef, double *y0,double *ytot, 
+extern int optim_icse1 (int *ind, int *nu, double *u, U_icsef icsef, double *y0,double *ytot, 
 			double *f, double *b, double *fy,double *fu, int *ipv1, double *dm,
 			double *yold,double *smold, double *yint, double *yerr,double *dif1,
 			double *dif2, double *dif3, int *itu,double *dtu, double *t0, double *tf,
@@ -88,10 +132,29 @@ extern int optim_icse1 (int *ind, int *nu, double *u, U_fp icsef, double *y0,dou
 			int *nti, int *ntf, int *ny,int *nea, int *itmx, int *nex, int *nob, 
 			int *ntob,int *ntobi, int *nitu, int *ndtu);
 
-extern int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g,U_fp icsef, U_fp icsec2, U_fp icsei, double *y0,double *tob, double *obs, double *ob, double *ytot,double *f, double *b, double *fy, double *fu,int *ipv2, int *itob, double *cof, double *ytob,double *c2y, double *y0u, double *dmy, double *smy,double *oldmu, double *y, double *oldp, double *p,double *p0, double *gt, double *yob, double *d__,int *itu, double *dtu, double *t0, double *tf,double *dti, double *dtf, double *ermx, int *iu,int *nuc, int *nuv, int *ilin, int *nti, int *ntf,int *ny, int *nea, int *itmx, int *nex, int *nob,int *ntob, int *ntobi, int *nitu, int *ndtu,char *nomf, char *nomc, char *nomi);
+extern int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g,U_icsef icsef,
+			U_icsec2 icsec2, U_icsei icsei, double *y0,double *tob, double *obs,
+			double *ob, double *ytot,double *f, double *b, double *fy, double *fu,
+			int *ipv2, int *itob, double *cof, double *ytob,double *c2y, double *y0u,
+			double *dmy, double *smy,double *oldmu, double *y, double *oldp,
+			double *p,double *p0, double *gt, double *yob, double *d__,int *itu,
+			double *dtu, double *t0, double *tf,double *dti, double *dtf,
+			double *ermx, int *iu,int *nuc, int *nuv, int *ilin, int *nti,
+			int *ntf,int *ny, int *nea, int *itmx, int *nex, int *nob,int *ntob,
+			int *ntobi, int *nitu, int *ndtu,char *nomf, char *nomc, char *nomi);
 
-extern int optim_icsec2 (int *indc, int *nu, double *tob, double *obs, double *cof, double *ytob, double *ob, double *u, double *c__, double *cy, double *g, double *yob, double *d__, int *itu, double *dtu, double *t0, double *tf, double *dti, double *dtf, double *ermx, int *iu, int *nuc, int *nuv, int *ilin, int *nti, int *ntf, int *ny, int *nea, int *itmx, int *nex, int *nob, int *ntob, int *ntobi, int *nitu, int *ndtu);
-extern int optim_icsei (int *indi, int *nui, double *u, double *y0,double *y0u, int *itu, double *dtu, double *t0,double *tf, double *dti, double *dtf, double *ermx,int *iu, int *nuc, int *nuv, int *ilin, int *nti,int *ntf, int *ny, int *nea, int *itmx, int *nex,int *nob, int *ntob, int *ntobi, int *nitu,int *ndtu);
+extern int optim_icsec2 (int *indc, int *nu, double *tob, double *obs, double *cof, double *ytob,
+			 double *ob, double *u, double *c__, double *cy, double *g, double *yob,
+			 double *d__, int *itu, double *dtu, double *t0, double *tf,
+			 double *dti, double *dtf, double *ermx, int *iu, int *nuc, int *nuv,
+			 int *ilin, int *nti, int *ntf, int *ny, int *nea, int *itmx,
+			 int *nex, int *nob, int *ntob, int *ntobi, int *nitu, int *ndtu);
+
+extern int optim_icsei (int *indi, int *nui, double *u, double *y0,double *y0u, int *itu,
+			double *dtu, double *t0,double *tf, double *dti, double *dtf,
+			double *ermx,int *iu, int *nuc, int *nuv, int *ilin, int *nti,
+			int *ntf, int *ny, int *nea, int *itmx, int *nex,int *nob, int *ntob,
+			int *ntobi, int *nitu,int *ndtu);
 
 extern int optim_majour (double *hm, double *hd, double *dd, int *n, double *hno, int *ir,
 			 int *indic, double *eps);

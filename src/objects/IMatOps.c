@@ -3794,18 +3794,18 @@ NspIMatrix *nsp_imatrix_cross(NspIMatrix *X, NspIMatrix *Y, int dim)
  */
 static Boolean array_is_sorted(NspIMatrix *A, int length, int start, int inc, Boolean strict_order)
 {
-  Boolean bool = TRUE;
+  Boolean boolv = TRUE;
   int i, j;
 
-  if ( length < 1 ) return bool;
+  if ( length < 1 ) return boolv;
 
   if ( strict_order )
     {
       if ( inc == 1 )
 	{
 #define IMAT_AC(name,type,arg)					\
-	  for ( i = start+1 ; i < start+length && bool ; i++ )	\
-	    bool = A->name[i-1] < A->name[i];			\
+	  for ( i = start+1 ; i < start+length && boolv ; i++ )	\
+	    boolv = A->name[i-1] < A->name[i];			\
 	  break;
 	  NSP_ITYPE_SWITCH(A->itype,IMAT_AC,"");	
 #undef IMAT_AC
@@ -3813,8 +3813,8 @@ static Boolean array_is_sorted(NspIMatrix *A, int length, int start, int inc, Bo
       else
 	{
 #define IMAT_AC(name,type,arg)						\
-	  for ( i = 1, j=start+inc ; i < length && bool ; i++, j+=inc )	\
-	    bool = A->name[j-inc] < A->name[j];				\
+	  for ( i = 1, j=start+inc ; i < length && boolv ; i++, j+=inc )	\
+	    boolv = A->name[j-inc] < A->name[j];				\
 	  break;
 	  NSP_ITYPE_SWITCH(A->itype,IMAT_AC,"");	
 #undef IMAT_AC
@@ -3826,8 +3826,8 @@ static Boolean array_is_sorted(NspIMatrix *A, int length, int start, int inc, Bo
       if ( inc == 1 )
 	{
 #define IMAT_AC(name,type,arg)						\
-	  for ( i = start+1 ; i < start+length && bool ; i++ )		\
-	    bool = A->name[i-1] <= A->name[i];				\
+	  for ( i = start+1 ; i < start+length && boolv ; i++ )		\
+	    boolv = A->name[i-1] <= A->name[i];				\
 	  break;
 	  NSP_ITYPE_SWITCH(A->itype,IMAT_AC,"");	
 #undef IMAT_AC
@@ -3835,15 +3835,15 @@ static Boolean array_is_sorted(NspIMatrix *A, int length, int start, int inc, Bo
       else
 	{
 #define IMAT_AC(name,type,arg)						\
-	  for ( i = 1, j=start+inc ; i < length && bool ; i++, j+=inc )	\
-	    bool = A->name[j-inc] <= A->name[j];			\
+	  for ( i = 1, j=start+inc ; i < length && boolv ; i++, j+=inc )	\
+	    boolv = A->name[j-inc] <= A->name[j];			\
 	  break;
 	  NSP_ITYPE_SWITCH(A->itype,IMAT_AC,"");	
 #undef IMAT_AC
 	}
     }
 
-  return bool;
+  return boolv;
 } 
 
 /* compare 2 columns or 2 rows of A in the lexicographic meaning: 
@@ -3905,7 +3905,7 @@ static Boolean compare_vect(NspIMatrix *A, int n, int startx, int starty, int in
 NspBMatrix *nsp_imatrix_issorted(NspIMatrix *A, int flag, Boolean strict_order)
 {
   NspBMatrix *C;
-  Boolean bool = TRUE;
+  Boolean boolv = TRUE;
   int i, j;
 
   if ( flag == test_sort_c )
@@ -3945,15 +3945,15 @@ NspBMatrix *nsp_imatrix_issorted(NspIMatrix *A, int flag, Boolean strict_order)
       break;
 
     case test_sort_lr:  /* are rows sorted in the lexicographic meaning ? */
-      for ( i = 1 ; i < A->m && bool ; i++ )
-	bool = compare_vect(A,  A->n, i-1, i, A->m, strict_order);
-      C->B[0] = bool;
+      for ( i = 1 ; i < A->m && boolv ; i++ )
+	boolv = compare_vect(A,  A->n, i-1, i, A->m, strict_order);
+      C->B[0] = boolv;
       break;
 
     case test_sort_lc: /* are columns sorted in the lexicographic meaning ? */
-      for ( j = 1 ; j < A->n && bool ; j++ )
-	bool = compare_vect(A, A->m, (j-1)*A->m, j*A->m, 1, strict_order);
-      C->B[0] = bool;
+      for ( j = 1 ; j < A->n && boolv ; j++ )
+	boolv = compare_vect(A, A->m, (j-1)*A->m, j*A->m, 1, strict_order);
+      C->B[0] = boolv;
       break;
     }
   

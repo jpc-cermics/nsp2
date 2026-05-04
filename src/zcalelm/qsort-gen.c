@@ -13,6 +13,7 @@
 /* we want y to be expanded in CNAME thus we use XCNAME ! */
 
 #define XCNAME(x,y) CNAME(x,y)
+#define XCNAMECAST(x,y) ((int (*)(void *, void *)) (CNAME(x,y)))
 
 static int XCNAME(swapcode,ELT_TYPE)(char *parmi,char* parmj,int n, int inc) 
 { 		
@@ -119,7 +120,7 @@ void XCNAME(nsp_qsort_gen_col_sort_,ELT_TYPE)(ELT_TYPE *a,int *ind,int flag,int 
     {
       nsp_qsort((char *) (a+n*j),(char *) (ind+n*j),flag, n, 
 		sizeof(ELT_TYPE),sizeof(int), 
-		(dir == 'i' ) ? XCNAME(compareC,ELT_TYPE) : XCNAME(compareD,ELT_TYPE),
+		(dir == 'i' ) ? XCNAMECAST(compareC,ELT_TYPE) : XCNAMECAST(compareD,ELT_TYPE),
 		XCNAME(swapcode,ELT_TYPE),swapcodeind);
     }
 }
@@ -145,7 +146,7 @@ void XCNAME(nsp_qsort_gen_row_sort_,ELT_TYPE)(ELT_TYPE *a,int *ind,int flag,int 
     {
       nsp_qsort((char *) (a+i),(char *) (ind+i),flag, p, 
 		n*sizeof(ELT_TYPE),n*sizeof(int), 
-		(dir == 'i' ) ? XCNAME(compareC,ELT_TYPE):XCNAME(compareD,ELT_TYPE),
+		(dir == 'i' ) ? XCNAMECAST(compareC,ELT_TYPE):XCNAMECAST(compareD,ELT_TYPE),
 		XCNAME(swapcode,ELT_TYPE),swapcodeind);
     }
 }
@@ -164,7 +165,7 @@ void XCNAME(nsp_qsort_gen_,ELT_TYPE)(ELT_TYPE *a,int *ind,int flag,int n,int p,c
     }
   nsp_qsort((char *) (a),(char *) (ind),flag, n*p, 
 	    sizeof(ELT_TYPE),sizeof(int), 
-	    (dir == 'i' ) ? XCNAME(compareC,ELT_TYPE):XCNAME(compareD,ELT_TYPE),
+	    (dir == 'i' ) ? XCNAMECAST(compareC,ELT_TYPE):XCNAMECAST(compareD,ELT_TYPE),
 	    XCNAME(swapcode,ELT_TYPE),swapcodeind);
 }
 
@@ -326,7 +327,7 @@ void XCNAME(nsp_qsort_gen_lexirow_,ELT_TYPE)(ELT_TYPE *a,int *ind,int flag,int n
     }
   nsp_qsort((char *) (a),(char *) (ind),flag, n, 
 	    sizeof(ELT_TYPE),sizeof(int), 
-	    (dir == 'i' ) ? XCNAME(LexiRowcompareC,ELT_TYPE):XCNAME(LexiRowcompareD,ELT_TYPE),
+	    (dir == 'i' ) ? XCNAMECAST(LexiRowcompareC,ELT_TYPE):XCNAMECAST(LexiRowcompareD,ELT_TYPE),
 	    XCNAME(LexiRowswapcode,ELT_TYPE),swapcodeind);
 }
 
@@ -483,7 +484,7 @@ void XCNAME(nsp_qsort_gen_lexicol_,ELT_TYPE)(ELT_TYPE *a,int *ind,int flag,int n
     }
   nsp_qsort((char *) (a),(char *) (ind),flag, p, 
 	    n*sizeof(ELT_TYPE),sizeof(int), 
-	    (dir == 'i' ) ? XCNAME(LexiColcompareC,ELT_TYPE):XCNAME(LexiColcompareD,ELT_TYPE),
+	    (dir == 'i' ) ? XCNAMECAST(LexiColcompareC,ELT_TYPE):XCNAMECAST(LexiColcompareD,ELT_TYPE),
 	    XCNAME(LexiColswapcode,ELT_TYPE),
 	    swapcodeind);
 }

@@ -220,7 +220,7 @@ extern NspMatrix *nsp_mat_cum_prod(NspMatrix *A,  int dim);
 extern NspMatrix *nsp_mat_cum_sum(NspMatrix *A,  int dim); 
 extern NspMatrix *nsp_mat_maxi(NspMatrix *A, int dim_flag, NspMatrix **Imax, int lhs); 
 extern NspMatrix *nsp_mat_mini(NspMatrix *A, int dim_flag, NspMatrix **Imax, int lhs); 
-extern NspMatrix *nsp_mat_createinit(char *name, char type, int m, int n, double (*func) ()); 
+extern NspMatrix *nsp_mat_createinit(char *name, char type, int m, int n, double (*func) (int, int, double *));
 extern void nsp_mat_triu(NspMatrix *A, int k); 
 extern void nsp_mat_tril(NspMatrix *A, int k); 
 extern NspMatrix *nsp_mat_eye(int m, int n); 

@@ -2184,8 +2184,8 @@ int nsp_mat_minmax(NspMatrix *A, int dim, NspMatrix **Amin, NspMatrix **Imin,
  * 
  * Return value: a new #NspMatrix or %NULLMAT.
  **/
-
-NspMatrix *nsp_mat_createinit(char *name, char type, int m, int n, double (*func) (/* ??? */))
+/* XXXX 
+NspMatrix *nsp_mat_createinit(char *name, char type, int m, int n, double (*func) (int, int, double *))
 {
   NspMatrix *Loc;
   int i1,i2;
@@ -2212,7 +2212,7 @@ NspMatrix *nsp_mat_createinit(char *name, char type, int m, int n, double (*func
     }
   return(Loc);
 }
-
+*/
 
 /**
  * nsp_mat_triu:
@@ -6887,20 +6887,20 @@ NspMatrix *nsp_mat_cross(NspMatrix *X, NspMatrix *Y, int dim)
 /* test if a vector is ordered */
 static Boolean array_is_sorted(double *x, int n, int inc, Boolean strict_order, Boolean nan_ordered)
 {
-  Boolean bool = TRUE;
+  Boolean boolv = TRUE;
   int i, j;
 
-  if ( n < 1 ) return bool;
+  if ( n < 1 ) return boolv;
 
   if ( strict_order )  /* strict_order don't accept Nan whatever nan_ordered 's value */
     {
-      bool = ! isnan(x[0]);
+      boolv = ! isnan(x[0]);
       if ( inc == 1 )
-	for ( i = 1 ; i < n && bool ; i++ )
-	  bool = x[i-1] < x[i];
+	for ( i = 1 ; i < n && boolv ; i++ )
+	  boolv = x[i-1] < x[i];
       else
-	for ( i = 1, j = inc ; i < n && bool ; i++, j+=inc )
-	  bool = x[j-inc] < x[j];
+	for ( i = 1, j = inc ; i < n && boolv ; i++, j+=inc )
+	  boolv = x[j-inc] < x[j];
     }
   else                /* Nan are accepted and considered larger than Inf (and equal among them) if nan_ordered is TRUE */
     {
@@ -6909,23 +6909,23 @@ static Boolean array_is_sorted(double *x, int n, int inc, Boolean strict_order, 
 	  if ( nan_ordered )
 	    while ( n > 0 && isnan(x[n-1]) ) n--;
 	  else
-	    bool = ! isnan(x[0]);
+	    boolv = ! isnan(x[0]);
 	  
-	  for ( i = 1 ; i < n && bool ; i++ )
-	    bool = x[i-1] <= x[i];
+	  for ( i = 1 ; i < n && boolv ; i++ )
+	    boolv = x[i-1] <= x[i];
 	}
       else
 	{
 	  if ( nan_ordered )
 	    while ( n > 0 && isnan(x[inc*(n-1)]) ) n--;
 	  else 
-	    bool = ! isnan(x[0]);
+	    boolv = ! isnan(x[0]);
 
-	  for ( i = 1, j = inc ; i < n && bool ; i++, j+=inc )
-	    bool = x[j-inc] <= x[j];
+	  for ( i = 1, j = inc ; i < n && boolv ; i++, j+=inc )
+	    boolv = x[j-inc] <= x[j];
 	}
     }
-  return bool;
+  return boolv;
 }
 
 /* compare 2 vectors x and y in the lexicographic meaning */
@@ -6986,7 +6986,7 @@ static Boolean compare_vect(double *x, double *y, int n, int inc, Boolean strict
 NspBMatrix *nsp_mat_issorted(NspMatrix *A, int flag, Boolean strict_order, Boolean nan_ordered)
 {
   NspBMatrix *C;
-  Boolean bool = TRUE;
+  Boolean boolv = TRUE;
   int i, j;
 
   if ( flag == test_sort_c )
@@ -7026,15 +7026,15 @@ NspBMatrix *nsp_mat_issorted(NspMatrix *A, int flag, Boolean strict_order, Boole
       break;
 
     case test_sort_lr:  /* are rows sorted in the lexicographic meaning ? */
-      for ( i = 1 ; i < A->m && bool ; i++ )
-	bool = compare_vect( &(A->R[i-1]),  &(A->R[i]), A->n, A->m, strict_order, nan_ordered);
-      C->B[0] = bool;
+      for ( i = 1 ; i < A->m && boolv ; i++ )
+	boolv = compare_vect( &(A->R[i-1]),  &(A->R[i]), A->n, A->m, strict_order, nan_ordered);
+      C->B[0] = boolv;
       break;
 
     case test_sort_lc: /* are columns sorted in the lexicographic meaning ? */
-      for ( j = 1 ; j < A->n && bool ; j++ )
-	bool = compare_vect( &(A->R[(j-1)*A->m]),  &(A->R[j*A->m]), A->m, 1, strict_order, nan_ordered);
-      C->B[0] = bool;
+      for ( j = 1 ; j < A->n && boolv ; j++ )
+	boolv = compare_vect( &(A->R[(j-1)*A->m]),  &(A->R[j*A->m]), A->m, 1, strict_order, nan_ordered);
+      C->B[0] = boolv;
       break;
     }
   

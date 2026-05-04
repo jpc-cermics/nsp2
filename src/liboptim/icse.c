@@ -331,8 +331,10 @@ struct
 static int nsp_icse_dmmul(double *a, int *na, double *b, int *nb, 
 			  double *c, int *nc, int *l, int *m, int *n);
 
+
+
 int optim_icse (int *ind, int *nu, double *u, double *co, double *g, int *itv,
-		double *rtv, double *dtv, U_fp icsef, U_fp icsec2, U_fp icsei)
+		double *rtv, double *dtv, U_icsef icsef, U_icsec2 icsec2, U_icsei icsei)
 {
   /* System generated locals */
   int i__1, i__2;
@@ -484,7 +486,7 @@ int optim_icse (int *ind, int *nu, double *u, double *co, double *g, int *itv,
 		&icsez_1.nuv, &icsez_1.ilin, &icsez_1.nti, &icsez_1.ntf,
 		&icsez_1.ny, &icsez_1.nea, &icsez_1.itmx, &icsez_1.nex,
 		&icsez_1.nob, &icsez_1.ntob, &icsez_1.ntobi, &icsez_1.nitu,
-		&icsez_1.ndtu);
+		&icsez_1.ndtu, NULL, NULL, NULL, 0L, 0L, 0L);
       if (indi <= 0)
 	{
 	  *ind = indi;
@@ -526,7 +528,7 @@ int optim_icse (int *ind, int *nu, double *u, double *co, double *g, int *itv,
    *               norme l2 de dif2 
    * 
    */
-  optim_icse1 (ind, nu, &u[1], (U_fp) icsef, &dtv[ly0], &dtv[lytot], &dtv[lf],
+  optim_icse1 (ind, nu, &u[1], (U_icsef) icsef, &dtv[ly0], &dtv[lytot], &dtv[lf],
 	       &dtv[lb], &dtv[lfy], &dtv[lfu], &itv[lipv1], &dtv[ldm],
 	       &dtv[lyold], &dtv[lsmold], &dtv[lyint], &dtv[lyerr],
 	       &dtv[ldif1], &dtv[ldif2], &dtv[ldif3], &itv[litu], &dtv[ldtu],
@@ -610,8 +612,8 @@ int optim_icse (int *ind, int *nu, double *u, double *co, double *g, int *itv,
    *               (figure dans la liste d'appel de icsei) 
    * 
    */
-  optim_icse2 (ind, nu, &u[1], co, &g[1], (U_fp) icsef, (U_fp) icsec2,
-	       (U_fp) icsei, &dtv[ly0], &dtv[ltob], &dtv[lobs], &dtv[lob],
+  optim_icse2 (ind, nu, &u[1], co, &g[1], (U_icsef) icsef, (U_icsec2) icsec2,
+	       (U_icsei) icsei, &dtv[ly0], &dtv[ltob], &dtv[lobs], &dtv[lob],
 	       &dtv[lytot], &dtv[lf], &dtv[lb], &dtv[lfy], &dtv[lfu],
 	       &itv[lipv2], &itv[litob], &dtv[lcof], &dtv[lytob], &dtv[lc2y],
 	       &dtv[ly0u], &dtv[ldmy], &dtv[lsmy], &dtv[loldmu], &dtv[ly],
@@ -634,8 +636,8 @@ int optim_icse (int *ind, int *nu, double *u, double *co, double *g, int *itv,
 
 
 
-int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g, U_fp icsef,
-		 U_fp icsec2, U_fp icsei, double *y0, double *tob, double *obs,
+int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g, U_icsef icsef,
+		 U_icsec2 icsec2, U_icsei icsei, double *y0, double *tob, double *obs,
 		 double *ob, double *ytot, double *f, double *b, double *fy,
 		 double *fu, int *ipv2, int *itob, double *cof, double *ytob,
 		 double *c2y, double *y0u, double *dmy, double *smy,
@@ -914,8 +916,8 @@ int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g, U_fp icsef
 	  (*icsef) (&indf, &t, &y[1], &u[1], &u[luv], &f[1], &fy[fy_offset],
 		    &fu[fu_offset], &b[1], &itu[1], &dtu[1], t0, tf, dti, dtf,
 		    ermx, &iu[1], nuc, nuv, ilin, nti, ntf, ny, nea, itmx,
-		    nex, nob, ntob, ntobi, nitu, ndtu, nomf, nomc, nomi, 6L,
-		    6L, 6L);
+		    nex, nob, ntob, ntobi, nitu, ndtu,
+		    nomf, nomc, nomi, 6L,6L, 6L);
 	  if (indf <= 0)
 	    {
 	      *ind = indf;
@@ -1033,11 +1035,12 @@ int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g, U_fp icsef
       if (*nuv > 0 || iu[3] == 1)
 	{
 	  indf = 3;
+			 	    
 	  (*icsef) (&indf, &t, &y[1], &u[1], &u[luv], &f[1], &fy[fy_offset],
 		    &fu[fu_offset], &b[1], &itu[1], &dtu[1], t0, tf, dti, dtf,
 		    ermx, &iu[1], nuc, nuv, ilin, nti, ntf, ny, nea, itmx,
-		    nex, nob, ntob, ntobi, nitu, ndtu, nomf, nomc, nomi, 6L,
-		    6L, 6L);
+		    nex, nob, ntob, ntobi, nitu, ndtu,
+		    nomf, nomc, nomi, 6L, 6L, 6L);
 	  if (indf <= 0)
 	    {
 	      *ind = indf;
@@ -1118,7 +1121,8 @@ int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g, U_fp icsef
 			&fy[fy_offset], &fu[fu_offset], &b[1], &itu[1],
 			&dtu[1], t0, tf, dti, dtf, ermx, &iu[1], nuc, nuv,
 			ilin, nti, ntf, ny, nea, itmx, nex, nob, ntob, ntobi,
-			nitu, ndtu, nomf, nomc, nomi, 6L, 6L, 6L);
+			nitu, ndtu,
+			nomf, nomc, nomi, 6L, 6L, 6L);
 	      if (indf <= 0)
 		{
 		  *ind = indf;
@@ -1254,7 +1258,7 @@ int optim_icse2 (int *ind, int *nu, double *u, double *co, double *g, U_fp icsef
  *     
  */
 
-int optim_icse1 (int *ind, int *nu, double *u, U_fp icsef, double *y0,
+int optim_icse1 (int *ind, int *nu, double *u, U_icsef icsef, double *y0,
 		 double *ytot, double *f, double *b, double *fy, double *fu,
 		 int *ipv1, double *dm, double *yold, double *smold, double *yint,
 		 double *yerr, double *dif1, double *dif2, double *dif3, int *itu,
@@ -1377,7 +1381,8 @@ int optim_icse1 (int *ind, int *nu, double *u, U_fp icsef, double *y0,
 			&fy[fy_offset], &fu[fu_offset], &b[1], &itu[1],
 			&dtu[1], t0, tf, dti, dtf, ermx, &iu[1], nuc, nuv,
 			ilin, nti, ntf, ny, nea, itmx, nex, nob, ntob, ntobi,
-			nitu, ndtu);
+			nitu, ndtu,
+			NULL, NULL, NULL, 0L, 0L, 0L);
 	    }
 	  if (indf <= 0)
 	    {
@@ -1426,7 +1431,8 @@ int optim_icse1 (int *ind, int *nu, double *u, U_fp icsef, double *y0,
 	  (*icsef) (&indf, &told, &yold[1], &u[1], &u[luv], &smold[1],
 		    &fy[fy_offset], &fu[fu_offset], &b[1], &itu[1], &dtu[1],
 		    t0, tf, dti, dtf, ermx, &iu[1], nuc, nuv, ilin, nti, ntf,
-		    ny, nea, itmx, nex, nob, ntob, ntobi, nitu, ndtu);
+		    ny, nea, itmx, nex, nob, ntob, ntobi, nitu, ndtu,
+		    NULL, NULL, NULL, 0L, 0L, 0L);
 	  if (indf <= 0)
 	    {
 	      *ind = indf;
@@ -1462,7 +1468,8 @@ int optim_icse1 (int *ind, int *nu, double *u, U_fp icsef, double *y0,
       (*icsef) (&indf, &t, &yint[1], &u[1], &u[luv], &dif2[1], &fy[fy_offset],
 		&fu[fu_offset], &b[1], &itu[1], &dtu[1], t0, tf, dti, dtf,
 		ermx, &iu[1], nuc, nuv, ilin, nti, ntf, ny, nea, itmx, nex,
-		nob, ntob, ntobi, nitu, ndtu);
+		nob, ntob, ntobi, nitu, ndtu,
+		NULL, NULL, NULL, 0L, 0L, 0L);
       if (indf <= 0)
 	{
 	  *ind = indf;
@@ -1523,7 +1530,8 @@ int optim_icse1 (int *ind, int *nu, double *u, U_fp icsef, double *y0,
       (*icsef) (&indf, &t, &yerr[1], &u[1], &u[luv], &dif1[1], &fy[fy_offset],
 		&fu[fu_offset], &b[1], &itu[1], &dtu[1], t0, tf, dti, dtf,
 		ermx, &iu[1], nuc, nuv, ilin, nti, ntf, ny, nea, itmx, nex,
-		nob, ntob, ntobi, nitu, ndtu);
+		nob, ntob, ntobi, nitu, ndtu,
+		NULL, NULL, NULL, 0L ,0L, 0L);
       if (indf <= 0)
 	{
 	  *ind = indf;

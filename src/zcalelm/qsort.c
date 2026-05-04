@@ -36,7 +36,7 @@
 typedef int (*Swapf) (char *parmi,char* parmj,int n, int inc);
 
 extern void nsp_qsort(char *a, char *tab,int flag, int n, int es, int es1, 
-		      int (*cmp) (), Swapf swapcode,Swapf swapcodeind);
+		      int (*cmp) (void *, void *), Swapf swapcode,Swapf swapcodeind);
 
 #define swapcodeind CNAME(swapcode,int)
 
@@ -197,7 +197,7 @@ extern void nsp_qsort(char *a, char *tab,int flag, int n, int es, int es1,
  * sinon cas standard on leur donnera la valeur 1;
  */
 
-void nsp_qsort(char *a, char *tab, int flag, int n, int es, int es1, int (*cmp)(),
+void nsp_qsort(char *a, char *tab, int flag, int n, int es, int es1, int (*cmp)(void *, void *),
 	       Swapf swapcode,Swapf swapcodeind)
 {
   char *pa, *pb, *pc, *pd, *pl, *pm, *pn;
