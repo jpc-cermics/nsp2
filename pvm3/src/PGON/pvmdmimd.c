@@ -310,7 +310,7 @@ mpp_init(argc, argv)
 	if ((partsize = nx_initve((char *)0, 0, "", argc, argv)) < 0) 
 	{
 		pvmlogperror("mpp_init() nx_initve\n");
-		pvmbailout();
+		pvmbailout(0);
 	}
 	sprintf(etext, "using %d nodes\n", partsize);
 	pvmlogerror(etext);
@@ -320,7 +320,7 @@ mpp_init(argc, argv)
    	if ( (cc = host_lib_init()) < 0)
 	{
 		pvmlogperror("mpp_init(): host_lib_int\n"); 	
-		pvmbailout();
+		pvmbailout(0);
 	}
 	for (i=0; i < (sizeof(phystolmap)/sizeof(short)); i++)
 		phystolmap[i] = -1;

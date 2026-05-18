@@ -179,8 +179,8 @@
  **           **
  ***************/
 
-extern void pvmbailout();
-char *pvmnametag();
+extern void pvmbailout(int n);
+char *pvmnametag(int tag, int * found);
 
 
 /***************

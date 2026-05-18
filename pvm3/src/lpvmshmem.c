@@ -278,7 +278,7 @@
  * Revision 1.4  1996/12/18  22:27:50  pvmsrc
  * Extracted duplicate versions of routines from lpvm/mimd/shmem.c,
  * 	inserted into shared lpvmgen.c:
- * 	- pvmbailout().
+ * 	- pvmbailout(int n).
  * 	- pvmlogerror().
  * 	- vpvmlogprintf(), pvmlogprintf().  (hope these work on MPP & shmem)
  * 	- pvmlogperror().
@@ -524,7 +524,7 @@ extern struct encvec *enctovec();
 char *pvmgetpvmd();
 char *pvmgethome();
 char *pvmdsockfile();
-char *pvmnametag();
+char *pvmnametag(int tag, int * found);
 
 #ifdef IMA_CSPP
 int current_node();

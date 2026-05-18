@@ -272,7 +272,7 @@
  **           **
  ***************/
 
-extern void pvmbailout();
+extern void pvmbailout(int n);
 
 extern int busyadding;				/* from ddpro.c */
 extern int pvmdebmask;				/* from pvmd.c */

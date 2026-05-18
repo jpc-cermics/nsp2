@@ -765,13 +765,13 @@ struct deaddata {
 
 void catch();
 char *debug_flags();
-char *pvmnametag();
+char *pvmnametag(int tag, int * found);
 void biteme();
 void evilsig();
 char *getenv();
-char *inadport_decimal();
-char *inadport_hex();
-void pvmbailout();
+char *inadport_decimal(struct sockaddr_in *sad);
+extern char *inadport_hex(struct sockaddr_in *sad);
+extern void pvmbailout(int n);
 char *pvmdsockfile();
 char *pvmgethome();
 char *pvmgetroot();
@@ -1423,9 +1423,7 @@ reap(sig)
 *	We're hosed.  Clean up as much as possible and exit.
 */
 
-void
-pvmbailout(n)
-	int n;
+void pvmbailout(int n)
 {
 	struct task *tp;
 
@@ -5017,9 +5015,8 @@ XXX len?
 *	Modifies the original string.
 */
 
-char **
-colonsep(s)
-	char *s;	/* the string to break up */
+char ** colonsep(char *s)
+/* the string to break up */
 {
 	char **els;
 	int nel = 2;			/* length of els */
@@ -5055,9 +5052,7 @@ colonsep(s)
 *	Return string in new malloc'd space.
 */
 
-char *
-varsub(s)
-	char *s;
+ char *varsub(char *s);
 {
 	int rm = 8;		/* length of result string space */
 	char *r;		/* result string */

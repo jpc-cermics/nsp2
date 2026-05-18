@@ -338,7 +338,7 @@ struct slot {
 extern int errno;
 #endif
 
-extern void pvmbailout();
+extern void pvmbailout(int n);
 
 extern int pvmdebmask;				/* from pvmd.c */
 extern char *username;				/* from pvmd.c */
@@ -355,9 +355,7 @@ static struct slot slots[RSHNPLL+2];	/* state var/context for each slot */
 static struct slot *slfree = 0;			/* free list of slots */
 
 
-int
-hoster(mp)
-	struct pmsg *mp;
+int hoster(struct pmsg *mp)
 {
 	struct pmsg *mp2;
 	int num;
@@ -452,10 +450,7 @@ hoster(mp)
 }
 
 
-char *
-makevis(dst, src)
-	char *dst;
-	char *src;
+char * makevis(char *dst, char *src)
 {
 	char c;
 
@@ -473,8 +468,7 @@ makevis(dst, src)
 }
 
 
-int close_slot(sp)
-	struct slot *sp;
+int close_slot(struct slot *sp)
 {
 	if (sp->s_wfd != -1)
 		(void)close(sp->s_wfd);
@@ -488,9 +482,7 @@ int close_slot(sp)
 }
 
 
-int pl_startup(num, hostlist)
-	int num;
-	struct hst **hostlist;
+int pl_startup(int num, struct hst **hostlist)
 {
 	int nxth = 0;						/* next host in list to start */
 	struct slot *slact = 0;				/* active list of slots */
@@ -778,8 +770,7 @@ int pl_startup(num, hostlist)
 }
 
 
-int phase1(sp)
-	struct slot *sp;
+int phase1(struct slot *sp)
 {
 	struct hst *hp;
 	char *hn;

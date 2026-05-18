@@ -92,7 +92,7 @@
 #include "pvmdabuf.h"
 
 
-extern void pvmbailout();
+extern void pvmbailout(int n);
 
 
 /***************

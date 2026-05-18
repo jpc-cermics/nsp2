@@ -150,6 +150,7 @@
  *
  */
 
+
 #include <stdio.h>
 #ifdef NEEDMENDIAN
 #include <sys/types.h>
@@ -208,17 +209,21 @@ static struct pmsg freepmsgs;			/* cache of pmsgs */
 static int numpmsgs = 0;
 #endif
 
+int enc_trc_hdr(struct pmsg *mp);
+int enc_trc_fin(struct pmsg *mp);
+int pmsg_setlen(struct pmsg *mp);
+int pmsg_setenc(struct pmsg *mp, int enc);
+int pmsg_dump(struct pmsg *mp, int lvl);
+int pmsg_pack(struct pmsg *mp, struct pmsg *mp2);
+int pmsg_packbody(struct pmsg *mp, struct pmsg *mp2);
+int pmsg_unpack(struct pmsg *mp, struct pmsg *mp2);
 
 /****************************
 *  Generate data signature  *
 *                           *
 ****************************/
 
-static int
-ibol(o, p, n)
-	int o;
-	char *p;
-	int n;
+static int ibol(int o, 	char *p, int n) 
 {
 	int i, j;
 
@@ -294,11 +299,8 @@ static struct floatsig thesigs[] = {
 };
 
 
-static int
-fbol(o, p, n)
-	int o;
-	unsigned char *p;
-	int n;
+static int 
+fbol (int o, unsigned char *p, int n)
 {
 	int i, j;
 
@@ -357,8 +359,8 @@ fbol(o, p, n)
 *		11  Big endian (3 2 1 0)
 */
 
-int
-pvmgetdsig()
+int 
+pvmgetdsig (void)
 {
 	static int myfmt = -1;
 
@@ -408,7 +410,7 @@ pvmgetdsig()
 
 
 static struct pmsg *
-pmsg_get()
+pmsg_get (void)
 {
 	struct pmsg *mp;
 	int n;
@@ -436,9 +438,8 @@ pmsg_get()
 }
 
 
-static void
-pmsg_put(mp)
-	struct pmsg *mp;
+static void 
+pmsg_put (struct pmsg *mp)
 {
 #ifdef	CLUMP_ALLOC
 	if (numpmsgs == 0)
@@ -459,8 +460,9 @@ pmsg_put(mp)
 */
 
 struct pmsg *
-pmsg_new(master)
-	int master;			/* true if a master (no data) node */
+pmsg_new (
+    int master			/* true if a master (no data) node */
+)
 {
 	struct pmsg *mp;
 
@@ -505,9 +507,8 @@ fail:
 *	a master node; free all slave nodes too.
 */
 
-static void
-pmsg_free(mp)
-	struct pmsg *mp;
+static void 
+pmsg_free (struct pmsg *mp)
 {
 	if (mp->m_frag) {	/* slave message */
 		if (mp->m_link && mp->m_rlink) {
@@ -528,9 +529,8 @@ pmsg_free(mp)
 *	Decrement message ref count, and free message if ref count reaches 0.
 */
 
-void
-pmsg_unref(mp)
-	struct pmsg *mp;
+void 
+pmsg_unref (struct pmsg *mp)
 {
 	if (--mp->m_ref < 1)
 		pmsg_free(mp);
@@ -542,9 +542,8 @@ pmsg_unref(mp)
 *	Add a new empty fragment to the end of a message.
 */
 
-int
-pmsg_extend(mp)
-	struct pmsg *mp;
+int 
+pmsg_extend (struct pmsg *mp)
 {
 	struct frag *fp;
 
@@ -562,9 +561,8 @@ pmsg_extend(mp)
 *	Step to the next fragment to unpack.
 */
 
-int
-pmsg_decmore(mp)
-	struct pmsg *mp;
+int 
+pmsg_decmore (struct pmsg *mp)
 {
 #if 0
 	mp->m_cpos = 0;
@@ -594,13 +592,14 @@ pmsg_decmore(mp)
 *	Returns 0 else PvmNoMem if malloc fails.
 */
 
-static int
-bytepk(mp, cp, num, siz, lnc)
-	struct pmsg *mp;
-	char *cp;			/* base of data */
-	int num;			/* num of chunks */
-	int siz;			/* size of chunk */
-	int lnc;			/* lead to next chunk */
+static int 
+bytepk (
+    struct pmsg *mp,
+    char *cp,			/* base of data */
+    int num,			/* num of chunks */
+    int siz,			/* size of chunk */
+    int lnc			/* lead to next chunk */
+)
 {
 	struct frag *fp;			/* working frag */
 	int togo;					/* bytes left in chunk */
@@ -653,13 +652,14 @@ bytepk(mp, cp, num, siz, lnc)
 static void pre_bcopy(unsigned int s1, unsigned int s2, int n);
 #endif
 
-static int
-byteupk(mp, cp, num, siz, lnc)
-	struct pmsg *mp;
-	char *cp;			/* base of data */
-	int num;			/* num of chunks */
-	int siz;			/* size of chunk */
-	int lnc;			/* lead to next chunk */
+static int 
+byteupk (
+    struct pmsg *mp,
+    char *cp,			/* base of data */
+    int num,			/* num of chunks */
+    int siz,			/* size of chunk */
+    int lnc			/* lead to next chunk */
+)
 {
 	struct frag *fp;			/* working frag */
 	int togo;					/* bytes left in chunk */
@@ -729,9 +729,8 @@ byteupk(mp, cp, num, siz, lnc)
 *	Initialize a message buffer to pack raw data.
 */
 
-static int
-enc_raw_init(mp)
-	struct pmsg *mp;
+static int 
+enc_raw_init (struct pmsg *mp)
 {
 	if (!(mp->m_flag & MM_PACK)) {
 		mp->m_flag &= ~MM_UPACK;
@@ -748,9 +747,8 @@ enc_raw_init(mp)
 *	Initialize a message buffer to unpack raw data.
 */
 
-static int
-dec_raw_init(mp)
-	struct pmsg *mp;
+static int 
+dec_raw_init (struct pmsg *mp)
 {
 	if (!(mp->m_flag & MM_UPACK)) {
 		mp->m_flag &= ~MM_PACK;
@@ -767,11 +765,8 @@ dec_raw_init(mp)
 *	Encode any data type into a raw format message buffer.
 */
 
-static int
-enc_raw_any(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_raw_any (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return bytepk(mp, (char*)vp, cnt, siz, std * siz);
 }
@@ -782,11 +777,8 @@ enc_raw_any(mp, vp, cnt, std, siz)
 *	Decode any data type from a raw format message buffer.
 */
 
-static int
-dec_raw_any(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_raw_any (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return byteupk(mp, (char*)vp, cnt, siz, std * siz);
 }
@@ -803,19 +795,13 @@ dec_raw_any(mp, vp, cnt, std, siz)
 ** These two are missing on some machines.
 */
 
-static int
-xdr_float(xdrp, fp)
-	XDR *xdrp;
-	float *fp;
+static int xdr_float(XDR *xdrp, float *fp)
 {
 	return xdr_long(xdrp, (long*)fp);
 }
 
 
-static int
-xdr_double(xdrp, dp)
-	XDR *xdrp;
-	double *dp;
+static int xdr_double(XDR *xdrp, double *dp;
 {
 	return xdr_long(xdrp, (long*)dp + 1) && xdr_long(xdrp, (long*)dp);
 }
@@ -829,18 +815,14 @@ xdr_double(xdrp, dp)
 ** data.
 */
 
-static int
-enc_xdr_init(mp)
-	struct pmsg *mp;
+static int 
+enc_xdr_init (struct pmsg *mp)
 {
     return enc_raw_init(mp);
 }
 
-static int
-enc_xdr_byte(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_byte (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	struct frag *fp;
 	int cc;
@@ -852,11 +834,8 @@ enc_xdr_byte(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_xdr_short(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_short (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register short *np;
     register char *cp;
@@ -873,11 +852,8 @@ enc_xdr_short(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-enc_xdr_int(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_int (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register int *np;
     register char *cp;
@@ -896,11 +872,8 @@ enc_xdr_int(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-enc_xdr_long(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_long (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register long *np;
     register char *cp;
@@ -936,11 +909,8 @@ enc_xdr_long(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-enc_xdr_float(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_float (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register float *np;
     register char *cp;
@@ -959,11 +929,8 @@ enc_xdr_float(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-enc_xdr_double(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_double (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register double *np;
     register char *cp;
@@ -989,11 +956,8 @@ enc_xdr_double(mp, vp, cnt, std, siz)
 typedef struct {float r, i;} complex;
 typedef struct {double r, i;} dcplx;
 
-static int
-enc_xdr_cplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_cplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register complex *np;
     register char *cp;
@@ -1016,11 +980,8 @@ enc_xdr_cplx(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-enc_xdr_dcplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+enc_xdr_dcplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register dcplx *np;
     register char *cp;
@@ -1051,18 +1012,14 @@ enc_xdr_dcplx(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-dec_xdr_init(mp)
-	struct pmsg *mp;
+static int 
+dec_xdr_init (struct pmsg *mp)
 {
     return dec_raw_init(mp);
 }
 
-static int
-dec_xdr_byte(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_byte (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int cc;
 
@@ -1072,11 +1029,8 @@ dec_xdr_byte(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-dec_xdr_short(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_short (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register short *np;
     register char *cp;
@@ -1093,11 +1047,8 @@ dec_xdr_short(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-dec_xdr_int(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_int (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register int *np;
     register char *cp;
@@ -1116,11 +1067,8 @@ dec_xdr_int(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-dec_xdr_long(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_long (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register long *np;
     register char *cp;
@@ -1156,11 +1104,8 @@ dec_xdr_long(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-dec_xdr_float(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_float (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register float *np;
     register char *cp;
@@ -1179,11 +1124,8 @@ dec_xdr_float(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-dec_xdr_double(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_double (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register double *np;
     register char *cp;
@@ -1206,11 +1148,8 @@ dec_xdr_double(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-dec_xdr_cplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_cplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register complex *np;
     register char *cp;
@@ -1233,11 +1172,8 @@ dec_xdr_cplx(mp, vp, cnt, std, siz)
     return 0;
 }
 
-static int
-dec_xdr_dcplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-    void *vp;
-    int cnt, std, siz;
+static int 
+dec_xdr_dcplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
     register dcplx *np;
     register char *cp;
@@ -1279,9 +1215,8 @@ dec_xdr_dcplx(mp, vp, cnt, std, siz)
 *	Initialize a message buffer to pack XDR format data
 */
 
-static int
-enc_xdr_init(mp)
-	struct pmsg *mp;
+static int 
+enc_xdr_init (struct pmsg *mp)
 {
 	struct frag *fp;
 	int cc;
@@ -1309,9 +1244,8 @@ enc_xdr_init(mp)
 *	Add a new fragment to an XDR format message
 */
 
-static int
-enc_xdr_step(mp)
-	struct pmsg *mp;
+static int 
+enc_xdr_step (struct pmsg *mp)
 {
 	struct frag *fp;
 	int cc;
@@ -1327,11 +1261,8 @@ enc_xdr_step(mp)
 }
 
 
-static int
-enc_xdr_byte(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_byte (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	struct frag *fp;
 	int cc;
@@ -1352,11 +1283,8 @@ enc_xdr_byte(mp, vp, cnt, std, siz)
 }
 
 
-static int
-enc_xdr_short(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_short (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register short *np;
 	int cc = 0;
@@ -1377,11 +1305,8 @@ enc_xdr_short(mp, vp, cnt, std, siz)
 }
 
 
-static int
-enc_xdr_int(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_int (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register int *np;
 	int cc = 0;
@@ -1409,11 +1334,8 @@ enc_xdr_int(mp, vp, cnt, std, siz)
 #define ULONG unsigned long
 #endif 
 
-static int
-enc_xdr_long(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_long (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register LONG *np;
 	int cc = 0;
@@ -1456,11 +1378,8 @@ enc_xdr_long(mp, vp, cnt, std, siz)
 }
 
 
-static int
-enc_xdr_ulong(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_ulong (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register ULONG *np;
 	int cc = 0;
@@ -1500,11 +1419,8 @@ enc_xdr_ulong(mp, vp, cnt, std, siz)
 }
 
 
-static int
-enc_xdr_float(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_float (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register float *fp;
 	int cc = 0;
@@ -1525,11 +1441,8 @@ enc_xdr_float(mp, vp, cnt, std, siz)
 }
 
 
-static int
-enc_xdr_double(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_double (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register double *dp;
 	int cc = 0;
@@ -1551,11 +1464,8 @@ enc_xdr_double(mp, vp, cnt, std, siz)
 }
 
 
-static int
-enc_xdr_cplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_cplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register float *xp;
 	int cc = 0;
@@ -1589,11 +1499,8 @@ enc_xdr_cplx(mp, vp, cnt, std, siz)
 }
 
 
-static int
-enc_xdr_dcplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_xdr_dcplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register double *zp;
 	int cc = 0;
@@ -1631,9 +1538,8 @@ enc_xdr_dcplx(mp, vp, cnt, std, siz)
 *	Initialize a message buffer to unpack XDR format data.
 */
 
-static int
-dec_xdr_init(mp)
-	struct pmsg *mp;
+static int 
+dec_xdr_init (struct pmsg *mp)
 {
 	struct frag *fp = mp->m_frag->fr_link;
 
@@ -1662,9 +1568,8 @@ dec_xdr_init(mp)
 *	XXX 2. If we share databufs we can't modify them (maybe?).
 */
 
-static int
-dec_xdr_step(mp)
-	struct pmsg *mp;
+static int 
+dec_xdr_step (struct pmsg *mp)
 {
 	struct frag *fp;
 	int cc;
@@ -1704,11 +1609,8 @@ dec_xdr_step(mp)
 }
 
 
-static int
-dec_xdr_byte(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_byte (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	struct frag *fp;
 	int cc;
@@ -1727,11 +1629,8 @@ dec_xdr_byte(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_short(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_short (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register short *np;
 	int cc = 0;
@@ -1752,11 +1651,8 @@ dec_xdr_short(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_int(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_int (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register int *np;
 	int cc = 0;
@@ -1777,11 +1673,8 @@ dec_xdr_int(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_long(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_long (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register LONG *np;
 	int cc = 0;
@@ -1812,12 +1705,8 @@ dec_xdr_long(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_ushort(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-
-	int cnt, std, siz;
+static int 
+dec_xdr_ushort (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register unsigned short *np;
 	int cc = 0;
@@ -1838,11 +1727,8 @@ dec_xdr_ushort(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_uint(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_uint (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register unsigned int *np;
 	int cc = 0;
@@ -1863,11 +1749,8 @@ dec_xdr_uint(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_ulong(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_ulong (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register ULONG *np;
 	int cc = 0;
@@ -1898,11 +1781,8 @@ dec_xdr_ulong(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_float(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_float (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register float *fp;
 	int cc = 0;
@@ -1923,11 +1803,8 @@ dec_xdr_float(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_double(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_double (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register double *dp;
 	int cc = 0;
@@ -1948,11 +1825,8 @@ dec_xdr_double(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_cplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_cplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register float *xp;
 	int cc = 0;
@@ -1986,11 +1860,8 @@ dec_xdr_cplx(mp, vp, cnt, std, siz)
 }
 
 
-static int
-dec_xdr_dcplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_xdr_dcplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	register double *zp;
 	int cc = 0;
@@ -2029,19 +1900,15 @@ dec_xdr_dcplx(mp, vp, cnt, std, siz)
  **                     **
  *************************/
 
-static int
-enc_inp_init(mp)
-	struct pmsg *mp;
+static int 
+enc_inp_init (struct pmsg *mp)
 {
 	return 0;
 }
 
 
-static int
-enc_inp_any(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_inp_any (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	struct frag *fp;
 
@@ -2070,16 +1937,14 @@ enc_inp_any(mp, vp, cnt, std, siz)
  **                 **
  *********************/
 
-static int
-enc_trc_init(mp)
-	struct pmsg *mp;
+static int 
+enc_trc_init (struct pmsg *mp)
 {
     return enc_xdr_init(mp);
 }
 
-int /* not static */
-enc_trc_hdr(mp)
-	struct pmsg *mp;
+int 
+enc_trc_hdr (struct pmsg *mp)
 {
 	struct timeval timestamp;
 
@@ -2121,9 +1986,8 @@ enc_trc_hdr(mp)
 	return( 0 );
 }
 
-int /* not static */
-enc_trc_fin(mp)
-	struct pmsg *mp;
+int 
+enc_trc_fin (struct pmsg *mp)
 {
 	int tmp;
 
@@ -2131,11 +1995,8 @@ enc_trc_fin(mp)
 	return( enc_xdr_int(mp, (void *) &tmp, 1, 1, (int) sizeof(int)) );
 }
 
-static int
-enc_trc_byte(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_byte (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2162,11 +2023,8 @@ enc_trc_byte(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_short(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_short (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2193,11 +2051,8 @@ enc_trc_short(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_int(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_int (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2233,11 +2088,8 @@ enc_trc_int(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_long(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_long (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2264,11 +2116,8 @@ enc_trc_long(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_ulong(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_ulong (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2300,11 +2149,8 @@ enc_trc_ulong(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_float(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_float (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2331,11 +2177,8 @@ enc_trc_float(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_double(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_double (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2362,11 +2205,8 @@ enc_trc_double(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_cplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_cplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2393,11 +2233,8 @@ enc_trc_cplx(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-enc_trc_dcplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+enc_trc_dcplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	int type;
 	int cc;
@@ -2424,54 +2261,38 @@ enc_trc_dcplx(mp, vp, cnt, std, siz)
 	return 0;
 }
 
-static int
-dec_trc_init(mp)
-	struct pmsg *mp;
+static int 
+dec_trc_init (struct pmsg *mp)
 {
 	return dec_xdr_init(mp);
 }
 
-static int
-dec_trc_byte(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_byte (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_byte(mp, vp, cnt, std, siz);
 }
 
-static int
-dec_trc_short(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_short (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_short(mp, vp, cnt, std, siz);
 }
 
-static int
-dec_trc_int(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_int (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_int(mp, vp, cnt, std, siz);
 }
 
-static int
-dec_trc_long(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_long (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_long(mp, vp, cnt, std, siz);
 }
 
-static int
-dec_trc_ushort(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_ushort (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 #if	defined(I860_NODE)
 	/* XXX are handwritten anyhow */
@@ -2481,11 +2302,8 @@ dec_trc_ushort(mp, vp, cnt, std, siz)
 #endif
 }
 
-static int
-dec_trc_uint(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_uint (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 #if	defined(I860_NODE)
 	/* XXX are handwritten anyhow */
@@ -2495,11 +2313,8 @@ dec_trc_uint(mp, vp, cnt, std, siz)
 #endif
 }
 
-static int
-dec_trc_ulong(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_ulong (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 #if	defined(I860_NODE)
 	/* XXX are handwritten anyhow */
@@ -2509,38 +2324,26 @@ dec_trc_ulong(mp, vp, cnt, std, siz)
 #endif
 }
 
-static int
-dec_trc_float(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_float (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_float(mp, vp, cnt, std, siz);
 }
 
-static int
-dec_trc_double(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_double (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_double(mp, vp, cnt, std, siz);
 }
 
-static int
-dec_trc_cplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_cplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_cplx(mp, vp, cnt, std, siz);
 }
 
-static int
-dec_trc_dcplx(mp, vp, cnt, std, siz)
-	struct pmsg *mp;
-	void *vp;
-	int cnt, std, siz;
+static int 
+dec_trc_dcplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
 {
 	return dec_xdr_dcplx(mp, vp, cnt, std, siz);
 }
@@ -2551,8 +2354,8 @@ dec_trc_dcplx(mp, vp, cnt, std, siz)
  **                                       **
  *******************************************/
 
-static int
-enc_alien()
+static int 
+enc_alien (void)
 {
 	return PvmBadMsg;
 }
@@ -2644,9 +2447,8 @@ static struct encvec encoders[] = {
 *	of it).
 */
 
-int
-pmsg_setlen(mp)
-	struct pmsg *mp;
+int 
+pmsg_setlen (struct pmsg *mp)
 {
 	struct frag *fp, *fp2;
 	int l = 0;
@@ -2664,10 +2466,8 @@ pmsg_setlen(mp)
 *	Set encoding parameter for message, initialize encode/decode vector.
 */
 
-int
-pmsg_setenc(mp, enc)
-	struct pmsg *mp;
-	int enc;
+int 
+pmsg_setenc (struct pmsg *mp, int enc)
 {
 	mp->m_enc = enc;
 	if (enc == pvmmydsig)		/* native */
@@ -2685,10 +2485,11 @@ pmsg_setenc(mp, enc)
 }
 
 
-int
-pmsg_dump(mp, lvl)
-	struct pmsg *mp;
-	int lvl;			/* 0 - summary, 1 - frag lengths, 2 - frag data */
+int 
+pmsg_dump (
+    struct pmsg *mp,
+    int lvl			/* 0 - summary, 1 - frag lengths, 2 - frag data */
+)
 {
 	struct frag *fp;
 
@@ -2725,10 +2526,11 @@ pmsg_dump(mp, lvl)
 *	Pack a message into another message, including header fields.
 */
 
-int
-pmsg_pack(mp, mp2)
-	struct pmsg *mp;		/* message to pack into */
-	struct pmsg *mp2;		/* message to include */
+int 
+pmsg_pack (
+    struct pmsg *mp,		/* message to pack into */
+    struct pmsg *mp2		/* message to include */
+)
 {
 	struct frag *fp;
 	int cc;
@@ -2771,10 +2573,11 @@ pmsg_pack(mp, mp2)
 *	Shares fragments between the messages.
 */
 
-int
-pmsg_packbody(mp, mp2)
-	struct pmsg *mp;		/* message to pack into */
-	struct pmsg *mp2;		/* message to include body of */
+int 
+pmsg_packbody (
+    struct pmsg *mp,		/* message to pack into */
+    struct pmsg *mp2		/* message to include body of */
+)
 {
 	struct frag *fp, *fp2;
 	int cc;
@@ -2809,10 +2612,11 @@ pmsg_packbody(mp, mp2)
 *	Unpack a message from a message.
 */
 
-int
-pmsg_unpack(mp, mp2)
-	struct pmsg *mp;		/* message to unpack from */
-	struct pmsg *mp2;		/* blank message to write on */
+int 
+pmsg_unpack (
+    struct pmsg *mp,		/* message to unpack from */
+    struct pmsg *mp2		/* blank message to write on */
+)
 {
 	struct frag *fp;
 	int cc;
@@ -2882,11 +2686,8 @@ pmsg_unpack(mp, mp2)
 static void internal_pre_bcopy(unsigned int, unsigned int, int);
 void read_prefetch_region(unsigned int, int);
 
-static void
-pre_bcopy(s1, s2, n)
-	unsigned int s1;
-	unsigned int s2;
-	int n;
+static void 
+pre_bcopy (unsigned int s1, unsigned int s2, int n)
 {
 	int offset;
 
@@ -2922,11 +2723,8 @@ pre_bcopy(s1, s2, n)
 	return;
 }
 
-static void
-internal_pre_bcopy(s1, s2, n)
-	unsigned int s1;
-	unsigned int s2;
-	int n;
+static void 
+internal_pre_bcopy (unsigned int s1, unsigned int s2, int n)
 {
 	read_prefetch_region(s1, 192);				/* prefetch 0, 1 & 2 */
 	while (1) {

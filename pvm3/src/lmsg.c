@@ -41,7 +41,7 @@
 #include "lmsg.h"
 
 
-extern void pvmbailout();
+extern void pvmbailout(int n);
 
 
 /***************

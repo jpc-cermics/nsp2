@@ -250,8 +250,7 @@
 #define SIZ(p) sizeof(p)
 #endif
 
-
-char *inadport_decimal();
+char *inadport_decimal(struct sockaddr_in *sad);
 
 
 /***************
@@ -279,9 +278,7 @@ extern int tidhmask;				/* from pvmd.c */
 *	Make a new host descriptor.
 */
 
-struct hostd *
-hd_new(hh)
-	int hh;		/* index in host table */
+struct hostd *hd_new(int hh)
 {
 	struct hostd *hp;
 
@@ -309,9 +306,7 @@ hd_new(hh)
 *	Probably want to use hd_unref() instead.
 */
 
-void
-hd_free(hp)
-	struct hostd *hp;
+void hd_free(struct hostd *hp)
 {
 	struct mca *mcap;
 
@@ -358,18 +353,14 @@ hd_free(hp)
 *	reaches zero.
 */
 
-void
-hd_unref(hp)
-	struct hostd *hp;
+void hd_unref(struct hostd *hp)
 {
 	if (--hp->hd_ref < 1)
 		hd_free(hp);
 }
 
 
-void
-hd_dump(hp)
-	struct hostd *hp;
+void hd_dump(struct hostd *hp)
 {
 	int n;
 	struct pkt *pp, *pp2;
@@ -417,10 +408,7 @@ hd_dump(hp)
 *	Get a host descriptor by hostname.
 */
 
-struct hostd *
-nametohost(htp, name)
-	struct htab *htp;
-	char *name;
+struct hostd *nametohost(struct htab *htp, char *name)
 {
 	int hh;
 	struct hostd *hp;
@@ -440,10 +428,7 @@ nametohost(htp, name)
 *	Get a host descriptor by its host table index.
 */
 
-struct hostd *
-indtohost(htp, n)
-	struct htab *htp;
-	int n;
+struct hostd *indtohost(struct htab *htp, int n)
 {
 	return (n >= 1 && n <= htp->ht_last) ? htp->ht_hosts[n] : 0;
 }
@@ -454,10 +439,7 @@ indtohost(htp, n)
 *	Get a host descriptor by its tid.
 */
 
-struct hostd *
-tidtohost(htp, tid)
-	struct htab *htp;
-	int tid;
+struct hostd *tidtohost(struct htab *htp, int tid)
 {
 	return indtohost(htp, (tid & tidhmask) >> (ffs(tidhmask) - 1));
 }
@@ -468,9 +450,7 @@ tidtohost(htp, tid)
 *	Free a host table and unref all hosts in it.
 */
 
-void
-ht_free(htp)
-	struct htab *htp;
+void ht_free(struct htab *htp)
 {
 	int i;
 
@@ -488,9 +468,8 @@ ht_free(htp)
 *	is extended as needed.
 */
 
-struct htab *
-ht_new(siz)
-	int siz;		/* initial length of ht_hosts[] */
+struct htab * ht_new( int siz)
+/* initial length of ht_hosts[] */
 {
 	struct htab *htp;
 
@@ -511,10 +490,7 @@ ht_new(siz)
 *	Update ht_narch.
 */
 
-void
-ht_insert(htp, hp)
-	struct htab *htp;
-	struct hostd *hp;
+void ht_insert(	struct htab *htp, 	struct hostd *hp)
 {
 	int hh;
 	int i;
@@ -597,10 +573,7 @@ ht_insert(htp, hp)
 *	Remove a host from a host table and unreference it.
 */
 
-void
-ht_delete(htp, hp)
-	struct htab *htp;
-	struct hostd *hp;
+void ht_delete(struct htab *htp, struct hostd *hp)
 {
 	int hh;
 	int i;
@@ -647,9 +620,7 @@ ht_delete(htp, hp)
 }
 
 
-void
-ht_dump(htp)
-	struct htab *htp;
+void ht_dump(struct htab *htp)
 {
 	int hh;
 
@@ -668,9 +639,7 @@ ht_dump(htp)
 *	Add entries in src host table to dst host table.
 */
 
-int
-ht_merge(dst, src)
-	struct htab *dst, *src;
+int ht_merge(struct htab *dst,struct htab *src)
 {
 	int hh;
 	struct hostd *hp;
@@ -687,10 +656,9 @@ ht_merge(dst, src)
 *	Apply default settings to unspecified fields of hostd.
 */
 
-int
-applydefaults(hp, defhp)
-	struct hostd *hp;		/* hostd to modify */
-	struct hostd *defhp;	/* default settings */
+int applydefaults(struct hostd *hp,  struct hostd *defhp)
+/* hostd to modify */
+/* default settings */
 {
 	if (!hp->hd_login && defhp->hd_login)
 		hp->hd_login = STRALLOC(defhp->hd_login);
@@ -730,10 +698,7 @@ applydefaults(hp, defhp)
 *	Parse hostfile line into hostd.
 */
 
-int
-parsehost(buf, hp)
-	char *buf;
-	struct hostd *hp;
+int parsehost(char *buf, struct hostd *hp)
 {
 	char *av[10];		/* parsed words */
 	int ac;
@@ -825,9 +790,7 @@ bad:
 *	filled in.
 */
 
-struct htab *
-readhostfile(fn)
-	char *fn;
+struct htab *readhostfile(char *fn)
 {
 	struct htab *htp;
 	struct hostd *hp;
@@ -963,10 +926,9 @@ bail:
 
 #ifdef	SIOCGIFCONF
 
-int
-iflist(alp, np)
-	struct in_addr **alp;	/* return list of addresses */
-	int *np;				/* return len of alp */
+int iflist(struct in_addr **alp,int *np)
+/* return list of addresses */
+/* return len of alp */
 {
 	int soc = -1;						/* socket */
 	static struct in_addr *iplist = 0;	/* list of interface addrs found */
@@ -1049,9 +1011,9 @@ bail:
 #else	/*SIOCGIFCONF*/
 
 int
-iflist(alp, np)
-	struct in_addr **alp;	/* return list of addresses */
-	int *np;				/* return len of alp */
+iflist(struct in_addr **alp, int *np)
+/* return list of addresses */
+/* return len of alp */
 {
 	static struct in_addr *iplist = 0;	/* list of interface addrs found */
 	int nip = 0;						/* length of iplist */
@@ -1098,11 +1060,10 @@ bail:
 *	Returns 1 if too many words.
 */
 
-int
-acav(s, acp, av)
-	char *s;		/* the string to parse */
-	int *acp;		/* max words in, ac out */
-	char **av;		/* pointers to args */
+int acav(char *s, int *acp, char **av)
+/* the string to parse */
+/* max words in, ac out */
+/* pointers to args */
 {
 	register int ac;
 	register char *p = s;

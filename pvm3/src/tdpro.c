@@ -352,7 +352,7 @@
 
 extern void task_dump();
 char *debug_flags();
-char *inadport_hex();
+char *inadport_hex(struct sockaddr_in *sad);
 void i_dump();
 void tev_send_newtask();
 void tev_send_spntask();

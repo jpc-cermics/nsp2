@@ -699,9 +699,7 @@ hex_inadport(s, sad)
 *	Returns printable string corr. to sockaddr_in with addr in decimal.
 */
 
-char *
-inadport_decimal(sad)
-	struct sockaddr_in *sad;
+char *inadport_decimal(struct sockaddr_in *sad)
 {
 	static char buf[32];
 	int a;
@@ -722,9 +720,7 @@ inadport_decimal(sad)
 *	Returns printable string corr. to sockaddr_in with addr in hex.
 */
 
-char *
-inadport_hex(sad)
-	struct sockaddr_in *sad;
+char *inadport_hex(struct sockaddr_in *sad)
 {
 	static char buf[16];
 	int a;
@@ -1210,10 +1206,7 @@ static struct nametag nametaglist[] = {
 *	If found is nonnull, return whether found.
 */
 
-char *
-pvmnametag(tag, found)
-	int tag;
-	int *found;
+char *pvmnametag(int tag, int * found)
 {
 	static char buf[32];
 

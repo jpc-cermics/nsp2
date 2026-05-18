@@ -368,7 +368,7 @@
  * Revision 1.10  1996/12/18  22:27:43  pvmsrc
  * Extracted duplicate versions of routines from lpvm/mimd/shmem.c,
  * 	inserted into shared lpvmgen.c:
- * 	- pvmbailout().
+ * 	- pvmbailout(0).
  * 	- pvmlogerror().
  * 	- vpvmlogprintf(), pvmlogprintf().  (hope these work on MPP & shmem)
  * 	- pvmlogperror().
@@ -682,11 +682,13 @@
 char *getenv();
 void hex_inadport __ProtoGlarp__ (( char *, struct sockaddr_in * ));
 
-extern char *inadport_decimal();
-extern char *inadport_hex();
+extern char *inadport_decimal(struct sockaddr_in *sad)
+extern char *inadport_hex(struct sockaddr_in *sad);
+
 char *pvmgetpvmd();
 char *pvmdsockfile();
-char *pvmnametag();
+char *pvmnametag(int tag, int * found);
+
 struct pmsg *midtobuf();
 struct pmsg *umbuf_new();
 char *debug_flags();

@@ -95,7 +95,7 @@
 #include "bfunc.h"
 
 
-extern void pvmbailout();
+extern void pvmbailout(int n);
 
 
 /***************

@@ -443,16 +443,16 @@
 #include "global.h"
 
 
-void pvmbailout();
-char *inadport_hex();
-char *getenv();
+extern void pvmbailout(int n);
+extern char *inadport_hex(struct sockaddr_in *sad);
+char *getenv(const char *name);
 void hex_inadport __ProtoGlarp__ (( char *, struct sockaddr_in * ));
 void mesg_rewind __ProtoGlarp__ (( struct pmsg * ));
-void tev_send_newtask();
-
-char **colonsep();
-char *varsub();
-char *pvmnametag();
+extern void tev_send_newtask(int dst,int ctx,int tag,int tid,int ptid,int flags,char * name );
+  
+char ** colonsep(char *s);
+char *varsub(char *);
+char *pvmnametag(int tag, int * found);
 
 extern int pvmdebmask;				/* from pvmd.c */
 extern char **epaths;				/* from pvmd.c */
@@ -485,56 +485,56 @@ int hosterwid = 0;					/* wid waiting on hoster */
  **           **
  ***************/
 
-int dm_add();
-int dm_addack();
-int dm_db();
-int dm_dback();
-int dm_delhost();
-int dm_delhostack();
-int dm_halt();
-int dm_hostsync();
-int dm_hostsyncack();
-int dm_htcommit();
-int dm_htdel();
-int dm_htupd();
-int dm_htupdack();
-int dm_mca();
-int dm_notify();
-int dm_notifyack();
-int dm_null();
-int dm_pstat();
-int dm_pstatack();
-int dm_reset();
-int dm_resetack();
-int dm_sendsig();
-int dm_slconf();
-int dm_exec();
-int dm_execack();
-int dm_startack();
-int dm_task();
-int dm_taskack();
-int dm_taskout();
+int dm_add(struct hostd *hp, struct pmsg *mp);
+int dm_addack(struct hostd *hp, struct pmsg *mp);
+int dm_exec(struct hostd *hp,struct pmsg *mp);
+int dm_execack(struct hostd *hp, struct pmsg *mp);
+int dm_sendsig(struct hostd *hp, struct pmsg *mp);
+int dm_htupd(struct hostd *hp, struct pmsg *mp);
+int dm_htupdack(struct hostd *hp, struct pmsg *mp);
+int dm_htcommit(struct hostd *hp, struct pmsg *mp);
+int dm_slconf(struct hostd *hp, struct pmsg *mp);
+int dm_startack(struct hostd *hp, struct pmsg *mp);
+int dm_task(struct hostd *hp, struct pmsg *mp);
+int dm_taskack(struct hostd *hp, struct pmsg *mp);
+int dm_delhost(struct hostd *hp, struct pmsg *mp);
+int dm_delhostack(struct hostd *hp, struct pmsg *mp);
+int dm_null(struct hostd *hp, struct pmsg *mp);
+int dm_taskout(struct hostd *hp, struct pmsg *mp);
+int dm_pstat(struct hostd *hp, struct pmsg *mp);
+int dm_pstatack(struct hostd *hp, struct pmsg *mp);
+int dm_halt(struct hostd *hp, struct pmsg *mp);
+int dm_mca(struct hostd *hp, struct pmsg *mp);
+int dm_notify(struct hostd *hp, struct pmsg *mp);
+int dm_notifyack(struct hostd *hp, struct pmsg *mp);
+int dm_db(struct hostd *hp, struct pmsg *mp);
+int dm_dback(struct hostd *hp, struct pmsg *mp);
+int dm_reset(struct hostd *hp, struct pmsg *mp);
+int dm_resetack(struct hostd *hp, struct pmsg *mp);
+int dm_htdel(struct hostd *hp, struct pmsg *mp);
+int dm_hostsync(struct hostd *hp, struct pmsg *mp);
+int dm_hostsyncack(struct hostd *hp, struct pmsg *mp);
 
-int (*netswitch[])() = {
-	dm_add, dm_addack,
-	dm_exec, dm_execack,
-	dm_sendsig,
-	dm_htupd, dm_htupdack,
-	dm_htcommit,
-	dm_slconf,
-	dm_startack,
-	dm_task, dm_taskack,
-	dm_delhost, dm_delhostack,
-	dm_null,
-	dm_taskout,
-	dm_pstat, dm_pstatack,
-	dm_halt,
-	dm_mca,
-	dm_notify, dm_notifyack,
-	dm_db, dm_dback,
-	dm_reset, dm_resetack,
-	dm_htdel,
-	dm_hostsync, dm_hostsyncack,
+int (*netswitch[])(struct hostd *hp, struct pmsg *mp) = {
+  dm_add, dm_addack,
+  dm_exec, dm_execack,
+  dm_sendsig,
+  dm_htupd, dm_htupdack,
+  dm_htcommit,
+  dm_slconf,
+  dm_startack,
+  dm_task, dm_taskack,
+  dm_delhost, dm_delhostack,
+  dm_null,
+  dm_taskout,
+  dm_pstat, dm_pstatack,
+  dm_halt,
+  dm_mca,
+  dm_notify, dm_notifyack,
+  dm_db, dm_dback,
+  dm_reset, dm_resetack,
+  dm_htdel,
+  dm_hostsync, dm_hostsyncack,
 };
 
 
@@ -546,9 +546,7 @@ int (*netswitch[])() = {
 *	Send a HTDEL message to remaining hosts except us.
 */
 
-int
-hostfailentry(hp)
-	struct hostd *hp;
+int hostfailentry(struct hostd *hp)
 {
 	int hpart = hp->hd_hostpart;
 	struct waitc *wp, *wp2;
@@ -743,10 +741,7 @@ hostfailentry(hp)
 }
 
 
-int
-netentry(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int netentry(struct hostd *hp, struct pmsg *mp)
 {
 	int c = mp->m_tag;
 
@@ -788,10 +783,9 @@ bail:
 *	Return as many as are available.
 */
 
-int
-hostids_new(num, tids)
-	int *num;			/* count requested, returned */
-	int *tids;			/* return tids */
+int hostids_new(int *num, int *tids)
+/* count requested, returned */
+/* return tids */
 {
 	static int lasthh = 1;
 	int oldhh;
@@ -822,8 +816,7 @@ done:
 }
 
 
-int free_waitc_add(wxp)
-	struct waitc_add *wxp;
+int free_waitc_add(struct waitc_add *wxp)
 {
 	int i;
 
@@ -841,10 +834,9 @@ int free_waitc_add(wxp)
 *	start 'em.
 */
 
-int
-addhosts(mp, rmp)
-	struct pmsg *mp;	/* the request message */
-	struct pmsg *rmp;	/* reply message blank */
+int addhosts(struct pmsg *mp,struct pmsg *rmp)
+/* the request message */
+/* reply message blank */
 {
 	struct hostd *hp, *hp2;
 	struct pmsg *mp2;
@@ -1339,10 +1331,7 @@ hosterforkexec(tid, name, tpp)
 *EndDocThis
 */
 
-int
-dm_add(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_add(struct hostd *hp, struct pmsg *mp)
 {
 	struct pmsg *rmp;
 
@@ -1373,10 +1362,7 @@ dm_add(hp, mp)
 *	}
 */
 
-int
-dm_addack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_addack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -1400,10 +1386,10 @@ dm_addack(hp, mp)
 */
 
 int
-exectasks(mp, rmp, schtid)
-	struct pmsg *mp;		/* the request message */
-	struct pmsg *rmp;		/* reply message blank */
-	int schtid;				/* scheduler for new tasks */
+exectasks(struct pmsg *mp, struct pmsg *rmp, int schtid)
+/* the request message */
+/* reply message blank */
+/* scheduler for new tasks */
 {
 	struct pmsg *mp2;			/* reply message hdl */
 	int i;
@@ -1594,10 +1580,7 @@ cleanup:
 *	}
 */
 
-int
-dm_exec(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_exec(struct hostd *hp,struct pmsg *mp)
 {
 	struct pmsg *rmp;
 
@@ -1623,10 +1606,7 @@ dm_exec(hp, mp)
 *	}
 */
 
-int
-dm_execack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_execack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 	struct waitc_spawn *wxp;
@@ -1698,10 +1678,7 @@ bad:
 *	}
 */
 
-int
-dm_sendsig(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_sendsig(struct hostd *hp, struct pmsg *mp)
 {
 	int tid;
 	int signum;
@@ -1746,10 +1723,7 @@ dm_sendsig(hp, mp)
 *	}
 */
 
-int
-dm_htupd(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_htupd(struct hostd *hp, struct pmsg *mp)
 {
 	int count;			/* number of hosts in message */
 	int hh;
@@ -1813,10 +1787,7 @@ dm_htupd(hp, mp)
 *	DM_HTUPDACK(wid_rtn) { }
 */
 
-int
-dm_htupdack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_htupdack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -1853,10 +1824,8 @@ dm_htupdack(hp, mp)
 *	Generates a host table containing entries in ht2 but not in ht1.
 */
 
-struct htab *
-ht_diff(htp2, htp1)
-	struct htab *htp2;		/* more */
-	struct htab *htp1;		/* less */
+struct htab * ht_diff(struct htab *htp2, struct htab *htp1)
+/* more *//* less */
 {
 	struct htab *htp;
 	int hh;
@@ -1876,9 +1845,9 @@ ht_diff(htp2, htp1)
 *	Sends a message containing count and list of new d-tids.
 */
 
-int gotnewhosts(htp2, htp1)
-	struct htab *htp2;		/* new host table */
-	struct htab *htp1;		/* old host table */
+int gotnewhosts(struct htab *htp2, struct htab *htp1)
+/* new host table */
+/* old host table */
 {
 	struct pmsg *mp;
 	struct htab *htp;
@@ -1920,10 +1889,7 @@ int gotnewhosts(htp2, htp1)
 *	DM_HTCOMMIT { }
 */
 
-int
-dm_htcommit(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_htcommit(struct hostd *hp, struct pmsg *mp)
 {
 	struct htab *htp;
 
@@ -1968,10 +1934,7 @@ dm_htcommit(hp, mp)
 *	}
 */
 
-int
-dm_slconf(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_slconf(struct hostd *hp, struct pmsg *mp)
 {
 	int t;				/* field type */
 	char *s, *s2;
@@ -2059,9 +2022,8 @@ dm_slconf(hp, mp)
 */
 
 int
-startack(wp, mp)
-	struct waitc *wp;		/* wait context on hoster */
-	struct pmsg *mp;
+startack(struct waitc *wp, struct pmsg *mp)
+/* wait context on hoster */
 {
 	struct hostd *hp;
 	struct pmsg *mp2;
@@ -2384,10 +2346,7 @@ startack(wp, mp)
 *	}
 */
 
-int
-dm_startack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_startack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;		/* wait context on pvmd' */
 
@@ -2411,10 +2370,7 @@ dm_startack(hp, mp)
 *	}
 */
 
-int
-dm_task(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_task(struct hostd *hp, struct pmsg *mp)
 {
 	struct task *tp;
 	struct pmsg *mp2;
@@ -2478,10 +2434,7 @@ dm_task(hp, mp)
 *	}
 */
 
-int
-dm_taskack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_taskack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 	struct pmsg *mp2;
@@ -2531,10 +2484,7 @@ dm_taskack(hp, mp)
 *	}
 */
 
-int
-dm_delhost(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_delhost(struct hostd *hp, struct pmsg *mp)
 {
 	int count;
 	char *buf;
@@ -2633,10 +2583,7 @@ dm_delhost(hp, mp)
 *	}
 */
 
-int
-dm_delhostack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_delhostack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -2658,10 +2605,7 @@ dm_delhostack(hp, mp)
 *	DM_NULL { }
 */
 
-int
-dm_null(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_null(struct hostd *hp, struct pmsg *mp)
 {
 	hp = hp;
 	mp = mp;
@@ -2683,10 +2627,7 @@ dm_null(hp, mp)
 *	}
 */
 
-int
-dm_taskout(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_taskout(struct hostd *hp, struct pmsg *mp)
 {
 	int tid;
 	int l;
@@ -2735,10 +2676,7 @@ dm_taskout(hp, mp)
 *	}
 */
 
-int
-dm_pstat(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_pstat(struct hostd *hp, struct pmsg *mp)
 {
 	int tid;
 	struct pmsg *mp2;
@@ -2768,10 +2706,7 @@ dm_pstat(hp, mp)
 *	}
 */
 
-int
-dm_pstatack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_pstatack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -2793,10 +2728,7 @@ dm_pstatack(hp, mp)
 *	DM_HALT { }
 */
 
-int
-dm_halt(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_halt(struct hostd *hp, struct pmsg *mp)
 {
 	int hh;
 
@@ -2823,10 +2755,7 @@ dm_halt(hp, mp)
 *	}
 */
 
-int
-dm_mca(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_mca(struct hostd *hp, struct pmsg *mp)
 {
 	struct mca *mcap;
 	int i;
@@ -2861,10 +2790,7 @@ dm_mca(hp, mp)
 *	}
 */
 
-int
-dm_notify(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_notify(struct hostd *hp, struct pmsg *mp)
 {
 	int what, tid;
 	struct waitc *wp;
@@ -2906,10 +2832,7 @@ dm_notify(hp, mp)
 *	DM_NOTIFYACK(wid_rtn) { }
 */
 
-int
-dm_notifyack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_notifyack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -2945,10 +2868,7 @@ dm_notifyack(hp, mp)
 *	}
 */
 
-int
-dm_db(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_db(struct hostd *hp, struct pmsg *mp)
 {
 	int opcode;					/* op requested */
 	int tid;
@@ -3187,10 +3107,7 @@ badformat:
 *	}
 */
 
-int
-dm_dback(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_dback(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -3215,10 +3132,7 @@ dm_dback(hp, mp)
 *	}
 */
 
-int
-dm_reset(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_reset(struct hostd *hp, struct pmsg *mp)
 {
 	int tid;
 	struct waitc *wp;
@@ -3256,10 +3170,7 @@ dm_reset(hp, mp)
 *	DM_RESETACK(wid_rtn) { }
 */
 
-int
-dm_resetack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_resetack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -3280,10 +3191,7 @@ dm_resetack(hp, mp)
 }
 
 
-int
-dm_htdel(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_htdel(struct hostd *hp, struct pmsg *mp)
 {
 	int serial;
 	int tid;
@@ -3323,10 +3231,7 @@ dm_htdel(hp, mp)
 *	DM_HOSTSYNC(wid) { }
 */
 
-int
-dm_hostsync(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_hostsync(struct hostd *hp, struct pmsg *mp)
 {
 	struct pmsg *mp2;
 	struct timeval now;
@@ -3356,10 +3261,7 @@ dm_hostsync(hp, mp)
 *	}
 */
 
-int
-dm_hostsyncack(hp, mp)
-	struct hostd *hp;
-	struct pmsg *mp;
+int dm_hostsyncack(struct hostd *hp, struct pmsg *mp)
 {
 	struct waitc *wp;
 	int i;
@@ -3379,8 +3281,7 @@ dm_hostsyncack(hp, mp)
 }
 
 
-struct mca *
-mca_new()
+struct mca *mca_new(void)
 {
 	struct mca *mcap;
 
@@ -3393,9 +3294,7 @@ mca_new()
 }
 
 
-void
-mca_free(mcap)
-	struct mca *mcap;
+void mca_free(struct mca *mcap)
 {
 	LISTDELETE(mcap, mc_link, mc_rlink);
 	if (mcap->mc_dsts)
@@ -3404,9 +3303,7 @@ mca_free(mcap)
 }
 
 
-struct pmsg *
-mesg_new(master)
-	int master;
+struct pmsg *mesg_new(int master)
 {
 	struct pmsg *mp;
 

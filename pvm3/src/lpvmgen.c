@@ -492,7 +492,7 @@
  * Revision 1.7  1996/12/18  22:27:46  pvmsrc
  * Extracted duplicate versions of routines from lpvm/mimd/shmem.c,
  * 	inserted into shared lpvmgen.c:
- * 	- pvmbailout().
+ * 	- pvmbailout(0).
  * 	- pvmlogerror().
  * 	- vpvmlogprintf(), pvmlogprintf().  (hope these work on MPP & shmem)
  * 	- pvmlogperror().
@@ -760,7 +760,7 @@ def_match(mid, tid, tag)
 }
 
 
-/*	pvmbailout()
+/*	pvmbailout(0)
 *
 *	Called by low-level stuff in f.e. pvmfrag.c.  Don't really want to
 *	bail in libpvm.

@@ -129,15 +129,7 @@ tev_init_pvmd( dst, ctx, tag )
 }
 
 
-void
-tev_send_newtask( dst, ctx, tag, tid, ptid, flags, name )
-	int dst;
-	int ctx;
-	int tag;
-	int tid;
-	int ptid;
-	int flags;
-	char *name;
+void tev_send_newtask(int dst,int ctx,int tag,int tid,int ptid,int flags,char * name )
 {
 	static int checklist[CHECKLISTSIZE];
 	static int start = 0;

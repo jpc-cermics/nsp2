@@ -92,8 +92,8 @@
 #endif
 
 struct encvec {
-	int (*enc_init)();	/* initialize write */
-	int (*dec_init)();	/* initialize read */
+	int (*enc_init)(struct pmsg *mp);	/* initialize write */
+	int (*dec_init)(struct pmsg *mp);	/* initialize read */
 	int (*enc_byte)();	/* encode bytes */
 	int (*dec_byte)();	/* decode bytes */
 	int (*enc_short)();	/* encode shorts */
