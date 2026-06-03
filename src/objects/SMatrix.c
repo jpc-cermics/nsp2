@@ -2070,7 +2070,7 @@ NspMatrix *nsp_smatrix_strindex(nsp_const_string Str,nsp_const_string Motif)
 {
   NspMatrix *Loc;
   int k, count, maxcount, lstr = strlen(Str), lmotif = strlen(Motif);
-  char *s;
+  const char *s;
 
   if (lmotif == 0 || lmotif > lstr) 
     {

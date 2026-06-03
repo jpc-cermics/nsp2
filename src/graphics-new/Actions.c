@@ -68,7 +68,7 @@ void __nsp_gr_reset_handler(void)
 
 /* add handlers for delete action */
 
-static void nsp_gr_deletegwin_handler_none (win)int win; {};
+static void nsp_gr_deletegwin_handler_none (int win) {};
 
 void __nsp_gr_deletegwin_handler_sci (int win)
 {

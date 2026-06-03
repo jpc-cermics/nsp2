@@ -1498,34 +1498,34 @@
 ;;   )
 ;; )
 
-(define-enum GTlsDatabaseLookupFlags
-  (in-module "Gio")
-  (c-name "GTlsDatabaseLookupFlags")
-  (gtype-id "G_TYPE_TLS_DATABASE_LOOKUP_FLAGS")
-  (values
-    '("none" "G_TLS_DATABASE_LOOKUP_NONE")
-    '("keypair" "G_TLS_DATABASE_LOOKUP_KEYPAIR")
-  )
-)
+;; (define-enum GTlsDatabaseLookupFlags
+;;   (in-module "Gio")
+;;   (c-name "GTlsDatabaseLookupFlags")
+;;   (gtype-id "G_TYPE_TLS_DATABASE_LOOKUP_FLAGS")
+;;   (values
+;;     '("none" "G_TLS_DATABASE_LOOKUP_NONE")
+;;     '("keypair" "G_TLS_DATABASE_LOOKUP_KEYPAIR")
+;;   )
+;; )
 
-(define-enum GTlsCertificateRequestFlags
-  (in-module "Gio")
-  (c-name "GTlsCertificateRequestFlags")
-  (gtype-id "G_TYPE_TLS_CERTIFICATE_REQUEST_FLAGS")
-  (values
-    '("none" "G_TLS_CERTIFICATE_REQUEST_NONE")
-  )
-)
+;; (define-enum GTlsCertificateRequestFlags
+;;   (in-module "Gio")
+;;   (c-name "GTlsCertificateRequestFlags")
+;;   (gtype-id "G_TYPE_TLS_CERTIFICATE_REQUEST_FLAGS")
+;;   (values
+;;     '("none" "G_TLS_CERTIFICATE_REQUEST_NONE")
+;;   )
+;; )
 
-(define-enum GIOModuleScopeFlags
-  (in-module "Gio")
-  (c-name "GIOModuleScopeFlags")
-  (gtype-id "G_TYPE_IO_MODULE_SCOPE_FLAGS")
-  (values
-    '("none" "G_IO_MODULE_SCOPE_NONE")
-    '("block-duplicates" "G_IO_MODULE_SCOPE_BLOCK_DUPLICATES")
-  )
-)
+;; (define-enum GIOModuleScopeFlags
+;;   (in-module "Gio")
+;;   (c-name "GIOModuleScopeFlags")
+;;   (gtype-id "G_TYPE_IO_MODULE_SCOPE_FLAGS")
+;;   (values
+;;     '("none" "G_IO_MODULE_SCOPE_NONE")
+;;     '("block-duplicates" "G_IO_MODULE_SCOPE_BLOCK_DUPLICATES")
+;;   )
+;; )
 
 (define-enum GSocketClientEvent
   (in-module "Gio")

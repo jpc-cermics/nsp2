@@ -27740,41 +27740,6 @@ static int _wrap_g_tls_database_create_certificate_handle(NspGTlsDatabase *self,
   return 1;
 }
 
-static int _wrap_g_tls_database_lookup_certificate_for_handle(NspGTlsDatabase *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {string,obj_check,obj,new_opts, t_end};
-  nsp_option opts[] = {
-	{"cancellable",obj,NULLOBJ,-1},
-	{NULL,t_end,NULLOBJ,-1} };
-  char *handle;
-  NspGObject *interaction, *nsp_cancellable = NULL;
-  GTlsDatabaseLookupFlags flags;
-  NspObject *nsp_flags = NULL, *nsp_ret;
-  GCancellable *cancellable = NULL;
-  GError *error = NULL;
-  GTlsCertificate *ret;
-  if ( GetArgs(stack,rhs,opt,T,&handle, &nsp_type_gtlsinteraction, &interaction, &nsp_flags, opts, &nsp_cancellable) == FAIL) return RET_BUG;
-  if (nspg_enum_get_value(G_TYPE_TLS_DATABASE_LOOKUP_FLAGS, nsp_flags, &flags)== FAIL)
-      return RET_BUG;
-  if ( nsp_cancellable != NULL ) {
-    if ( IsGCancellable((NspObject *)nsp_cancellable))
-      cancellable = G_CANCELLABLE(nsp_cancellable->obj);
-    else if (! IsNone((NspObject *)nsp_cancellable)) {
-         Scierror( "Error: cancellable should be a GCancellable or None\n");
-         return RET_BUG;
-    }
-  }
-    ret =g_tls_database_lookup_certificate_for_handle(G_TLS_DATABASE(self->obj),handle,G_TLS_INTERACTION(interaction->obj),flags,cancellable,&error);
-  if ( error != NULL ) {
-    Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
-    return RET_BUG;
-  }
-  nsp_type_gtlscertificate = new_type_gtlscertificate(T_BASE);
-  if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtlscertificate))== NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
 static int _wrap_g_tls_database_lookup_certificate_for_handle_finish(NspGTlsDatabase *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj_check, t_end};
@@ -27784,40 +27749,6 @@ static int _wrap_g_tls_database_lookup_certificate_for_handle_finish(NspGTlsData
   NspObject *nsp_ret;
   if ( GetArgs(stack,rhs,opt,T,&nsp_type_gasyncresult, &result) == FAIL) return RET_BUG;
     ret =g_tls_database_lookup_certificate_for_handle_finish(G_TLS_DATABASE(self->obj),G_ASYNC_RESULT(result->obj),&error);
-  if ( error != NULL ) {
-    Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
-    return RET_BUG;
-  }
-  nsp_type_gtlscertificate = new_type_gtlscertificate(T_BASE);
-  if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtlscertificate))== NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int _wrap_g_tls_database_lookup_certificate_issuer(NspGTlsDatabase *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {obj_check,obj_check,obj,new_opts, t_end};
-  nsp_option opts[] = {
-	{"cancellable",obj,NULLOBJ,-1},
-	{NULL,t_end,NULLOBJ,-1} };
-  NspGObject *certificate, *interaction, *nsp_cancellable = NULL;
-  GTlsDatabaseLookupFlags flags;
-  NspObject *nsp_flags = NULL, *nsp_ret;
-  GCancellable *cancellable = NULL;
-  GError *error = NULL;
-  GTlsCertificate *ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtlscertificate, &certificate, &nsp_type_gtlsinteraction, &interaction, &nsp_flags, opts, &nsp_cancellable) == FAIL) return RET_BUG;
-  if (nspg_enum_get_value(G_TYPE_TLS_DATABASE_LOOKUP_FLAGS, nsp_flags, &flags)== FAIL)
-      return RET_BUG;
-  if ( nsp_cancellable != NULL ) {
-    if ( IsGCancellable((NspObject *)nsp_cancellable))
-      cancellable = G_CANCELLABLE(nsp_cancellable->obj);
-    else if (! IsNone((NspObject *)nsp_cancellable)) {
-         Scierror( "Error: cancellable should be a GCancellable or None\n");
-         return RET_BUG;
-    }
-  }
-    ret =g_tls_database_lookup_certificate_issuer(G_TLS_DATABASE(self->obj),G_TLS_CERTIFICATE(certificate->obj),G_TLS_INTERACTION(interaction->obj),flags,cancellable,&error);
   if ( error != NULL ) {
     Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
     return RET_BUG;
@@ -27867,9 +27798,7 @@ static int _wrap_g_tls_database_lookup_certificates_issued_by_finish(NspGTlsData
 static NspMethods gtlsdatabase_methods[] = {
   {"verify_chain_finish",(nsp_method *) _wrap_g_tls_database_verify_chain_finish},
   {"create_certificate_handle",(nsp_method *) _wrap_g_tls_database_create_certificate_handle},
-  {"lookup_certificate_for_handle",(nsp_method *) _wrap_g_tls_database_lookup_certificate_for_handle},
   {"lookup_certificate_for_handle_finish",(nsp_method *) _wrap_g_tls_database_lookup_certificate_for_handle_finish},
-  {"lookup_certificate_issuer",(nsp_method *) _wrap_g_tls_database_lookup_certificate_issuer},
   {"lookup_certificate_issuer_finish",(nsp_method *) _wrap_g_tls_database_lookup_certificate_issuer_finish},
   {"lookup_certificates_issued_by_finish",(nsp_method *) _wrap_g_tls_database_lookup_certificates_issued_by_finish},
   { NULL, NULL}
@@ -28147,86 +28076,6 @@ static int _wrap_g_tls_interaction_ask_password_finish(NspGTlsInteraction *self,
 }
 
 #if GLIB_CHECK_VERSION(2,40,0)
-static int _wrap_g_tls_interaction_invoke_request_certificate(NspGTlsInteraction *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {obj_check,obj,new_opts, t_end};
-  nsp_option opts[] = {
-	{"cancellable",obj,NULLOBJ,-1},
-	{NULL,t_end,NULLOBJ,-1} };
-  NspGObject *connection, *nsp_cancellable = NULL;
-  GTlsCertificateRequestFlags flags;
-  NspObject *nsp_flags = NULL;
-  GCancellable *cancellable = NULL;
-  GError *error = NULL;
-  gint ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtlsconnection, &connection, &nsp_flags, opts, &nsp_cancellable) == FAIL) return RET_BUG;
-  if (nspg_enum_get_value(G_TYPE_TLS_CERTIFICATE_REQUEST_FLAGS, nsp_flags, &flags)== FAIL)
-      return RET_BUG;
-  if ( nsp_cancellable != NULL ) {
-    if ( IsGCancellable((NspObject *)nsp_cancellable))
-      cancellable = G_CANCELLABLE(nsp_cancellable->obj);
-    else if (! IsNone((NspObject *)nsp_cancellable)) {
-         Scierror( "Error: cancellable should be a GCancellable or None\n");
-         return RET_BUG;
-    }
-  }
-    ret =g_tls_interaction_invoke_request_certificate(G_TLS_INTERACTION(self->obj),G_TLS_CONNECTION(connection->obj),flags,cancellable,&error);
-  if ( error != NULL ) {
-    Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
-    return RET_BUG;
-  }
-  if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
-  return 1;
-}
-
-#else
-int _wrap_g_tls_interaction_invoke_request_certificate(Stack stack, int rhs, int opt, int lhs) /* invoke_request_certificate */
-{
-  Scierror("Error: function g_tls_interaction_invoke_request_certificate not available\n");
-  return RET_BUG;
-}
-#endif
-#if GLIB_CHECK_VERSION(2,40,0)
-static int _wrap_g_tls_interaction_request_certificate(NspGTlsInteraction *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {obj_check,obj,new_opts, t_end};
-  nsp_option opts[] = {
-	{"cancellable",obj,NULLOBJ,-1},
-	{NULL,t_end,NULLOBJ,-1} };
-  NspGObject *connection, *nsp_cancellable = NULL;
-  GTlsCertificateRequestFlags flags;
-  NspObject *nsp_flags = NULL;
-  GCancellable *cancellable = NULL;
-  GError *error = NULL;
-  gint ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtlsconnection, &connection, &nsp_flags, opts, &nsp_cancellable) == FAIL) return RET_BUG;
-  if (nspg_enum_get_value(G_TYPE_TLS_CERTIFICATE_REQUEST_FLAGS, nsp_flags, &flags)== FAIL)
-      return RET_BUG;
-  if ( nsp_cancellable != NULL ) {
-    if ( IsGCancellable((NspObject *)nsp_cancellable))
-      cancellable = G_CANCELLABLE(nsp_cancellable->obj);
-    else if (! IsNone((NspObject *)nsp_cancellable)) {
-         Scierror( "Error: cancellable should be a GCancellable or None\n");
-         return RET_BUG;
-    }
-  }
-    ret =g_tls_interaction_request_certificate(G_TLS_INTERACTION(self->obj),G_TLS_CONNECTION(connection->obj),flags,cancellable,&error);
-  if ( error != NULL ) {
-    Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
-    return RET_BUG;
-  }
-  if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
-  return 1;
-}
-
-#else
-int _wrap_g_tls_interaction_request_certificate(Stack stack, int rhs, int opt, int lhs) /* request_certificate */
-{
-  Scierror("Error: function g_tls_interaction_request_certificate not available\n");
-  return RET_BUG;
-}
-#endif
-#if GLIB_CHECK_VERSION(2,40,0)
 static int _wrap_g_tls_interaction_request_certificate_finish(NspGTlsInteraction *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj_check, t_end};
@@ -28254,8 +28103,6 @@ static NspMethods gtlsinteraction_methods[] = {
   {"invoke_ask_password",(nsp_method *) _wrap_g_tls_interaction_invoke_ask_password},
   {"ask_password",(nsp_method *) _wrap_g_tls_interaction_ask_password},
   {"ask_password_finish",(nsp_method *) _wrap_g_tls_interaction_ask_password_finish},
-  {"invoke_request_certificate",(nsp_method *) _wrap_g_tls_interaction_invoke_request_certificate},
-  {"request_certificate",(nsp_method *) _wrap_g_tls_interaction_request_certificate},
   {"request_certificate_finish",(nsp_method *) _wrap_g_tls_interaction_request_certificate_finish},
   { NULL, NULL}
 };
@@ -29828,7 +29675,7 @@ int _wrap_g_application_get_default(Stack stack, int rhs, int opt, int lhs) /* g
   return 1;
 }
 
-#line 29832 "gio.c"
+#line 29679 "gio.c"
 
 
 int _wrap_g_cancellable_get_current(Stack stack, int rhs, int opt, int lhs) /* g_cancellable_get_current */
@@ -30490,7 +30337,7 @@ int _wrap_g_resource_from_int(Stack stack, int rhs, int opt, int lhs) /* g_resou
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 30494 "gio.c"
+#line 30341 "gio.c"
 
 
 #line 228 "codegen-3.0/gio.override"
@@ -30518,7 +30365,7 @@ int _wrap_g_resource_new_from_data(Stack stack, int rhs, int opt, int lhs) /* g_
   return 1;
 }
 
-#line 30522 "gio.c"
+#line 30369 "gio.c"
 
 
 #line 205 "codegen-3.0/gio.override"
@@ -30543,7 +30390,7 @@ int _wrap_g_resource_load(Stack stack, int rhs, int opt, int lhs) /* g_resource_
   return 1;
 }
 
-#line 30547 "gio.c"
+#line 30394 "gio.c"
 
 
 int _wrap_g_settings_sync(Stack stack, int rhs, int opt, int lhs) /* g_settings_sync */
@@ -30659,7 +30506,7 @@ int _wrap_g_themed_icon_new_from_names(Stack stack, int rhs, int opt, int lhs) /
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 30663 "gio.c"
+#line 30510 "gio.c"
 
 
 int _wrap_g_vfs_get_default(Stack stack, int rhs, int opt, int lhs) /* g_vfs_get_default */
@@ -30952,9 +30799,6 @@ gio_add_constants(NspObject *module, const gchar *strip_prefix)
   nsp_enum_add_constants((NspHash  * ) module, G_TYPE_TLS_INTERACTION_RESULT, strip_prefix);
   nsp_flags_add_constants((NspHash * ) module, G_TYPE_DBUS_INTERFACE_SKELETON_FLAGS, strip_prefix);
   nsp_flags_add_constants((NspHash * ) module, G_TYPE_DBUS_OBJECT_MANAGER_CLIENT_FLAGS, strip_prefix);
-  nsp_enum_add_constants((NspHash  * ) module, G_TYPE_TLS_DATABASE_LOOKUP_FLAGS, strip_prefix);
-  nsp_enum_add_constants((NspHash  * ) module, G_TYPE_TLS_CERTIFICATE_REQUEST_FLAGS, strip_prefix);
-  nsp_enum_add_constants((NspHash  * ) module, G_TYPE_IO_MODULE_SCOPE_FLAGS, strip_prefix);
   nsp_enum_add_constants((NspHash  * ) module, G_TYPE_SOCKET_CLIENT_EVENT, strip_prefix);
   nsp_flags_add_constants((NspHash * ) module, G_TYPE_SUBPROCESS_FLAGS, strip_prefix);
   nsp_flags_add_constants((NspHash * ) module, G_TYPE_SETTINGS_BIND_FLAGS, strip_prefix);
@@ -31052,4 +30896,4 @@ void nsp_initialize_gio_types(void)
   new_type_gnativevolumemonitor(T_BASE);
 }
 
-#line 31056 "gio.c"
+#line 30900 "gio.c"
