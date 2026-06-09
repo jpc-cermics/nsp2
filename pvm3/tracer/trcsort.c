@@ -105,29 +105,26 @@ typedef struct tmpfile_struct *TMPFILE;
 
 /* Handler Routines */
 
-TRC_TEVREC save_tevrec();
-
-TMPFILE create_tmpfile();
-TMPFILE get_tmpfile();
-
-FPBUF create_fpbuf();
-
-void get_tevrec_tmpfile();
-void handle_event_split();
-void handle_event_join();
-void handle_passthru();
-void my_status_msg();
-void program_init();
-void free_fpbuf();
-void read_args();
-void sync_time();
-void close_fp();
-void trc_init();
-void cleanup();
-void usage();
-void bail();
-
-int verify_fp();
+TRC_TEVREC save_tevrec(TRC_TEVREC TR );
+TMPFILE create_tmpfile(void);
+TMPFILE get_tmpfile( int tid, struct timeval *tmptp, int createflag);
+FPBUF create_fpbuf(void);
+void get_tevrec_tmpfile( TMPFILE TF);
+void handle_event_split( TRC_ID trcid, TRC_TEVDESC TD, TRC_TEVREC TR);
+void handle_event_join(TRC_ID trcid, TRC_TEVDESC TD, TRC_TEVREC TR);
+void handle_passthru( TRC_ID trcid, char *str);
+void my_status_msg(TRC_ID ID, char *msg);
+void program_init(void);
+void free_fpbuf(FPBUF *ptr);
+void read_args(int argc, char **argv);
+void sync_time(TMPFILE TF);
+void close_fp(TMPFILE TF);
+void trc_init(void);
+void cleanup(void);
+void usage(void);
+void bail(void);
+int verify_fp(TMPFILE TF, char *rwstr);
+  
 
 
 /* Globals */
@@ -152,10 +149,7 @@ int		vflag;
 
 /* MAIN */
 
-int
-main( argc, argv )
-int argc;
-char **argv;
+int main( int argc, char **argv)
 {
 	TMPFILE NEXTTF;
 	TMPFILE HOSTTF;
@@ -311,11 +305,7 @@ char **argv;
 }
 
 
-void
-handle_event_split( trcid, TD, TR )
-TRC_ID trcid;
-TRC_TEVDESC TD;
-TRC_TEVREC TR;
+void handle_event_split( TRC_ID trcid, TRC_TEVDESC TD, TRC_TEVREC TR)
 {
 	TMPFILE TFptr;
 	TMPFILE TF;
@@ -400,11 +390,7 @@ TRC_TEVREC TR;
 }
 
 
-void
-handle_event_join( trcid, TD, TR )
-TRC_ID trcid;
-TRC_TEVDESC TD;
-TRC_TEVREC TR;
+void handle_event_join(TRC_ID trcid, TRC_TEVDESC TD, TRC_TEVREC TR)
 {
 	if ( trcid != ID )
 	{
@@ -432,10 +418,7 @@ TRC_TEVREC TR;
 }
 
 
-void
-handle_passthru( trcid, str )
-TRC_ID trcid;
-char *str;
+void handle_passthru( TRC_ID trcid, char *str)
 {
 	if ( trcid != ID )
 	{
@@ -457,10 +440,7 @@ char *str;
 }
 
 
-void
-read_args( argc, argv )
-int argc;
-char **argv;
+void read_args(int argc, char **argv)
 {
 	char tmp[1024];
 
@@ -544,8 +524,7 @@ char **argv;
 }
 
 
-void
-usage()
+void usage(void)
 {
 	printf( "\nusage:  trcsort [ <trace_infile> ] " );
 	printf( "[ -o <trace_outfile> ] " );
@@ -574,8 +553,7 @@ usage()
 }
 
 
-void
-program_init()
+void program_init(void)
 {
 	/* Create Temp Directory for Subfiles */
 
@@ -601,8 +579,7 @@ program_init()
 }
 
 
-void
-trc_init()
+void trc_init(void)
 {
 	/* Initialize Tracer */
 
@@ -659,9 +636,7 @@ trc_init()
 
 /* Status Message Handler */
 
-void my_status_msg( ID, msg )
-TRC_ID ID;
-char *msg;
+void my_status_msg(TRC_ID ID, char *msg)
 {
 	printf( "%s\n", msg );
 }
@@ -669,9 +644,7 @@ char *msg;
 
 /* TRC_TEVREC Routines */
 
-TRC_TEVREC
-save_tevrec( TR )	/* actually, more like "steal_tevrec" :-) */
-TRC_TEVREC TR;
+TRC_TEVREC save_tevrec(TRC_TEVREC TR )	/* actually, more like "steal_tevrec" :-) */
 {
 	TRC_TEVREC tmp;
 
@@ -696,7 +669,7 @@ TRC_TEVREC TR;
 /* TMPFILE Routines */
 
 TMPFILE
-create_tmpfile()
+create_tmpfile(void)
 {
 	TMPFILE tmp;
 
@@ -728,10 +701,7 @@ create_tmpfile()
 
 
 TMPFILE
-get_tmpfile( tid, tmptp, createflag )
-int tid;
-struct timeval *tmptp;
-int createflag;
+get_tmpfile( int tid, struct timeval *tmptp, int createflag)
 {
 	TMPFILE TF;
 
@@ -799,9 +769,7 @@ int createflag;
 }
 
 
-void
-get_tevrec_tmpfile( TF )
-TMPFILE TF;
+void get_tevrec_tmpfile( TMPFILE TF)
 {
 	FILE *savefp;
 
@@ -823,9 +791,7 @@ TMPFILE TF;
 }
 
 
-void
-sync_time( TF )
-TMPFILE TF;
+void sync_time(TMPFILE TF)
 {
 	TF->nexttime.tv_sec += TF->delta.tv_sec;
 	TF->nexttime.tv_usec += TF->delta.tv_usec;
@@ -849,7 +815,7 @@ TMPFILE TF;
 /* FPBUF Routines */
 
 FPBUF
-create_fpbuf()
+create_fpbuf(void)
 {
 	FPBUF tmp;
 
@@ -871,9 +837,7 @@ create_fpbuf()
 }
 
 
-void
-free_fpbuf( ptr )
-FPBUF *ptr;
+void free_fpbuf(FPBUF *ptr)
 {
 	FPBUF FPB;
 
@@ -914,10 +878,7 @@ FPBUF *ptr;
 }
 
 
-int
-verify_fp( TF, rwstr )
-TMPFILE TF;
-char *rwstr;
+int verify_fp(TMPFILE TF, char *rwstr)
 {
 	FPBUF FPBlast;
 	FPBUF FPBptr;
@@ -1041,9 +1002,7 @@ char *rwstr;
 }
 
 
-void
-close_fp( TF )
-TMPFILE TF;
+void close_fp(TMPFILE TF)
 {
 	FPBUF FPBlast;
 	FPBUF FPB;
@@ -1108,7 +1067,7 @@ TMPFILE TF;
 /* Clean Up Temp Directory */
 
 void
-cleanup()
+cleanup(void)
 {
 	TMPFILE TF;
 
@@ -1126,11 +1085,9 @@ cleanup()
 }
 
 
-void
-bail()
+void bail(void)
 {
-	cleanup();
-
-	exit( -1 );
+  cleanup();
+  exit( -1 );
 }
 

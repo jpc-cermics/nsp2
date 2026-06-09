@@ -530,12 +530,12 @@ void pvm_gsdump(void)
 */
 
 int
-int_query_server(group, request, caller, rvalue, optarg)
-char *group;
-int request;
-char *caller;
-int *rvalue;
-int optarg;
+int_query_server(
+		 char *group,
+		 int request,
+		 char *caller,
+		 int *rvalue,
+		 int optarg)
 {
 	int len;
 	int rbuf;
@@ -623,12 +623,12 @@ int info = gs_get_tidlist(char *group, int msgtag, int *ntids, int **tids,
 */
 
 int 
-gs_get_tidlist(group, msgtag, ntids, tids, holes_not_allowed)
-char *group;
-int msgtag;
-int *ntids; 
-int **tids; 
-int holes_not_allowed;
+gs_get_tidlist(
+char *group,
+int msgtag,
+int *ntids, 
+int **tids, 
+int holes_not_allowed)
 {
 	int i;
 	int len;
@@ -751,10 +751,10 @@ int holes_not_allowed;
 	the group list;                                                       
 */ 
 int
-gs_cachegroup(sgroup_list, ngroups, rsgroup)
-GROUP_LIST_PTR sgroup_list;
-int *ngroups;
-GROUP_STRUCT_PTR *rsgroup;
+gs_cachegroup(
+GROUP_LIST_PTR sgroup_list,
+int *ngroups,
+GROUP_STRUCT_PTR *rsgroup)
 {
 	char *newname = (char *) NULL; 
 
@@ -850,9 +850,7 @@ GROUP_STRUCT_PTR *rsgroup;
 */
 
 int 
-pvm_grphostinfo(group, hosttid, coord, nmem_onhost, nhosts) 
-char *group;
-int hosttid, *coord, *nmem_onhost, *nhosts;
+pvm_grphostinfo(char *group, int hosttid,int *coord,int *nmem_onhost,int *nhosts)
 {
 	GROUP_STRUCT_PTR sgroup;
 	int foo;
@@ -945,9 +943,9 @@ static int *gsu_onhostv = (int *) NULL;
 static int gsu_maxhosts = 0;
 
 int 
-pvm_grpvhostinfo(group, coordv, nmem_onhostv, nhosts) 
-char *group;
-int **coordv, **nmem_onhostv, *nhosts;
+pvm_grpvhostinfo(
+		 char *group,
+		 int **coordv,int **nmem_onhostv,int *nhosts)
 {
 	int foo;
 	int info;

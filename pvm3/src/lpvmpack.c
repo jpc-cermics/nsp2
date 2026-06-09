@@ -300,8 +300,7 @@ static int pvmmidhfree = 0;				/* head of midh free list */
 */
 
 static int
-mid_new(mp)
-	struct pmsg *mp;
+mid_new(struct pmsg *mp)
 {
 	static int nxtmidhsiz;
 	int mid;
@@ -354,8 +353,7 @@ mid_new(mp)
 */
 
 static void
-mid_free(mid)
-	int mid;
+mid_free(int mid)
 {
 	if (mid <= 0 || mid >= pvmmidhsiz || !pvmmidh[mid].m_umb)
 		return;
@@ -371,7 +369,7 @@ mid_free(mid)
 */
 
 struct pmsg *
-umbuf_new()
+umbuf_new(void)
 {
 	struct pmsg *mp;
 
@@ -384,7 +382,7 @@ umbuf_new()
 	return mp;
 }
 
-void check_for_free();
+void check_for_free(void);
 /* we need the def here before we call it from umbuf_free() */
 
 
@@ -394,8 +392,7 @@ void check_for_free();
 */
 
 int
-umbuf_free(mp)
-	struct pmsg *mp;
+umbuf_free(	struct pmsg *mp)
 {
 	int src;
 
@@ -419,17 +416,15 @@ umbuf_free(mp)
 */
 
 struct pmsg *
-midtobuf(mid)
-	int mid;
+midtobuf(int mid)
 {
 	return ((mid > 0 && mid < pvmmidhsiz) ? pvmmidh[mid].m_umb : 0);
 }
 
 
 int
-umbuf_dump(mid, lvl)
-	int mid;
-	int lvl;	/* 0 - summary, 1 - frag lengths, 2 - frag data */
+umbuf_dump(int mid,int lvl)
+/* 0 - summary, 1 - frag lengths, 2 - frag data */
 {
 	struct pmsg *mp;
 	struct frag *fp;
@@ -450,8 +445,7 @@ umbuf_dump(mid, lvl)
 
 
 int
-umbuf_list(lvl)
-	int lvl;
+umbuf_list(int lvl)
 {
 	int i;
 	struct frag *fp;
@@ -471,8 +465,8 @@ umbuf_list(lvl)
 
 
 int
-pvm_mkbuf(enc)
-	int enc;		/* data format */
+pvm_mkbuf(int enc)
+/* data format */
 {
 	struct pmsg *mp;
 	struct frag *fp;
@@ -538,8 +532,7 @@ pvm_mkbuf(enc)
 
 
 int
-pvm_freebuf(mid)
-	int mid;		/* message handle */
+pvm_freebuf(int mid		/* message handle */)
 {
 	int cc;
 	struct pmsg *mp;
@@ -582,8 +575,7 @@ pvm_freebuf(mid)
 
 
 int
-pvm_setsbuf(mid)
-	int mid;
+pvm_setsbuf(	int mid)
 {
 	struct pmsg *mp = 0;
 	int cc = 0;
@@ -625,7 +617,7 @@ pvm_setsbuf(mid)
 
 
 int
-pvm_getsbuf()
+pvm_getsbuf(void)
 {
 	int cc;
 	TEV_DECLS
@@ -650,8 +642,7 @@ pvm_getsbuf()
 
 
 int
-pvm_setrbuf(mid)
-	int mid;
+pvm_setrbuf(	int mid)
 {
 	struct pmsg *mp = 0;
 	int cc = 0;
@@ -693,7 +684,7 @@ pvm_setrbuf(mid)
 
 
 int
-pvm_getrbuf()
+pvm_getrbuf(void)
 {
 	int cc;
 	TEV_DECLS
@@ -718,8 +709,7 @@ pvm_getrbuf()
 
 
 int
-pvm_initsend(enc)
-	int enc;
+pvm_initsend(	int enc)
 {
 	int cc;
 	TEV_DECLS
@@ -752,11 +742,11 @@ pvm_initsend(enc)
 
 
 int
-pvm_bufinfo(mid, len, code, tid)
-	int mid;
-	int *len;
-	int *code;
-	int *tid;
+pvm_bufinfo(
+	    int mid,
+	    int *len,
+	    int *code,
+	    int *tid)
 {
 	struct pmsg *mp;
 	int cc;
@@ -812,10 +802,10 @@ pvm_bufinfo(mid, len, code, tid)
 
 
 int
-pvm_pkbyte(cp, cnt, std)
-	char *cp;
-	int cnt;
-	int std;
+pvm_pkbyte(
+	   char *cp,
+	   int cnt,
+	   int std)
 {
 	int cc;
 	long ad;
@@ -850,10 +840,10 @@ pvm_pkbyte(cp, cnt, std)
 
 
 int
-pvm_upkbyte(cp, cnt, std)
-	char *cp;
-	int cnt;
-	int std;
+pvm_upkbyte(
+	    char *cp,
+	    int cnt,
+	    int std)
 {
 	int cc;
 	long ad;
@@ -888,10 +878,10 @@ pvm_upkbyte(cp, cnt, std)
 
 
 int
-pvm_pkcplx(xp, cnt, std)
-	float *xp;
-	int cnt;
-	int std;
+pvm_pkcplx(
+	   float *xp,
+	   int cnt,
+	   int std)
 {
 	int cc;
 	long ad;
@@ -927,10 +917,10 @@ pvm_pkcplx(xp, cnt, std)
 
 
 int
-pvm_upkcplx(xp, cnt, std)
-	float *xp;
-	int cnt;
-	int std;
+pvm_upkcplx(
+	    float *xp,
+	    int cnt,
+	    int std)
 {
 	int cc;
 	long ad;
@@ -966,10 +956,10 @@ pvm_upkcplx(xp, cnt, std)
 
 
 int
-pvm_pkdcplx(zp, cnt, std)
-	double *zp;
-	int cnt;
-	int std;
+pvm_pkdcplx(
+	    double *zp,
+	    int cnt,
+	    int std)
 {
 	int cc;
 	long ad;
@@ -1005,10 +995,10 @@ pvm_pkdcplx(zp, cnt, std)
 
 
 int
-pvm_upkdcplx(zp, cnt, std)
-	double *zp;
-	int cnt;
-	int std;
+pvm_upkdcplx(
+	     double *zp,
+	     int cnt,
+	     int std)
 {
 	int cc;
 	long ad;
@@ -1044,10 +1034,9 @@ pvm_upkdcplx(zp, cnt, std)
 
 
 int
-pvm_pkdouble(dp, cnt, std)
-	double *dp;
-	int cnt;
-	int std;
+pvm_pkdouble(	double *dp,
+		int cnt,
+		int std)
 {
 	int cc;
 	long ad;
@@ -1083,10 +1072,10 @@ pvm_pkdouble(dp, cnt, std)
 
 
 int
-pvm_upkdouble(dp, cnt, std)
-	double *dp;
-	int cnt;
-	int std;
+pvm_upkdouble(
+	      double *dp,
+	      int cnt,
+	      int std)
 {
 	int cc;
 	long ad;
@@ -1122,10 +1111,10 @@ pvm_upkdouble(dp, cnt, std)
 
 
 int
-pvm_pkfloat(fp, cnt, std)
-	float *fp;
-	int cnt;
-	int std;
+pvm_pkfloat(
+	    float *fp,
+	    int cnt,
+	    int std)
 {
 	int cc;
 	long ad;
@@ -1161,10 +1150,9 @@ pvm_pkfloat(fp, cnt, std)
 
 
 int
-pvm_upkfloat(fp, cnt, std)
-	float *fp;
-	int cnt;
-	int std;
+pvm_upkfloat(	float *fp,
+		int cnt,
+		int std)
 {
 	int cc;
 	long ad;
@@ -1200,10 +1188,9 @@ pvm_upkfloat(fp, cnt, std)
 
 
 int
-pvm_pkint(np, cnt, std)
-	int *np;
-	int cnt;
-	int std;
+pvm_pkint(	int *np,
+		int cnt,
+		int std)
 {
 	int cc;
 	long ad;
@@ -1238,10 +1225,10 @@ pvm_pkint(np, cnt, std)
 
 
 int
-pvm_pkuint(np, cnt, std)
-	unsigned int *np;
-	int cnt;
-	int std;
+pvm_pkuint(
+	   unsigned int *np,
+	   int cnt,
+	   int std)
 {
 	int cc;
 	long ad;
@@ -1276,10 +1263,10 @@ pvm_pkuint(np, cnt, std)
 
 
 int
-pvm_upkint(np, cnt, std)
-	int *np;
-	int cnt;
-	int std;
+pvm_upkint(
+	   int *np,
+	   int cnt,
+	   int std)
 {
 	int cc;
 	long ad;
@@ -1314,10 +1301,9 @@ pvm_upkint(np, cnt, std)
 
 
 int
-pvm_upkuint(np, cnt, std)
-	unsigned int *np;
-	int cnt;
-	int std;
+pvm_upkuint(	unsigned int *np,
+		int cnt,
+		int std)
 {
 	int cc;
 	long ad;
@@ -1352,10 +1338,10 @@ pvm_upkuint(np, cnt, std)
 
 
 int
-pvm_pklong(np, cnt, std)
-	long *np;
-	int cnt;
-	int std;
+pvm_pklong(
+	   long *np,
+	   int cnt,
+	   int std)
 {
 	int cc;
 	long ad;
@@ -1390,10 +1376,10 @@ pvm_pklong(np, cnt, std)
 
 
 int
-pvm_pkulong(np, cnt, std)
-	unsigned long *np;
-	int cnt;
-	int std;
+pvm_pkulong(
+	    unsigned long *np,
+	    int cnt,
+	    int std)
 {
 	int cc;
 	long ad;
@@ -1428,10 +1414,10 @@ pvm_pkulong(np, cnt, std)
 
 
 int
-pvm_upklong(np, cnt, std)
-	long *np;
-	int cnt;
-	int std;
+pvm_upklong(
+	    long *np,
+	    int cnt,
+	    int std)
 {
 	int cc;
 	long ad;
@@ -1466,10 +1452,10 @@ pvm_upklong(np, cnt, std)
 
 
 int
-pvm_upkulong(np, cnt, std)
-	unsigned long *np;
-	int cnt;
-	int std;
+pvm_upkulong(
+	     unsigned long *np,
+	     int cnt,
+	     int std)
 {
 	int cc;
 	long ad;
@@ -1504,10 +1490,10 @@ pvm_upkulong(np, cnt, std)
 
 
 int
-pvm_pkshort(np, cnt, std)
-	short *np;
-	int cnt;
-	int std;
+pvm_pkshort(
+	    short *np,
+	    int cnt,
+	    int std)
 {
 	int cc;
 	long ad;
@@ -1542,10 +1528,10 @@ pvm_pkshort(np, cnt, std)
 
 
 int
-pvm_pkushort(np, cnt, std)
-	unsigned short *np;
-	int cnt;
-	int std;
+pvm_pkushort(
+	     unsigned short *np,
+	     int cnt,
+	     int std)
 {
 	int cc;
 	long ad;
@@ -1580,10 +1566,7 @@ pvm_pkushort(np, cnt, std)
 
 
 int
-pvm_upkshort(np, cnt, std)
-	short *np;
-	int cnt;
-	int std;
+pvm_upkshort(	short *np,	int cnt,	int std)
 {
 	int cc;
 	long ad;
@@ -1618,10 +1601,10 @@ pvm_upkshort(np, cnt, std)
 
 
 int
-pvm_upkushort(np, cnt, std)
-	unsigned short *np;
-	int cnt;
-	int std;
+pvm_upkushort(
+	      unsigned short *np,
+	      int cnt,
+	      int std)
 {
 	int cc;
 	long ad;
@@ -1656,8 +1639,7 @@ pvm_upkushort(np, cnt, std)
 
 
 int
-pvm_pkstr(cp)
-	char *cp;
+pvm_pkstr(	char *cp)
 {
 	int l = strlen(cp) + 1;
 	int cc;
@@ -1701,8 +1683,7 @@ pvm_pkstr(cp)
 
 
 int
-pvm_upkstr(cp)
-	char *cp;
+pvm_upkstr(	char *cp)
 {
 	int l;
 	int cc;
@@ -1745,8 +1726,7 @@ pvm_upkstr(cp)
 */
 
 int
-pvmupkstralloc(ss)
-	char **ss;				/* return pointer */
+pvmupkstralloc(	char **ss				/* return pointer */)
 {
 	int cc;
 	int l;
@@ -1769,11 +1749,11 @@ pvmupkstralloc(ss)
 
 
 int
-pvm_vpackf(fmt, ap)
-	char *fmt;
-	va_list ap;
+pvm_vpackf(
+	   const char *fmt,
+	   va_list ap)
 {
-	char *p = fmt;
+	const char *p = fmt;
 	int cc;
 	int cnt, std;			/* count and stride of element */
 	int vh, vl, vu;			/* short, long, unsigned variety */
@@ -2024,11 +2004,11 @@ pvm_packf(va_alist)
 
 
 int
-pvm_vunpackf(fmt, ap)
-	char *fmt;
-	va_list ap;
+pvm_vunpackf(
+	     const char *fmt,
+	     va_list ap)
 {
-	char *p = fmt;
+  const char *p = fmt;
 	int cc;
 	int cnt, std;		/* count and stride of element */
 	int vh, vl, vu;		/* short, long, unsigned variety */
@@ -2207,9 +2187,8 @@ pvm_unpackf(va_alist)
 
 
 int
-pvm_getminfo(mid, info)
-	int mid;
-	struct pvmminfo *info;
+pvm_getminfo(	int mid,
+		struct pvmminfo *info)
 {
 	struct pmsg *mp;
 	int cc;
@@ -2254,9 +2233,9 @@ pvm_getminfo(mid, info)
 
 
 int
-pvm_setminfo(mid, info)
-	int mid;
-	struct pvmminfo *info;
+pvm_setminfo(
+	     int mid,
+	     struct pvmminfo *info)
 {
 	struct pmsg *mp;
 	int cc;
@@ -2296,8 +2275,7 @@ pvm_setminfo(mid, info)
 
 
 int
-pvm_pkmesg(mid)
-	int mid;
+pvm_pkmesg(int mid)
 {
 	int cc = 0;
 	struct pmsg *mp;
@@ -2319,8 +2297,7 @@ pvm_pkmesg(mid)
 
 
 int
-pvm_pkmesgbody(mid)
-	int mid;
+pvm_pkmesgbody(int mid)
 {
 	int cc = 0;
 	struct pmsg *mp;
@@ -2342,7 +2319,7 @@ pvm_pkmesgbody(mid)
 
 
 int
-pvm_upkmesg()
+pvm_upkmesg(void)
 {
 	int cc = 0;
 	struct pmsg *mp;
@@ -2372,8 +2349,7 @@ pvm_upkmesg()
 */
 
 int
-pvm_getmwid(mid)
-	int mid;
+pvm_getmwid(int mid)
 {
 	struct pmsg *mp = 0;
 	int cc = 0;
@@ -2408,9 +2384,7 @@ pvm_getmwid(mid)
 
 
 int
-pvm_setmwid(mid, wid)
-	int mid;
-	int wid;
+pvm_setmwid(int mid, int wid)
 {
 	struct pmsg *mp = 0;
 	int cc = 0;

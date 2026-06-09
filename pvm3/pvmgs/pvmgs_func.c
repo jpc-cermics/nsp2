@@ -48,14 +48,7 @@
    new array to init.
 */
 
-int * 
-gs_realloc_int_array(nelems, maxelems, array, inc, init, caller)
-int nelems;
-int *maxelems;
-int *array;
-int inc;
-int init;
-char *caller;
+int * gs_realloc_int_array(int nelems, int *maxelems, int *array, int inc, int init, char *caller)
 {
 	int i;
 	int *newarray, *newvalue;
@@ -97,9 +90,7 @@ char *caller;
 /* ================ gs_hash_init () ==================================     */
 /* Initialize the hash list data structure                                 */ 
 
-int 
-gs_hash_init(hash_list)
-GROUP_LIST_PTR hash_list;
+int gs_hash_init(GROUP_LIST_PTR hash_list)
 {
 	int g;
 
@@ -119,9 +110,7 @@ GROUP_LIST_PTR hash_list;
 /* Memory is allocated for the group name and the group name is copied     */
 /* into the structure.                                                     */
 
-GROUP_STRUCT_PTR
-gs_struct_init(groupname)
-char *groupname;
+GROUP_STRUCT_PTR gs_struct_init(char *groupname)
 {
 
 	GROUP_STRUCT_PTR rvalue;
@@ -171,9 +160,7 @@ char *groupname;
 /*  Destroy a group structure                                              */
 /* Memory is deallocated for tids, barrier tids, and infotids              */
 
-int
-gs_struct_destroy(group)
-GROUP_STRUCT_PTR group;
+int gs_struct_destroy(GROUP_STRUCT_PTR group)
 {
 	if (group != (GROUP_STRUCT_PTR) NULL ) 
 	{
@@ -207,11 +194,7 @@ GROUP_STRUCT_PTR group;
 /* ================ gs_hash_clear ()   ================================    */
 /* Clear all group data held in the hash list                            */
 
-int 
-gs_hash_clear( hash_list, ngroups, size)
-GROUP_LIST_PTR hash_list;
-int *ngroups;
-int size;
+int gs_hash_clear(GROUP_LIST_PTR hash_list, int *ngroups, int size)
 {
     int i;
 	int j;
@@ -249,12 +232,7 @@ int size;
 /* Hash the group name to get the list entry for this group.               */
 /*    optionally creates an element in the linked list                     */ 
 
-GROUP_LIST_PTR
-gs_hash_name(name, hash_list, ngroups, create)
-char *name;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
-int create;
+GROUP_LIST_PTR gs_hash_name(char *name, GROUP_LIST_PTR hash_list, int *ngroups, int create)
 {
 	char *key;
 
@@ -331,11 +309,8 @@ int create;
 /* ================ gs_list_insert () =================================    */
 /* Insert the group structure into the hash list                           */
 
-GROUP_LIST_PTR
-gs_list_insert(group, prev, current)
-GROUP_LIST_PTR prev;
-GROUP_LIST_PTR current;
-GROUP_STRUCT_PTR group;
+GROUP_LIST_PTR gs_list_insert(GROUP_STRUCT_PTR group, GROUP_LIST_PTR prev, GROUP_LIST_PTR current)
+
 {
     GROUP_LIST_PTR newentry; 
     GROUP_LIST_PTR vptr; 
@@ -369,12 +344,7 @@ GROUP_STRUCT_PTR group;
 /* Return a pointer to a group structure, optionally create the group      */
 /* structure.                                                              */
 
-GROUP_STRUCT_PTR
-gs_group(groupname, hash_list, ngroups, create)
-char *groupname;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
-int create;
+GROUP_STRUCT_PTR gs_group(char *groupname, GROUP_LIST_PTR hash_list, int *ngroups, int create)
 {
 
 	GROUP_LIST_PTR listentry;
@@ -390,11 +360,7 @@ int create;
 /* ================ gs_delete_group () ================================    */
 /* Delete the group structure and free memory                              */
 
-int
-gs_delete_group(groupname, hash_list, ngroups)
-char *groupname;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+int gs_delete_group(char *groupname, GROUP_LIST_PTR hash_list, int *ngroups)
 {
 
     GROUP_LIST_PTR listentry;
@@ -420,12 +386,7 @@ int *ngroups;
   
 
 /* ================ gs_join() =======================================      */
-int
-gs_join(gname, tid, hash_list, ngroups) 
-char *gname;
-int tid;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+int gs_join( char *gname, int tid, GROUP_LIST_PTR hash_list, int *ngroups)
 {
 
 	int hostindx;
@@ -502,12 +463,7 @@ int *ngroups;
 	remove the tid from the group, remove the group if there are no
 	more tids left in the group
 */
-int
-gs_leave(gname, tid, hash_list, ngroups)
-char *gname;
-int tid;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+int gs_leave(char *gname, int tid, GROUP_LIST_PTR hash_list, int *ngroups)
 {
 	int gid;
 	int hostindx;
@@ -583,10 +539,7 @@ int *ngroups;
 /*     register the name with pvm so other processes can get it            */
 /*       return -1 if can't register, 0 otherwise                          */
 
-int
-gs_register(name, tid)
-char *name;
-int tid;
+int gs_register(char *name, int tid)
 {
 	int cc;
 	int sbuf,ssbuf;
@@ -611,12 +564,7 @@ int tid;
 
 /* ================ gs_getinst() ====================================      */
 /*    returns the instance associated with (tid,gname)                 */
-int
-gs_getinst(gname, tid, hash_list, ngroups, gstate)
-char *gname;
-int tid;
-GROUP_LIST_PTR hash_list;
-int *ngroups, *gstate;
+int gs_getinst(char *gname, int tid, GROUP_LIST_PTR hash_list, int *ngroups,int *gstate)
 {
 	int gid;
 
@@ -648,12 +596,7 @@ int *ngroups, *gstate;
 /* ================ gs_gettid() =====================================      */
 /*    returns the tid associated with (inst, gname)                    */
 
-int
-gs_gettid(gname, inst, hash_list, ngroups, gstate)
-char *gname;
-int inst;
-GROUP_LIST_PTR hash_list;
-int *ngroups, *gstate;
+int gs_gettid(char *gname, int inst, GROUP_LIST_PTR hash_list, int *ngroups,int  *gstate)
 {
 
 	int rtid;
@@ -684,11 +627,7 @@ int *ngroups, *gstate;
 
 /* ================ gs_gsize() =======================================      */
 /*    returns the size of gname                                        */
-int
-gs_gsize(gname, hash_list, ngroups, gstate)
-char *gname;
-GROUP_LIST_PTR hash_list;
-int *ngroups, *gstate;
+int gs_gsize(char *gname, GROUP_LIST_PTR hash_list, int *ngroups, int *gstate)
 {
 	GROUP_STRUCT_PTR group;
 
@@ -713,12 +652,7 @@ int *ngroups, *gstate;
 
 /* ================ gs_tidlist() ====================================      */
 /*    returns the list of tids in the group                                */
-int
-gs_tidlist(gname, holes_not_allowed, hash_list, ngroups, gstate)
-char *gname;
-int holes_not_allowed;
-GROUP_LIST_PTR hash_list;
-int *ngroups, *gstate;
+int gs_tidlist(char *gname, int holes_not_allowed, GROUP_LIST_PTR hash_list, int *ngroups,int *gstate)
 {
 	int i;
 	int cnt;
@@ -780,14 +714,7 @@ int *ngroups, *gstate;
 	
 /* ================ gs_barrier() ====================================      */
 /*    process a barrier request or a static group formation request        */
-int
-gs_barrier(gname, msgtag, cnt, tid, hash_list, ngroups)
-char *gname;
-int msgtag;
-int cnt;
-int tid;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+int gs_barrier(char *gname, int msgtag, int cnt, int tid, GROUP_LIST_PTR hash_list, int *ngroups)
 {
 	int i, info;
 	int gstate;
@@ -869,13 +796,7 @@ int *ngroups;
 	
 /* ================ gs_static() ====================================      */
 /* Forms a static group based upon the tid list and size                  */
-int 
-gs_static(gname, size, tid, hash_list, ngroups)
-char *gname;
-int size;
-int tid;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+int  gs_static(char *gname, int size, int tid, GROUP_LIST_PTR hash_list, int *ngroups)
 {
 	int i, info;
 
@@ -947,9 +868,7 @@ int *ngroups;
 	
 /* ================ gs_pkstaticinfo() =============================      */
 
-int
-gs_pkstaticinfo(group)
-GROUP_STRUCT_PTR group;
+int gs_pkstaticinfo(GROUP_STRUCT_PTR group)
 {
 	pvm_pkint(&(group->len),1,1);
 	pvm_pkstr(group->name);
@@ -965,13 +884,7 @@ GROUP_STRUCT_PTR group;
 
 /* ================ gs_newstaticcache() ============================      */
 
-int
-gs_newstaticcache(tid, groupname, hash_list, ngroups, caller)
-int tid;
-char *groupname;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
-char *caller;
+int gs_newstaticcache(int tid, char *groupname, GROUP_LIST_PTR hash_list, int *ngroups, char *caller)
 {
 	GROUP_STRUCT_PTR group;
 
@@ -1008,9 +921,7 @@ char *caller;
 *       collective ops don't work across service and compute partitions.
 */
 
-int
-gs_tidtohost(tid)
-int tid;
+int gs_tidtohost(int tid)
 {
 	int hostid;
 
@@ -1033,14 +944,9 @@ int tid;
 *                       -n    -(index+1) where target should reside
 */ 
 
-int
-gs_binsearch(array,nitems,target,mapfunc)
-int *array;
-int  nitems; 
-int target; 
-int (*mapfunc)();
+int gs_binsearch( int *array, int  nitems, int target, int (*mapfunc)(int))
 {
-	int gs_retint();
+	int gs_retint(int arg);
 	int maxidx, maxval, mididx, midval, minidx, minval;
 	int tmpidx;
 
@@ -1097,9 +1003,7 @@ int (*mapfunc)();
 /* ================ gs_retint() ============================      */
 /* return its integer argument, used by gs_binsearch when mapfunc is null */
 
-int 
-gs_retint(arg)
-int arg;
+int gs_retint(int arg)
 {
 	return(arg);
 }
@@ -1109,10 +1013,7 @@ int arg;
 *     index used is the one returned by gs_binsearch
 */ 
 
-int
-gs_newhost(group,index)
-GROUP_STRUCT_PTR group;
-int index;
+int gs_newhost(GROUP_STRUCT_PTR group, int index)
 {
 	int i;
 	int oldmaxhosts; 
@@ -1150,10 +1051,7 @@ int index;
 *     index used is the one returned by gs_binsearch
 */ 
 
-int 
-gs_delhost(group,index)
-GROUP_STRUCT_PTR group;
-int index;
+int  gs_delhost(GROUP_STRUCT_PTR group, int index)
 {
 	int i;
 
@@ -1177,17 +1075,8 @@ int index;
 * of group functions
 */
 
-int 
-gs_host_char(gname, hash_list, ngroups, hosttid, 
-pcoord, nmem_onhost, nhosts, gstate)
-char *gname;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
-int hosttid; 
-int *pcoord;
-int *nmem_onhost; 
-int *nhosts; 
-int *gstate;
+int  gs_host_char(char *gname, GROUP_LIST_PTR hash_list, int *ngroups, int hosttid, int *pcoord, int *nmem_onhost,
+		  int *nhosts, int *gstate)
 {
 	int hostindx;
 
@@ -1225,14 +1114,8 @@ int *gstate;
 */
 
 int 
-gs_host_all(gname, hash_list, ngroups, pcoordv, nmem_onhostv, nhosts, gstate)
-char *gname;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
-int **pcoordv; 
-int **nmem_onhostv; 
-int *nhosts; 
-int *gstate;
+gs_host_all(char *gname, GROUP_LIST_PTR hash_list, int *ngroups, int **pcoordv, int **nmem_onhostv, int *nhosts,
+	    int *gstate)
 {
 	int hostindx;
 

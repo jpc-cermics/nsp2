@@ -204,8 +204,7 @@
 */
 
 int
-ppi_load(wxp)
-	struct waitc_spawn *wxp;
+ppi_load(	struct waitc_spawn *wxp)
 {
 	int i;
 	struct task *tp;
@@ -251,9 +250,9 @@ ppi_load(wxp)
 
 
 int
-ppi_kill(tp, signum)
-	struct task *tp;
-	int signum;
+ppi_kill(
+	 struct task *tp,
+	 int signum)
 {
 	if (tp->t_pid)
 #ifndef WIN32
@@ -273,16 +272,16 @@ ppi_kill(tp, signum)
 
 
 int
-ppi_config(argc, argv)
-	int argc;
-	char **argv;
+ppi_config(
+	   int argc,
+	   char **argv)
 {
 	return 0;
 }
 
 
 int
-ppi_init()
+ppi_init(void)
 {
 	return 0;
 }

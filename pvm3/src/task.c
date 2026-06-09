@@ -285,8 +285,8 @@ extern int tidlmask;				/* from pvmd.c */
 
 struct task *locltasks = 0;			/* all task structs sorted by tid */
 
-void task_dump();
-void tev_send_endtask();
+void task_dump(void);
+void tev_send_endtask(int dst,int ctx,int tag,int tid,int status,long usec,long uusec,long ssec,long susec);
 
 /***************
  **  Private  **
@@ -307,7 +307,7 @@ static struct ccon *cconlist = 0;
 */
 
 void
-task_init()
+task_init(void)
 {
 	if (!locltasks) {
 		locltasks = TALLOC(1, struct task, "task");
@@ -330,8 +330,7 @@ task_init()
 */
 
 struct ccon *
-ccon_new(tp)
-	struct task *tp;
+ccon_new(struct task *tp)
 {
 	static int lastcid = 0;
 
@@ -387,7 +386,7 @@ ccon_new(tp)
 */
 
 int
-tid_new()
+tid_new(void)
 {
 	static int lastind = 0;		/* last local-part assigned */
 
@@ -421,9 +420,9 @@ tid_new()
 
 #ifdef WIN32
 void
-task_sethandle(tp,t_handle)
-	struct task *tp;
-	int t_handle;
+task_sethandle(
+	       struct task *tp,
+	       int t_handle)
 {
 	tp->t_handle = t_handle;
 }
@@ -437,8 +436,7 @@ task_sethandle(tp,t_handle)
 */
 
 struct task *
-task_new(tid)
-	int tid;
+task_new(int tid)
 {
 	struct task *tp, *tp2;
 
@@ -474,8 +472,7 @@ task_new(tid)
 */
 
 void
-task_free(tp)
-	struct task *tp;
+task_free(struct task *tp)
 {
 	struct timeval now;
 	struct pmsg *mp;
@@ -568,8 +565,7 @@ task_free(tp)
 */
 
 struct task *
-task_find(tid)
-	int tid;
+task_find(     int tid)
 {
 	struct task *tp;
 
@@ -590,8 +586,7 @@ task_find(tid)
 */
 
 struct task *
-task_findpid(pid)
-	int pid;
+task_findpid(	int pid)
 {
 	struct task *tp;
 
@@ -609,9 +604,9 @@ task_findpid(pid)
 */
 
 void
-task_setpid(tp, pid)
-	struct task *tp;
-	int pid;
+task_setpid(
+	    struct task *tp,
+	    int pid)
 {
 	struct task *tp2;
 
@@ -634,8 +629,7 @@ task_setpid(tp, pid)
 */
 
 void
-task_cleanup(tp)
-	struct task *tp;
+task_cleanup(	struct task *tp)
 {
 	struct pmsg *mp;
 	struct waitc *wp, *wp2;
@@ -839,7 +833,7 @@ task_cleanup(tp)
 
 
 void
-task_dump()
+task_dump(void)
 {
 	struct task *tp;
 	struct pkt *pp;
@@ -883,7 +877,7 @@ task_dump()
 
 
 int
-ccon_dumpall()
+ccon_dumpall(void)
 {
 	struct ccon *cp;
 

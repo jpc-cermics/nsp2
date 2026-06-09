@@ -215,8 +215,8 @@ extern int shmbufsiz;				/* from pvmdshmem.c or lpvmshmem.c */
 extern int myshmbufid;				/* from pvmdshmem.c or lpvmshmem.c */
 extern char *pvminbox;				/* from pvmdshmem.c or lpvmshmem.c */
 
-char *getenv();
 
+char *getenv(const char *name);
 /***************
  **  Globals  **
  **           **

@@ -350,13 +350,13 @@
  **           **
  ***************/
 
-extern void task_dump();
-char *debug_flags();
+extern void task_dump(void);
+extern char *debug_flags(int mask);
 char *inadport_hex(struct sockaddr_in *sad);
-void i_dump();
-void tev_send_newtask();
-void tev_send_spntask();
-void tev_send_endtask();
+extern void i_dump(int how);
+extern void tev_send_newtask(int dst,int ctx,int tag,int tid,int ptid,int flags,char * name );
+extern void tev_send_spntask(int dst,int ctx,int tag,int tid,	 int ptid);
+extern void tev_send_endtask(int dst,int ctx,int tag,int tid,int status,long usec,long uusec,long ssec,long susec);
 
 extern int pvmdebmask;				/* from pvmd.c */
 extern int hostertid;				/* from pvmd.c */
@@ -378,33 +378,33 @@ extern int tidhmask;				/* from pvmd.c */
  **           **
  ***************/
 
-int tm_addhost();
-int tm_config();
-int tm_conn2();
-int tm_connect();
-int tm_context();
-int tm_db();
-int tm_delhost();
-int tm_exit();
-int tm_getopt();
-int tm_halt();
-int tm_hoster();
-int tm_hostsync();
-int tm_mca();
-int tm_mstat();
-int tm_notify();
-int tm_pstat();
-int tm_sendsig();
-int tm_sched();
-int tm_setopt();
-int tm_spawn();
-int tm_task();
-int tm_tasker();
-int tm_tickle();
-int tm_tracer();
-int tm_shmconn();
+int tm_addhost(  struct task *tp,  struct pmsg *mp);
+int tm_config( struct task *tp,  struct pmsg *mp);
+int tm_conn2( struct task *tp,  struct pmsg *mp);
+int tm_connect( struct task *tp,  struct pmsg *mp);
+int tm_context( struct task *tp,  struct pmsg *mp);
+int tm_db( struct task *tp,  struct pmsg *mp);
+int tm_delhost( struct task *tp,  struct pmsg *mp);
+int tm_exit( struct task *tp,  struct pmsg *mp);
+int tm_getopt( struct task *tp,  struct pmsg *mp);
+int tm_halt( struct task *tp,  struct pmsg *mp);
+int tm_hoster( struct task *tp,  struct pmsg *mp);
+int tm_hostsync( struct task *tp,  struct pmsg *mp);
+int tm_mca( struct task *tp,  struct pmsg *mp);
+int tm_mstat( struct task *tp,  struct pmsg *mp);
+int tm_notify( struct task *tp,  struct pmsg *mp);
+int tm_pstat( struct task *tp,  struct pmsg *mp);
+int tm_sendsig( struct task *tp,  struct pmsg *mp);
+int tm_sched( struct task *tp,  struct pmsg *mp);
+int tm_setopt( struct task *tp,  struct pmsg *mp);
+int tm_spawn( struct task *tp,  struct pmsg *mp);
+int tm_task( struct task *tp,  struct pmsg *mp);
+int tm_tasker( struct task *tp,  struct pmsg *mp);
+int tm_tickle( struct task *tp,  struct pmsg *mp);
+int tm_tracer( struct task *tp,  struct pmsg *mp);
+int tm_shmconn( struct task *tp,  struct pmsg *mp);
 
-int (*loclswitch[])() = {
+int (*loclswitch[])( struct task *tp,  struct pmsg *mp) = {
 	tm_connect,
 	tm_conn2,
 	tm_exit,
@@ -434,9 +434,9 @@ int (*loclswitch[])() = {
 
 
 int
-loclentry(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+loclentry(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	int c = mp->m_tag;
 
@@ -485,8 +485,7 @@ bail:
 */
 
 struct pmsg *
-replymessage(mp)
-	struct pmsg *mp;
+replymessage(	struct pmsg *mp)
 {
 	struct pmsg *rmp;
 
@@ -524,10 +523,7 @@ replymessage(mp)
 *	}
 */
 
-int
-tm_connect(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+int tm_connect(  struct task *tp,  struct pmsg *mp)
 {
 	int ver;						/* task's libpvm t-d proto version */
 	char authfn[PVMTMPNAMLEN];	/* t-auth file name */
@@ -647,9 +643,9 @@ bail:
 */
 
 int
-tm_conn2(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_conn2(
+	 struct task *tp,
+	 struct pmsg *mp)
 {
 	int tid;
 	int pid;						/* real pid of task */
@@ -851,9 +847,8 @@ bail:
 */
 
 int
-tm_exit(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_exit(
+	struct task *tp,	struct pmsg *mp)
 {
 	mp = replymessage(mp);
 	tp->t_flag |= TF_CLOSE;
@@ -878,9 +873,9 @@ tm_exit(tp, mp)
 */
 
 int
-tm_pstat(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_pstat(
+	 struct task *tp,
+	 struct pmsg *mp)
 {
 	int tid;
 	struct hostd *hp;
@@ -947,9 +942,9 @@ tm_pstat(tp, mp)
 */
 
 int
-tm_addhost(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_addhost(
+	   struct task *tp,
+	   struct pmsg *mp)
 {
 	int count;
 	char *buf;
@@ -992,8 +987,8 @@ bad:
 
 
 int
-free_wait_spawn(wxp)
-	struct waitc_spawn *wxp;
+free_wait_spawn(
+		struct waitc_spawn *wxp)
 {
 	int i;
 
@@ -1049,9 +1044,9 @@ free_wait_spawn(wxp)
 */
 
 int
-tm_spawn(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_spawn(
+	 struct task *tp,
+	 struct pmsg *mp)
 {
 	char *where = 0;				/* location from req */
 	struct waitc *wp;				/* 'seed' waitc */
@@ -1229,8 +1224,8 @@ cleanup:
 *	of the operation or when all pvmds have checked back in).
 */
 
-int assign_tasks(wp)
-	struct waitc *wp;		/* (any) waitc in peer group for this op */
+int assign_tasks(
+		 struct waitc *wp)		/* (any) waitc in peer group for this op */
 {
 	static int lasthh = -1;			/* for assigning hosts */
 
@@ -1395,9 +1390,9 @@ int assign_tasks(wp)
 */
 
 int
-tm_sendsig(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_sendsig(
+	   struct task *tp,
+	   struct pmsg *mp)
 {
 	int tid;
 	struct pmsg *mp2;
@@ -1444,9 +1439,9 @@ tm_sendsig(tp, mp)
 */
 
 int
-tm_config(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_config(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	int hh;
 	struct hostd *hp;
@@ -1478,9 +1473,9 @@ tm_config(tp, mp)
 */
 
 int
-tm_halt(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_halt(
+	struct task *tp,
+	struct pmsg *mp)
 {
 	mp = mesg_new(0);
 	mp->m_tag = DM_HALT;
@@ -1514,9 +1509,9 @@ tm_halt(tp, mp)
 */
 
 int
-tm_task(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_task(
+	struct task *tp,
+	struct pmsg *mp)
 {
 	int where;
 	struct pmsg *mp2;
@@ -1613,9 +1608,9 @@ tm_task(tp, mp)
 */
 
 int
-tm_tickle(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_tickle(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	int nar;
 	int arg[10];
@@ -1773,9 +1768,9 @@ tm_tickle(tp, mp)
 */
 
 int
-tm_delhost(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_delhost(
+	   struct task *tp,
+	   struct pmsg *mp)
 {
 	int count;
 	char *buf;
@@ -1829,9 +1824,9 @@ bad:
 */
 
 int
-tm_mca(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_mca(
+       struct task *tp,
+       struct pmsg *mp)
 {
 	struct mca *mcap;			/* mca descriptor */
 	int ndst;					/* num of dst tids */
@@ -1914,9 +1909,9 @@ noguys:
 */
 
 int
-tm_notify(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_notify(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	int what, flags, ctx, tag, count, tid;
 	struct hostd *hp;
@@ -2101,9 +2096,9 @@ tm_notify(tp, mp)
 */
 
 int
-tm_mstat(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_mstat(
+	 struct task *tp,
+	 struct pmsg *mp)
 {
 	char *name;
 	struct hostd *hp;
@@ -2158,9 +2153,9 @@ tm_mstat(tp, mp)
 */
 
 int
-tm_db(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_db(
+      struct task *tp,
+      struct pmsg *mp)
 {
 	struct waitc *wp;
 
@@ -2197,9 +2192,9 @@ tm_db(tp, mp)
 */
 
 int
-tm_sched(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_sched(
+	 struct task *tp,
+	 struct pmsg *mp)
 {
 	struct pmsg *mp2;
 	struct hostd *hp;
@@ -2237,9 +2232,8 @@ tm_sched(tp, mp)
 */
 
 int
-tm_tasker(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_tasker(
+	  struct task *tp,struct pmsg *mp)
 {
 	int regme;
 	struct pmsg *mp2;
@@ -2299,9 +2293,9 @@ tm_tasker(tp, mp)
 */
 
 int
-tm_hoster(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_hoster(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	int regme;
 	struct pmsg *mp2;
@@ -2378,9 +2372,9 @@ tm_hoster(tp, mp)
 */
 
 int
-tm_tracer(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_tracer(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	int regme;
 	int tctx;
@@ -2507,9 +2501,9 @@ tm_tracer(tp, mp)
 */
 
 int
-tm_hostsync(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_hostsync(
+	    struct task *tp,
+	    struct pmsg *mp)
 {
 	int where;
 	struct hostd *hp;
@@ -2559,9 +2553,9 @@ tm_hostsync(tp, mp)
 */
 
 int
-tm_setopt(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_setopt(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	int what;
 	char *val;
@@ -2621,9 +2615,7 @@ tm_setopt(tp, mp)
 */
 
 int
-change_output(tp, outtid, outctx, outtag)
-	struct task *tp;
-	int outtid, outctx, outtag;
+  change_output(struct task *tp,int outtid, int outctx, int outtag)
 {
 	struct pmsg *mp;
 
@@ -2696,9 +2688,9 @@ change_output(tp, outtid, outctx, outtag)
 */
 
 int
-tm_getopt(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_getopt(
+	  struct task *tp,
+	  struct pmsg *mp)
 {
 	mp = replymessage(mp);
 	pkint(mp, tp->t_tid);
@@ -2738,9 +2730,7 @@ tm_getopt(tp, mp)
 */
 
 int
-change_trace(tp, trctid, trcctx, trctag)
-	struct task *tp;
-	int trctid, trcctx, trctag;
+  change_trace(struct task *tp,	int trctid, int trcctx,int  trctag)
 {
 	struct pmsg *mp;
 
@@ -2791,9 +2781,9 @@ change_trace(tp, trctid, trcctx, trctag)
 */
 
 int
-tm_context(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+tm_context(
+	   struct task *tp,
+	   struct pmsg *mp)
 {
 	struct pmsg *mp2;
 	struct ccon *cp;
@@ -2854,9 +2844,9 @@ tm_context(tp, mp)
  */
 
 int
-tm_shmconn(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;	/* remember no return message */
+tm_shmconn(
+	   struct task *tp,
+	   struct pmsg *mp)	/* remember no return message */
 {
 	int tid;			
 	int pid;						/* real pid of task */

@@ -316,7 +316,7 @@ char *read_pvmregistry	__ProtoGlarp__(( const char * ));
 #define RSHCOMMAND  "/usr/ucb/rsh"
 #endif
 
-char *getenv();
+extern char *getenv (const char *__name);
 
 #ifdef WIN32
 extern char *username;
@@ -334,9 +334,8 @@ extern char *username;
 
 
 int
-pvmput32(p, n)
-	char *p;
-	int n;
+pvmput32(
+	 char *p,int n)
 {
 	*p++ = n >> 24;
 	*p++ = n >> 16;
@@ -347,9 +346,9 @@ pvmput32(p, n)
 
 
 int
-pvmput16(p, n)
-	char *p;
-	int n;
+pvmput16(
+	 char *p,
+	 int n)
 {
 	*p++ = n >> 8;
 	*p = n;
@@ -358,9 +357,9 @@ pvmput16(p, n)
 
 
 int
-pvmput8(p, n)
-	char *p;
-	int n;
+pvmput8(
+	char *p,
+	int n)
 {
 	*p = n;
 	return 0;
@@ -368,8 +367,8 @@ pvmput8(p, n)
 
 
 int
-pvmget32(p)
-	char *p;
+pvmget32(
+	 char *p)
 {
 	return ((0xff & p[0]) << 24)
 	+ ((0xff & p[1]) << 16)
@@ -379,16 +378,16 @@ pvmget32(p)
 
 
 int
-pvmget16(p)
-	char *p;
+pvmget16(
+	 char *p)
 {
 	return ((0xff & p[0]) << 8) + (0xff & p[1]);
 }
 
 
 int
-pvmget8(p)
-	char *p;
+pvmget8(
+	char *p)
 {
 	return 0xff & *p;
 }
@@ -399,7 +398,7 @@ pvmget8(p)
 #ifdef IMA_TITN
 
 int
-getdtablesize()
+getdtablesize(void)
 {
 	return 64;
 }
@@ -409,7 +408,7 @@ getdtablesize()
 #ifdef IMA_SX3
 
 int
-getdtablesize()
+getdtablesize(void)
 {
 	return 64*8;
 }
@@ -418,14 +417,14 @@ getdtablesize()
 
 #ifdef WIN32
 int
-getdtablesize()
+getdtablesize(void)
 {
 	return 64;
 }
 #else
 #include <unistd.h>
 int
-getdtablesize()
+getdtablesize(void)
 {
 	return sysconf(_SC_OPEN_MAX);
 }
@@ -439,8 +438,8 @@ getdtablesize()
 
 #ifdef	NEEDSFFS
 int
-ffs(x)
-	int x;
+ffs(
+    int x)
 {
 	int n = 1, m = 1;
 
@@ -469,8 +468,8 @@ extern char **environ;
 */
 
 int
-pvmputenv(s)
-	char *s;	/* string of form "NAME=Value" */
+pvmputenv(
+	  char *s)	/* string of form "NAME=Value" */
 {
 	char *p;					/* gp */
 	int l;						/* length of env var name or env */
@@ -530,8 +529,8 @@ pvmputenv(s)
 */
 
 char **
-pvmcopyenv(anyep)
-	char **anyep;		/* old environment to copy, or NULL */
+pvmcopyenv(
+	   char **anyep)		/* old environment to copy, or NULL */
 {
 	char **newep;
 	int i, n;
@@ -569,9 +568,9 @@ pvmcopyenv(anyep)
 */
 
 int
-pvmenvinsert(anep, s)
-	char ***anep;		/* environment pointer, may change (NOT environ) */
-	char *s;			/* string of form "NAME=Value" */
+pvmenvinsert(
+	     char ***anep,		/* environment pointer, may change (NOT environ) */
+	     char *s		/* string of form "NAME=Value" */)
 {
 	char **ep;
 	char **newep;
@@ -617,8 +616,8 @@ pvmenvinsert(anep, s)
 */
 
 int
-pvmfreeenv(anep)
-	char **anep;
+pvmfreeenv(
+	   char **anep)
 {
 	char **p;
 
@@ -634,8 +633,8 @@ pvmfreeenv(anep)
 *	Yet another version of ascii hex to integer
 */
 
-int pvmxtoi(p)
-	char *p;
+int pvmxtoi(
+	    char *p)
 {
 	int i = 0;
 	char c;
@@ -655,8 +654,8 @@ int pvmxtoi(p)
 */
 
 int
-pvmstrtoi(p)
-	char *p;
+pvmstrtoi(
+	  char *p)
 {
 	int i = 0;
 	char c;
@@ -684,9 +683,9 @@ pvmstrtoi(p)
 */
 
 void
-hex_inadport(s, sad)
-	char *s;
-	struct sockaddr_in *sad;
+hex_inadport(
+	     char *s,
+	     struct sockaddr_in *sad)
 {
 	sad->sin_addr.s_addr = htonl((unsigned)pvmxtoi(s));
 	s = (s = CINDEX(s, ':')) ? s + 1 : "";
@@ -735,8 +734,8 @@ char *inadport_hex(struct sockaddr_in *sad)
 
 #ifdef	NOTMPNAM
 char *
-pvmtmpnam(buf)
-	char *buf;
+pvmtmpnam(
+	  char *buf)
 {
 	static int n = 0;
 	static char scratch[255];
@@ -768,9 +767,9 @@ pvmtmpnam(buf)
  */
 
 int
-gethostname(name, len)
-	char * name;
-	size_t len;
+gethostname(
+	    char * name,
+	    size_t len)
 {
 	int retval;
 
@@ -781,10 +780,10 @@ gethostname(name, len)
 
 #endif
 
-int pvmhdump(cp, n, pad)
-	char *cp;		/* bytes */
-	int n;			/* length */
-	char *pad;		/* tag string */
+int pvmhdump(
+	     char *cp,		/* bytes */
+	     int n,		/* length */
+	     char *pad		/* tag string */)
 {
 	static char *buf = 0;
 	static int bufl = 0;
@@ -828,7 +827,7 @@ int pvmhdump(cp, n, pad)
 */
 
 char *
-pvmgethome()
+pvmgethome(void)
 {
 	static char *hd = 0;
 #ifndef WIN32 /* which registry should we use otherwise ? */
@@ -854,7 +853,7 @@ pvmgethome()
 */
 
 char *
-pvmgetroot()
+pvmgetroot(void)
 {
 	static char *rd = 0;
 
@@ -906,7 +905,7 @@ pvmgetroot()
 */
 
 char *
-pvmgettmp()
+pvmgettmp(void)
 {
 	static char *td = 0;
 
@@ -944,7 +943,7 @@ pvmgettmp()
 */
 
 char *
-pvmgetrsh()
+pvmgetrsh(void)
 {
 	static char *rd = 0;
 
@@ -963,7 +962,7 @@ pvmgetrsh()
 */
 
 char *
-pvmgetpvmd()
+pvmgetpvmd(void)
 {
 	char *r;
 	static char *pp = 0;
@@ -988,7 +987,7 @@ pvmgetpvmd()
 */
 
 char *
-pvmdsockfile()
+pvmdsockfile(void)
 {
 	static char buf[255];
 
@@ -1054,7 +1053,7 @@ pvmdsockfile()
 */
 
 int
-get_scid ()
+get_scid (void)
 {
 	static int my_scid = -1;
 
@@ -1077,10 +1076,10 @@ get_scid ()
 #define	PVMCRCPOLY	0xedb88320
 
 unsigned int
-pvmcrcappend(buf, len, crc)
-	char *buf;			/* buffer to append to crc value */
-	int len;			/* length */
-	unsigned int crc;	/* initial value */
+pvmcrcappend(
+	     char *buf,			/* buffer to append to crc value */
+	     int len,			/* length */
+	     unsigned int crc	/* initial value */)
 {
 	static unsigned int crctbl[256];
 	static int once = 1;
@@ -1251,8 +1250,7 @@ static char *dflgs[] = {
 };
 
 char *
-debug_flags(mask)
-	int mask;
+debug_flags(int mask)
 {
 	static char buf[64];
 	int bit, i;
@@ -1273,14 +1271,15 @@ debug_flags(mask)
 *	Print an fd_set in human-readable format.
 */
 
-int print_fdset(pad, n, f)
-	char *pad;			/* label at head */
-	int n;				/* max fd + 1 */
+int print_fdset(
+		char *pad,			/* label at head */
+		int n,		/* max fd + 1 */
 #ifdef FDSETNOTSTRUCT
-	fd_set *f;			/* fd set */
+	fd_set *f			/* fd set */
 #else
-	struct fd_set *f;	/* fd set */
+	struct fd_set *f	/* fd set */
 #endif
+		)
 {
 	int i;
 	char *s = "";
@@ -1298,9 +1297,9 @@ int print_fdset(pad, n, f)
 
 #ifdef I860_NODE
 int
-gettimeofday(tp, tzp)
-	struct timeval *tp;
-	struct timezone *tzp;
+gettimeofday(
+	     struct timeval *tp,
+	     struct timezone *tzp)
 {
 	double t, dclock();
 
@@ -1320,8 +1319,8 @@ gettimeofday(tp, tzp)
 */
 
 int
-pvmgetclock(tm)
-	struct timeval *tm;
+pvmgetclock(
+	    struct timeval *tm)
 {
 #if defined(IMA_PGON)
 	double dclock();
@@ -1343,8 +1342,7 @@ pvmgetclock(tm)
 */
 
 int
-pvmsleep( secs )
-int secs;
+pvmsleep(int secs)
 {
 	int ret;
 #ifdef WIN32
@@ -1363,9 +1361,7 @@ int secs;
 */
 
 int
-pvmmatchstring( str, pattern )
-char *str;
-char *pattern;
+pvmmatchstring(char *str, char *pattern)
 {
 	char *start;
 	char *save;

@@ -45,9 +45,7 @@
 	p = (t *) PVM_ALLOC(n  * sizeof(t) ,"pvm_gstat")
 
 int
-main(argc, argv)
-int argc;
-char *argv[];
+main(int argc, char *argv[])
 {
     int gstid;
     int i, j, ng; 

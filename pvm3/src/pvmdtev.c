@@ -73,11 +73,7 @@ static int init_start = 0;
 static int init_end = 0;
 
 
-void
-tev_init_pvmd( dst, ctx, tag )
-	int dst;
-	int ctx;
-	int tag;
+void tev_init_pvmd(int dst,int ctx,int tag)
 {
 	struct Pvmtevdid *ptr;
 
@@ -264,13 +260,7 @@ void tev_send_newtask(int dst,int ctx,int tag,int tid,int ptid,int flags,char * 
 }
 
 
-void
-tev_send_spntask( dst, ctx, tag, tid, ptid )
-	int dst;
-	int ctx;
-	int tag;
-	int tid;
-	int ptid;
+void tev_send_spntask(int dst,int ctx,int tag,int tid,	 int ptid)
 {
 	static int checklist[CHECKLISTSIZE];
 	static int start = 0;
@@ -386,16 +376,7 @@ tev_send_spntask( dst, ctx, tag, tid, ptid )
 
 
 void
-tev_send_endtask( dst, ctx, tag, tid, status, usec, uusec, ssec, susec )
-	int dst;
-	int ctx;
-	int tag;
-	int tid;
-	int status;
-	long usec;
-	long uusec;
-	long ssec;
-	long susec;
+tev_send_endtask(int dst,int ctx,int tag,int tid,int status,long usec,long uusec,long ssec,long susec)
 {
 	static int checklist[CHECKLISTSIZE];
 	static int start = 0;

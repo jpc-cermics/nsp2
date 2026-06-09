@@ -151,8 +151,8 @@ struct segdesc *pvmmyshmseg = (struct segdesc *) NULL;
 static struct shm_midlist pvm_shmmids[NSHMMIDS];
 static int lastMidAlloced = 1;
 
-char *getenv();
 
+char *getenv(const char *name);
 /* ============================================
 	 Section I
 		 shared memory creation, destruction and attachment.

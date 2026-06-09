@@ -81,7 +81,14 @@
 #include <pvm3.h>
 #include "pvmalloc.h"
 
-char *i_malloc(), *i_realloc();
+extern char*
+i_malloc(unsigned len,	/* number of bytes */
+	 char *tag		/* content description */);
+
+extern char*
+i_realloc(
+	  char *loc,			/* old buffer */
+	  unsigned len	/* length of new buffer */);
 
 /***************
  **  Private  **
@@ -95,9 +102,7 @@ char *i_malloc(), *i_realloc();
  *****************/
 
 char *
-pvm_alloc(n, tag)
-	unsigned n;
-	char *tag;
+pvm_alloc(unsigned n,char *tag)
 {
 	char *r;
 
@@ -109,9 +114,7 @@ pvm_alloc(n, tag)
 
 
 char *
-pvm_realloc(p, n)
-	char *p;
-	unsigned n;
+pvm_realloc(char *p,unsigned n)
 {
 	char *r;
 
@@ -123,8 +126,7 @@ pvm_realloc(p, n)
 
 
 void
-pvm_free(p)
-	char *p;
+pvm_free(char *p)
 {
 	(void)i_free(p);
 }

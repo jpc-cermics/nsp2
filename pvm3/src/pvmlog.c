@@ -225,8 +225,7 @@ int get_scid();
  **  Globals  **
  **           **
  ***************/
-
-char *getenv();
+char *getenv(const char *name);
 
 #ifndef HASERRORVARS
 extern int errno;					/* from libc */

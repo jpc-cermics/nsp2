@@ -65,13 +65,13 @@
  **           **
  ***************/
 
-struct pmsg *midtobuf();
-
+struct pmsg *midtobuf(int mid);
 
 /***************
  **  Private  **
  **           **
  ***************/
+
 
 
 /* "High Performance" Direct Packing Guts Macros :-) */
@@ -131,12 +131,7 @@ struct pmsg *midtobuf();
 /* Trace Event Data Packing Routines - Descriptor */
 
 static int
-tev_pack_byte_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_byte_desc( int did, int array, void *datap, int cnt, int std)
 {
 	int type;
 	int cc;
@@ -158,12 +153,8 @@ int std;
 }
 
 static int
-tev_pack_cplx_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_cplx_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -185,12 +176,8 @@ int std;
 }
 
 static int
-tev_pack_dcplx_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_dcplx_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -212,12 +199,8 @@ int std;
 }
 
 static int
-tev_pack_double_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_double_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -239,12 +222,8 @@ int std;
 }
 
 static int
-tev_pack_float_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_float_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -266,12 +245,8 @@ int std;
 }
 
 static int
-tev_pack_int_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_int_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -293,12 +268,8 @@ int std;
 }
 
 static int
-tev_pack_uint_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_uint_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -320,12 +291,8 @@ int std;
 }
 
 static int
-tev_pack_long_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_long_desc( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int type;
 	int cc;
@@ -347,12 +314,8 @@ int std;
 }
 
 static int
-tev_pack_ulong_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_ulong_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -374,12 +337,8 @@ int std;
 }
 
 static int
-tev_pack_short_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_short_desc( int did, int array, void *datap, int cnt, int std)
+
 {
 	int type;
 	int cc;
@@ -401,12 +360,9 @@ int std;
 }
 
 static int
-tev_pack_ushort_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_ushort_desc( int did, int array, void *datap, int cnt, int std)
+		     
+
 {
 	int type;
 	int cc;
@@ -428,12 +384,9 @@ int std;
 }
 
 static int
-tev_pack_string_desc( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_string_desc( int did, int array, void *datap, int cnt, int std)
+		     
+
 {
 	int type;
 	int num;
@@ -471,12 +424,8 @@ int std;
 /* Trace Event Data Packing Routines - Raw */
 
 static int
-tev_pack_byte_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_byte_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -490,12 +439,8 @@ int std;
 }
 
 static int
-tev_pack_cplx_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_cplx_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -509,12 +454,8 @@ int std;
 }
 
 static int
-tev_pack_dcplx_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_dcplx_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -528,12 +469,8 @@ int std;
 }
 
 static int
-tev_pack_double_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_double_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -547,12 +484,8 @@ int std;
 }
 
 static int
-tev_pack_float_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_float_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -566,12 +499,8 @@ int std;
 }
 
 static int
-tev_pack_int_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_int_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -585,12 +514,8 @@ int std;
 }
 
 static int
-tev_pack_uint_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_uint_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -604,12 +529,8 @@ int std;
 }
 
 static int
-tev_pack_long_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_long_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -623,12 +544,8 @@ int std;
 }
 
 static int
-tev_pack_ulong_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_ulong_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -642,12 +559,8 @@ int std;
 }
 
 static int
-tev_pack_short_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_short_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -661,12 +574,8 @@ int std;
 }
 
 static int
-tev_pack_ushort_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_ushort_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int cc;
 
@@ -680,12 +589,8 @@ int std;
 }
 
 static int
-tev_pack_string_raw( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_string_raw( int did, int array, void *datap, int cnt, int std) 
+
 {
 	int num;
 	int cc;
@@ -714,12 +619,8 @@ int std;
 
 /* ARGSUSED */
 static int
-tev_pack_nop( did, array, datap, cnt, std )
-int did;
-int array;
-void *datap;
-int cnt;
-int std;
+tev_pack_nop( int did, int array, void *datap, int cnt, int std) 
+
 {
 	return( 0 );
 }
@@ -814,9 +715,7 @@ tev_init()
  */
 
 int
-tev_begin( kind, entry_exit )
-int kind;
-int entry_exit;
+tev_begin(int kind, int entry_exit)
 {
 	struct timeval timestamp;
 
@@ -959,8 +858,7 @@ int entry_exit;
  *	Trace Event End - send message (check trace buffering)
  */
 
-int
-tev_fin()
+int tev_fin(void)
 {
 	struct timeval timestamp;
 
@@ -1053,9 +951,7 @@ tev_fin()
  *	Trace Event Flush - send message, flush any trace buffer
  */
 
-void
-tev_flush( setflag )
-int setflag;
+void tev_flush(int setflag)
 {
 	char *event_names[ TEV_MAX - TEV_FIRST + 1 ];
 
@@ -1309,9 +1205,7 @@ int setflag;
  */
 
 int
-tev_do_trace( kind, entry_exit )
-	int kind;
-	int entry_exit;
+tev_do_trace(int kind, 	int entry_exit)
 {
 	TEV_DECLS
 

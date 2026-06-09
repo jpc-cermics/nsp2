@@ -47,37 +47,26 @@
 
 
 /* Command Routines */
-
-#ifdef WIN32
 void quit_sig_proc( int );
 void quit_cmd_proc( int, char** );
-#else
-void quit_sig_proc();
-void quit_cmd_proc();
-#endif
+void quit_proc(void);
 
-void quit_proc();
-
-int mask_proc();
-
+extern int mask_proc(int ac, char **av);
 
 /* Handler Routines */
 
-void my_status_msg();
-void program_init();
-void read_args();
-void pvm_init();
-void trc_init();
-void usage();
-void work();
+void my_status_msg(TRC_ID ID, char *msg);
+void program_init(void);
+void read_args(int argc, char **argv);
+void pvm_init(void);
+void trc_init(void);
+void usage(void);
+void work(void);
 
 
 /* MAIN */
 
-int
-main( argc, argv )
-int argc;
-char **argv;
+int main(int argc, char **argv)
 {
 	/* Read Command Line Args */
 
@@ -102,7 +91,7 @@ char **argv;
 
 
 void
-work()
+work(void)
 {
   struct timeval more_events;
   struct timeval *timeout;
@@ -230,8 +219,7 @@ work()
 
 
 int
-handle_cmd( cmd )
-char *cmd;
+handle_cmd(char *cmd)
 {
 	char *av[128];
 
@@ -292,7 +280,7 @@ char *cmd;
 extern void exit(int);
 
 int
-recv_events()
+recv_events(void)
 {
 	int status;
 	int ecnt;
@@ -310,9 +298,7 @@ recv_events()
 
 
 void
-read_args( argc, argv )
-int argc;
-char **argv;
+read_args(int argc, char **argv)
 {
 	char tmp[1024];
 
@@ -419,7 +405,7 @@ char **argv;
 
 
 void
-usage()
+usage(void)
 {
 	printf( "\nusage:  tracer [ -T tracefile ] [ -O outfile ] " );
 	printf( "[ full | time | count ] [ -Hhev ]\n\n" );
@@ -449,7 +435,7 @@ usage()
 
 
 void
-program_init()
+program_init(void)
 {
 	struct passwd *pw;
 
@@ -509,7 +495,7 @@ program_init()
 
 
 void
-pvm_init()
+pvm_init(void)
 {
 	char *av[2];
 
@@ -544,8 +530,8 @@ pvm_init()
 
 #ifndef WIN32
 	signal( SIGALRM, SIG_IGN );
-	signal( SIGQUIT, (vfp) quit_sig_proc );
-	signal( SIGINT, (vfp) quit_sig_proc );
+	signal( SIGQUIT, quit_sig_proc );
+	signal( SIGINT, quit_sig_proc );
 #endif
 
 	signal( SIGINT, quit_sig_proc );
@@ -572,7 +558,7 @@ pvm_init()
 
 
 void
-trc_init()
+trc_init(void)
 {
 	/* Initialize Tracer */
 
@@ -637,9 +623,7 @@ trc_init()
 
 /* Status Message Handler */
 
-void my_status_msg( ID, msg )
-TRC_ID ID;
-char *msg;
+void my_status_msg(TRC_ID ID, char *msg)
 {
 	printf( "%s\n", msg );
 }
@@ -659,10 +643,10 @@ char *msg;
 */
 
 int
-acav(s, acp, av)
-	char *s;			/* the string to parse */
-	int *acp;			/* max num words in, num words found out */
-	char **av;			/* pointers to words */
+acav(
+     char *s,			/* the string to parse */
+     int *acp,			/* max num words in, num words found out */
+     char **av			/* pointers to words */)
 {
 	int ac = 0;			/* number of words found */
 	char *p = s;		/* input scanner */

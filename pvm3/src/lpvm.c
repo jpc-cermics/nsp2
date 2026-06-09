@@ -679,19 +679,19 @@
  **           **
  ***************/
 
-char *getenv();
-void hex_inadport __ProtoGlarp__ (( char *, struct sockaddr_in * ));
+char *getenv(const char *name);
+void hex_inadport ( char *, struct sockaddr_in * );
 
-extern char *inadport_decimal(struct sockaddr_in *sad)
+extern char *inadport_decimal(struct sockaddr_in *sad);
 extern char *inadport_hex(struct sockaddr_in *sad);
 
 char *pvmgetpvmd();
 char *pvmdsockfile();
 char *pvmnametag(int tag, int * found);
 
-struct pmsg *midtobuf();
+struct pmsg *midtobuf(int mid);
 struct pmsg *umbuf_new();
-char *debug_flags();
+char *debug_flags(int mask);
 struct msgid *pvm_inprecv = (struct msgid *) NULL;
 
 #ifndef HASERRORVARS
@@ -734,9 +734,7 @@ extern int nAlert;
 #endif
 #endif
 
-#ifdef WIN32
-static int int_compare(const void *i, const void *j);
-#endif
+static int int_compare(	const void *i,const void *j);
 
 /**************************
  **  Internal Functions  **
@@ -744,9 +742,9 @@ static int int_compare(const void *i, const void *j);
  **************************/
 
 int
-pvm_fd_add(fd, sets)
-	int fd;				/* the fd */
-	int sets;			/* which sets */
+pvm_fd_add(
+	   int fd,				/* the fd */
+	   int sets			/* which sets */)
 {
 #ifdef	SANITY
 #ifndef WIN32
@@ -790,9 +788,9 @@ pvm_fd_add(fd, sets)
 }
 
 
-int pvm_fd_delete(fd, sets)
-	int fd;				/* the fd */
-	int sets;			/* which sets */
+int pvm_fd_delete(
+		  int fd,			/* the fd */
+		  int sets		/* which sets */)
 {
 #ifdef	SANITY
 #ifndef WIN32
@@ -853,7 +851,7 @@ int pvm_fd_delete(fd, sets)
 */
 
 struct ttpcb *
-ttpcb_new()
+ttpcb_new(void)
 {
 	struct ttpcb *pcbp;
 
@@ -875,8 +873,7 @@ ttpcb_new()
 */
 
 void
-ttpcb_delete(pcbp)
-	struct ttpcb *pcbp;
+ttpcb_delete(	struct ttpcb *pcbp)
 {
 	struct pmsg *up;
 
@@ -910,8 +907,8 @@ ttpcb_delete(pcbp)
 */
 
 struct ttpcb *
-ttpcb_creat(tid)
-	int tid;		/* peer tid */
+ttpcb_creat(
+	    int tid		/* peer tid */)
 {
 	struct ttpcb *pcbp, *pcbp2;
 
@@ -933,8 +930,7 @@ ttpcb_creat(tid)
 */
 
 struct ttpcb *
-ttpcb_find(tid)
-	int tid;		/* peer tid */
+ttpcb_find(	int tid		/* peer tid */)
 {
 	struct ttpcb *pcbp;
 
@@ -955,8 +951,7 @@ ttpcb_find(tid)
 */
 
 void
-ttpcb_dead(pcbp)
-	struct ttpcb *pcbp;
+ttpcb_dead(	struct ttpcb *pcbp)
 {
 	struct pmsg *up;
 	int sbf;
@@ -993,21 +988,20 @@ ttpcb_dead(pcbp)
 
 
 int
-ttpcb_dump(pcbp)
-	struct ttpcb *pcbp;
+ttpcb_dump(	struct ttpcb *pcbp)
 {
 	pvmlogprintf("ttpcb_dump() t%x fd=%d sad=%s",
-		pcbp->tt_tid,
-		pcbp->tt_fd,
-		inadport_decimal(&pcbp->tt_sad));
+		     pcbp->tt_tid,
+		     pcbp->tt_fd,
+		     inadport_decimal(&pcbp->tt_sad));
 	pvmlogprintf(" osad=%s state=%d\n",
-		inadport_decimal(&pcbp->tt_osad), pcbp->tt_state);
+		     inadport_decimal(&pcbp->tt_osad), pcbp->tt_state);
 	return 0;
 }
 
 
 int
-ttpcb_dumpall()
+ttpcb_dumpall(void)
 {
 	struct ttpcb *pcbp;
 
@@ -1026,8 +1020,7 @@ ttpcb_dumpall()
 */
 
 int
-check_routeadd(pcbp)
-	struct ttpcb *pcbp;
+check_routeadd(	struct ttpcb *pcbp)
 {
 	struct waitc *wp, *wp2;
 	struct pmsg *up;
@@ -1061,8 +1054,7 @@ check_routeadd(pcbp)
 */
 
 int
-check_routedelete(pcbp)
-	struct ttpcb *pcbp;
+check_routedelete(	struct ttpcb *pcbp)
 {
 	struct waitc *wp, *wp2;
 	struct pmsg *up;
@@ -1084,10 +1076,11 @@ check_routedelete(pcbp)
 
 
 int
-post_routedelete(tid, ctx, tag)
-	int tid;
-	int ctx;
-	int tag;
+post_routedelete(
+		 int tid,
+		 int ctx,
+		 int tag)
+
 {
 	int sbf;
 	struct waitc *wp;
@@ -1128,8 +1121,7 @@ post_routedelete(tid, ctx, tag)
 */
 
 static int
-pvm_tc_conreq(mid)
-	int mid;
+pvm_tc_conreq(int mid)
 {
 	int src;					/* sender of request */
 	int sbf = 0;				/* reply message mid */
@@ -1353,8 +1345,7 @@ pvm_tc_conreq(mid)
 */
 
 static int
-pvm_tc_conack(mid)
-	int mid;
+pvm_tc_conack(int mid)
 {
 	int src;					/* sender of reply */
 	int ttpro;					/* protocol revision */
@@ -1499,8 +1490,7 @@ pvm_tc_conack(mid)
 */
 
 static int
-pvm_tc_taskexit(mid)
-	int mid;
+pvm_tc_taskexit(int mid)
 {
 	int tid;					/* exited task id */
 	struct ttpcb *pcbp;
@@ -1533,9 +1523,8 @@ pvm_tc_taskexit(mid)
 */
 
 static int
-mxinput(pcbp, nfr)
-	struct ttpcb *pcbp;
-	int *nfr;				/* number of frags read */
+mxinput(struct ttpcb *pcbp,
+	int *nfr			/* number of frags read */)
 {
 	int gotem = 0;			/* num msgs added to pvmrxlist */
 	struct frag *fp;		/* shadows pcbp->tt_rxf */
@@ -1777,9 +1766,9 @@ static char inPlaceHdrPool[NINPLACE_HDRS * ( HEADER_SIZE )];
 static int hdrPoolStk = 0;
 
 static int
-mxfer(txup, tmout)
-	struct pmsg *txup;			/* outgoing message or null */
-	struct timeval *tmout;		/* time limit to get at least one message */
+mxfer(
+      struct pmsg *txup,			/* outgoing message or null */
+      struct timeval *tmout		/* time limit to get at least one message */)
 {
 	struct ttpcb *txpcbp = 0;	/* route for ogm */
 	struct frag *txfp = 0;		/* cur ogm frag or null */
@@ -2340,11 +2329,11 @@ mxfer(txup, tmout)
 */
 
 int
-mroute(mid, dtid, tag, tmout)
-	int mid;				/* message (or 0) */
-	int dtid;				/* dest */
-	int tag;				/* type tag */
-	struct timeval *tmout;	/* get at least one message */
+mroute(
+       int mid,				/* message (or 0) */
+       int dtid,				/* dest */
+       int tag,				/* type tag */
+	struct timeval *tmout	/* get at least one message */)
 {
 	static int alreadyhere = 0;	/* have i called myself? */
 
@@ -2588,10 +2577,10 @@ mroute(mid, dtid, tag, tmout)
 */
 
 int
-msendrecv(other, tag, context)
-	int other;				/* dst, src tid */
-	int tag;				/* message tag */
-	int context;			/* context to use for the message */
+msendrecv(
+	  int other,				/* dst, src tid */
+	  int tag,				/* message tag */
+	  int context			/* context to use for the message */)
 {
 	static int nextwaitid = 1;
 
@@ -2651,13 +2640,7 @@ msendrecv(other, tag, context)
 	return up->m_mid;
 }
 
-static int
-int_compare(i, j)
-#if defined (WIN32) || defined(IMA_SGI) || defined(IMA_SGI5) || defined(IMA_SGI6) || defined(IMA_SGI64) || defined(IMA_SGIMP) || defined(IMA_SGIMP6) || defined(IMA_SGIMP64)
-	const void *i, *j;
-#else
-	void *i, *j;
-#endif
+static int int_compare(	const void *i,const void *j)
 {
 	return *((int *)i) - *((int *)j);
 }
@@ -2669,11 +2652,11 @@ int_compare(i, j)
 */
 
 int
-pvmmcast(mid, tids, count, tag)
-	int mid;	
-	int *tids;
-	int count;
-	int tag;
+pvmmcast(
+	int mid,	
+	int *tids,
+	int count,
+	int tag)
 {
 	static struct timeval ztv = { 0, 0 };
 
@@ -2757,7 +2740,7 @@ pvmmcast(mid, tids, count, tag)
 */
 
 static int
-mksocs()
+mksocs(void)
 {
 	char buf[128];
 #ifndef WIN32
@@ -2931,7 +2914,7 @@ bail:
 */
 
 static int
-unmksocs()
+unmksocs(void)
 {
 	if (!topvmd)
 		return 1;
@@ -2956,7 +2939,7 @@ unmksocs()
 */
 
 int
-pvmbeatask()
+pvmbeatask(void)
 {
 	int sbf = 0, rbf = 0;			/* saved rx and tx message handles */
 	int prver;						/* protocol version */
@@ -3389,7 +3372,7 @@ bail2:
 
 
 int
-pvmendtask()
+pvmendtask(void)
 {
 	if (pvmmytid != -1) {
 #if !defined(IMA_MPP)
@@ -3404,8 +3387,7 @@ pvmendtask()
 
 
 void
-check_for_exit(src)
-	int src;
+check_for_exit(int src)
 {
 }
 
@@ -3417,8 +3399,8 @@ check_for_exit(src)
 
 
 int
-pvm_getfds(fds)		/* XXX this function kinda sucks */
-	int **fds;			/* fd list return */
+pvm_getfds(int **fds)	/* XXX this function kinda sucks */
+				/* fd list return */
 {
 	static int *fdlist = 0;
 	static int fdlen = 0;
@@ -3472,10 +3454,10 @@ pvm_getfds(fds)		/* XXX this function kinda sucks */
 
 
 int
-pvm_start_pvmd(argc, argv, block)
-	int argc;		/* number of args to pass to pvmd (>= 0) */
-	char **argv;	/* args for pvmd or null */
-	int block;		/* if true, don't return until add hosts are started */
+pvm_start_pvmd(
+	       int argc,		/* number of args to pass to pvmd (>= 0) */
+	       char **argv, /* args for pvmd or null */
+	       int block	/* if true, don't return until add hosts are started */)
 {
 	char *sfn;
 	struct stat sb;
@@ -3704,15 +3686,15 @@ bail:
 
 #ifndef PVM_SHMD
 int
-pvm_precv(tid, tag, cp, len, dt, rtid, rtag, rlen)
-	int tid;
-	int tag;
-	void *cp;
-	int len;
-	int dt;
-	int *rtid;
-	int *rtag;
-	int *rlen;
+pvm_precv(
+	int tid,
+	int tag,
+	void *cp,
+	int len,
+	int dt,
+	int *rtid,
+	int *rtag,
+	int *rlen)
 {
 	int nb, mc, src;
 	int rbf;
@@ -3842,12 +3824,12 @@ pvm_precv(tid, tag, cp, len, dt, rtid, rtag, rlen)
 
 #ifndef PVM_SHMD
 int
-pvm_psend(tid, tag, cp, len, dt)
-	int tid;
-	int tag;
-	void *cp;
-	int len;
-	int dt;
+pvm_psend(
+	int tid,
+	int tag,
+	void *cp,
+	int len,
+	int dt)
 {
 	int sbf;
 	int cc = 0;
@@ -3955,8 +3937,7 @@ pvm_psend(tid, tag, cp, len, dt)
 
 /* ----- ogm_complete ------ */
 int 
-ogm_complete( ogmlist )
-struct msgid **ogmlist; 
+ogm_complete(struct msgid **ogmlist)
 {
 
 struct msgid *mp, *oldmp, *head;

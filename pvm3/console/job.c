@@ -136,8 +136,7 @@ struct job *joblist = 0;
 
 
 struct job *
-job_new(jid)
-	int jid;
+job_new(int jid)
 {
 	struct job *jp = joblist->j_link;
 	struct job *jp2;
@@ -160,7 +159,7 @@ job_new(jid)
 }
 
 
-int job_init()
+int job_init(void)
 {
 	if (!joblist) {
 		joblist = TALLOC(1, struct job, "job");
@@ -172,8 +171,7 @@ int job_init()
 
 
 struct job *
-job_find(jid)
-	int jid;
+job_find(	int jid)
 {
 	struct job *jp = joblist->j_link;
 
@@ -185,8 +183,7 @@ job_find(jid)
 }
 
 
-int job_free(jp)
-	struct job *jp;
+int job_free(	struct job *jp)
 {
 	LISTDELETE(jp, j_link, j_rlink);
 	if (jp->j_obufs)
@@ -199,9 +196,7 @@ int job_free(jp)
 
 
 struct obuf *
-obuf_find(jp, tid)
-	struct job *jp;
-	int tid;
+obuf_find(	struct job *jp, 	int tid)
 {
 	struct obuf *op = jp->j_obufs->o_link;
 
@@ -214,9 +209,7 @@ obuf_find(jp, tid)
 
 
 struct obuf *
-obuf_new(jp, tid)
-	struct job *jp;
-	int tid;
+obuf_new(	struct job *jp, 	int tid)
 {
 	struct obuf *op = jp->j_obufs->o_link;
 	struct obuf *op2;
@@ -234,9 +227,7 @@ obuf_new(jp, tid)
 }
 
 
-int obuf_free(jp, op)
-	struct job *jp;
-	struct obuf *op;
+int obuf_free(	struct job *jp, 	struct obuf *op)
 {
 	LISTDELETE(op, o_link, o_rlink);
 	if (op->o_buf)
@@ -250,8 +241,7 @@ int obuf_free(jp, op)
 }
 
 
-int obuf_dump(jp)
-	struct job *jp;
+int obuf_dump(	struct job *jp)
 {
 	struct obuf *op;
 
@@ -262,12 +252,12 @@ int obuf_dump(jp)
 }
 
 
-int checkoutput(jp, cc, len, cod, src)
-	struct job *jp;
-	int cc;					/* message mid */
-	int len;
-	int cod;
-	int src;
+int checkoutput(
+	struct job *jp,
+	int cc,					/* message mid */
+	int len,
+	int cod,
+	int src)
 {
 	int tid;					/* task */
 	int n;						/* length or event code */

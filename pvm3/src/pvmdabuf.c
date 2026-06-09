@@ -101,8 +101,7 @@ union alignme {
 
 
 char *
-da_new(len)
-	int len;
+da_new(	int len)
 {
 	char *p;
 
@@ -115,16 +114,14 @@ da_new(len)
 
 
 void
-da_ref(p)
-	char *p;
+da_ref(	char *p)
 {
 	++*(int*)(p - sizeof(int));
 }
 
 
 void
-da_unref(p)
-	char *p;
+da_unref(char *p)
 {
 	if (--*(int*)(p - sizeof(int)) < 1)
 		PVM_FREE(p - RCOFFSET);

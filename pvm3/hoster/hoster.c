@@ -185,9 +185,7 @@ static struct slot *slfree = 0;			/* free list of slots */
 
 
 int
-main(argc, argv)
-	int argc;
-	char **argv;
+main(	int argc, 	char **argv)
 {
 #ifdef WIN32 
 	static int init = 0;
@@ -368,8 +366,7 @@ int hoster(void)
 }
 
 
-int close_slot(sp)
-	struct slot *sp;
+int close_slot(	struct slot *sp)
 {
 	if (sp->s_wfd != -1)
 		(void)close(sp->s_wfd);
@@ -383,9 +380,7 @@ int close_slot(sp)
 }
 
 
-int pl_startup(num, hostlist)
-	int num;
-	struct hst **hostlist;
+int pl_startup(	int num, struct hst **hostlist)
 {
 	int nxth = 0;						/* next host in list to start */
 	struct slot *slact = 0;				/* active list of slots */

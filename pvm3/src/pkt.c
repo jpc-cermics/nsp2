@@ -123,8 +123,8 @@ extern void pvmbailout(int n);
 */
 
 struct pkt *
-pk_new(len)
-	int len;	/* (max) buffer size or 0 */
+pk_new(
+       int len	/* (max) buffer size or 0 */)
 {
 	struct pkt *pp;
 
@@ -159,8 +159,7 @@ oops:
 
 
 void
-pk_free(pp)
-	struct pkt *pp;
+pk_free( struct pkt *pp)
 {
 	struct pkt *pp2, *pp3;
 

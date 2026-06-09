@@ -654,7 +654,7 @@ int nAlert=SO_SYNCHRONOUS_NONALERT;
 struct mhandler {
 	int mhid;					/* unique message handler id */
 	struct pvmminfo header;		/* source, tag, context */
-	int (*f)();					/* handler function */
+	int (*f)(int);					/* handler function */
 };
 
 struct dhandler {
@@ -668,9 +668,9 @@ struct dhandler {
  **           **
  ***************/
 
-char *getenv();
 
-struct pmsg *midtobuf();
+char *getenv(const char *name);
+struct pmsg *midtobuf(int mid);
 
 
 /***************
@@ -678,8 +678,8 @@ struct pmsg *midtobuf();
  **           **
  ***************/
 
-static int def_match();
-static int (*recv_match)() = def_match;
+static int def_match(int mid,int  tid,int tag);
+static int (*recv_match)(int mid,int  tid,int tag) = def_match;
 
 /* handles[] contains structures with message handler info */
 static struct mhandler *handles = 0;
@@ -710,10 +710,10 @@ static int fl_dhandles = -1;
 *
 */
 void
-pvmdisplaymhfinfo(who, msg, tid)
-	char *who;			/* who made this call */
-	char *msg;			/* message from caller */
-	int tid;			/* tid of caller */
+pvmdisplaymhfinfo(
+		  char *who,			/* who made this call */
+		  char *msg,		/* message from caller */
+		  int tid		/* tid of caller */)
 {	char *me = "pvmdisplaymhfinfo";
 	int i;
 	int head;
@@ -745,10 +745,7 @@ pvmdisplaymhfinfo(who, msg, tid)
 
 
 static int
-def_match(mid, tid, tag)
-	int mid;
-	int tid;
-	int tag;
+def_match(int mid,int  tid,int tag)
 {
 	struct pmsg *up;
 
@@ -767,8 +764,7 @@ def_match(mid, tid, tag)
 */
 
 void
-pvmbailout(n)
-	int n;
+pvmbailout(int n)
 {
 	n = n;	/* ayn rand was here */
 }
@@ -780,8 +776,7 @@ pvmbailout(n)
 */
 
 int
-pvmlogerror(s)
-	char *s;
+pvmlogerror(char *s)
 {
 	if (pvmmytid == -1)
 		fprintf(stderr, "libpvm [pid%d]: %s", pvmmyupid, s);
@@ -799,9 +794,7 @@ pvmlogerror(s)
 
 
 int
-vpvmlogprintf(fmt, ap)
-	char *fmt;
-	va_list ap;
+vpvmlogprintf(const	char *fmt,	va_list ap)
 {
 	static int newline = 1;
 	int cc;
@@ -859,8 +852,7 @@ pvmlogprintf(va_alist)
 */
 
 int
-pvmlogperror(s)
-	char *s;
+pvmlogperror(char *s)
 {
 #ifdef SYSERRISCONST
 	const char *em;
@@ -943,8 +935,7 @@ int lpvmerr(char *f, int n)  /* error location,  error code */
 */
 
 int
-mesg_input(up)
-	struct pmsg *up;
+mesg_input(struct pmsg *up)
 {
 	int savesbuf;
 	int saverbuf;
@@ -1021,8 +1012,7 @@ mesg_input(up)
 */
 
 int
-pvm_tc_noop(mid)
-	int mid;
+pvm_tc_noop(int mid)
 {
 	int src;
 
@@ -1054,8 +1044,7 @@ pvm_tc_noop(mid)
 */
 
 int
-pvm_tc_settrace(mid)
-	int mid;
+pvm_tc_settrace(int mid)
 {
 	int trctid;
 	int trcctx;
@@ -1125,8 +1114,7 @@ pvm_tc_settrace(mid)
 */
 
 int
-pvm_tc_settrcbuf(mid)
-	int mid;
+pvm_tc_settrcbuf(int mid)
 {
 	int tbuf;
 
@@ -1154,8 +1142,7 @@ pvm_tc_settrcbuf(mid)
 */
 
 int
-pvm_tc_settrcopt(mid)
-	int mid;
+pvm_tc_settrcopt(int mid)
 {
 	int topt;
 
@@ -1183,8 +1170,7 @@ pvm_tc_settrcopt(mid)
 */
 
 int
-pvm_tc_settmask(mid)
-	int mid;
+pvm_tc_settmask(int mid)
 {
 	char buf[256];
 
@@ -1210,8 +1196,7 @@ pvm_tc_settmask(mid)
 */
 
 int
-pvm_tc_siblings(mid)
-	int mid;
+pvm_tc_siblings(int mid)
 {
 	pvm_upkint(&pvmnsibs, 1, 1);
 	if (pvmnsibs > 0) {
@@ -1229,8 +1214,7 @@ pvm_tc_siblings(mid)
  ************************/
 
 int
-pvm_getopt(what)
-	int what;
+pvm_getopt(int what)
 {
 	int rc = 0;
 	int err = 0;
@@ -1380,9 +1364,7 @@ pvm_getopt(what)
 
 
 int
-pvm_setopt(what, val)
-	int what;
-	int val;
+pvm_setopt(int what,int val)
 {
 	int rc = 0;
 	int err = 0;
@@ -1806,8 +1788,7 @@ pvm_setopt(what, val)
 
 
 int
-pvmsettaskname( name )
-	char *name;
+pvmsettaskname(char *name)
 {
 	if ( name == NULL )
 		return lpvmerr( "pvmsettaskname", PvmBadParam );
@@ -1828,9 +1809,7 @@ pvmsettaskname( name )
 
 
 int
-pvm_getnoresets( tids, ntids )
-	int **tids;
-	int *ntids;
+pvm_getnoresets(int **tids,int * ntids )
 {
 	static int *tidlist = (int *) NULL;
 	static int num = 0;
@@ -1899,10 +1878,7 @@ pvm_getnoresets( tids, ntids )
 
 
 int
-pvm_addhosts(names, count, svp)
-	char **names;	/* host name vector */
-	int count;		/* length of names */
-	int *svp;		/* status vector return */
+pvm_addhosts(char **names,int  count,int * svp)
 {
 	int sbf, rbf;
 	int cc;
@@ -1985,10 +1961,7 @@ pvm_addhosts(names, count, svp)
 
 
 int
-pvm_config(nhostp, narchp, hostp)
-	int *nhostp;
-	int *narchp;
-	struct pvmhostinfo **hostp;
+pvm_config(int *nhostp,int *narchp,struct pvmhostinfo ** hostp)
 {
 	int sbf, rbf, cc;
 	static int nhost = 0;
@@ -2060,10 +2033,10 @@ pvm_config(nhostp, narchp, hostp)
 
 
 int
-pvm_delhosts(names, count, svp)
-	char **names;
-	int count;
-	int *svp;		/* status vector return */
+pvm_delhosts(
+	     char **names,
+	     int count,
+	     int *svp)		/* status vector return */
 {
 	int sbf, rbf;
 	int cc;
@@ -2137,7 +2110,7 @@ pvm_delhosts(names, count, svp)
 
 
 int
-pvm_exit()
+pvm_exit(void)
 {
 	int i, lndh;
 	int sbf, rbf;
@@ -2203,7 +2176,7 @@ pvm_exit()
 
 
 int
-pvm_halt()
+pvm_halt(void)
 {
 	int cc, sbf, rbf;
 	TEV_DECLS
@@ -2232,8 +2205,7 @@ pvm_halt()
 
 
 int
-pvm_kill(tid)
-	int tid;
+pvm_kill(int tid)
 {
 	int cc;
 	TEV_DECLS
@@ -2261,10 +2233,10 @@ pvm_kill(tid)
 
 
 int
-pvm_mcast(tids, count, tag)
-	int *tids;		/* dest tasks */
-	int count;		/* number of tids */
-	int tag;		/* message type tag */
+pvm_mcast(
+	  int *tids,		/* dest tasks */
+	  int count,		/* number of tids */
+	  int tag		/* message type tag */)
 {
 	int cc;			/* for return codes */
 	int i;
@@ -2324,7 +2296,7 @@ extern char **environ;
 #endif
 
 int
-pvm_mytid()
+pvm_mytid(void)
 {
 	int cc;
 	char **ep=0;
@@ -2356,8 +2328,7 @@ pvm_mytid()
 
 
 int
-pvm_mstat(host)
-	char *host;
+pvm_mstat(char *host)
 {
 	int sbf, rbf, cc;
 	TEV_DECLS
@@ -2402,11 +2373,11 @@ pvm_mstat(host)
 
 
 int
-pvm_notify(what, code, count, vals)
-	int what;
-	int code;
-	int count;
-	int *vals;
+pvm_notify(
+	   int what,
+	   int code,
+	   int count,
+	   int *vals)
 {
 	static struct timeval ztv = { 0, 0 };
 
@@ -2561,9 +2532,7 @@ pvm_notify(what, code, count, vals)
 
 
 int
-pvm_nrecv(tid, tag)
-	int tid;
-	int tag;
+pvm_nrecv(int tid, int tag)
 {
 	struct pmsg *up;
 	struct pmsg *bestup;
@@ -2647,7 +2616,7 @@ done:
 
 
 int
-pvm_parent()
+pvm_parent(void)
 {
 	int cc;
 	TEV_DECLS
@@ -2675,9 +2644,7 @@ pvm_parent()
 
 
 int
-pvm_probe(tid, tag)
-	int tid;
-	int tag;
+pvm_probe(int tid,int tag)
 {
 	struct pmsg *up;
 	struct pmsg *bestup;
@@ -2744,8 +2711,7 @@ done:
 
 
 int
-pvm_pstat(tid)
-	int tid;	/* task */
+pvm_pstat(int tid)
 {
 	int sbf, rbf;
 	int cc;
@@ -2791,9 +2757,7 @@ pvm_pstat(tid)
 
 
 int
-pvm_recv(tid, tag)
-	int tid;
-	int tag;
+pvm_recv(int tid, int tag)
 {
 	struct pmsg *up;
 	struct pmsg *bestup;
@@ -2874,12 +2838,9 @@ done:
 	return cc;
 }
 
-
-int (*
-pvm_recvf(new))()
-	int (*new)__ProtoGlarp__((int,int,int));
+pvm_recvf_f pvm_recvf(pvm_recvf_f new)
 {
-	int (*old)() = recv_match;
+  pvm_recvf_f old = recv_match;
 	TEV_DECLS
 
 	if (TEV_EXCLUSIVE) {
@@ -2900,9 +2861,8 @@ pvm_recvf(new))()
 
 
 int
-pvm_send(tid, tag)
-	int tid;	/* dest task */
-	int tag;	/* type code */
+pvm_send(int tid,int tag)
+  	/* dest task */	/* type code */
 {
 	static struct timeval ztv = { 0, 0 };
 
@@ -2970,9 +2930,7 @@ pvm_send(tid, tag)
 
 
 int
-pvm_sendsig(tid, signum)
-	int tid;
-	int signum;
+pvm_sendsig(int tid, int signum)
 {
 	int cc;
 	int sbf, rbf;
@@ -3027,9 +2985,8 @@ pvm_sendsig(tid, signum)
 */
 
 static int
-bubble(n, a)
-	int n;			/* length of a */
-	int *a;
+bubble(int n, int *a)
+/* length of a */
 {
 	int r, w, t;
 
@@ -3052,16 +3009,14 @@ bubble(n, a)
 
 #if	defined(IMA_I860) || defined(IMA_CM5)
 static int
-pvmgetenvars(ep)
-	char ***ep;
+pvmgetenvars(char ***ep)
 {
 	return 0;
 }
 
 #else	/*defined(IMA_I860) || defined(IMA_CM5)*/
 static int
-pvmgetenvars(ep)
-	char ***ep;
+pvmgetenvars(char ***ep)
 {
 	char **xpl;			/* vars to export */
 	int mxpl;			/* cur length of xpl */
@@ -3103,13 +3058,13 @@ pvmgetenvars(ep)
 
 
 int
-pvm_spawn(file, argv, flags, where, count, tids)
-	char *file;
-	char **argv;
-	int flags;
-	char *where;
-	int count;
-	int *tids;
+pvm_spawn(
+	char *file,
+	char **argv,
+	int flags,
+	char *where,
+	int count,
+	int *tids)
 {
 	int sbf, rbf;	/* temp for current tx, rx msgs */
 	int ictx;
@@ -3233,10 +3188,10 @@ pvm_spawn(file, argv, flags, where, count, tids)
 
 
 int
-pvm_tasks(where, ntaskp, taskp)
-	int where;					/* which host or 0 for all */
-	int *ntaskp;
-	struct pvmtaskinfo **taskp;
+pvm_tasks(
+	  int where,					/* which host or 0 for all */
+	  int *ntaskp,
+	  struct pvmtaskinfo **taskp)
 {
 	int cc, ec, sbf, rbf, ae;
 	static struct pvmtaskinfo *tlist = 0;
@@ -3316,11 +3271,11 @@ pvm_tasks(where, ntaskp, taskp)
 
 
 int
-pvm_tickle(narg, argp, nresp, resp)
-	int narg;
-	int *argp;
-	int *nresp;
-	int *resp;
+pvm_tickle(
+	int narg,
+	int *argp,
+	int *nresp,
+	int *resp)
 {
 	int cc;
 	int sbf, rbf;
@@ -3378,18 +3333,17 @@ pvm_tickle(narg, argp, nresp, resp)
 
 
 int
-pvm_tidtohost(tid)
-	int tid;
+pvm_tidtohost(int tid)
 {
 	return (tid & TIDHOST);
 }
 
 
 int
-pvm_trecv(tid, tag, tmout)
-	int tid;				/* source tid to match */
-	int tag;				/* message tag to match */
-	struct timeval *tmout;	/* time to wait for match */
+pvm_trecv(
+	  int tid,				/* source tid to match */
+	  int tag	,			/* message tag to match */
+	struct timeval *tmout	/* time to wait for match */)
 {
 	struct pmsg *up;
 	struct pmsg *bestup;
@@ -3499,7 +3453,7 @@ done:
 
 
 char *
-pvm_version()
+pvm_version(void)
 {
 	static char *_pvm_version_str = PVM_VER;
 	return(_pvm_version_str);
@@ -3507,8 +3461,7 @@ pvm_version()
 
 
 int
-pvm_reg_rm(hip)
-	struct pvmhostinfo **hip;
+pvm_reg_rm(struct pvmhostinfo **hip)
 {
 	int old_sched;
 	int cc;
@@ -3578,7 +3531,7 @@ pvm_reg_rm(hip)
 
 
 int
-pvm_reg_tasker()
+pvm_reg_tasker(void)
 {
 	static int imit = 0;		/* i'm the tasker */
 	static int mbindex = -1;	/* mbox index */
@@ -3639,7 +3592,7 @@ pvm_reg_tasker()
 
 
 int
-pvm_reg_hoster()
+pvm_reg_hoster(void)
 {
 	static int imit = 0;		/* i'm the hoster */
 	static int mbindex = -1;	/* mbox index */
@@ -3700,14 +3653,14 @@ pvm_reg_hoster()
 
 
 int
-pvm_reg_tracer( tctx, ttag, octx, otag, tmask, tbuf, topt )
-	int tctx;
-	int ttag;
-	int octx;
-	int otag;
-	Pvmtmask tmask;
-	int tbuf;
-	int topt;
+pvm_reg_tracer(
+	int tctx,
+	int ttag,
+	int octx,
+	int otag,
+	Pvmtmask tmask,
+	int tbuf,
+	int topt)
 {
 	static int imit = 0;		/* i'm the tracer */
 	static int mbindex = -1;	/* mbox index */
@@ -3806,10 +3759,10 @@ pvm_reg_tracer( tctx, ttag, octx, otag, tmask, tbuf, topt )
 */
 
 int
-pvm_hostsync(host, clk, delta)
-	int host;				/* pvmd tid of host */
-	struct timeval *clk;	/* current time on host */
-	struct timeval *delta;	/* time relative to local clock */
+pvm_hostsync(
+	     int host,				/* pvmd tid of host */
+	     struct timeval *clk,	/* current time on host */
+	     struct timeval *delta	/* time relative to local clock */)
 {
 	int cc;
 	int sbf, rbf;
@@ -3861,9 +3814,7 @@ pvm_hostsync(host, clk, delta)
 */
 
 int
-pvm_gettmask(who, tmask)
-	int who;
-	Pvmtmask tmask;
+pvm_gettmask(int who,Pvmtmask tmask)
 {
 	int i;
 	char *tm = 0;
@@ -3886,9 +3837,7 @@ pvm_gettmask(who, tmask)
 */
 
 int
-pvm_settmask(who, tmask)
-	int who;
-	Pvmtmask tmask;
+pvm_settmask(int who, Pvmtmask tmask)
 {
 	int i;
 	char *tm = 0;
@@ -3907,8 +3856,7 @@ pvm_settmask(who, tmask)
 
 
 int
-pvm_archcode(arch)
-	char *arch;
+pvm_archcode(	char *arch)
 {
 	struct pvmhostinfo *hlist;
 	int sbf, rbf, cc;
@@ -3989,7 +3937,7 @@ pvm_archcode(arch)
 
 
 int
-pvm_newcontext()
+pvm_newcontext(void)
 {
 	int sbf, rbf, cc;
 	int mid = -1;
@@ -4030,8 +3978,7 @@ pvm_newcontext()
 
 
 int
-pvm_freecontext(cid)
-	int cid;
+pvm_freecontext(int cid)
 {
 	int sbf, rbf, cc;
 	int mid = -1;
@@ -4072,7 +4019,7 @@ pvm_freecontext(cid)
 
 
 int
-pvm_getcontext()
+pvm_getcontext(void)
 {
 	TEV_DECLS
 
@@ -4098,8 +4045,7 @@ pvm_getcontext()
 
 
 int
-pvm_setcontext(newctx)
-	int newctx;
+pvm_setcontext(	int newctx)
 {
 	int c;
 	TEV_DECLS
@@ -4138,13 +4084,8 @@ pvm_setcontext(newctx)
 *
 */
 int
-pvm_addmhf(src, tag, ctx, f)
-	int src, tag, ctx;			/* message source, context, tag */
-#ifdef  IMA_SCO
-	int (*f)(int);				/* handler function */
-#else
-	int (*f)();				/* handler function */
-#endif
+pvm_addmhf(int src, int tag, int ctx, int (*f)(int))
+/* message source, context, tag , handler function */
 {
 	int i;		/* temp local */
 	int hand;	/* index into handles[] array -->> internal use only */
@@ -4295,8 +4236,8 @@ pvm_addmhf(src, tag, ctx, f)
 *	PvmOk
 */
 int
-pvm_delmhf(mhid)
-	int mhid;			/* message handler index */
+pvm_delmhf(int mhid)
+/* message handler index */
 {
 	char *errstr;
 	int htoid;			/* handle - moved to   - id location */
@@ -4404,10 +4345,10 @@ pvm_delmhf(mhid)
 
 
 int
-pvm_putinfo(name, mid, flags)
-	char *name;			/* class name */
-	int mid;			/* message to store */
-	int flags;			/* options */
+pvm_putinfo(
+	    char *name,			/* class name */
+	    int mid,		/* message to store */
+	    int flags			/* options */)
 {
 	int index = -1;
 	int sbf, rbf, cc;
@@ -4466,10 +4407,10 @@ pvm_putinfo(name, mid, flags)
 
 
 int
-pvm_recvinfo(name, index, flags)
-	char *name;		/* class name */
-	int index;		/* req class index or -1 for any */
-	int flags;		/* options */
+pvm_recvinfo(
+	     char *name,		/* class name */
+	     int index,		/* req class index or -1 for any */
+	     int flags		/* options */)
 {
 	int sbf, cc;
 	int mid = -1;
@@ -4534,10 +4475,10 @@ pvm_recvinfo(name, index, flags)
 
 
 int
-pvm_delinfo(name, index, flags)
-	char *name;		/* class name */
-	int index;		/* class index or -1 for all */
-	int flags;		/* options */
+pvm_delinfo(
+	    char *name,		/* class name */
+	    int index,		/* class index or -1 for all */
+	    int flags)		/* options */
 {
 	int sbf, rbf, cc;
 	TEV_DECLS
@@ -4593,10 +4534,10 @@ pvm_delinfo(name, index, flags)
 
 
 int
-pvm_getmboxinfo(pattern, nclasses, classes)
-	char *pattern;					/* class name */
-	int *nclasses;					/* number of classes returned */
-	struct pvmmboxinfo **classes;	/* name list returned */
+pvm_getmboxinfo(
+		char *pattern,				/* class name */
+		int *nclasses,				/* number of classes returned */
+		struct pvmmboxinfo **classes	/* name list returned */)
 {
 	static struct pvmmboxinfo *clist = (struct pvmmboxinfo *) NULL;
 	static int nclist = 0;
@@ -4692,8 +4633,7 @@ pvm_getmboxinfo(pattern, nclasses, classes)
 
 
 int
-pvm_siblings(tidsp)
-	int **tidsp;
+pvm_siblings(	int **tidsp)
 {
 	static int pvmsiblings_me[1];
 	int cc = PvmParentNotSet;
@@ -4747,8 +4687,7 @@ pvm_siblings(tidsp)
 
 
 int
-pvm_export(name)
-	char *name;
+pvm_export(	char *name)
 {
 	char *vn = "PVM_EXPORT";
 	char *e;
@@ -4798,8 +4737,7 @@ done:
 
 
 int
-pvm_unexport(name)
-	char *name;
+pvm_unexport(char *name)
 {
 	char *vn = "PVM_EXPORT";
 	char *e, *enew;
@@ -4852,11 +4790,11 @@ done:
 */
 
 int
-pvmreset( mytid, killtasks, class, index )
-int mytid;
-int killtasks;
-char *class;
-int index;
+pvmreset( 
+	 int mytid,
+	 int killtasks,
+	 char *class,
+	 int index)
 {
 	struct pvmtaskinfo *tip;
 	int ntask;
@@ -4919,10 +4857,10 @@ int index;
  ***************************************************************/
 
 int
-pvm_insert(name, req, data)
-	char *name;		/* class name */
-	int req;		/* requested class index or -1 for any */
-	int data;
+pvm_insert(
+	   char *name,		/* class name */
+	   int req,		/* requested class index or -1 for any */
+	   int data)
 {
 	int sbf, rbf, cc;
 	int flags;
@@ -4991,10 +4929,10 @@ pvm_insert(name, req, data)
 
 
 int
-pvm_lookup(name, req, datap)
-	char *name;		/* class name */
-	int req;		/* req class index or -1 for any */
-	int *datap;		/* data return */
+pvm_lookup(
+	   char *name,		/* class name */
+	   int req,		/* req class index or -1 for any */
+	   int *datap		/* data return */)
 {
 	int sbf, rbf, cc;
 	int flags;
@@ -5066,9 +5004,9 @@ pvm_lookup(name, req, datap)
 
 
 int
-pvm_delete(name, req)
-	char *name;		/* class name */
-	int req;		/* class index or -1 for all */
+pvm_delete(
+	   char *name,		/* class name */
+	   int req		/* class index or -1 for all */)
 {
 	int cc;
 	TEV_DECLS

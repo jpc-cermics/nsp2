@@ -60,9 +60,7 @@
 /* ================ main() ========================================= */
 /* Main program for the group server                                 */
 int
-main( argc, argv )
-int argc;
-char *argv[];
+main( int argc, char *argv[])
 {
 	GROUP_LIST hash_list[HASHSIZE];    /* open hashing table */
 	int ngroups, gstid;
@@ -96,9 +94,7 @@ char *argv[];
 /* ================ gs_init() ====================================== */
 /* Initialize the data structures for holding group data             */
 int 
-gs_init( hash_list, ngroups )
-GROUP_LIST_PTR hash_list; 
-int *ngroups;
+gs_init( GROUP_LIST_PTR hash_list, int *ngroups)
 {
 	int i;
 	*ngroups = 0;
@@ -110,10 +106,7 @@ int *ngroups;
 /* Called when a tid has left the VM ands needs to be deleted from   */
 /* all existing groups                                               */
 int
-gs_deadtid( tid, hash_list, ngroups )
-int tid;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+gs_deadtid(int tid, GROUP_LIST_PTR hash_list, int *ngroups)
 {
 	GROUP_LIST_PTR current;
 	GROUP_LIST_PTR next;
@@ -138,10 +131,7 @@ int *ngroups;
 /* ================ gs_pstate () =================================== */
 /* Dump the information held by the group server                     */
 int
-gs_pstate( name, hash_list, ngroups )
-char *name;
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+gs_pstate( char *name, GROUP_LIST_PTR hash_list, int *ngroups)
 {
 	GROUP_LIST_PTR current;
 	GROUP_STRUCT_PTR group;
@@ -204,9 +194,7 @@ int *ngroups;
 /* Pack up a message that lists the information held by the group    */
 /* server                                                            */
 int
-gs_ls( hash_list, ngroups )
-GROUP_LIST_PTR hash_list;
-int *ngroups;
+gs_ls( GROUP_LIST_PTR hash_list, int *ngroups)
 {
 	GROUP_LIST_PTR current;
 	GROUP_LIST_PTR next;
@@ -241,9 +229,7 @@ int *ngroups;
 /* ================ gs_handle () =================================== */
 /* Handle the incoming msg tags and call the appropriate operation   */
 int
-gs_handle( hash_list, ngroups, gstid )
-GROUP_LIST_PTR hash_list;
-int *ngroups, *gstid;
+gs_handle(GROUP_LIST_PTR hash_list,  int *ngroups, int *gstid)
 {
 	int len, msgtag, tid, gid, cc, ftid, inst, i, size, ntids, listsize;
 	int cnt, hosttid, nhosts, nmem_onhost, pcoord;

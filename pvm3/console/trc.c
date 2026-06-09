@@ -83,8 +83,7 @@ trc_init()
 }
 
 
-struct job *get_job_trcid( ID )
-TRC_ID ID;
+struct job *get_job_trcid(TRC_ID ID)
 {
 	struct job *jp;
 
@@ -110,9 +109,7 @@ TRC_ID ID;
 /* Status Message Handler */
 
 void
-status_msg( ID, msg )
-TRC_ID ID;
-char *msg;
+status_msg(TRC_ID ID, char *msg)
 {
 	struct job *jp;
 
@@ -129,9 +126,7 @@ char *msg;
 /* Trace Event Line Header */
 
 void
-event_dump_hdr( ID, tid )
-TRC_ID ID;
-int tid;
+event_dump_hdr(TRC_ID ID, int tid)
 {
 	struct job *jp;
 	int show;
@@ -150,9 +145,7 @@ int tid;
 /* Task Output Line Header */
 
 void
-output_dump_hdr( ID, tid )
-TRC_ID ID;
-int tid;
+output_dump_hdr(TRC_ID ID, int tid)
 {
 	struct job *jp;
 	int show;

@@ -152,8 +152,7 @@ static char *errnames[] = {
 
 
 int
-pvm_perror(s)
-	char *s;
+pvm_perror(	char *s)
 {
 	if (pvmmytid == -1)
 		fprintf(stderr, "libpvm [pid%d]: ", pvmmyupid);
@@ -168,8 +167,7 @@ pvm_perror(s)
 
 
 int
-errnamecode(s)
-	char *s;
+errnamecode(char *s)
 {
 	int i;
 

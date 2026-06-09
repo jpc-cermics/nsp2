@@ -231,11 +231,11 @@ static FILE *outlogff = 0;
  **                      **
  **************************/
 
-static int pvmclaimo();
-static int pvmflusho();
+static int pvmclaimo(int mid);
+static int pvmflusho(int v);
 
 static int
-tobuf_init()
+tobuf_init(void)
 {
 	int i;
 	struct pvmminfo minfo;
@@ -267,8 +267,7 @@ tobuf_init()
 
 
 static struct tobuf *
-tobuf_new(tid)
-	int tid;
+tobuf_new(int tid)
 {
 	struct tobuf *op = tobuflist->o_link;
 	struct tobuf *op2;
@@ -287,8 +286,7 @@ tobuf_new(tid)
 
 
 static int
-tobuf_free(op)
-	struct tobuf *op;
+tobuf_free(struct tobuf *op)
 {
 	LISTDELETE(op, o_link, o_rlink);
 	if (op->o_buf)
@@ -299,8 +297,7 @@ tobuf_free(op)
 
 
 static struct tobuf *
-tobuf_find(tid)
-	int tid;
+tobuf_find(int tid)
 {
 	struct tobuf *op = tobuflist->o_link;
 
@@ -320,7 +317,7 @@ tobuf_find(tid)
 */
 
 static int
-pvmflusho()
+pvmflusho(int v)
 {
 	struct tobuf *op;
 
@@ -361,8 +358,7 @@ pvmflusho()
 */
 
 static int
-pvmclaimo(mid)
-	int mid;
+pvmclaimo(int mid)
 {
 	int tid;					/* task */
 	int n;						/* length or event code */
@@ -485,7 +481,7 @@ done:
  **************************/
 
 int
-tobuf_dump()
+tobuf_dump(void)
 {
 	struct tobuf *op;
 
@@ -510,8 +506,7 @@ tobuf_dump()
 */
 
 int
-pvm_catchout(ff)
-	FILE *ff;
+pvm_catchout(FILE *ff)
 {
 	if (ff) {
 		tobuf_init();

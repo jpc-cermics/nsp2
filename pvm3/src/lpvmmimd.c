@@ -306,7 +306,7 @@
 #define max(a,b)	((a)>(b)?(a):(b))
 #endif
 
-char *getenv();
+char *getenv(const char *name);
 void hex_inadport __ProtoGlarp__ (( char *, struct sockaddr_in * ));
 
 extern struct encvec *enctovec();

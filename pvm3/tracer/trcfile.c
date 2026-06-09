@@ -39,7 +39,7 @@
 /* Trace Lookup Trie Init Routines */
 
 void
-trc_init_did_trie()
+trc_init_did_trie(void)
 {
 	TRC_DID dptr;
 
@@ -72,9 +72,9 @@ trc_init_did_trie()
 /* Trace File Generation Routines */
 
 void
-trc_set_didlist( H, D )
-TRC_HOST H;
-TRC_DID D;
+trc_set_didlist(
+		TRC_HOST H,
+		TRC_DID D)
 {
 	if ( H != NULL )
 	{
@@ -89,9 +89,7 @@ TRC_DID D;
 
 
 TRC_DID
-trc_get_did( H, id )
-TRC_HOST H;
-int id;
+trc_get_did(TRC_HOST H,int id)
 {
 	TRC_DID D;
 
@@ -112,11 +110,11 @@ int id;
 
 
 int
-trc_add_tevdesc( ID, TDptr, tid, omit )
-TRC_ID ID;
-TRC_TEVDESC *TDptr;
-int tid;
-int omit;
+trc_add_tevdesc( 
+TRC_ID ID,
+TRC_TEVDESC *TDptr,
+int tid,
+int omit)
 {
 	TRC_TEVDESC *newlist;
 
@@ -220,10 +218,10 @@ int omit;
 
 
 void
-trc_set_tevlist( TT, H, TD )
-TRC_TEVTASK TT;
-TRC_HOST H;
-TRC_TEVDESC TD;
+trc_set_tevlist(
+TRC_TEVTASK TT,
+TRC_HOST H,
+TRC_TEVDESC TD)
 {
 	if ( TT != NULL )
 	{
@@ -249,11 +247,11 @@ TRC_TEVDESC TD;
 
 
 TRC_TEVDESC
-trc_get_tevdesc( TT, H, eid, entry_exit )
-TRC_TEVTASK TT;
-TRC_HOST H;
-int eid;
-int entry_exit;
+trc_get_tevdesc(
+TRC_TEVTASK TT,
+TRC_HOST H,
+int eid,
+int entry_exit)
 {
 	TRC_TEVDESC TD;
 
@@ -277,10 +275,10 @@ int entry_exit;
 
 
 void
-trc_dump_tevdesc( ID, TD, tid )
-TRC_ID ID;
-TRC_TEVDESC TD;
-int tid;
+trc_dump_tevdesc(
+TRC_ID ID,
+TRC_TEVDESC TD,
+int tid)
 {
 	TRC_DATADESC DD;
 
@@ -411,10 +409,10 @@ int tid;
 
 
 void
-trc_check_listsize( list, size, index )
-void ***list;
-int *size;
-int index;
+trc_check_listsize(
+		   void ***list,
+		   int *size,
+		   int index)
 {
 	void **newlist;
 
@@ -451,10 +449,10 @@ int index;
 
 
 void
-trc_store_event_header( ID, TD, tid )
-TRC_ID ID;
-TRC_TEVDESC TD;
-int tid;
+trc_store_event_header( 
+TRC_ID ID,
+TRC_TEVDESC TD,
+int tid)
 {
 	if ( ID->event_dump_hdr )
 		(ID->event_dump_hdr)( ID, tid );
@@ -483,11 +481,11 @@ int tid;
 
 
 void
-trc_store_data_values( ID, TD, tid, omit )
-TRC_ID ID;
-TRC_TEVDESC TD;
-int tid;
-int omit;
+trc_store_data_values(
+TRC_ID ID,
+TRC_TEVDESC TD,
+int tid,
+int omit)
 {
 	TRC_DATADESC DD;
 
@@ -962,11 +960,11 @@ int omit;
 
 
 int
-trc_store_trace_event( ID, TD, tid, omit )
-TRC_ID ID;
-TRC_TEVDESC TD;
-int tid;
-int omit;
+trc_store_trace_event(
+TRC_ID ID,
+TRC_TEVDESC TD,
+int tid,
+int omit)
 {
 	TRC_DATADESC DD;
 
@@ -1493,8 +1491,7 @@ int omit;
 }
 
 
-int trc_unpack_data_value( DD )
-TRC_DATADESC DD;
+int trc_unpack_data_value(TRC_DATADESC DD)
 {
 	char upk_str[TRC_MAX_UNPACK_ARR_SIZE];
 
@@ -1641,11 +1638,11 @@ TRC_DATADESC DD;
 
 
 void
-trc_store_tevrec( ID, TD, TR, tid )
-TRC_ID ID;
-TRC_TEVDESC TD;
-TRC_TEVREC TR;
-int tid;
+trc_store_tevrec(
+TRC_ID ID,
+TRC_TEVDESC TD,
+TRC_TEVREC TR,
+int tid)
 {
 	TRC_DATADESC DD;
 
@@ -1902,11 +1899,11 @@ int tid;
 }
 
 
-int trc_store_output_event( ID, tid, str, len )
-TRC_ID ID;
-int tid;
-char *str;
-int len;
+int trc_store_output_event(
+TRC_ID ID,
+int tid,
+char *str,
+int len)
 {
 	TRC_TEVTASK TT;
 
@@ -1992,10 +1989,10 @@ TRC_TEVDESC_INFO_STRUCT TRC_OUTPUT_INFO[] =
 
 
 void
-trc_write_output_event( ID, tid, str )
-TRC_ID ID;
-int tid;
-char *str;
+trc_write_output_event(
+TRC_ID ID,
+int tid,
+char *str)
 {
 
 #ifdef USE_PVM_33
@@ -2030,8 +2027,7 @@ char *str;
 
 
 int
-trc_save_host_status_events( ID )
-TRC_ID ID;
+trc_save_host_status_events(TRC_ID ID)
 {
 	TRC_HOST H;
 
@@ -2080,9 +2076,7 @@ TRC_TEVDESC_INFO_STRUCT TRC_HOST_ADD_INFO[] =
 
 
 void
-trc_write_host_add_event( ID, H )
-TRC_ID ID;
-TRC_HOST H;
+trc_write_host_add_event(TRC_ID ID, TRC_HOST H)
 {
 
 #ifdef USE_PVM_33
@@ -2124,10 +2118,10 @@ TRC_TEVDESC_INFO_STRUCT TRC_HOST_DEL_INFO[] =
 
 
 void
-trc_write_host_del_event( ID, H, tid )
-TRC_ID ID;
-TRC_HOST H;
-int tid;
+trc_write_host_del_event(
+TRC_ID ID,
+TRC_HOST H,
+int tid)
 {
 
 #ifdef USE_PVM_33
@@ -2176,9 +2170,9 @@ TRC_TEVDESC_INFO_STRUCT TRC_HOST_SYNC_INFO[] =
 
 
 void
-trc_write_host_sync_event( ID, H )
-TRC_ID ID;
-TRC_HOST H;
+trc_write_host_sync_event(
+TRC_ID ID,
+TRC_HOST H)
 {
 
 #ifdef USE_PVM_33
@@ -2229,13 +2223,13 @@ trc_define_special_descriptors()
 
 
 TRC_TEVDESC
-trc_make_tevdesc( ID, eid, entry_exit, name, info, ninfo )
-TRC_ID ID;
-int eid;
-int entry_exit;
-char *name;
-TRC_TEVDESC_INFO info;
-int ninfo;
+trc_make_tevdesc(
+TRC_ID ID,
+int eid,
+int entry_exit,
+char *name,
+TRC_TEVDESC_INFO info,
+int ninfo)
 {
 	TRC_TEVDESC_INFO TI;
 
@@ -2285,10 +2279,10 @@ int ninfo;
 /* Handle Task Output */
 
 void
-trc_task_output( ID, tid, str )
-TRC_ID ID;
-int tid;
-char *str;
+trc_task_output(
+TRC_ID ID,
+int tid,
+char *str)
 {
 	char tmp[4096];
 
@@ -2330,9 +2324,7 @@ char *str;
 /* Time Routines */
 
 void
-trc_update_trace_time( sec, usec )
-int sec;
-int usec;
+trc_update_trace_time(int sec, int usec)
 {
 	struct timeval tm;
 
@@ -2357,8 +2349,7 @@ int usec;
 /* Trace Utility Routines */
 
 void
-trc_dump_trace_header( ID )
-TRC_ID ID;
+trc_dump_trace_header(TRC_ID ID)
 {
 	char *ds;
 
@@ -2398,10 +2389,10 @@ TRC_ID ID;
 
 
 void
-trc_dump_trace_str( ID, str, comma_flag )
-TRC_ID ID;
-char *str;
-int comma_flag;
+trc_dump_trace_str( 
+TRC_ID ID,
+char *str,
+int comma_flag)
 {
 	if ( comma_flag )
 	{
@@ -2420,9 +2411,7 @@ int comma_flag;
 /* Trace Processing Routines */
 
 int
-trc_read_trace_event( ID, eof )
-TRC_ID ID;
-int *eof;
+trc_read_trace_event(TRC_ID ID, int *eof)
 {
 	TRC_TEVDESC TD;
 
@@ -2765,12 +2754,12 @@ int *eof;
 
 
 TRC_TEVDESC
-trc_read_descriptor( ID, eid, name, entry_exit, index )
-TRC_ID ID;
-int eid;
-char *name;
-int entry_exit;
-int index;
+trc_read_descriptor(
+TRC_ID ID,
+int eid,
+char *name,
+int entry_exit,
+int index)
 {
 	TRC_DATADESC DD;
 
@@ -3072,11 +3061,11 @@ int index;
 
 
 int
-trc_process_trace_event( ID, name, entry_exit, index )
-TRC_ID ID;
-char *name;
-int entry_exit;
-int index;
+trc_process_trace_event(
+TRC_ID ID,
+char *name,
+int entry_exit,
+int index)
 {
 	TRC_DATADESC DD;
 
@@ -3547,11 +3536,11 @@ int index;
 
 
 int
-trc_find_event_str_ret( ID, str, retstr, retlen )
-TRC_ID ID;
-char *str;
-char *retstr;
-int retlen;
+trc_find_event_str_ret(
+TRC_ID ID,
+char *str,
+char *retstr,
+int retlen)
 {
 	char tmp[1024];
 
@@ -3612,27 +3601,26 @@ int retlen;
 
 
 int
-trc_find_event_str( ID, str )
-TRC_ID ID;
-char *str;
+trc_find_event_str(
+		   TRC_ID ID, 
+		   char *str)
 {
 	return( trc_find_event_str_ret( ID, str, (char *) NULL, 0 ) );
 }
 
 
 int
-trc_find_event_end_ret( ID, retstr, retlen )
-TRC_ID ID;
-char *retstr;
-int retlen;
+trc_find_event_end_ret(
+TRC_ID ID,
+char *retstr,
+int retlen)
 {
 	return( trc_find_event_str_ret( ID, ";;", retstr, retlen ) );
 }
 
 
 int
-trc_find_event_end( ID )
-TRC_ID ID;
+trc_find_event_end(TRC_ID ID)
 {
 	return( trc_find_event_end_ret( ID, (char *) NULL, 0 ) );
 }

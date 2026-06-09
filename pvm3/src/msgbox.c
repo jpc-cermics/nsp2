@@ -255,8 +255,7 @@ extern int pvmdebmask;					/* from pvmd.c */
  ***************/
 
 struct pvmmentry *
-me_new(ind)
-	int ind;
+me_new(	int ind)
 {
 	struct pvmmentry *ep;
 
@@ -273,8 +272,7 @@ me_new(ind)
 
 
 static struct pvmmclass *
-mc_new(name)
-	char *name;
+mc_new(	char *name)
 {
 	struct pvmmclass *np;
 
@@ -295,9 +293,7 @@ mc_new(name)
 
 
 int
-me_free(np, ep)
-	struct pvmmclass *np;
-	struct pvmmentry *ep;
+me_free(struct pvmmclass *np,struct pvmmentry *ep)
 {
 	LISTDELETE(ep, me_link, me_rlink);
 	pmsg_unref(ep->me_msg);
@@ -313,8 +309,7 @@ me_free(np, ep)
 
 
 static struct pvmmclass *
-mc_find(name)
-	char *name;
+mc_find(char *name)
 {
 	struct pvmmclass *np;
 
@@ -327,7 +322,7 @@ mc_find(name)
 
 
 int
-mb_init()
+mb_init(void)
 {
 	pvmmboxclasses = mc_new((char*)0);
 	return 0;
@@ -335,12 +330,12 @@ mb_init()
 
 
 int
-mb_insert(tid, name, req, flags, mp)
-	int tid;				/* owner task */
-	char *name;				/* class name */
-	int req;				/* index requested or -1 for lowest avail */
-	int flags;
-	struct pmsg *mp;		/* message to store */
+mb_insert(
+	int tid,				/* owner task */
+	char *name,				/* class name */
+	int req,				/* index requested or -1 for lowest avail */
+	int flags,
+	struct pmsg *mp		/* message to store */)
 {
 	struct pvmmclass *np;
 	struct pvmmentry *ep;
@@ -409,11 +404,11 @@ mb_insert(tid, name, req, flags, mp)
 
 
 int
-mb_delete(tid, name, req, flags)
-	int tid;				/* owner task */
-	char *name;				/* class name */
-	int req;				/* index */
-	int flags;				/* options */
+mb_delete(
+	int tid,				/* owner task */
+	char *name,				/* class name */
+	int req,				/* index */
+	int flags				/* options */)
 {
 	struct pvmmclass *np;
 	struct pvmmentry *ep = 0;
@@ -442,12 +437,12 @@ mb_delete(tid, name, req, flags)
 
 
 int
-mb_lookup(tid, name, req, flags, mpp)
-	int tid;				/* owner task */
-	char *name;				/* class name */
-	int req;				/* index requested or -1 for first avail */
-	int flags;
-	struct pmsg **mpp;		/* message return */
+mb_lookup(
+	int tid,				/* owner task */
+	char *name,				/* class name */
+	int req,				/* index requested or -1 for first avail */
+	int flags,
+	struct pmsg **mpp		/* message return */)
 {
 	struct pvmmclass *np;
 	struct pvmmentry *ep = 0;
@@ -489,10 +484,10 @@ mb_lookup(tid, name, req, flags, mpp)
 
 
 int
-mb_names(tid, pattern, mp)
-	int tid;
-	char *pattern;
-	struct pmsg *mp;
+mb_names(
+	int tid,
+	char *pattern,
+	struct pmsg *mp)
 {
 	struct pvmmclass *np;
 	struct pvmmentry *ep;
@@ -588,8 +583,7 @@ mb_names(tid, pattern, mp)
 
 
 int
-mb_dump(np)
-	struct pvmmclass *np;
+mb_dump(struct pvmmclass *np)
 {
 	struct pvmmentry *ep;
 
@@ -605,7 +599,7 @@ mb_dump(np)
 
 
 int
-mb_dumpall()
+mb_dumpall(void)
 {
 	struct pvmmclass *np;
 
@@ -625,8 +619,7 @@ mb_dumpall()
 */
 
 int
-mb_tidy(tid)
-	int tid;
+mb_tidy(int tid)
 {
 	struct pvmmclass *np, *np2;
 	struct pvmmentry *ep, *ep2;
@@ -665,8 +658,7 @@ mb_tidy(tid)
 */
 
 int
-mb_tidy_reset(tid)
-	int tid;
+mb_tidy_reset(int tid)
 {
 	struct pvmmclass *np, *np2;
 	struct pvmmentry *ep, *ep2;

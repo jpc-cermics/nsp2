@@ -174,14 +174,14 @@ extern int taskertid;				/* from pvmd.c */
  **           **
  ***************/
 
-int sm_bogus();
-int sm_exec();
-int sm_add();
-int sm_handoff();
-int sm_sthostack();
-int sm_taskx();
+int sm_bogus(struct pmsg *mp);
+int sm_exec(struct pmsg *mp);
+int sm_add(struct pmsg *mp);
+int sm_handoff(struct pmsg *mp);
+int sm_sthostack(struct pmsg *mp);
+int sm_taskx(struct pmsg *mp);
 
-int (*smswitch[])() = {
+int (*smswitch[])(struct pmsg *mp) = {
 	sm_bogus,
 	sm_exec,
 	sm_bogus,
@@ -203,8 +203,8 @@ int (*smswitch[])() = {
 
 
 int
-schentry(mp)
-	struct pmsg *mp;
+schentry(
+	struct pmsg *mp)
 {
 	int c = mp->m_tag;
 
@@ -229,8 +229,8 @@ bail:
 
 
 int
-sm_bogus(mp)
-	struct pmsg *mp;
+sm_bogus(
+	struct pmsg *mp)
 {
 	pvmlogprintf("sm_bogus() message from t%x tag %s ?\n",
 			mp->m_src, pvmnametag(mp->m_tag, (int *)0));
@@ -245,8 +245,8 @@ sm_bogus(mp)
 */
 
 int
-sm_exec(mp)
-	struct pmsg *mp;
+sm_exec(
+	struct pmsg *mp)
 {
 	struct pmsg *rmp;
 
@@ -272,8 +272,8 @@ sm_exec(mp)
 */
 
 int
-sm_add(mp)
-	struct pmsg *mp;
+	sm_add(
+	struct pmsg *mp)
 {
 	struct pmsg *rmp;
 
@@ -302,8 +302,8 @@ sm_add(mp)
 */
 
 int
-sm_taskx(mp)
-	struct pmsg *mp;
+sm_taskx(
+	struct pmsg *mp)
 {
 	int tid;
 	struct task *tp;
@@ -349,8 +349,8 @@ sm_taskx(mp)
 */
 
 int
-sm_handoff(mp)
-	struct pmsg *mp;
+sm_handoff(
+	struct pmsg *mp)
 {
 	int tid;
 
@@ -376,8 +376,8 @@ sm_handoff(mp)
 */
 
 int
-sm_sthostack(mp)
-	struct pmsg *mp;
+sm_sthostack(
+	struct pmsg *mp)
 {
 	struct waitc *wp;		/* wait context on pvmd' */
 

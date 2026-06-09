@@ -104,9 +104,8 @@ static struct ttpcb *pvmdpcb = (struct ttpcb *) NULL;
 static struct pmsg *rxpmsgs = (struct pmsg *) NULL;
 static int inplaceDelay = 0;
 
-struct pmsg *  midtobuf();
-char * getenv();
-
+struct pmsg *  midtobuf(int mid);
+char *getenv(const char *name);
 /**************************
  **  Internal Functions  **
  **                      **

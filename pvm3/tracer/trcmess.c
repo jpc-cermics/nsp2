@@ -38,10 +38,10 @@
 /* Routines */
 
 int
-trc_recv_messages( ID, max_count, status )
-TRC_ID ID;
-int max_count;
-int *status;
+trc_recv_messages(
+		  TRC_ID ID,
+		  int max_count,
+		  int *status)
 {
 	static int *tids = (int *) NULL;
 	static int ntids = 0;
@@ -265,12 +265,12 @@ int *status;
 
 
 int
-trc_get_msg( ID, len, msgtag, src, others )
-TRC_ID ID;
-int *len;
-int *msgtag;
-int *src;
-int *others;
+trc_get_msg(
+TRC_ID ID,
+int *len,
+int *msgtag,
+int *src,
+int *others)
 {
 	int mid;
 	int tag;
@@ -373,9 +373,9 @@ int *others;
 
 
 int
-trc_handle_trace_message( ID, src )
-TRC_ID ID;
-int src;
+trc_handle_trace_message(
+			 TRC_ID ID,
+			 int src)
 {
 	TRC_DATADESC DD;
 
@@ -787,8 +787,7 @@ int src;
 
 
 int
-trc_handle_output_message( ID )
-TRC_ID ID;
+trc_handle_output_message( TRC_ID ID)
 {
 	TRC_TEVTASK TT;
 

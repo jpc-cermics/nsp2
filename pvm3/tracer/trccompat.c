@@ -53,7 +53,7 @@
 /* Trace Lookup Trie Init Routines */
 
 void
-trc_init_old_events()
+trc_init_old_events(void)
 {
   int i;
 
@@ -74,9 +74,7 @@ trc_init_old_events()
 
 
 int
-trc_process_old_trace_event( ID, name )
-  TRC_ID ID;
-char *name;
+trc_process_old_trace_event(  TRC_ID ID, char *name)
 {
   long tmp;
 
@@ -127,12 +125,12 @@ char *name;
 
 
 int
-trc_store_old_trace_event( ID, tsec, tusec, tid, eid )
-  TRC_ID ID;
-int tsec;
-int tusec;
-int tid;
-int eid;
+trc_store_old_trace_event( 
+			  TRC_ID ID,
+			  int tsec,
+			  int tusec,
+			  int tid,
+			  int eid)
 {
   static int *tids = (int *) NULL;
   static int ntids = 0;
@@ -576,9 +574,7 @@ int eid;
 
 
 void
-trc_dump_old_pvm_event_fmt( ID, eid )
-  TRC_ID ID;
-int eid;
+trc_dump_old_pvm_event_fmt(   TRC_ID ID, int eid)
 {
   char buf[4096];
 
@@ -680,10 +676,7 @@ int eid;
 
 
 void
-trc_write_old_output_event( ID, tid, str )
-  TRC_ID ID;
-int tid;
-char *str;
+trc_write_old_output_event(  TRC_ID ID, int tid, char *str)
 {
   if ( !( TRC_OLD_TEV_TRACE[ TRC_OLD_TRACE_OUTPUT ] ) )
     {
@@ -713,9 +706,7 @@ char *str;
 
 
 void
-trc_write_old_host_add_event( ID, H )
-  TRC_ID ID;
-TRC_HOST H;
+trc_write_old_host_add_event(  TRC_ID ID, TRC_HOST H)
 {
   if ( !( TRC_OLD_TEV_TRACE[ TRC_OLD_TRACE_HOST_ADD ] ) )
     {
@@ -749,10 +740,7 @@ TRC_HOST H;
 
 
 void
-trc_write_old_host_del_event( ID, H, tid )
-  TRC_ID ID;
-TRC_HOST H;
-int tid;
+trc_write_old_host_del_event(  TRC_ID ID, TRC_HOST H, int tid)
 {
   char tmp[1024];
 
@@ -792,9 +780,7 @@ int tid;
 
 
 void
-trc_write_old_host_sync_event( ID, H )
-  TRC_ID ID;
-TRC_HOST H;
+trc_write_old_host_sync_event(  TRC_ID ID, TRC_HOST H)
 {
   if ( !( TRC_OLD_TEV_TRACE[ TRC_OLD_TRACE_HOST_SYNC ] ) )
     {
@@ -824,9 +810,7 @@ TRC_HOST H;
 
 
 char *
-trc_old_pvm_event_string( ID, eid )
-  TRC_ID ID;
-int eid;
+trc_old_pvm_event_string(  TRC_ID ID, int eid)
 {
   char result[4096];
   char tmp[2048];
@@ -1050,11 +1034,11 @@ int eid;
 
 
 int
-trc_read_old_trace_str( ID, str, size, end_flag )
-  TRC_ID ID;
-char *str;
-int size;
-int end_flag;
+trc_read_old_trace_str(
+		       TRC_ID ID,
+		       char *str,
+		       int size,
+		       int end_flag)
 {
   char c;
 
@@ -1096,7 +1080,7 @@ int end_flag;
 
 
 void
-trc_dump_old_sddf_headers()
+trc_dump_old_sddf_headers(void)
 {
   int i;
 
@@ -1118,7 +1102,7 @@ trc_dump_old_sddf_headers()
 
 
 void
-trc_reset_old_descriptors()
+trc_reset_old_descriptors(void)
 {
   int i;
 

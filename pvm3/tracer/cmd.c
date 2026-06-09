@@ -39,10 +39,7 @@
 
 /* Command Routines */
 
-int
-mask_proc( ac, av )
-int ac;
-char **av;
+int mask_proc(int ac, char **av)
 {
 	char name[255];
 
@@ -175,9 +172,7 @@ char **av;
 
 
 int
-buffer_proc( ac, av )
-int ac;
-char **av;
+buffer_proc(int ac, char **av)
 {
 	int nbytes;
 
@@ -204,9 +199,7 @@ char **av;
 
 
 int
-options_proc( ac, av )
-int ac;
-char **av;
+options_proc(int ac, char **av)
 {
 	int cc = TRC_TRUE;
 
@@ -261,7 +254,7 @@ char **av;
 
 
 void
-re_register_tracer()
+re_register_tracer(void)
 {
 	/* Re-Register Tracer */
 
@@ -292,9 +285,7 @@ re_register_tracer()
 
 
 int
-help_proc( ac, av )
-int ac;
-char **av;
+help_proc(int ac, char **av)
 {
 	int i;
 
@@ -353,7 +344,7 @@ char **av;
 
 
 void
-quit_proc()
+quit_proc(void)
 {
 	printf( "Quitting Tracer.\n" );
 
@@ -368,17 +359,14 @@ quit_proc()
 
 
 void
-quit_cmd_proc( ac, av )
-int ac;
-char **av;
+quit_cmd_proc(int ac, char **av)
 {
 	quit_proc();
 }
 
 
 void
-quit_sig_proc( sig )
-int sig;
+quit_sig_proc(int sig)
 {
 	quit_proc();
 }

@@ -164,8 +164,8 @@ extern int pvmhostnode;
 
 #endif /* IMA_SP2MPI */
 
-char *getenv();
 
+char *getenv(const char *name);
 
 /* ----------( Node -- Node ) Routines ----------- */
 static int

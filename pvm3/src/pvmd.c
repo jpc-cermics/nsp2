@@ -763,23 +763,23 @@ struct deaddata {
 #endif
 
 
-void catch();
-char *debug_flags();
+void catch(int sig);
+extern char *debug_flags(int mask);
 char *pvmnametag(int tag, int * found);
-void biteme();
-void evilsig();
-char *getenv();
+void biteme(int sig);
+void evilsig(int sig);
+extern char *getenv (const char *__name);
 char *inadport_decimal(struct sockaddr_in *sad);
 extern char *inadport_hex(struct sockaddr_in *sad);
 extern void pvmbailout(int n);
 char *pvmdsockfile();
 char *pvmgethome();
 char *pvmgetroot();
-void reap();
-void i_dump();
+void reap(int sig);
+void i_dump(int how);
 void hex_inadport __ProtoGlarp__ (( char *, struct sockaddr_in * ));
 void mesg_rewind __ProtoGlarp__ (( struct pmsg * ));
-void locl_spawn();
+void locl_spawn(char *file, char **argv);
 /* void make_valid(char *n); sls */
 void make_valid();
 void check_ext_input();
@@ -889,9 +889,7 @@ static char *modulenames[] = {
 	0
 };
 
-int main(argc, argv)
-	int argc;
-	char **argv;
+int main(int argc, char **argv)
 {
 	int i, j;
 	char *name = "";
@@ -1269,8 +1267,7 @@ static char *ffnames[] = {
 };
 
 char *
-pkt_flags(ff)
-	int ff;
+pkt_flags(int ff)
 {
 	static char buf[64];
 	int bit, i;
@@ -1289,8 +1286,7 @@ pkt_flags(ff)
 
 
 void
-evilsig(sig)
-	int sig;
+evilsig(int sig)
 {
 	if (runstate == PVMDISTASK)
 		exit(sig);
@@ -1326,8 +1322,7 @@ evilsig(sig)
 
 
 void
-catch(sig)
-	int sig;
+catch(int sig)
 {
 	if (runstate == PVMDISTASK)
 		exit(sig);
@@ -1340,8 +1335,7 @@ catch(sig)
 
 #ifdef	SIGDANGER
 void
-biteme(sig)
-	int sig;
+      biteme(	int sig)
 {
 	pvmlogprintf("biteme() caught signal %d and spaced it.\n", sig);
 	pvmlogerror("the mad fools, when will they learn?\n");
@@ -1358,9 +1352,7 @@ biteme(sig)
 *	to be cleaned up (in the work loop).
 */
 
-void
-reap(sig)
-	int sig;
+void reap(int sig)
 {
 	int pid;
 	int es = 0;
@@ -1489,7 +1481,7 @@ void pvmbailout(int n)
 
 
 void
-wrk_fds_init()
+wrk_fds_init(void)
 {
 	wrk_nfds = 0;
 	FD_ZERO(&wrk_rfds);
@@ -1500,9 +1492,9 @@ wrk_fds_init()
 }
 
 
-int wrk_fds_add(fd, sets)
-	int fd;				/* the fd */
-	int sets;			/* which sets */
+int wrk_fds_add(
+		int fd,			/* the fd */
+		int sets			/* which sets */)
 {
 #ifdef	SANITY
 #ifndef WIN32
@@ -1546,9 +1538,9 @@ int wrk_fds_add(fd, sets)
 }
 
 
-int wrk_fds_delete(fd, sets)
-	int fd;				/* the fd */
-	int sets;			/* which sets */
+int wrk_fds_delete(
+		   int fd,			/* the fd */
+		   int sets		/* which sets */)
 {
 #ifdef	SANITY
 #ifndef WIN32
@@ -1609,8 +1601,7 @@ int wrk_fds_delete(fd, sets)
 */
 
 int
-clear_opq_of(tid)
-	int tid;			/* host */
+clear_opq_of(int tid)			/* host */
 {
 	struct pkt *pp, *pp2;
 
@@ -1631,7 +1622,7 @@ clear_opq_of(tid)
 *	The whole sausage
 */
 
-int work()
+int work(void)
 {
 	static int lastpinged = 0;	/* host that got last keepalive msg */
 #ifdef FDSETNOTSTRUCT
@@ -2102,9 +2093,7 @@ int work()
 */
 
 void
-locl_spawn( file, argv )
-char *file;
-char **argv;
+locl_spawn(char *file, char **argv)
 {
 	struct pmsg *spawnmesg;
 
@@ -2151,7 +2140,7 @@ char **argv;
 *	Send packets out the wire to remote pvmds.
 */
 
-int netoutput()
+int netoutput(void)
 {
 	struct timeval tnow, tx;
 	struct pkt *pp, *pp2;
@@ -2334,7 +2323,7 @@ int netoutput()
 */
 
 int
-netinput()
+netinput(void)
 {
 	struct sockaddr_in osad;		/* sender's ip addr */
 	SOCKLEN_T oslen;
@@ -2615,9 +2604,9 @@ scrap:
 *	to be put on the queue to be sent.
 */
 
-int netinpkt(hp, pp)
-	struct hostd *hp;
-	struct pkt *pp;
+int netinpkt(
+	     struct hostd *hp,
+	     struct pkt *pp)
 {
 	struct mca *mcap = 0;
 	struct task *tp;
@@ -2806,7 +2795,7 @@ done:
 *	a blank context for it.
 */
 
-int loclconn()
+int loclconn(void)
 {
 	struct task *tp;			/* new task context */
 	SOCKLEN_T oslen;
@@ -2895,8 +2884,8 @@ int loclconn()
 *	Returns 0 if okay, else -1 if unrecoverable error.
 */
 
-int locloutput(tp)
-	struct task *tp;
+int locloutput(
+	       struct task *tp)
 {
 	struct pkt *pp;
 	char *cp;
@@ -3054,8 +3043,8 @@ int locloutput(tp)
 *	Returns 0 else -1 if error (work() should clean up the task context).
 */
 
-int loclinput(tp)
-	struct task *tp;
+int loclinput(
+	      struct task *tp)
 {
 	struct pkt *pp = 0;
 	struct pkt *pp2;
@@ -3213,9 +3202,9 @@ again:
 *	task context).
 */
 
-int loclinpkt(tp, pp)
-	struct task *tp;
-	struct pkt *pp;
+int loclinpkt(
+	      struct task *tp,
+	      struct pkt *pp)
 {
 	int dst;			/* pkt dst */
 	int ff;				/* pkt flags */
@@ -3454,8 +3443,8 @@ done:
 *	pvmd to scribble in its log file.
 */
 
-int loclstout(tp)
-	struct task *tp;
+int loclstout(
+	      struct task *tp)
 {
 	int n;
 	struct pmsg *mp;
@@ -3521,9 +3510,9 @@ int loclstout(tp)
 */
 
 int
-mesg_to_task(tp, mp)
-	struct task *tp;
-	struct pmsg *mp;
+mesg_to_task(
+	     struct task *tp,
+	     struct pmsg *mp)
 {
 	struct frag *fp = mp->m_frag->fr_link;
 	struct pkt *pp;
@@ -3604,8 +3593,7 @@ mesg_to_task(tp, mp)
 */
 
 int
-sendmessage(mp)
-	struct pmsg *mp;
+sendmessage(	struct pmsg *mp)
 {
 	struct hostd *hp = 0;
 	struct task *tp;
@@ -3735,16 +3723,16 @@ int *ptr_nfp = &nextfakepid;
 #endif
 
 int
-forkexec(flags, name, argv, nenv, env, inst, hosttotal, outof, tpp)
-	int flags;				/* exec options */
-	char *name;				/* filename */
-	char **argv;			/* arg list (argv[-1] must be there) */
-	int nenv;				/* num of envars */
-	char **env;				/* envars */
-	int inst;				/* this processes instance */
-	int hosttotal;			/* how many on this host */
-	int outof;				/* how many are being spawned across machine */
-	struct task **tpp;		/* return task context */
+forkexec(
+	int flags,				/* exec options */
+	char *name,				/* filename */
+	char **argv,			/* arg list (argv[-1] must be there) */
+	int nenv,				/* num of envars */
+	char **env,				/* envars */
+	int inst,				/* this processes instance */
+	int hosttotal,			/* how many on this host */
+	int outof,				/* how many are being spawned across machine */
+	struct task **tpp		/* return task context */)
 {
 	int tid;				/* task tid */
 	int pid;				/* task pid */
@@ -4022,16 +4010,16 @@ static int nextfakepid = 10000000;		/* XXX fix this */
 int *ptr_nfp = &nextfakepid;
 
 int
-forkexec(flags, name, argv, nenv, env, inst, hosttotal, outof, tpp)
-	int flags;				/* exec options */
-	char *name;				/* filename */
-	char **argv;			/* arg list (argv[-1] must be there) */
-	int nenv;				/* num of envars */
-	char **env;				/* envars */
-	int inst;				/* this processes instance */
-	int hosttotal;			/* how many on this host */
-	int outof;				/* how many are being spawned elsewhere */
-	struct task **tpp;		/* return task context */
+forkexec(
+	int flags,				/* exec options */
+	char *name,				/* filename */
+	char **argv,			/* arg list (argv[-1] must be there) */
+	int nenv,				/* num of envars */
+	char **env,				/* envars */
+	int inst,				/* this processes instance */
+	int hosttotal,			/* how many on this host */
+	int outof,				/* how many are being spawned elsewhere */
+	struct task **tpp		/* return task context */)
 {
 	int tid;				/* task tid */
 	int pid=-1;				/* task pid */
@@ -4284,8 +4272,7 @@ forkexec(flags, name, argv, nenv, env, inst, hosttotal, outof, tpp)
 /* any .exe appendix. added on WIN32 machines automatically. make it */
 /* valid */
 
-void make_valid(n)
-	char *n;
+void make_valid(char *n)
 {
 	char *appendix=".exe";
 	int lenapp=0;
@@ -4314,7 +4301,7 @@ void make_valid(n)
 *	Set runstate, make ppnetsock the real netsock, close loclsock.
 */
 
-int beprime()
+int beprime(void)
 {
 	struct htab *htp;
 	struct task *tp;
@@ -4388,9 +4375,9 @@ int beprime()
 */
 
 int
-pkt_to_host(hp, pp)
-	struct hostd *hp;
-	struct pkt *pp;
+pkt_to_host(
+	    struct hostd *hp,
+	    struct pkt *pp)
 {
 	int maxl = (hp->hd_mtu < pvmudpmtu ? hp->hd_mtu : pvmudpmtu) - DDFRAGHDR;
 	int llim = pp->pk_flag & FFSOM ? maxl - MSGHDRLEN : maxl;
@@ -4469,8 +4456,8 @@ pkt_to_host(hp, pp)
 
 
 int
-fin_to_host(hp)
-	struct hostd *hp;
+fin_to_host(
+	    struct hostd *hp)
 {
 	struct pkt *pp;
 
@@ -4499,8 +4486,7 @@ fin_to_host(hp)
 
 
 int
-finack_to_host(hp)
-	struct hostd *hp;
+finack_to_host(	struct hostd *hp)
 {
 	struct pkt *pp;
 
@@ -4533,9 +4519,9 @@ finack_to_host(hp)
 */
 
 int
-pkt_to_task(tp, pp)
-	struct task *tp;
-	struct pkt *pp;
+pkt_to_task(
+	    struct task *tp,
+	    struct pkt *pp)
 {
 	if (tp->t_sock >= 0 && (tp->t_flag & TF_CONN)
 #ifdef SHMEM
@@ -4607,7 +4593,7 @@ pkt_to_task(tp, pp)
 
 
 #ifdef	STATISTICS
-int dump_statistics()
+int dump_statistics(void)
 {
 	pvmlogprintf(" select: rdy %d, zero %d, neg %d\n",
 			stats.selrdy, stats.selzer, stats.selneg);
@@ -4623,7 +4609,7 @@ int dump_statistics()
 }
 
 
-int reset_statistics()
+int reset_statistics(void)
 {
 	BZERO((char*)&stats, sizeof(stats));
 	return 0;
@@ -4637,7 +4623,7 @@ static int number_cpus = -1;
 static cnx_scid_t scid_num;
 
 static int
-__get_node_id()
+__get_node_id(void)
 {
 	static int current_node = 0;
 	static int current_cpu = 0;
@@ -4677,7 +4663,7 @@ done:
 static cnx_is_scnode_basic_info_data_t sc_info[CNX_MAX_NODES];
 
 static int
-get_number_nodes()
+get_number_nodes(void)
 {
 	cnx_is_target_data_t target;
 	int ret;
@@ -4726,7 +4712,7 @@ get_number_cpus(int current_node)
 */
 
 int
-mksocs()
+mksocs(void)
 {
 	struct hostd *hp = hosts->ht_hosts[hosts->ht_local];
 	struct hostd *hp0 = hosts->ht_hosts[0];
@@ -5052,7 +5038,7 @@ char ** colonsep(char *s)
 *	Return string in new malloc'd space.
 */
 
- char *varsub(char *s);
+ char *varsub(char *s)
 {
 	int rm = 8;		/* length of result string space */
 	char *r;		/* result string */
@@ -5126,10 +5112,10 @@ char ** colonsep(char *s)
 */
 
 int
-crunchzap(s, acp, av)
-	char *s;		/* the string to parse */
-	int *acp;		/* max words in, ac out */
-	char **av;		/* pointers to args */
+crunchzap(
+	  char *s,		/* the string to parse */
+	  int *acp,		/* max words in, ac out */
+	  char **av		/* pointers to args */)
 {
 	register int ac;
 	register char *p = s;
@@ -5162,10 +5148,10 @@ crunchzap(s, acp, av)
 */
 
 int
-master_config(hn, argc, argv)
-	char *hn;			/* hostname or null */
-	int argc;
-	char **argv;
+master_config(
+	      char *hn,			/* hostname or null */
+	      int argc,
+	      char **argv)
 {
 	struct hostent *he;
 	struct hostd *hp;
@@ -5294,10 +5280,10 @@ master_config(hn, argc, argv)
 */
 
 int
-slave_config(hn, argc, argv)
-	char *hn;
-	int argc;
-	char **argv;
+slave_config(
+	     char *hn,
+	     int argc,
+	     char **argv)
 {
 	int lh;			/* local host index */
 	int mh;			/* master host index */

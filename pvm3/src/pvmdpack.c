@@ -160,10 +160,10 @@
 */
 
 int
-pkbyte(mp, p, n)
-	struct pmsg *mp;		/* message to pack */
-	char *p;
-	int n;
+pkbyte(
+       struct pmsg *mp,		/* message to pack */
+       char *p,
+	int n)
 {
 	return (mp->m_codef->enc_byte) (mp, (void*)p, n, 1, 1);
 }
@@ -176,10 +176,10 @@ pkbyte(mp, p, n)
 */
 
 int
-upkbyte(mp, p, n)
-	struct pmsg *mp;		/* message to unpack */
-	char *p;				/* unpack into */
-	int n;
+upkbyte(
+	struct pmsg *mp,		/* message to unpack */
+	char *p,				/* unpack into */
+	int n)
 {
 /*
 	pvmlogprintf("upkbyte(0x%lx, 0x%lx, %d)\n", (long)mp, (long)p, n);
@@ -195,9 +195,9 @@ upkbyte(mp, p, n)
 */
 
 int
-pkint(mp, i)
-	struct pmsg *mp;		/* message to pack */
-	int i;					/* int to pack */
+pkint(
+      struct pmsg *mp,		/* message to pack */
+      int i				/* int to pack */)
 {
 	return (mp->m_codef->enc_int) (mp, (void*)&i, 1, 1, sizeof(int));
 }
@@ -210,9 +210,9 @@ pkint(mp, i)
 */
 
 int
-upkint(mp, np)
-	struct pmsg *mp;		/* message to unpack */
-	int *np;				/* int to unpack into */
+upkint(
+       struct pmsg *mp,		/* message to unpack */
+       int *np				/* int to unpack into */)
 {
 	return (mp->m_codef->dec_int) (mp, (void*)np, 1, 1, sizeof(int));
 }
@@ -225,9 +225,9 @@ upkint(mp, np)
 */
 
 int
-upkuint(mp, np)
-	struct pmsg *mp;		/* message to unpack */
-	int *np;				/* int to unpack into */
+upkuint(
+	struct pmsg *mp,		/* message to unpack */
+	int *np			/* int to unpack into */)
 {
 	return (mp->m_codef->dec_uint) (mp, (void*)np, 1, 1, sizeof(int));
 }
@@ -240,9 +240,9 @@ upkuint(mp, np)
 */
 
 int
-pkstr(mp, s)
-	struct pmsg *mp;		/* message to pack */
-	char *s;				/* string to pack */
+pkstr(
+      struct pmsg *mp,		/* message to pack */
+      char *s				/* string to pack */)
 {
 	int cc;
 	int l = strlen(s) + 1;
@@ -261,10 +261,10 @@ pkstr(mp, s)
 */
 
 int
-upkstr(mp, s, mlen)
-	struct pmsg *mp;		/* message to unpack */
-	char *s;				/* space to unpack in */
-	int mlen;				/* max bytes to unpack incl null */
+upkstr(
+       struct pmsg *mp,		/* message to unpack */
+       char *s,				/* space to unpack in */
+       int mlen				/* max bytes to unpack incl null */)
 {
 	int cc;
 	int l;
@@ -289,9 +289,9 @@ upkstr(mp, s, mlen)
 */
 
 int
-upkstralloc(mp, ss)
-	struct pmsg *mp;		/* message to unpack */
-	char **ss;				/* return pointer */
+upkstralloc(
+	    struct pmsg *mp,		/* message to unpack */
+	    char **ss				/* return pointer */)
 {
 	int cc;
 	int l;
@@ -317,8 +317,7 @@ upkstralloc(mp, ss)
 */
 
 void
-mesg_rewind(mp)
-	struct pmsg *mp;
+	mesg_rewind(	struct pmsg *mp)
 {
 	mp->m_flag &= ~MM_UPACK;
 	(mp->m_codef->dec_init)(mp);

@@ -262,7 +262,6 @@ void rl_got_line();
 #define	PVMERRMSG(n)	((n) <= 0 && (n) > -pvm_nerr \
 						? pvm_errlist[-(n)] : "Unknown Error")
 
-char *getenv();
 
 #ifdef WIN32
 extern int nAlert;
@@ -294,8 +293,7 @@ char *prompt = "pvm> ";
 
 
 int
-exit_handler(mid)
-	int mid;
+exit_handler(	int mid)
 {
 	printf("Console: exit handler called\n");
 	pvm_freebuf(mid);
@@ -303,9 +301,7 @@ exit_handler(mid)
 }
 
 
-int main(argc, argv)
-	int argc;
-	char **argv;
+int main(	int argc, 	char **argv)
 {
 	static struct timeval more_msgs = { 0, 0 };
 	char cmd[1024];
@@ -556,10 +552,10 @@ int main(argc, argv)
 */
 
 int
-acav(s, acp, av)
-	char *s;			/* the string to parse */
-	int *acp;			/* max num words in, num words found out */
-	char **av;			/* pointers to words */
+acav(
+     char *s,			/* the string to parse */
+     int *acp,			/* max num words in, num words found out */
+     char **av			/* pointers to words */)
 {
 	int ac = 0;			/* number of words found */
 	char *p = s;		/* input scanner */
@@ -629,8 +625,7 @@ acav(s, acp, av)
 *	Yet another version of ascii hex to integer
 */
 
-int xtoi(p)
-	char *p;
+int xtoi(	char *p)
 {
 	int i = 0;
 	char c;
@@ -647,8 +642,7 @@ int xtoi(p)
 *	ascii hex or decimal to integer.
 */
 
-int axtoi(p)
-	char *p;
+int axtoi(	char *p)
 {
 	if (p[0] == '0' && p[1] == 'x')
 		return xtoi(p + 2);
@@ -658,8 +652,7 @@ int axtoi(p)
 
 
 int
-tidtoi(p)
-	char *p;
+tidtoi(	char *p)
 {
 	if (*p == 't')
 		p++;
@@ -761,8 +754,7 @@ char *command_help_generator __ProtoGlarp__(( char *, int ));
 /*
  * readline has detected a complete input line
  */
-void rl_got_line( line )
-char *line;
+void rl_got_line( char *line)
 {
 	char *expcmd;
 
@@ -791,10 +783,7 @@ char *line;
 
 
 char **
-command_completion( text, start, end )
-char *text;
-int start;
-int end;
+command_completion(char *text, int start, int end)
 {
 	static char *last_line = (char *) NULL;
 
@@ -832,9 +821,7 @@ int end;
 
 /* function to match partially completed command names */
 char *
-command_generator( text, state )
-char *text;
-int state;
+command_generator(char *text, int state)
 {
 	static int list_index, len;
 	char *name;
@@ -862,9 +849,7 @@ int state;
  * alphabetically, thus mixing up the help message
  */
 char *
-command_help_generator( text, state )
-char *text;
-int state;
+command_help_generator( char *text, int state)
 {
 	static int list_index, len, found_one;
 	char *syntax;

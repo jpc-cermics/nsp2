@@ -192,21 +192,19 @@ int  datatype, num;
   of the reduce operation.
 */
 
-int pvm_reduce(func, data, count, datatype, msgtag, gname, rootinst)
-#ifdef  IMA_SCO
-    void (*func)(int*, void*, void*, int*, int*);
-#else
-    void (*func)();
-#endif
-    void *data;
-    int count, datatype, msgtag, rootinst;
-    char *gname; 
+int pvm_reduce(
+	       void (*func)(int*, void*, void*, int*, int*),
+	       void *data,
+	       int count, int datatype, int msgtag,
+	       char *gname,
+	       int rootinst)
+
 {
     int cnt, roottid, datasize, cc=PvmOk, rbuf, sbuf;
     int coordinator, nmembers_on_host, nhosts_in_group, mask=0;
     void *work = NULL;      /* work array to be allocated */
 
-    int  (*packfunc)(), (*unpackfunc)();
+    int  (*packfunc)(void *, int, int), (*unpackfunc)(void *, int, int);
     int x;
 	int savectx;
 
@@ -351,48 +349,50 @@ int pvm_reduce(func, data, count, datatype, msgtag, gname, rootinst)
     on datatype specified.
 */
 
+typedef int (*pack_f)(void *, int, int);
+typedef int (*unpack_f)(void *, int, int);
+
 int 
-gs_pack_unpack(datatype, packfunc, unpackfunc)
-int datatype, (**packfunc)(), (**unpackfunc)();
+gs_pack_unpack(int datatype, int (**packfunc)(void *, int, int), int (**unpackfunc)(void *, int, int))
 {
 
     switch(datatype) 
     {
         case (PVM_STR):  
-            *packfunc = pvm_pkstr; 
-            *unpackfunc = pvm_upkstr; 
+	  *packfunc = (pack_f) pvm_pkstr; 
+            *unpackfunc = (unpack_f) pvm_upkstr; 
             break;
         case (PVM_BYTE):  
-            *packfunc = pvm_pkbyte; 
-            *unpackfunc = pvm_upkbyte; 
+            *packfunc = (pack_f) pvm_pkbyte; 
+            *unpackfunc = (unpack_f)pvm_upkbyte; 
             break;
         case (PVM_SHORT):
-            *packfunc = pvm_pkshort; 
-            *unpackfunc = pvm_upkshort; 
+            *packfunc = (pack_f) pvm_pkshort; 
+            *unpackfunc =(unpack_f) pvm_upkshort; 
             break;
         case (PVM_INT):
-            *packfunc = pvm_pkint;
-            *unpackfunc = pvm_upkint; 
+            *packfunc = (pack_f) pvm_pkint;
+            *unpackfunc =(unpack_f) pvm_upkint; 
             break;
         case (PVM_LONG):      
-            *packfunc = pvm_pklong; 
-            *unpackfunc = pvm_upklong; 
+            *packfunc = (pack_f) pvm_pklong; 
+            *unpackfunc =(unpack_f) pvm_upklong; 
             break;
         case (PVM_FLOAT):
-            *packfunc = pvm_pkfloat; 
-            *unpackfunc = pvm_upkfloat; 
+            *packfunc = (pack_f) pvm_pkfloat; 
+            *unpackfunc =(unpack_f) pvm_upkfloat; 
             break;
         case (PVM_DOUBLE):
-            *packfunc = pvm_pkdouble; 
-            *unpackfunc = pvm_upkdouble; 
+            *packfunc = (pack_f) pvm_pkdouble; 
+            *unpackfunc =(unpack_f) pvm_upkdouble; 
             break;
         case (PVM_CPLX):
-            *packfunc = pvm_pkcplx; 
-            *unpackfunc = pvm_upkcplx; 
+            *packfunc = (pack_f) pvm_pkcplx; 
+            *unpackfunc = (unpack_f)pvm_upkcplx; 
             break;
         case (PVM_DCPLX):
-            *packfunc = pvm_pkdcplx; 
-            *unpackfunc = pvm_upkdcplx; 
+            *packfunc = (pack_f) pvm_pkdcplx; 
+            *unpackfunc =(unpack_f) pvm_upkdcplx; 
             break;
         default:
             return(PvmBadParam);
@@ -409,10 +409,7 @@ int datatype, (**packfunc)(), (**unpackfunc)();
 */
 
 void 
-PvmMax(datatype, x, y, num, info)
-int *datatype;
-void *x, *y; 
-int *num, *info;
+PvmMax(int *datatype, void *x, void *y, int *num, int *info)
 {
     char   *xchar,   *ychar;
     int    *xint,    *yint;
@@ -524,10 +521,7 @@ int *num, *info;
 */
 
 void 
-PvmMin(datatype, x, y, num, info)
-int *datatype;
-void *x, *y;
-int  *num, *info;
+PvmMin(int *datatype, void *x, void *y, int  *num, int *info)
 {
     char   *xchar,   *ychar;
     short  *xshort,  *yshort;
@@ -636,10 +630,7 @@ int  *num, *info;
 */
 
 void 
-PvmSum(datatype, x, y, num, info)
-int *datatype;
-void *x, *y;
-int *num, *info;
+PvmSum(int *datatype, void *x, void *y, int  *num, int *info)
 {
     short  *xshort,  *yshort;
     int    *xint,    *yint;
@@ -711,10 +702,7 @@ int *num, *info;
 */
 
 void 
-PvmProduct(datatype, x, y, num, info)
-int *datatype;
-void *x, *y;
-int *num, *info;
+PvmProduct(int *datatype, void *x, void *y, int  *num, int *info)
 {
     short  *xshort,  *yshort;
     int    *xint,    *yint;
@@ -808,15 +796,14 @@ int *num, *info;
 */
  
 int 
-pvm_gather(result, data, count, datatype, msgtag, gname, rootinst)
-void *result, *data;
-int  count, datatype, msgtag, rootinst;
-char *gname;
+pvm_gather(void *result,void *data, 
+	   int  count,int datatype, int msgtag,
+	   char *gname, int rootinst)
 {
     int mytid, roottid, myginst, datasize, gsize, *tids = 0, i, cc;
     int sbuf, rbuf;
   
-    int (*packfunc)(), (*unpackfunc)();  /* ptrs to pack and unpack functions */
+    int (*packfunc)(void *, int, int), (*unpackfunc)(void *, int, int);  /* ptrs to pack and unpack functions */
     int x;
 	int savectx;
   
@@ -946,15 +933,13 @@ done:
 */
  
 int 
-pvm_scatter(result, data, count, datatype, msgtag, gname, rootinst)
-void *result, *data;
-int  count, datatype, msgtag, rootinst;
-char *gname;
+pvm_scatter(  void *result, void *data,
+	      int  count, int datatype, int msgtag, char *gname,int  rootinst)
 {
     int roottid, myginst, datasize, gsize, *tids = 0, i, cc;
     int sbuf, rbuf;
 
-    int (*packfunc)(), (*unpackfunc)();  /* ptrs to pack and unpack functions */
+    int (*packfunc)(void *, int, int), (*unpackfunc)(void *, int, int);  /* ptrs to pack and unpack functions */
     int x;
 	int savectx;
 
@@ -1071,8 +1056,7 @@ done:
 */
 
 int 
-gs_get_datasize(datatype)
-int datatype;
+gs_get_datasize(int datatype)
 {
 
     switch (datatype)

@@ -264,7 +264,8 @@
 #define min(a,b)    ((a)<(b)?(a):(b))
 #endif
 
-char *getenv();
+
+char *getenv(const char *name);
 
 
 extern int pvmdebmask;			/* from pvmd.c */

@@ -2355,7 +2355,13 @@ dec_trc_dcplx (struct pmsg *mp, void *vp, int cnt, int std, int siz)
  *******************************************/
 
 static int 
-enc_alien (void)
+enc_alien (struct pmsg *mp, void *vp, int cnt, int std, int siz)
+{
+	return PvmBadMsg;
+}
+
+static int 
+enc_alien_init (struct pmsg *mp)
 {
 	return PvmBadMsg;
 }
@@ -2400,7 +2406,7 @@ static struct encvec encoders[] = {
 		enc_xdr_cplx, dec_xdr_cplx,
 		enc_xdr_dcplx, dec_xdr_dcplx },
 
-	{	enc_inp_init, enc_alien,		/* In place (encode only) 2 */
+	{	enc_inp_init, enc_alien_init,		/* In place (encode only) 2 */
 		enc_inp_any, enc_alien,
 		enc_inp_any, enc_alien,
 		enc_inp_any, enc_alien,
@@ -2426,7 +2432,7 @@ static struct encvec encoders[] = {
 		enc_trc_cplx, dec_trc_cplx,
 		enc_trc_dcplx, dec_trc_dcplx },
 
-	{	enc_alien, dec_raw_init,		/* Alien (can't deal) 5 */
+	{	enc_alien_init, dec_raw_init,		/* Alien (can't deal) 5 */
 		enc_alien, dec_raw_any,			/* unpacking bytes allowed */
 		enc_alien, enc_alien,
 		enc_alien, enc_alien,

@@ -121,7 +121,7 @@ static int numfrags = 0;
 
 
 static struct frag *
-frag_get_header()
+frag_get_header(void)
 {
 	struct frag *fp;
 	int n;
@@ -150,8 +150,7 @@ frag_get_header()
 
 
 static
-int frag_put_header(fp)
-	struct frag *fp;
+int frag_put_header(struct frag *fp)
 {
 #ifdef	CLUMP_ALLOC
 	if (numfrags == 0)
@@ -179,8 +178,7 @@ int frag_put_header(fp)
 */
 
 struct frag *
-fr_new(len)
-	int len;	/* (max) buffer size or 0 */
+fr_new(	int len	/* (max) buffer size or 0 */)
 {
 	struct frag *fp;
 
@@ -227,9 +225,9 @@ oops:
 */
 
 struct frag *
-fr_snew(cp, len)
-	char *cp;	/* buffer */
-	int len;	/* buffer size */
+fr_snew(
+	char *cp,	/* buffer */
+	int len	/* buffer size */)
 {
 	struct frag *fp;
 
@@ -261,8 +259,7 @@ oops:
 */
 
 void
-fr_unref(fp)
-	struct frag *fp;		/* master frag */
+fr_unref(	struct frag *fp		/* master frag */)
 {
 /*
 	pvmlogprintf("fr_unref() %lx ref %d\n", fp, fp->fr_u.ref);

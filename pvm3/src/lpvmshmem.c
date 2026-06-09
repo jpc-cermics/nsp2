@@ -511,12 +511,12 @@
 #define min(a,b)	((a)<(b)?(a):(b))
 #endif
 
-char *getenv();
 
+char *getenv(const char *name);
 void hex_inadport __ProtoGlarp__ (( char *, struct sockaddr_in * ));
 
 /* These prototypes stop compiler casting structs to ints... */
-struct pmsg *midtobuf(); /* Oops someone forgot this one KEV/GEF */
+struct pmsg *midtobuf(int mid); /* Oops someone forgot this one KEV/GEF */
 struct pmsg *umbuf_new(); /* Here is another :) KEV/GEF */
 
 

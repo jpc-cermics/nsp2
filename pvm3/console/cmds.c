@@ -331,8 +331,7 @@
 #define	PVMERRMSG(n)	((n) <= 0 && (n) > -pvm_nerr \
 						? pvm_errlist[-(n)] : "Unknown Error")
 
-char *getenv();
-void i_dump();
+void i_dump(int how);
 
 extern char **environ;
 
@@ -343,45 +342,45 @@ extern struct Pvmtevinfo pvmtevinfo[];
 
 extern char *prompt;
 
-int add_cmd();
-int alias_cmd();
-int conf_cmd();
-int delete_cmd();
-int echo_cmd();
-int export_cmd();
-int getopt_cmd();
-int halt_cmd();
-int help_cmd();
-int id_cmd();
-int idump_cmd();
+int add_cmd(	int ac, 	char **av);
+int alias_cmd(	int ac, 	char **av);
+int conf_cmd(	int ac, 	char **av);
+int delete_cmd(	int ac, 	char **av);
+int echo_cmd(	int ac, 	char **av);
+int export_cmd(	int ac, 	char **av);
+int getopt_cmd(	int ac, 	char **av);
+int halt_cmd(	int ac, 	char **av);
+int help_cmd(	int ac, 	char **av);
+int id_cmd(	int ac, 	char **av);
+int idump_cmd(	int ac, 	char **av);
 /*
-int insert_cmd();
+int insert_cmd(	int ac, 	char **av);
 */
-int jobs_cmd();
-int kill_cmd();
+int jobs_cmd(	int ac, 	char **av);
+int kill_cmd(	int ac, 	char **av);
 /*
-int lookup_cmd();
+int lookup_cmd(	int ac, 	char **av);
 */
-int mstat_cmd();
-int names_cmd();
-int quit_cmd();
-int pstat_cmd();
-int put_cmd();
+int mstat_cmd(	int ac, 	char **av);
+int names_cmd(	int ac, 	char **av);
+int quit_cmd(	int ac, 	char **av);
+int pstat_cmd(	int ac, 	char **av);
+int put_cmd(	int ac, 	char **av);
 /*
-int remove_cmd();
+int remove_cmd(	int ac, 	char **av);
 */
-int reset_cmd();
-int setenv_cmd();
-int setopt_cmd();
-int sig_cmd();
-int spawn_cmd();
-int start_cmd();
-int tasks_cmd();
-int tickle_cmd();
-int trace_cmd();
-int unalias_cmd();
-int unexport_cmd();
-int version_cmd();
+int reset_cmd(	int ac, 	char **av);
+int setenv_cmd(	int ac, 	char **av);
+int setopt_cmd(	int ac, 	char **av);
+int sig_cmd(	int ac, 	char **av);
+int spawn_cmd(	int ac, 	char **av);
+int start_cmd(	int ac, 	char **av);
+int tasks_cmd(	int ac, 	char **av);
+int tickle_cmd(	int ac, 	char **av);
+int trace_cmd(	int ac, 	char **av);
+int unalias_cmd(	int ac, 	char **av);
+int unexport_cmd(	int ac, 	char **av);
+int version_cmd(	int ac, 	char **av);
 
 extern struct alias *aliases;			/* from cons.c */
 extern struct pvmhostinfo *hostlist;	/* from cons.c */
@@ -469,8 +468,7 @@ struct hostd {
 };
 
 
-int freealias(ap)
-	struct alias *ap;
+int freealias(	struct alias *ap)
 {
 	LISTDELETE(ap, a_link, a_rlink);
 	MY_FREE(ap->a_name);
@@ -483,10 +481,7 @@ int freealias(ap)
 
 
 struct alias *
-newalias(name, num, args)
-	char *name;
-	int num;
-	char **args;
+newalias(	char *name, 	int num, 	char **args)
 {
 	struct alias *ap, *ap2;
 
@@ -505,8 +500,7 @@ newalias(name, num, args)
 
 
 struct alias *
-findalias(name)
-	char *name;
+findalias(	char *name)
 {
 	struct alias *ap;
 
@@ -517,8 +511,7 @@ findalias(name)
 }
 
 
-int docmd(cmd)
-	char *cmd;
+int docmd(	char *cmd)
 {
 	char *p;
 	struct cmdsw *csp;
@@ -630,9 +623,7 @@ int docmd(cmd)
  **            **
  ****************/
 
-int add_cmd(ac, av)
-	int ac;
-	char **av;
+int add_cmd(	int ac, 	char **av)
 {
 	int diagnose = 0;
 	int cc;
@@ -676,8 +667,7 @@ int add_cmd(ac, av)
 }
 
 
-int diagnose_cant_start_pvm( hostline )
-char *hostline;
+int diagnose_cant_start_pvm(char *hostline)
 {
 	FILE *fp;
 
@@ -1166,12 +1156,12 @@ char *hostline;
 }
 
 
-int do_rsh_cmd( hp, label, cmd, result, rsize )
-struct hostd *hp;
-char *label;
-char *cmd;
-char *result;
-int rsize;
+int do_rsh_cmd( 
+struct hostd *hp,
+char *label,
+char *cmd,
+char *result,
+int rsize)
 {
 	FILE *fp;
 
@@ -1245,9 +1235,7 @@ int rsize;
 }
 
 
-int check_env_var( name, result )
-char *name;
-char *result;
+int check_env_var(char *name, char *result)
 {
 	char *ptr;
 
@@ -1296,9 +1284,7 @@ char *result;
 */
 
 int
-parsehost(buf, hp)
-	char *buf;
-	struct hostd *hp;
+parsehost(	char *buf, 	struct hostd *hp)
 {
 	char *av[10];		/* parsed words */
 	int ac;
@@ -1396,9 +1382,7 @@ bad:
 }
 
 
-int alias_cmd(ac, av)
-	int ac;
-	char **av;
+int alias_cmd(	int ac, 	char **av)
 {
 	struct alias *ap;
 	char *p;
@@ -1424,9 +1408,7 @@ int alias_cmd(ac, av)
 }
 
 
-int conf_cmd(ac, av)
-	int ac;
-	char **av;
+int conf_cmd(	int ac, 	char **av)
 {
 	int i;
 
@@ -1448,9 +1430,7 @@ int conf_cmd(ac, av)
 }
 
 
-int delete_cmd(ac, av)
-	int ac;
-	char **av;
+int delete_cmd(	int ac, 	char **av)
 {
 	int cc;
 	int i;
@@ -1475,9 +1455,7 @@ int delete_cmd(ac, av)
 }
 
 
-int echo_cmd(ac, av)
-	int ac;
-	char **av;
+int echo_cmd(	int ac, 	char **av)
 {
 	int i;
 	char *p = "";
@@ -1491,9 +1469,7 @@ int echo_cmd(ac, av)
 }
 
 
-int halt_cmd(ac, av)
-	int ac;
-	char **av;
+int halt_cmd(	int ac, 	char **av)
 {
 	ac = ac;
 	av = av;
@@ -1696,9 +1672,7 @@ char *helptx[] = {
 };
 
 
-int help_cmd(ac, av)
-	int ac;
-	char **av;
+int help_cmd(	int ac, 	char **av)
 {
 	char **p;
 	char *topic;
@@ -1734,9 +1708,7 @@ int help_cmd(ac, av)
 }
 
 
-int id_cmd(ac, av)
-	int ac;
-	char **av;
+int id_cmd(	int ac, 	char **av)
 {
 	ac = ac;
 	av = av;
@@ -1745,9 +1717,7 @@ int id_cmd(ac, av)
 }
 
 
-int idump_cmd(ac, av)
-	int ac;
-	char **av;
+int idump_cmd(	int ac, 	char **av)
 {
 	int how = 0;
 
@@ -1778,9 +1748,7 @@ insert_cmd(ac, av)
 */
 
 
-int jobs_cmd(ac, av)
-	int ac;
-	char **av;
+int jobs_cmd(	int ac, 	char **av)
 {
 	struct job *jp;
 	struct obuf *op;
@@ -1839,9 +1807,7 @@ int jobs_cmd(ac, av)
 }
 
 
-int kill_cmd(ac, av)
-	int ac;
-	char **av;
+int kill_cmd(	int ac, 	char **av)
 {
 	int i;
 	int tid, tid2;
@@ -1918,9 +1884,7 @@ lookup_cmd(ac, av)
 */
 
 
-int mstat_cmd(ac, av)
-	int ac;
-	char **av;
+int mstat_cmd(	int ac, 	char **av)
 {
 	int i;
 	int cc;
@@ -1933,9 +1897,7 @@ int mstat_cmd(ac, av)
 }
 
 
-int pstat_cmd(ac, av)
-	int ac;
-	char **av;
+int pstat_cmd(	int ac, 	char **av)
 {
 	int i;
 	int tid;
@@ -1950,7 +1912,7 @@ int pstat_cmd(ac, av)
 }
 
 
-int quit_cmd()
+int quit_cmd(	int ac, 	char **av)
 {
 	printf("\n");
 	if (mytid > 0) {
@@ -1983,9 +1945,7 @@ remove_cmd(ac, av)
 */
 
 
-int reset_cmd(ac, av)
-	int ac;
-	char **av;
+int reset_cmd(	int ac, 	char **av)
 {
 	char *class = (char *) NULL;
 
@@ -2015,9 +1975,7 @@ int reset_cmd(ac, av)
 }
 
 
-int setenv_cmd(ac, av)
-	int ac;
-	char **av;
+int setenv_cmd(	int ac, 	char **av)
 {
 	char **pp;
 	char *p;
@@ -2097,9 +2055,7 @@ static char *setop_strs[] = {
 };
 
 
-int setopt_cmd(ac, av)
-	int ac;
-	char **av;
+int setopt_cmd(	int ac, 	char **av)
 {
 	char **name;
 	int what = -1;
@@ -2131,9 +2087,7 @@ int setopt_cmd(ac, av)
 }
 
 
-int getopt_cmd(ac, av)
-	int ac;
-	char **av;
+int getopt_cmd(	int ac, 	char **av)
 {
 	char **name;
 	int what = -1;
@@ -2178,9 +2132,7 @@ int getopt_cmd(ac, av)
 }
 
 
-int sig_cmd(ac, av)
-	int ac;
-	char **av;
+int sig_cmd(	int ac,	char **av)
 {
 	int i;
 	int signum;
@@ -2195,9 +2147,7 @@ int sig_cmd(ac, av)
 }
 
 
-int spawn_cmd(ac, av)
-	int ac;
-	char **av;
+int spawn_cmd(	int ac, 	char **av)
 {
 	int *tids = 0;
 	char *where = 0;
@@ -2210,9 +2160,10 @@ int spawn_cmd(ac, av)
 	char *ofn = 0;
 	char *tfn = 0;
 	struct job *jp, *jp2;
-	void status_msg();
-	void event_dump_hdr();
-	void output_dump_hdr();
+	
+	void status_msg(struct trc_id_struct *ID, char *msg);
+	void event_dump_hdr(struct trc_id_struct *ID, int eid);
+	void output_dump_hdr(struct trc_id_struct *ID, int tid);
 
 	while (av[1][0] == '-') {
 		if (ac < 3) {
@@ -2346,8 +2297,7 @@ static char *tflgs[] = {
 };
 
 char *
-task_flags(f)
-	int f;
+task_flags(	int f)
 {
 	static char buf[64];
 	int bit, i;
@@ -2368,8 +2318,7 @@ task_flags(f)
 }
 
 
-int print_task_hdr(lflg)
-	int lflg;
+int print_task_hdr(	int lflg)
 {
 	if (lflg)
 		fputs("                    HOST      TID     PTID    PID   FLAG 0x COMMAND\n",
@@ -2381,9 +2330,7 @@ int print_task_hdr(lflg)
 }
 
 
-int print_task_rec(tip, lflg)
-	struct pvmtaskinfo *tip;
-	int lflg;
+int print_task_rec(	struct pvmtaskinfo *tip, 	int lflg)
 {
 	struct pvmhostinfo *hip = 0;
 
@@ -2418,9 +2365,7 @@ int print_task_rec(tip, lflg)
 }
 
 
-int tasks_cmd(ac, av)
-	int ac;
-	char **av;
+int tasks_cmd(	int ac, 	char **av)
 {
 	struct pvmtaskinfo *tip;
 	int ntask;
@@ -2497,9 +2442,7 @@ int tasks_cmd(ac, av)
 }
 
 
-int tickle_cmd(ac, av)
-	int ac;
-	char **av;
+int tickle_cmd(	int ac, 	char **av)
 {
 	int nar;
 	int arg[10];
@@ -2520,8 +2463,7 @@ int tickle_cmd(ac, av)
 }
 
 
-int printtm(who)
-	int who;
+int printtm(	int who)
 {
 	Pvmtmask tm;
 
@@ -2533,9 +2475,7 @@ int printtm(who)
 }
 
 
-int trace_cmd(ac, av)
-	int ac;
-	char **av;
+int trace_cmd(	int ac, 	char **av)
 {
 	static int topt = PvmTraceFull;
 	static int tbuf = 0;
@@ -2659,9 +2599,7 @@ int trace_cmd(ac, av)
 }
 
 
-int unalias_cmd(ac, av)
-	int ac;
-	char **av;
+int unalias_cmd(int ac, 	char **av)
 {
 	struct alias *ap;
 	int i;
@@ -2673,9 +2611,7 @@ int unalias_cmd(ac, av)
 }
 
 
-int version_cmd(ac, av)
-	int ac;
-	char **av;
+int version_cmd(	int ac, 	char **av)
 {
 	ac = ac;
 	av = av;
@@ -2684,9 +2620,7 @@ int version_cmd(ac, av)
 }
 
 
-int names_cmd(ac, av)
-	int ac;
-	char **av;
+int names_cmd(	int ac, 	char **av)
 {
 	struct pvmmboxinfo *classes;
 	int nclasses;
@@ -2708,9 +2642,7 @@ int names_cmd(ac, av)
 }
 
 
-int put_cmd(ac, av)
-	int ac;
-	char **av;
+int put_cmd(	int ac, 	char **av)
 {
 	int cc;
 
@@ -2722,9 +2654,7 @@ int put_cmd(ac, av)
 }
 
 
-int export_cmd(ac, av)
-	int ac;
-	char **av;
+int export_cmd(	int ac, 	char **av)
 {
 	int i;
 	char *p;
@@ -2741,9 +2671,7 @@ int export_cmd(ac, av)
 }
 
 
-int unexport_cmd(ac, av)
-	int ac;
-	char **av;
+int unexport_cmd(	int ac, 	char **av)
 {
 	int i;
 

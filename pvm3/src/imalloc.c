@@ -162,7 +162,7 @@ static int globavail = STATICGLOBS;
 */
 
 void
-i_choke()
+i_choke(void)
 {
 #if	DIEONERROR
 	abort();
@@ -176,9 +176,8 @@ i_choke()
 */
 
 char*
-i_malloc(len, tag)
-	unsigned len;	/* number of bytes */
-	char *tag;		/* content description */
+i_malloc(unsigned len,	/* number of bytes */
+	 char *tag		/* content description */)
 {
 	char *ptr;
 	struct glob *ob;	/* hash tbl entry */
@@ -272,8 +271,7 @@ i_malloc(len, tag)
 *	Give up a previously allocated buffer.
 */
 
-int i_free(loc)
-	char *loc;		/* ptr to buffer */
+int i_free( char *loc		/* ptr to buffer */)
 {
 	struct glob *ob;	/* freeing this object */
 	struct glob *preob;	/* object before in chain */
@@ -353,9 +351,9 @@ int i_free(loc)
 */
 
 char*
-i_realloc(loc, len)
-	char *loc;			/* old buffer */
-	unsigned len;		/* length of new buffer */
+i_realloc(
+	  char *loc,			/* old buffer */
+	unsigned len	/* length of new buffer */)
 {
 	struct glob *ob;	/* freeing this object */
 	struct glob *preob;	/* object before in chain */
@@ -458,10 +456,10 @@ i_realloc(loc, len)
 */
 
 static void
-ascdump(o, p, e)
-	char **o;		/* addr of pointer to output space (passed back) */
-	char *p;		/* string to convert */
-	int e;			/* length of string */
+ascdump(
+	char **o,		/* addr of pointer to output space (passed back) */
+	char *p,		/* string to convert */
+	int e			/* length of string */)
 {
 	char *r = *o;
 	char c;
@@ -488,8 +486,7 @@ ascdump(o, p, e)
 */
 
 void
-i_dump(how)
-	int how;			/* != 0 also do sanity checking */
+i_dump(int how )		/* != 0 also do sanity checking */
 {
 	int ht;				/* hash table index */
 	struct glob *ob;

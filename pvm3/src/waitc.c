@@ -200,8 +200,7 @@ static char *waitnames[] = {
 
 
 static char *
-waitkind(kind)
-	int kind;
+waitkind(int kind)
 {
 	if (kind < 1 || kind > sizeof(waitnames)/sizeof(waitnames[0]))
 		return "???";
@@ -220,9 +219,9 @@ waitkind(kind)
 */
 
 void
-wait_init(base, range)
-	int base;			/* base value for wait context ids */
-	int range;			/* mask for id generation */
+wait_init(
+	  int base,			/* base value for wait context ids */
+	  int range			/* mask for id generation */)
 {
 	if (!waitlist) {
 		widbase = base;
@@ -242,8 +241,7 @@ wait_init(base, range)
 */
 
 struct waitc *
-wait_new(kind)
-	int kind;
+wait_new(int kind)
 {
 	static int lastwid = 0;		/* last wid assigned */
 
@@ -313,8 +311,7 @@ wait_new(kind)
 */
 
 struct waitc *
-wait_find(wid)
-	int wid;
+wait_find(	int wid)
 {
 	struct waitc *wp;
 
@@ -332,8 +329,7 @@ wait_find(wid)
 */
 
 void
-wait_delete(wp)
-	struct waitc *wp;
+wait_delete(	struct waitc *wp)
 {
 	if (pvmdebmask & PDMWAITC) {
 		pvmlogprintf("wait_delete():\n");
@@ -360,10 +356,10 @@ wait_delete(wp)
 */
 
 struct waitc *
-wait_get(hp, mp, kind)
-	struct hostd *hp;
-	struct pmsg *mp;
-	int kind;
+wait_get(
+	 struct hostd *hp,
+	 struct pmsg *mp,
+	int kind)
 {
 	struct waitc *wp;
 
@@ -390,8 +386,7 @@ wait_get(hp, mp, kind)
 
 
 void
-wait_dump(wp)
-	struct waitc *wp;
+wait_dump(	struct waitc *wp)
 {
 	struct waitc *wp2;
 
@@ -408,7 +403,7 @@ wait_dump(wp)
 
 
 void
-wait_dumpall()
+wait_dumpall(void)
 {
 	struct waitc *wp;
 

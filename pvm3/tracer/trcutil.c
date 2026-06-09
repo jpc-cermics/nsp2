@@ -143,8 +143,7 @@ trc_get_tracer_id()
 
 
 void
-trc_set_tracing_codes( ID )
-  TRC_ID ID;
+trc_set_tracing_codes( TRC_ID ID)
 {
 #ifndef USE_PVM_33
   pvm_setopt( PvmTraceContext, ID->event_ctx );
@@ -161,9 +160,7 @@ trc_set_tracing_codes( ID )
 
 
 int
-trc_set_trace_file( ID, trace_file )
-  TRC_ID ID;
-char *trace_file;
+trc_set_trace_file(  TRC_ID ID, char *trace_file)
 {
   if ( trace_file != NULL )
     {
@@ -185,8 +182,7 @@ char *trace_file;
 
 
 int
-trc_reset_trace_file( ID )
-  TRC_ID ID;
+trc_reset_trace_file( TRC_ID ID)
 {
   TRC_TEVDESC TD;
 
@@ -272,9 +268,7 @@ trc_reset_trace_file( ID )
 
 
 int
-trc_set_output_file( ID, output_file )
-  TRC_ID ID;
-char *output_file;
+trc_set_output_file(  TRC_ID ID, char *output_file)
 {
   if ( output_file != NULL )
     {
@@ -296,8 +290,7 @@ char *output_file;
 
 
 int
-trc_open_output_file( ID )
-  TRC_ID ID;
+trc_open_output_file(  TRC_ID ID)
 {
   /* Close Any Existing Output File */
 
@@ -333,8 +326,7 @@ trc_open_output_file( ID )
 
 
 void
-trc_print_tmask( tmask )
-  Pvmtmask tmask;
+trc_print_tmask(  Pvmtmask tmask)
 {
   static int indices[ TEV_MAX + 1 ];
 
@@ -438,8 +430,7 @@ trc_print_tmask( tmask )
 }
 
 
-TRC_TRIE
-trc_create_triestack()
+TRC_TRIE trc_create_triestack(void)
 {
   TRC_TRIE tptr;
   TRC_TRIE tmp;
@@ -468,8 +459,7 @@ trc_create_triestack()
 
 
 void
-trc_free_triestack( ptr )
-  TRC_TRIE *ptr;
+trc_free_triestack(  TRC_TRIE *ptr)
 {
   TRC_TRIE T;
   TRC_TRIE tptr;
@@ -2424,16 +2414,16 @@ trc_create_tracer_id(void)
   tmp->output_fp = (FILE *) NULL;
 
   tmp->status_msg = (trc_vfp) NULL;
-  tmp->event_dump_hdr = (trc_vfp) NULL;
-  tmp->output_dump_hdr = (trc_vfp) NULL;
-  tmp->handle_host_add_notify = (trc_vfp) NULL;
-  tmp->handle_host_del_notify = (trc_vfp) NULL;
-  tmp->handle_descriptor = (trc_vfp) NULL;
-  tmp->handle_old_descriptor = (trc_vfp) NULL;
-  tmp->handle_event = (trc_vfp) NULL;
-  tmp->handle_old_event = (trc_vfp) NULL;
-  tmp->handle_command = (trc_vfp) NULL;
-  tmp->handle_comment = (trc_vfp) NULL;
+  tmp->event_dump_hdr = NULL;
+  tmp->output_dump_hdr = NULL;
+  tmp->handle_host_add_notify =  NULL;
+  tmp->handle_host_del_notify =  NULL;
+  tmp->handle_descriptor =  NULL;
+  tmp->handle_old_descriptor =  NULL;
+  tmp->handle_event =  NULL;
+  tmp->handle_old_event =  NULL;
+  tmp->handle_command =  NULL;
+  tmp->handle_comment =  NULL;
 
   tmp->next = (TRC_ID) NULL;
 
@@ -2517,17 +2507,17 @@ trc_free_tracer_id(TRC_ID *ptr)
       ID->output_fp = (FILE *) NULL;
     }
 
-  ID->status_msg = (trc_vfp) NULL;
-  ID->event_dump_hdr = (trc_vfp) NULL;
-  ID->output_dump_hdr = (trc_vfp) NULL;
-  ID->handle_host_add_notify = (trc_vfp) NULL;
-  ID->handle_host_del_notify = (trc_vfp) NULL;
-  ID->handle_descriptor = (trc_vfp) NULL;
-  ID->handle_old_descriptor = (trc_vfp) NULL;
-  ID->handle_event = (trc_vfp) NULL;
-  ID->handle_old_event = (trc_vfp) NULL;
-  ID->handle_command = (trc_vfp) NULL;
-  ID->handle_comment = (trc_vfp) NULL;
+  ID->status_msg =  NULL;
+  ID->event_dump_hdr =  NULL;
+  ID->output_dump_hdr =  NULL;
+  ID->handle_host_add_notify =  NULL;
+  ID->handle_host_del_notify =  NULL;
+  ID->handle_descriptor =  NULL;
+  ID->handle_old_descriptor =  NULL;
+  ID->handle_event =  NULL;
+  ID->handle_old_event =  NULL;
+  ID->handle_command =  NULL;
+  ID->handle_comment =  NULL;
 
   ID->next = (TRC_ID) NULL;
 
