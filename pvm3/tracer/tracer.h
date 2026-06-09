@@ -100,7 +100,7 @@ typedef int (*ifp)();
 
 /* Routines */
 
-FILE	*fopen();
+/* FILE	*fopen(); */
 
 void	re_register_tracer();
 

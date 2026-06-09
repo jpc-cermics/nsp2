@@ -91,32 +91,6 @@
 #include <../xdr/xdr.h> 
 #endif
 
-struct encvec {
-	int (*enc_init)(struct pmsg *mp);	/* initialize write */
-	int (*dec_init)(struct pmsg *mp);	/* initialize read */
-	int (*enc_byte)();	/* encode bytes */
-	int (*dec_byte)();	/* decode bytes */
-	int (*enc_short)();	/* encode shorts */
-	int (*dec_short)();	/* ... */
-	int (*enc_int)();
-	int (*dec_int)();
-	int (*enc_long)();
-	int (*dec_long)();
-	int (*enc_ushort)();
-	int (*dec_ushort)();
-	int (*enc_uint)();
-	int (*dec_uint)();
-	int (*enc_ulong)();
-	int (*dec_ulong)();
-	int (*enc_float)();
-	int (*dec_float)();
-	int (*enc_double)();
-	int (*dec_double)();
-	int (*enc_cplx)();
-	int (*dec_cplx)();
-	int (*enc_dcplx)();
-	int (*dec_dcplx)();
-};
 
 /*
 * descriptor for a message
@@ -142,6 +116,34 @@ struct pmsg {
 	int m_crc;				/* CRC from header */
 	XDR m_xdr;
 };
+
+struct encvec {
+  int (*enc_init)(struct pmsg *mp);	/* initialize write */
+  int (*dec_init)(struct pmsg *mp);	/* initialize read */
+  int (*enc_byte)(struct pmsg *mp, void *vp, int cnt, int std, int siz);	/* encode bytes */
+  int (*dec_byte)(struct pmsg *mp, void *vp, int cnt, int std, int siz);	/* decode bytes */
+  int (*enc_short)(struct pmsg *mp, void *vp, int cnt, int std, int siz);	/* encode shorts */
+  int (*dec_short)(struct pmsg *mp, void *vp, int cnt, int std, int siz);	/* ... */
+  int (*enc_int)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_int)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_long)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_long)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_ushort)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_ushort)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_uint)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_uint)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_ulong)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_ulong)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_float)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_float)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_double)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_double)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_cplx)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_cplx)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*enc_dcplx)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+  int (*dec_dcplx)(struct pmsg *mp, void *vp, int cnt, int std, int siz);
+};
+
 
 #define	MM_PACK		1		/* initialized for packing */
 #define	MM_UPACK	2		/* initialized for unpacking */

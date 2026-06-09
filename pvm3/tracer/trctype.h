@@ -106,7 +106,7 @@
 /* Tracer Data Structures & Types */
 
 
-typedef void (*trc_vfp)();
+
 
 
 struct trc_trie_struct
@@ -225,7 +225,6 @@ struct trc_host_struct
 
 typedef struct trc_host_struct *TRC_HOST;
 
-
 struct trc_id_struct
 {
 	int complete;
@@ -240,19 +239,23 @@ struct trc_id_struct
 	FILE *trace_in;
 	char *output_file;
 	FILE *output_fp;
-	trc_vfp status_msg;
-	trc_vfp event_dump_hdr;
-	trc_vfp output_dump_hdr;
-	trc_vfp handle_host_add_notify;
-	trc_vfp handle_host_del_notify;
-	trc_vfp handle_descriptor;
-	trc_vfp handle_old_descriptor;
-	trc_vfp handle_event;
-	trc_vfp handle_old_event;
-	trc_vfp handle_command;
-	trc_vfp handle_comment;
-	/* TRC_ID */ struct trc_id_struct *next;
+  void (*status_msg)(struct trc_id_struct *ID, char *msg);
+  void (*event_dump_hdr)(struct trc_id_struct *ID, int eid);
+  void (*output_dump_hdr)(struct trc_id_struct *ID, int tid);
+  void (*handle_host_add_notify)(TRC_HOST ID);
+  void (*handle_host_del_notify)(TRC_HOST ID);
+  void (*handle_descriptor)(struct trc_id_struct *ID, TRC_TEVDESC TD);
+  void (*handle_old_descriptor)(struct trc_id_struct *ID,TRC_TEVDESC TD);
+  void (*handle_event)(struct trc_id_struct *ID,TRC_TEVDESC TD,TRC_TEVREC TR);
+  void (*handle_old_event)(struct trc_id_struct *ID, int eid,int tsec,int tusec,int tid );
+  void (*handle_command)(struct trc_id_struct *ID, char *msg);
+  void (*handle_comment)(struct trc_id_struct *ID, char *msg);
+  /* TRC_ID */ struct trc_id_struct *next;
 };
 
 typedef struct trc_id_struct *TRC_ID;
+typedef void (*trc_vfp)(struct trc_id_struct *ID, char *msg);
+
+
+
 

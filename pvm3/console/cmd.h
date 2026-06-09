@@ -89,7 +89,7 @@ struct cmdsw {
 	char *cmd;		/* command name */
 	int a1;			/* min number of args */
 	int a2;			/* max number of args */
-	int (*fun)();	/* function */
+	int (*fun)(	int ac, 	char **av);	/* function */
 };
 
 struct alias {

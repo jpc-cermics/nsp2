@@ -115,23 +115,21 @@
  *****************************/
 
 struct pvmtrcencvec {
-	int (*enc_byte)();
-	int (*enc_cplx)();
-	int (*enc_dcplx)();
-	int (*enc_double)();
-	int (*enc_float)();
-	int (*enc_int)();
-	int (*enc_uint)();
-	int (*enc_long)();
-	int (*enc_ulong)();
-	int (*enc_short)();
-	int (*enc_ushort)();
-	int (*enc_str)();
+	int (*enc_byte)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_cplx)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_dcplx)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_double)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_float)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_int)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_uint)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_long)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_ulong)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_short)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_ushort)( int did, int array, void *datap, int cnt, int std);
+	int (*enc_str)( int did, int array, void *datap, int cnt, int std);
 };
-
-
-void tev_init();
-void tev_flush();
+void tev_init_pvmd(int dst,int ctx,int tag);
+void tev_flush(int setflag);
 
 
 /*****************************

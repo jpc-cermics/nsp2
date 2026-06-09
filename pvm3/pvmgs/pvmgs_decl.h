@@ -29,37 +29,39 @@
  * the National Science Foundation and the State of Tennessee.
  */
 
-int gs_init();
-int gs_hash_init();
+int gs_init (GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_hash_init(GROUP_LIST_PTR hash_list);
 int gs_sgroup_init();
-GROUP_STRUCT_PTR gs_struct_init();
-int gs_struct_destroy();
-GROUP_LIST_PTR gs_hash_name();
-GROUP_LIST_PTR gs_list_insert();
-GROUP_STRUCT_PTR gs_group();
-int gs_delete_group();
-int gs_handle();
-int gs_pstate();
-int gs_join();
-int gs_leave();
-int gs_barrier();
-int gs_deadtid();
-int gs_tidlist();
-int gs_gsize();
-int gs_gettid();
-int gs_pstate();
-int gs_ls();
+GROUP_STRUCT_PTR gs_struct_init(char *groupname);
+int gs_struct_destroy(GROUP_STRUCT_PTR group);
+GROUP_LIST_PTR gs_hash_name(char *name, GROUP_LIST_PTR hash_list, int *ngroups, int create);
+GROUP_LIST_PTR gs_list_insert(GROUP_STRUCT_PTR group, GROUP_LIST_PTR prev, GROUP_LIST_PTR current);
+GROUP_STRUCT_PTR gs_group(char *groupname, GROUP_LIST_PTR hash_list, int *ngroups, int create);
+int gs_delete_group(char *groupname, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_handle(GROUP_LIST_PTR hash_list,  int *ngroups, int *gstid);
+int gs_pstate( char *name, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_join( char *gname, int tid, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_leave(char *gname, int tid, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_barrier(char *gname, int msgtag, int cnt, int tid, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_deadtid(int tid, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_tidlist(char *gname, int holes_not_allowed, GROUP_LIST_PTR hash_list, int *ngroups,int *gstate);
+int gs_gsize(char *gname, GROUP_LIST_PTR hash_list, int *ngroups, int *gstate);
+int gs_gettid(char *gname, int inst, GROUP_LIST_PTR hash_list, int *ngroups,int  *gstate);
+int gs_pstate( char *name, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_ls( GROUP_LIST_PTR hash_list, int *ngroups);
 int gs_uniquename();
-int gs_static();
-int gs_pkstaticinfo();
-int gs_newstaticcache();
-int * gs_realloc_int_array();
-int gs_binsearch();
-int gs_newhost();
-int gs_delhost();
-int gs_host_char();
-int gs_host_all();
-int gs_retint();
-int gs_tidtohost();
-int gs_hash_clear();
+int gs_static(char *gname, int size, int tid, GROUP_LIST_PTR hash_list, int *ngroups);
+int gs_pkstaticinfo(GROUP_STRUCT_PTR group);
+int gs_newstaticcache(int tid, char *groupname, GROUP_LIST_PTR hash_list, int *ngroups, char *caller);
+int *gs_realloc_int_array(int nelems, int *maxelems, int *array, int inc, int init, char *caller);
+int gs_binsearch( int *array, int  nitems, int target, int (*mapfunc)(int));
+int gs_newhost(GROUP_STRUCT_PTR group, int index);
+int gs_delhost(GROUP_STRUCT_PTR group, int index);
+int gs_host_char(char *gname, GROUP_LIST_PTR hash_list, int *ngroups, int hosttid, int *pcoord, int *nmem_onhost,
+		  int *nhosts, int *gstate);
+int gs_host_all(char *gname, GROUP_LIST_PTR hash_list, int *ngroups, int **pcoordv, int **nmem_onhostv, int *nhosts,
+		int *gstate);
+int gs_retint(int arg);
+int gs_tidtohost(int tid);
+int gs_hash_clear(GROUP_LIST_PTR hash_list, int *ngroups, int size);
 

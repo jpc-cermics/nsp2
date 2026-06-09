@@ -677,8 +677,10 @@ int pvm_psend		__ProtoGlarp__(( int, int,
 int pvm_pstat		__ProtoGlarp__(( int ));
 int pvm_putinfo		__ProtoGlarp__(( char *, int, int ));
 int pvm_recv		__ProtoGlarp__(( int, int ));
-int (*pvm_recvf		__ProtoGlarp__(( int (*)(int, int, int) )) )
-	__ProtoGlarp__(( int (*)(int, int, int) ));
+
+typedef int (*pvm_recvf_f) (int,int,int);
+pvm_recvf_f pvm_recvf( pvm_recvf_f new);
+  
 int pvm_recvinfo	__ProtoGlarp__(( char *, int, int ));
 int pvm_reduce		__ProtoGlarp__(( void (*)(int*, void*, void*, int*, int*),
 									void *, int,
