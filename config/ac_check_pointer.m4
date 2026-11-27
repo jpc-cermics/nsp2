@@ -1,104 +1,39 @@
 #===============================pointer size =============================
+dnl These checks use AC_CHECK_SIZEOF which only compiles test programs
+dnl (no execution), so they also give correct answers when cross-compiling
+dnl (for example for win64 where sizeof(int*)=8, sizeof(int)=sizeof(long)=4).
 
 AC_DEFUN([AC_CHECK_POINTER_SIZE_INT], [
-dnl INPUTS :
 dnl OUTPUTS
-dnl  1 if sizeof(int*) == sizeof(int)  0 otherwise
-dnl  Check pointer size 
-
-# fro cross compilation 
-if test "$build_alias" != "$host_alias" ; then
-     AC_MSG_WARN([cannot run executable when cross-compiling: assuming true for next test ])
-fi 
-
-
+dnl  defines POINTER_INT if sizeof(int*) == sizeof(int)
+AC_CHECK_SIZEOF([int *])
+AC_CHECK_SIZEOF([int])
 AC_MSG_CHECKING([if sizeof(int*) == sizeof(int)])
-
-cat > conftest.$ac_ext <<EOF
-#include "confdefs.h"
-#include <stdio.h>
-
-int main(int argc,char **argv) {
-        FILE *maj = fopen("sizeofintp","w");
-        fprintf(maj,"%d",sizeof(int*) == sizeof(int));
-        fclose(maj);
-        return 0;
-}
-EOF
-
-eval $ac_link
-if test -s conftest$ac_exeext && (./conftest$ac_exeext; exit) 2>/dev/null; then
-  SIZEOF_INTP_INT=`cat sizeofintp`
-  rm -f sizeofintp
-else
-  SIZEOF_INTP_INT="cannot_happen"
-  # can happen when cross compiling and cross compiled programs do not run 
-  if test "$build_alias" != "$host_alias" ; then
-     SIZEOF_INTP_INT=1;
-  fi 
+if test "$ac_cv_sizeof_int_p" = "0" || test "$ac_cv_sizeof_int" = "0"; then
+	AC_MSG_ERROR([cannot determine sizeof(int*) or sizeof(int)])
 fi
-
-if test $SIZEOF_INTP_INT = 1; then 
+if test "$ac_cv_sizeof_int_p" = "$ac_cv_sizeof_int"; then
 	AC_MSG_RESULT([yes])
 	AC_DEFINE(POINTER_INT,[],[sizeof pointer is sizeof int])
-else 
+else
 	AC_MSG_RESULT([no])
-	if test $SIZEOF_INTP_INT = "cannot_happen" ; then
-		AC_MSG_ERROR([cannot happen])
-	fi
 fi
-CFLAGS=$saved_cflags
-CPPFLAGS=$saved_cppflags
 ]) dnl End of AC_CHECK_POINTER_SIZE_INT
 
 
 AC_DEFUN([AC_CHECK_POINTER_SIZE_LONG], [
-dnl INPUTS :
 dnl OUTPUTS
-dnl  1 if sizeof(int*) == sizeof(int)  0 otherwise
-dnl  Check pointer size 
-
-# fro cross compilation 
-if test "$build_alias" != "$host_alias" ; then
-     AC_MSG_WARN([cannot run executable when cross-compiling: assuming true for next test ])
-fi 
-
+dnl  defines POINTER_LONG if sizeof(int*) == sizeof(long)
+AC_CHECK_SIZEOF([int *])
+AC_CHECK_SIZEOF([long])
 AC_MSG_CHECKING([if sizeof(int*) == sizeof(long)])
-
-cat > conftest.$ac_ext <<EOF
-#include "confdefs.h"
-#include <stdio.h>
-
-int main(int argc,char **argv) {
-        FILE *maj = fopen("sizeofintp","w");
-        fprintf(maj,"%d",sizeof(int*) == sizeof(long));
-        fclose(maj);
-        return 0;
-}
-EOF
-
-eval $ac_link
-if test -s conftest$ac_exeext && (./conftest$ac_exeext; exit) 2>/dev/null; then
-  SIZEOF_INTP_LONG=`cat sizeofintp`
-  rm -f sizeofintp
-else
-  SIZEOF_INTP_LONG="cannot_happen"
-  # can happen when cross compiling and cross compiled programs do not run 
-  if test "$build_alias" != "$host_alias" ; then
-     SIZEOF_INTP_LONG=1;
-  fi 
+if test "$ac_cv_sizeof_int_p" = "0" || test "$ac_cv_sizeof_long" = "0"; then
+	AC_MSG_ERROR([cannot determine sizeof(int*) or sizeof(long)])
 fi
-
-if test $SIZEOF_INTP_LONG = 1; then 
+if test "$ac_cv_sizeof_int_p" = "$ac_cv_sizeof_long"; then
 	AC_MSG_RESULT([yes])
 	AC_DEFINE(POINTER_LONG,[],[sizeof pointer is sizeof long])
-else 
+else
 	AC_MSG_RESULT([no])
-	if test $SIZEOF_INTP_LONG = "cannot_happen" ; then
-		AC_MSG_ERROR([cannot happen])
-	fi
 fi
-CFLAGS=$saved_cflags
-CPPFLAGS=$saved_cppflags
-]) dnl End of AC_CHECK_POINTER_SIZE 
-
+]) dnl End of AC_CHECK_POINTER_SIZE_LONG

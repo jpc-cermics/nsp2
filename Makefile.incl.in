@@ -77,6 +77,16 @@ DLD_SUBDIR = @DLD_SUBDIR@
 # PKG_CONFIG
 #
 PKG_CONFIG = @PKG_CONFIG@
+# pkg-config is called at make time (see GTKCFLAGS, GTKLIBS):
+# export the search paths given at configure time (needed for
+# cross-compilation). Exported only when set, since an empty
+# PKG_CONFIG_LIBDIR would disable pkg-config's default search path.
+ifneq (@PKG_CONFIG_LIBDIR@,)
+export PKG_CONFIG_LIBDIR = @PKG_CONFIG_LIBDIR@
+endif
+ifneq (@PKG_CONFIG_PATH@,)
+export PKG_CONFIG_PATH = @PKG_CONFIG_PATH@
+endif
 #
 # PVM 
 #

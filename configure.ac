@@ -676,10 +676,12 @@ SHAREDWIN32=shared-win32
 LIB_TARGET=no
 
 #  visual linker needed to produce lib files
-AC_CHECK_FILE("/mingw64/bin/lib.exe",[msys2_x86_64_libexe_exists="yes"], [msys2_x86_64_libexe_exists="no"])
-AC_CHECK_FILE("/mingw64/bin/lib",[mingw64_libexe_exists="yes"], [mingw64_libexe_exists="no"])
-AC_CHECK_FILE("/mingw32/bin/lib.exe",[msys2_i686_libexe_exists="yes"], [msys2_i686_libexe_exists="no"])
-AC_CHECK_FILE("/mingw32/bin/lib",[mingw32_libexe_exists="yes"], [mingw32_libexe_exists="no"])
+# AC_CHECK_FILE refuses to run when cross-compiling (--host=...),
+# we use AC_CHECK_FILE_ALWAYS (config/ocaml.m4) which always tests the file.
+AC_CHECK_FILE_ALWAYS("/mingw64/bin/lib.exe",[msys2_x86_64_libexe_exists="yes"], [msys2_x86_64_libexe_exists="no"])
+AC_CHECK_FILE_ALWAYS("/mingw64/bin/lib",[mingw64_libexe_exists="yes"], [mingw64_libexe_exists="no"])
+AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib.exe",[msys2_i686_libexe_exists="yes"], [msys2_i686_libexe_exists="no"])
+AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib",[mingw32_libexe_exists="yes"], [mingw32_libexe_exists="no"])
 
 if test "$with_gtk3" == yes; then
   CROSS_COPIER=crosscopy-gtk3.sh

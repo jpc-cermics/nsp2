@@ -21,4 +21,11 @@ bin/zterm
 bin/nspbind
 libs/simport_pervasives.mdlio
 *.dia
+bin/*.dll
+bin/dumpexts-nsp.exe
+bin/gspawn-win64-helper-console.exe
+bin/gspawn-win64-helper.exe
+bin/libnsp.def
+bin/libnsp.dll.a
+
 
