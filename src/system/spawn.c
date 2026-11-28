@@ -29,6 +29,10 @@
 
 #ifdef WIN32
 #include <windows.h>
+/* objbase.h defines interface as struct which conflicts with type->interface */
+#ifdef interface
+#undef interface
+#endif
 extern char *nsp_translate_file_name ( char *name, nsp_tcldstring *bufferPtr);
 static int nsp_spawn_showfile(const char *fname);
 static NspSMatrix *nsp_file2SMatrix(const char *fname);

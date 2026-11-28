@@ -524,5 +524,12 @@ extern Tcl_WideUInt	strtoull (const char *string,
  */
 extern int lstat(const char *path,struct stat * buf);
 
+/* windows headers are now included: undef interface since
+ * nsp uses interface as a field name (see nsp/object.h)
+ */
+#ifdef interface
+#undef interface
+#endif
+
 
 #endif /* _TCLWINPORT */
