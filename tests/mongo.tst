@@ -1,4 +1,9 @@
 // -*- Mode:scilab -*- 
+// test file to access a mongodb data base
+// you must first install mongodb and start a server
+// sudo systemctl start mongodb
+// which can be configured in /etc/mongodb.conf
+// maybe an interface with sqlite with its json function should be more usefull.
 
 A=bson_create(hash(5,x=78,b=78,d=89,e=6,x8="pipo",foo=%t))
 A.show[]
