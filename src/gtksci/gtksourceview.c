@@ -769,12 +769,26 @@ draw_spaces_toggled_cb (GtkAction *action, gpointer user_data)
   g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
   draw_spaces = gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action));
 
+#if defined(GTK_SOURCE_CHECK_VERSION) && GTK_SOURCE_CHECK_VERSION(3,24,0)
+  /* gtk_source_view_set_draw_spaces is deprecated since 3.24
+   * and removed in gtksourceview-4: use a GtkSourceSpaceDrawer */
+  {
+    GtkSourceSpaceDrawer *drawer =
+      gtk_source_view_get_space_drawer (GTK_SOURCE_VIEW (user_data));
+    gtk_source_space_drawer_set_types_for_locations (drawer,
+						     GTK_SOURCE_SPACE_LOCATION_ALL,
+						     (draw_spaces) ? GTK_SOURCE_SPACE_TYPE_ALL
+						     : GTK_SOURCE_SPACE_TYPE_NONE);
+    gtk_source_space_drawer_set_enable_matrix (drawer, draw_spaces);
+  }
+#else
   if (draw_spaces)
     gtk_source_view_set_draw_spaces (GTK_SOURCE_VIEW (user_data),
 				     GTK_SOURCE_DRAW_SPACES_ALL);
   else
     gtk_source_view_set_draw_spaces (GTK_SOURCE_VIEW (user_data),
 				     0);
+#endif
 }
 
 static void

@@ -73,6 +73,7 @@ import gdk.FrameClock as GdkFrameClock
 import gdk.RGBA as GdkRGBA
 
 import gtk.Treemodel as GtkTreeModel
+import gtk.PrintContext as GtkPrintContext
 import pango.Layout as PangoLayout
 import pango.Language as PangoLanguage
 import pango.FontDescription  as PangoFontDescription
@@ -82,6 +83,156 @@ import pango.AttrList  as PangoAttrList
 import pango.TabArray  as PangoTabArray
 import pango.Context  as PangoContext
 
+%%
+override gtk_source_search_context_forward
+static int _wrap_gtk_source_search_context_forward(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* [found, has_wrapped_around] = context.forward[iter, match_start, match_end]
+   * match_start and match_end are GtkTextIter which are filled in place.
+   */
+  int_types T[] = {obj,obj,obj, t_end};
+  GtkTextIter *iter = NULL, *match_start = NULL, *match_end = NULL;
+  NspObject *nsp_iter = NULL, *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
+  int ret;
+  CheckLhs(0,2);
+  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
+  if (nspg_boxed_check(nsp_iter, GTK_TYPE_TEXT_ITER))
+      iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  else {
+      Scierror( "Error: iter should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  if (nspg_boxed_check(nsp_match_start, GTK_TYPE_TEXT_ITER))
+      match_start = nspg_boxed_get(nsp_match_start, GtkTextIter);
+  else {
+      Scierror( "Error: match_start should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  if (nspg_boxed_check(nsp_match_end, GTK_TYPE_TEXT_ITER))
+      match_end = nspg_boxed_get(nsp_match_end, GtkTextIter);
+  else {
+      Scierror( "Error: match_end should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  ret =gtk_source_search_context_forward(GTK_SOURCE_SEARCH_CONTEXT(self->obj),iter,match_start,match_end,&has_wrapped_around);
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
+}
+%%
+override gtk_source_search_context_forward_finish
+static int _wrap_gtk_source_search_context_forward_finish(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* [found, has_wrapped_around] = context.forward_finish[result, match_start, match_end] */
+  int_types T[] = {obj_check,obj,obj, t_end};
+  NspGObject *result;
+  GtkTextIter *match_start = NULL, *match_end = NULL;
+  NspObject *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
+  GError *error = NULL;
+  int ret;
+  CheckLhs(0,2);
+  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gasyncresult, &result, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
+  if (nspg_boxed_check(nsp_match_start, GTK_TYPE_TEXT_ITER))
+      match_start = nspg_boxed_get(nsp_match_start, GtkTextIter);
+  else {
+      Scierror( "Error: match_start should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  if (nspg_boxed_check(nsp_match_end, GTK_TYPE_TEXT_ITER))
+      match_end = nspg_boxed_get(nsp_match_end, GtkTextIter);
+  else {
+      Scierror( "Error: match_end should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  ret =gtk_source_search_context_forward_finish(GTK_SOURCE_SEARCH_CONTEXT(self->obj),G_ASYNC_RESULT(result->obj),match_start,match_end,&has_wrapped_around,&error);
+  if ( error != NULL ) {
+    Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
+    g_error_free(error);
+    return RET_BUG;
+  }
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
+}
+%%
+override gtk_source_search_context_backward
+static int _wrap_gtk_source_search_context_backward(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* [found, has_wrapped_around] = context.backward[iter, match_start, match_end]
+   * match_start and match_end are GtkTextIter which are filled in place.
+   */
+  int_types T[] = {obj,obj,obj, t_end};
+  GtkTextIter *iter = NULL, *match_start = NULL, *match_end = NULL;
+  NspObject *nsp_iter = NULL, *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
+  int ret;
+  CheckLhs(0,2);
+  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
+  if (nspg_boxed_check(nsp_iter, GTK_TYPE_TEXT_ITER))
+      iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  else {
+      Scierror( "Error: iter should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  if (nspg_boxed_check(nsp_match_start, GTK_TYPE_TEXT_ITER))
+      match_start = nspg_boxed_get(nsp_match_start, GtkTextIter);
+  else {
+      Scierror( "Error: match_start should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  if (nspg_boxed_check(nsp_match_end, GTK_TYPE_TEXT_ITER))
+      match_end = nspg_boxed_get(nsp_match_end, GtkTextIter);
+  else {
+      Scierror( "Error: match_end should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  ret =gtk_source_search_context_backward(GTK_SOURCE_SEARCH_CONTEXT(self->obj),iter,match_start,match_end,&has_wrapped_around);
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
+}
+%%
+override gtk_source_search_context_backward_finish
+static int _wrap_gtk_source_search_context_backward_finish(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* [found, has_wrapped_around] = context.backward_finish[result, match_start, match_end] */
+  int_types T[] = {obj_check,obj,obj, t_end};
+  NspGObject *result;
+  GtkTextIter *match_start = NULL, *match_end = NULL;
+  NspObject *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
+  GError *error = NULL;
+  int ret;
+  CheckLhs(0,2);
+  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gasyncresult, &result, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
+  if (nspg_boxed_check(nsp_match_start, GTK_TYPE_TEXT_ITER))
+      match_start = nspg_boxed_get(nsp_match_start, GtkTextIter);
+  else {
+      Scierror( "Error: match_start should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  if (nspg_boxed_check(nsp_match_end, GTK_TYPE_TEXT_ITER))
+      match_end = nspg_boxed_get(nsp_match_end, GtkTextIter);
+  else {
+      Scierror( "Error: match_end should be a GtkTextIter\n");
+      return RET_BUG;
+  }
+  ret =gtk_source_search_context_backward_finish(GTK_SOURCE_SEARCH_CONTEXT(self->obj),G_ASYNC_RESULT(result->obj),match_start,match_end,&has_wrapped_around,&error);
+  if ( error != NULL ) {
+    Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
+    g_error_free(error);
+    return RET_BUG;
+  }
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
+}
 %%
 ignore-glob
 *_get_type

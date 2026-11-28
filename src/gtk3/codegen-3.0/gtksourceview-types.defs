@@ -145,6 +145,13 @@
   (gtype-id "GTK_SOURCE_TYPE_SEARCH_SETTINGS")
 )
 
+(define-object GtkSourceSpaceDrawer
+  (in-module "Gtk")
+  (parent "GObject")
+  (c-name "GtkSourceSpaceDrawer")
+  (gtype-id "GTK_SOURCE_TYPE_SPACE_DRAWER")
+)
+
 (define-object GtkSourceStyleScheme
   (in-module "Gtk")
   (parent "GObject")
@@ -361,19 +368,30 @@
   )
 )
 
-(define-flags GtkSourceDrawSpacesFlags
+(define-flags GtkSourceSpaceTypeFlags
   (in-module "Gtk")
-  (c-name "GtkSourceDrawSpacesFlags")
-  (gtype-id "GTK_SOURCE_TYPE_DRAW_SPACES_FLAGS")
+  (c-name "GtkSourceSpaceTypeFlags")
+  (gtype-id "GTK_SOURCE_TYPE_SPACE_TYPE_FLAGS")
   (values
-    '("space" "GTK_SOURCE_DRAW_SPACES_SPACE")
-    '("tab" "GTK_SOURCE_DRAW_SPACES_TAB")
-    '("newline" "GTK_SOURCE_DRAW_SPACES_NEWLINE")
-    '("nbsp" "GTK_SOURCE_DRAW_SPACES_NBSP")
-    '("leading" "GTK_SOURCE_DRAW_SPACES_LEADING")
-    '("text" "GTK_SOURCE_DRAW_SPACES_TEXT")
-    '("trailing" "GTK_SOURCE_DRAW_SPACES_TRAILING")
-    '("all" "GTK_SOURCE_DRAW_SPACES_ALL")
+    '("none" "GTK_SOURCE_SPACE_TYPE_NONE")
+    '("space" "GTK_SOURCE_SPACE_TYPE_SPACE")
+    '("tab" "GTK_SOURCE_SPACE_TYPE_TAB")
+    '("newline" "GTK_SOURCE_SPACE_TYPE_NEWLINE")
+    '("nbsp" "GTK_SOURCE_SPACE_TYPE_NBSP")
+    '("all" "GTK_SOURCE_SPACE_TYPE_ALL")
+  )
+)
+
+(define-flags GtkSourceSpaceLocationFlags
+  (in-module "Gtk")
+  (c-name "GtkSourceSpaceLocationFlags")
+  (gtype-id "GTK_SOURCE_TYPE_SPACE_LOCATION_FLAGS")
+  (values
+    '("none" "GTK_SOURCE_SPACE_LOCATION_NONE")
+    '("leading" "GTK_SOURCE_SPACE_LOCATION_LEADING")
+    '("inside-text" "GTK_SOURCE_SPACE_LOCATION_INSIDE_TEXT")
+    '("trailing" "GTK_SOURCE_SPACE_LOCATION_TRAILING")
+    '("all" "GTK_SOURCE_SPACE_LOCATION_ALL")
   )
 )
 

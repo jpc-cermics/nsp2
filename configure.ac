@@ -1451,21 +1451,21 @@ else
   # check only if gtk is active 
   if test "$with_gtk3" == yes; then
     # GTK3 
-    PKG_CHECK_MODULES(gtksourceview, gtksourceview-3.0 , have_gtksourceview=yes, have_gtksourceview=no)
+    PKG_CHECK_MODULES(gtksourceview, gtksourceview-4 , have_gtksourceview=yes, have_gtksourceview=no)
     if test "x${have_gtksourceview}" = "xyes" ; then
-       GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS gtksourceview-3.0"
-       GTK_PKGS_LIBS="$GTK_PKGS_LIBS gtksourceview-3.0"
+       GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS gtksourceview-4"
+       GTK_PKGS_LIBS="$GTK_PKGS_LIBS gtksourceview-4"
        GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
        GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
        GTKSOURCEVIEW_OBJS="gtksourceview.o"
-       AC_DEFINE(HAVE_GTKSOURCEVIEW,[] , [Whether gtksourceview-3.0 is available])
-       PKG_CHECK_MODULES(gtk_source_gutter_insert,  gtksourceview-3.0 >= 3.0.0 , have_gutter=yes, have_gutter=no)
+       AC_DEFINE(HAVE_GTKSOURCEVIEW,[] , [Whether gtksourceview-4 is available])
+       PKG_CHECK_MODULES(gtk_source_gutter_insert,  gtksourceview-4 , have_gutter=yes, have_gutter=no)
        if test "x${have_gutter}" = "xyes" ; then
-       	AC_DEFINE(HAVE_GTKSOURCEVIEW_GUTTER,[] , [Whether gtksourceview-3.0 has gutter API])
+       	AC_DEFINE(HAVE_GTKSOURCEVIEW_GUTTER,[] , [Whether gtksourceview-4 has gutter API])
        fi
-       PKG_CHECK_MODULES(gtk_source_buffer_get_context_classes_at_iter,  gtksourceview-3.0 >= 3.0.0 , have_context_class=yes, have_context_class=no)
+       PKG_CHECK_MODULES(gtk_source_buffer_get_context_classes_at_iter,  gtksourceview-4 , have_context_class=yes, have_context_class=no)
        if test "x${have_context_class}" = "xyes" ; then
-       	AC_DEFINE(HAVE_GTKSOURCEVIEW_CONTEXT_CLASS,[] , [Whether gtksourceview-3.0 has context_class API])
+       	AC_DEFINE(HAVE_GTKSOURCEVIEW_CONTEXT_CLASS,[] , [Whether gtksourceview-4 has context_class API])
        fi
     fi
   else

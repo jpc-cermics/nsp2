@@ -92,6 +92,7 @@
 #include <nsp/gtk/gdkframeclock.h>
 #include <nsp/gtk/gdkrgba.h>
 #include <nsp/gtk/gtktreemodel.h>
+#include <nsp/gtk/gtkprintcontext.h>
 #include <nsp/gtk/pangolayout.h>
 #include <nsp/gtk/pangolanguage.h>
 #include <nsp/gtk/pangofontdescription.h>
@@ -122,6 +123,7 @@
 #include <nsp/gtk/gtksourceprintcompositor.h>
 #include <nsp/gtk/gtksourcesearchcontext.h>
 #include <nsp/gtk/gtksourcesearchsettings.h>
+#include <nsp/gtk/gtksourcespacedrawer.h>
 #include <nsp/gtk/gtksourcestylescheme.h>
 #include <nsp/gtk/gtksourcestyleschemechooserbutton.h>
 #include <nsp/gtk/gtksourcestyleschemechooserwidget.h>
@@ -1101,21 +1103,6 @@ static int _wrap_gtk_source_completion_get_providers(NspGtkSourceCompletion *sel
 
 }
 
-static int _wrap_gtk_source_completion_show(NspGtkSourceCompletion *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {list,obj_check, t_end};
-  NspList *nsp_providers;
-  GList *providers;
-  NspGObject *context;
-  int ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_providers, &nsp_type_gtksourcecompletioncontext, &context) == FAIL) return RET_BUG;
-  providers=nsp_glist_from_nsplist(stack,nsp_providers);
-  if (providers== NULL) return RET_BUG;
-    ret =gtk_source_completion_show(GTK_SOURCE_COMPLETION(self->obj),providers,GTK_SOURCE_COMPLETION_CONTEXT(context->obj));
-  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
-  return 1;
-}
-
 static int _wrap_gtk_source_completion_hide(NspGtkSourceCompletion *self,Stack stack,int rhs,int opt,int lhs)
 {
   CheckRhs(0,0);
@@ -1185,7 +1172,6 @@ static NspMethods gtksourcecompletion_methods[] = {
   {"add_provider",(nsp_method *) _wrap_gtk_source_completion_add_provider},
   {"remove_provider",(nsp_method *) _wrap_gtk_source_completion_remove_provider},
   {"get_providers",(nsp_method *) _wrap_gtk_source_completion_get_providers},
-  {"show",(nsp_method *) _wrap_gtk_source_completion_show},
   {"hide",(nsp_method *) _wrap_gtk_source_completion_hide},
   {"get_info_window",(nsp_method *) _wrap_gtk_source_completion_get_info_window},
   {"get_view",(nsp_method *) _wrap_gtk_source_completion_get_view},
@@ -1877,31 +1863,11 @@ NspGtkSourceCompletionItem *gtksourcecompletionitem_copy(NspGtkSourceCompletionI
  * Methods
  *-------------------------------------------*/
 static int
-_wrap_gtk_source_completion_item_new_with_markup (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string,string,obj_check,string, t_end};
-  char *markup, *text, *info;
-  NspGObject *icon;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&markup, &text, &nsp_type_gdkpixbuf, &icon, &info) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_source_completion_item_new_with_markup(markup,text,GDK_PIXBUF(icon->obj),info))== NULL) return RET_BUG;
-
-  nsp_type_gtksourcecompletionitem = new_type_gtksourcecompletionitem(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcecompletionitem);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
 _wrap_gtk_source_completion_item_new (Stack stack, int rhs, int opt, int lhs)
 {
-  int_types T[] = {string,string,obj_check,string, t_end};
-  char *label, *text, *info;
-  NspGObject *icon;
   GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&label, &text, &nsp_type_gdkpixbuf, &icon, &info) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_source_completion_item_new(label,text,GDK_PIXBUF(icon->obj),info))== NULL) return RET_BUG;
+  CheckRhs(0,0);
+  if ((ret = (GObject *)gtk_source_completion_item_new())== NULL) return RET_BUG;
 
   nsp_type_gtksourcecompletionitem = new_type_gtksourcecompletionitem(T_BASE);
   nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcecompletionitem);
@@ -1910,7 +1876,81 @@ _wrap_gtk_source_completion_item_new (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-static NspMethods *gtksourcecompletionitem_get_methods(void) { return NULL;};
+static int _wrap_gtk_source_completion_item_set_label(NspGtkSourceCompletionItem *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *label;
+  if ( GetArgs(stack,rhs,opt,T,&label) == FAIL) return RET_BUG;
+    gtk_source_completion_item_set_label(GTK_SOURCE_COMPLETION_ITEM(self->obj),label);
+  return 0;
+}
+
+static int _wrap_gtk_source_completion_item_set_markup(NspGtkSourceCompletionItem *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *markup;
+  if ( GetArgs(stack,rhs,opt,T,&markup) == FAIL) return RET_BUG;
+    gtk_source_completion_item_set_markup(GTK_SOURCE_COMPLETION_ITEM(self->obj),markup);
+  return 0;
+}
+
+static int _wrap_gtk_source_completion_item_set_text(NspGtkSourceCompletionItem *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *text;
+  if ( GetArgs(stack,rhs,opt,T,&text) == FAIL) return RET_BUG;
+    gtk_source_completion_item_set_text(GTK_SOURCE_COMPLETION_ITEM(self->obj),text);
+  return 0;
+}
+
+static int _wrap_gtk_source_completion_item_set_icon(NspGtkSourceCompletionItem *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj_check, t_end};
+  NspGObject *icon;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gdkpixbuf, &icon) == FAIL) return RET_BUG;
+    gtk_source_completion_item_set_icon(GTK_SOURCE_COMPLETION_ITEM(self->obj),GDK_PIXBUF(icon->obj));
+  return 0;
+}
+
+static int _wrap_gtk_source_completion_item_set_icon_name(NspGtkSourceCompletionItem *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *icon_name;
+  if ( GetArgs(stack,rhs,opt,T,&icon_name) == FAIL) return RET_BUG;
+    gtk_source_completion_item_set_icon_name(GTK_SOURCE_COMPLETION_ITEM(self->obj),icon_name);
+  return 0;
+}
+
+static int _wrap_gtk_source_completion_item_set_gicon(NspGtkSourceCompletionItem *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj_check, t_end};
+  NspGObject *gicon;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gicon, &gicon) == FAIL) return RET_BUG;
+    gtk_source_completion_item_set_gicon(GTK_SOURCE_COMPLETION_ITEM(self->obj),G_ICON(gicon->obj));
+  return 0;
+}
+
+static int _wrap_gtk_source_completion_item_set_info(NspGtkSourceCompletionItem *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *info;
+  if ( GetArgs(stack,rhs,opt,T,&info) == FAIL) return RET_BUG;
+    gtk_source_completion_item_set_info(GTK_SOURCE_COMPLETION_ITEM(self->obj),info);
+  return 0;
+}
+
+static NspMethods gtksourcecompletionitem_methods[] = {
+  {"set_label",(nsp_method *) _wrap_gtk_source_completion_item_set_label},
+  {"set_markup",(nsp_method *) _wrap_gtk_source_completion_item_set_markup},
+  {"set_text",(nsp_method *) _wrap_gtk_source_completion_item_set_text},
+  {"set_icon",(nsp_method *) _wrap_gtk_source_completion_item_set_icon},
+  {"set_icon_name",(nsp_method *) _wrap_gtk_source_completion_item_set_icon_name},
+  {"set_gicon",(nsp_method *) _wrap_gtk_source_completion_item_set_gicon},
+  {"set_info",(nsp_method *) _wrap_gtk_source_completion_item_set_info},
+  { NULL, NULL}
+};
+
+static NspMethods *gtksourcecompletionitem_get_methods(void) { return gtksourcecompletionitem_methods;};
 /*-------------------------------------------
  * Attributes
  *-------------------------------------------*/
@@ -6837,15 +6877,6 @@ static int _wrap_gtk_source_search_context_get_settings(NspGtkSourceSearchContex
   return 1;
 }
 
-static int _wrap_gtk_source_search_context_set_settings(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {obj_check, t_end};
-  NspGObject *settings;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtksourcesearchsettings, &settings) == FAIL) return RET_BUG;
-    gtk_source_search_context_set_settings(GTK_SOURCE_SEARCH_CONTEXT(self->obj),GTK_SOURCE_SEARCH_SETTINGS(settings->obj));
-  return 0;
-}
-
 static int _wrap_gtk_source_search_context_get_highlight(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -6910,12 +6941,18 @@ static int _wrap_gtk_source_search_context_get_occurrence_position(NspGtkSourceS
   return 1;
 }
 
+#line 88 "codegen-3.0/gtksourceview.override"
 static int _wrap_gtk_source_search_context_forward(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
 {
+  /* [found, has_wrapped_around] = context.forward[iter, match_start, match_end]
+   * match_start and match_end are GtkTextIter which are filled in place.
+   */
   int_types T[] = {obj,obj,obj, t_end};
   GtkTextIter *iter = NULL, *match_start = NULL, *match_end = NULL;
   NspObject *nsp_iter = NULL, *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
   int ret;
+  CheckLhs(0,2);
   if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_iter, GTK_TYPE_TEXT_ITER))
       iter = nspg_boxed_get(nsp_iter, GtkTextIter);
@@ -6935,19 +6972,27 @@ static int _wrap_gtk_source_search_context_forward(NspGtkSourceSearchContext *se
       Scierror( "Error: match_end should be a GtkTextIter\n");
       return RET_BUG;
   }
-    ret =gtk_source_search_context_forward(GTK_SOURCE_SEARCH_CONTEXT(self->obj),iter,match_start,match_end);
+  ret =gtk_source_search_context_forward(GTK_SOURCE_SEARCH_CONTEXT(self->obj),iter,match_start,match_end,&has_wrapped_around);
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
-  return 1;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
 }
+#line 6982 "gtksourceview.c"
 
+
+#line 126 "codegen-3.0/gtksourceview.override"
 static int _wrap_gtk_source_search_context_forward_finish(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
 {
+  /* [found, has_wrapped_around] = context.forward_finish[result, match_start, match_end] */
   int_types T[] = {obj_check,obj,obj, t_end};
   NspGObject *result;
   GtkTextIter *match_start = NULL, *match_end = NULL;
   NspObject *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
   GError *error = NULL;
   int ret;
+  CheckLhs(0,2);
   if ( GetArgs(stack,rhs,opt,T,&nsp_type_gasyncresult, &result, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_match_start, GTK_TYPE_TEXT_ITER))
       match_start = nspg_boxed_get(nsp_match_start, GtkTextIter);
@@ -6961,21 +7006,32 @@ static int _wrap_gtk_source_search_context_forward_finish(NspGtkSourceSearchCont
       Scierror( "Error: match_end should be a GtkTextIter\n");
       return RET_BUG;
   }
-    ret =gtk_source_search_context_forward_finish(GTK_SOURCE_SEARCH_CONTEXT(self->obj),G_ASYNC_RESULT(result->obj),match_start,match_end,&error);
+  ret =gtk_source_search_context_forward_finish(GTK_SOURCE_SEARCH_CONTEXT(self->obj),G_ASYNC_RESULT(result->obj),match_start,match_end,&has_wrapped_around,&error);
   if ( error != NULL ) {
     Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
+    g_error_free(error);
     return RET_BUG;
   }
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
-  return 1;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
 }
+#line 7021 "gtksourceview.c"
 
+
+#line 163 "codegen-3.0/gtksourceview.override"
 static int _wrap_gtk_source_search_context_backward(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
 {
+  /* [found, has_wrapped_around] = context.backward[iter, match_start, match_end]
+   * match_start and match_end are GtkTextIter which are filled in place.
+   */
   int_types T[] = {obj,obj,obj, t_end};
   GtkTextIter *iter = NULL, *match_start = NULL, *match_end = NULL;
   NspObject *nsp_iter = NULL, *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
   int ret;
+  CheckLhs(0,2);
   if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_iter, GTK_TYPE_TEXT_ITER))
       iter = nspg_boxed_get(nsp_iter, GtkTextIter);
@@ -6995,19 +7051,27 @@ static int _wrap_gtk_source_search_context_backward(NspGtkSourceSearchContext *s
       Scierror( "Error: match_end should be a GtkTextIter\n");
       return RET_BUG;
   }
-    ret =gtk_source_search_context_backward(GTK_SOURCE_SEARCH_CONTEXT(self->obj),iter,match_start,match_end);
+  ret =gtk_source_search_context_backward(GTK_SOURCE_SEARCH_CONTEXT(self->obj),iter,match_start,match_end,&has_wrapped_around);
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
-  return 1;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
 }
+#line 7061 "gtksourceview.c"
 
+
+#line 201 "codegen-3.0/gtksourceview.override"
 static int _wrap_gtk_source_search_context_backward_finish(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
 {
+  /* [found, has_wrapped_around] = context.backward_finish[result, match_start, match_end] */
   int_types T[] = {obj_check,obj,obj, t_end};
   NspGObject *result;
   GtkTextIter *match_start = NULL, *match_end = NULL;
   NspObject *nsp_match_start = NULL, *nsp_match_end = NULL;
+  gboolean has_wrapped_around = FALSE;
   GError *error = NULL;
   int ret;
+  CheckLhs(0,2);
   if ( GetArgs(stack,rhs,opt,T,&nsp_type_gasyncresult, &result, &nsp_match_start, &nsp_match_end) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_match_start, GTK_TYPE_TEXT_ITER))
       match_start = nspg_boxed_get(nsp_match_start, GtkTextIter);
@@ -7021,14 +7085,19 @@ static int _wrap_gtk_source_search_context_backward_finish(NspGtkSourceSearchCon
       Scierror( "Error: match_end should be a GtkTextIter\n");
       return RET_BUG;
   }
-    ret =gtk_source_search_context_backward_finish(GTK_SOURCE_SEARCH_CONTEXT(self->obj),G_ASYNC_RESULT(result->obj),match_start,match_end,&error);
+  ret =gtk_source_search_context_backward_finish(GTK_SOURCE_SEARCH_CONTEXT(self->obj),G_ASYNC_RESULT(result->obj),match_start,match_end,&has_wrapped_around,&error);
   if ( error != NULL ) {
     Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
+    g_error_free(error);
     return RET_BUG;
   }
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
-  return 1;
+  if ( lhs < 2 ) return 1;
+  if ( nsp_move_boolean(stack,2,has_wrapped_around)==FAIL) return RET_BUG;
+  return 2;
 }
+#line 7100 "gtksourceview.c"
+
 
 static int _wrap_gtk_source_search_context_replace(NspGtkSourceSearchContext *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -7079,7 +7148,6 @@ static int _wrap_gtk_source_search_context_replace_all(NspGtkSourceSearchContext
 static NspMethods gtksourcesearchcontext_methods[] = {
   {"get_buffer",(nsp_method *) _wrap_gtk_source_search_context_get_buffer},
   {"get_settings",(nsp_method *) _wrap_gtk_source_search_context_get_settings},
-  {"set_settings",(nsp_method *) _wrap_gtk_source_search_context_set_settings},
   {"get_highlight",(nsp_method *) _wrap_gtk_source_search_context_get_highlight},
   {"set_highlight",(nsp_method *) _wrap_gtk_source_search_context_set_highlight},
   {"get_regex_error",(nsp_method *) _wrap_gtk_source_search_context_get_regex_error},
@@ -7417,6 +7485,309 @@ static NspMethods *gtksourcesearchsettings_get_methods(void) { return gtksources
  *-------------------------------------------*/
 
 static AttrTab gtksourcesearchsettings_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
+
+
+/* -----------NspGtkSourceSpaceDrawer ----------- */
+
+
+#define  NspGtkSourceSpaceDrawer_Private 
+#include <nsp/objects.h>
+#include <nsp/gtk/gtksourcespacedrawer.h>
+#include <nsp/interf.h>
+#include <nsp/nspthreads.h>
+
+/* 
+ * NspGtkSourceSpaceDrawer inherits from GObject 
+ */
+
+int nsp_type_gtksourcespacedrawer_id=0;
+NspTypeGtkSourceSpaceDrawer *nsp_type_gtksourcespacedrawer=NULL;
+
+/*
+ * Type object for NspGtkSourceSpaceDrawer 
+ * all the instance of NspTypeGtkSourceSpaceDrawer share the same id. 
+ * nsp_type_gtksourcespacedrawer: is an instance of NspTypeGtkSourceSpaceDrawer 
+ *    used for objects of NspGtkSourceSpaceDrawer type (i.e built with new_gtksourcespacedrawer) 
+ * other instances are used for derived classes 
+ */
+NspTypeGtkSourceSpaceDrawer *new_type_gtksourcespacedrawer(type_mode mode)
+{
+  NspTypeGtkSourceSpaceDrawer *type= NULL;
+  NspTypeObject *top;
+  if (  nsp_type_gtksourcespacedrawer != 0 && mode == T_BASE )
+    {
+      /* initialization performed and T_BASE requested */
+      return nsp_type_gtksourcespacedrawer;
+    }
+  if (( type =  malloc(sizeof(NspTypeGObject))) == NULL) return NULL;
+  type->interface = NULL;
+  type->surtype = (NspTypeBase *) new_type_gobject(T_DERIVED);
+  if ( type->surtype == NULL) return NULL;
+  type->attrs = gtksourcespacedrawer_attrs;
+  type->get_attrs = (attrs_func *) int_get_attribute;
+  type->set_attrs = (attrs_func *) int_set_attribute;
+  type->methods = gtksourcespacedrawer_get_methods;
+  type->gtk_methods = TRUE;
+  type->new = (new_func *) new_gtksourcespacedrawer;
+
+
+  top = NSP_TYPE_OBJECT(type->surtype);
+  while ( top->surtype != NULL ) top= NSP_TYPE_OBJECT(top->surtype);
+
+  /* object methods redefined for gtksourcespacedrawer */ 
+
+  top->s_type =  (s_type_func *) nsp_gtksourcespacedrawer_type_as_string;
+  top->sh_type = (sh_type_func *) nsp_gtksourcespacedrawer_type_short_string;
+  /* top->create = (create_func*) int_gtksourcespacedrawer_create;*/
+
+  /* specific methods for gtksourcespacedrawer */
+
+  type->init = (init_func *) init_gtksourcespacedrawer;
+
+  /* 
+   * NspGtkSourceSpaceDrawer interfaces can be added here 
+   * type->interface = (NspTypeBase *) new_type_b();
+   * type->interface->interface = (NspTypeBase *) new_type_C()
+   * ....
+   */
+  if ( nsp_type_gtksourcespacedrawer_id == 0 ) 
+    {
+      /* 
+       * the first time we get here we initialize the type id and
+       * an instance of NspTypeGtkSourceSpaceDrawer called nsp_type_gtksourcespacedrawer
+       */
+      type->id =  nsp_type_gtksourcespacedrawer_id = nsp_new_type_id();
+      nsp_type_gtksourcespacedrawer = type;
+      if ( nsp_register_type(nsp_type_gtksourcespacedrawer) == FALSE) return NULL;
+      /* add a ref to nsp_type in the gtype */
+      register_nsp_type_in_gtype((NspTypeBase *)nsp_type_gtksourcespacedrawer, GTK_SOURCE_TYPE_SPACE_DRAWER);
+      return ( mode == T_BASE ) ? type : new_type_gtksourcespacedrawer(mode);
+    }
+  else 
+    {
+      type->id = nsp_type_gtksourcespacedrawer_id;
+      return type;
+    }
+}
+
+/*
+ * initialize NspGtkSourceSpaceDrawer instances 
+ * locally and by calling initializer on parent class 
+ */
+
+static int init_gtksourcespacedrawer(NspGtkSourceSpaceDrawer *Obj,NspTypeGtkSourceSpaceDrawer *type)
+{
+  /* initialize the surtype */ 
+  if ( type->surtype->init(&Obj->father,type->surtype) == FAIL) return FAIL;
+  Obj->type = type;
+  NSP_OBJECT(Obj)->basetype = (NspTypeBase *)type;
+  /* specific */
+ return OK;
+}
+
+/*
+ * new instance of NspGtkSourceSpaceDrawer 
+ */
+
+NspGtkSourceSpaceDrawer *new_gtksourcespacedrawer() 
+{
+  NspGtkSourceSpaceDrawer *loc;
+  /* type must exists */
+  nsp_type_gtksourcespacedrawer = new_type_gtksourcespacedrawer(T_BASE);
+  if ( (loc = malloc(sizeof(NspGtkSourceSpaceDrawer)))== NULLGTKSOURCESPACEDRAWER) return loc;
+  /* initialize object */
+  if ( init_gtksourcespacedrawer(loc,nsp_type_gtksourcespacedrawer) == FAIL) return NULLGTKSOURCESPACEDRAWER;
+  return loc;
+}
+
+/*----------------------------------------------
+ * Object method redefined for NspGtkSourceSpaceDrawer 
+ *-----------------------------------------------*/
+/*
+ * type as string 
+ */
+
+static char gtksourcespacedrawer_type_name[]="GtkSourceSpaceDrawer";
+static char gtksourcespacedrawer_short_type_name[]="GtkSourceSpaceDrawer";
+
+static char *nsp_gtksourcespacedrawer_type_as_string(void)
+{
+  return(gtksourcespacedrawer_type_name);
+}
+
+static char *nsp_gtksourcespacedrawer_type_short_string(NspObject *v)
+{
+  return(gtksourcespacedrawer_short_type_name);
+}
+
+/*-----------------------------------------------------
+ * a set of functions used when writing interfaces 
+ * for NspGtkSourceSpaceDrawer objects 
+ * Note that some of these functions could become MACROS
+ *-----------------------------------------------------*/
+
+NspGtkSourceSpaceDrawer   *nsp_gtksourcespacedrawer_object(NspObject *O)
+{
+  /* Follow pointer */
+  HOBJ_GET_OBJECT(O,NULL);
+  /* Check type */
+  if ( check_cast (O,nsp_type_gtksourcespacedrawer_id)  == TRUE  ) return ((NspGtkSourceSpaceDrawer *) O);
+  else 
+    Scierror("Error:	Argument should be a %s\n",type_get_name(nsp_type_gtksourcespacedrawer));
+  return NULL;
+}
+
+int IsGtkSourceSpaceDrawerObj(Stack stack, int i)
+{
+  return nsp_object_type(NthObj(i),nsp_type_gtksourcespacedrawer_id);
+}
+
+int IsGtkSourceSpaceDrawer(NspObject *O)
+{
+  return nsp_object_type(O,nsp_type_gtksourcespacedrawer_id);
+}
+
+NspGtkSourceSpaceDrawer  *GetGtkSourceSpaceDrawerCopy(Stack stack, int i)
+{
+  if (  GetGtkSourceSpaceDrawer(stack,i) == NULL ) return NULL;
+  return MaybeObjCopy(&NthObj(i));
+}
+
+NspGtkSourceSpaceDrawer  *GetGtkSourceSpaceDrawer(Stack stack, int i)
+{
+  NspGtkSourceSpaceDrawer *M;
+  if (( M = nsp_gtksourcespacedrawer_object(NthObj(i))) == NULLGTKSOURCESPACEDRAWER)
+     ArgMessage(stack,i);
+  return M;
+}
+
+/*
+ * copy for gobject derived class  
+ */
+
+NspGtkSourceSpaceDrawer *gtksourcespacedrawer_copy(NspGtkSourceSpaceDrawer *self)
+{
+  /* return gobject_create(NVOID,((NspGObject *) self)->obj,(NspTypeBase *) nsp_type_gtksourcespacedrawer);*/
+  return gobject_create(NVOID,((NspGObject *) self)->obj,(NspTypeBase *) nsp_type_gtksourcespacedrawer);
+}
+
+/*-------------------------------------------------------------------
+ * wrappers for the GtkSourceSpaceDrawer
+ * i.e functions at Nsp level 
+ *-------------------------------------------------------------------*/
+/*-------------------------------------------
+ * Methods
+ *-------------------------------------------*/
+static int
+_wrap_gtk_source_space_drawer_new (Stack stack, int rhs, int opt, int lhs)
+{
+  GObject *ret; NspObject *nsp_ret;
+  CheckRhs(0,0);
+  if ((ret = (GObject *)gtk_source_space_drawer_new())== NULL) return RET_BUG;
+
+  nsp_type_gtksourcespacedrawer = new_type_gtksourcespacedrawer(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcespacedrawer);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+static int _wrap_gtk_source_space_drawer_get_types_for_locations(NspGtkSourceSpaceDrawer *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end};
+  GtkSourceSpaceLocationFlags locations;
+  NspObject *nsp_locations = NULL;
+  guint ret;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_locations) == FAIL) return RET_BUG;
+  if (nspg_flags_get_value(GTK_SOURCE_TYPE_SPACE_LOCATION_FLAGS, nsp_locations, &locations)==FAIL)
+      return RET_BUG;
+    ret =gtk_source_space_drawer_get_types_for_locations(GTK_SOURCE_SPACE_DRAWER(self->obj),locations);
+  if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
+  return 1;
+}
+
+static int _wrap_gtk_source_space_drawer_set_types_for_locations(NspGtkSourceSpaceDrawer *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,obj, t_end};
+  GtkSourceSpaceLocationFlags locations;
+  NspObject *nsp_locations = NULL, *nsp_types = NULL;
+  GtkSourceSpaceTypeFlags types;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_locations, &nsp_types) == FAIL) return RET_BUG;
+  if (nspg_flags_get_value(GTK_SOURCE_TYPE_SPACE_LOCATION_FLAGS, nsp_locations, &locations)==FAIL)
+      return RET_BUG;
+  if (nspg_flags_get_value(GTK_SOURCE_TYPE_SPACE_TYPE_FLAGS, nsp_types, &types)==FAIL)
+      return RET_BUG;
+    gtk_source_space_drawer_set_types_for_locations(GTK_SOURCE_SPACE_DRAWER(self->obj),locations,types);
+  return 0;
+}
+
+static int _wrap_gtk_source_space_drawer_get_matrix(NspGtkSourceSpaceDrawer *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GVariant *ret;
+  NspObject *nsp_ret;
+  CheckRhs(0,0);
+    ret =gtk_source_space_drawer_get_matrix(GTK_SOURCE_SPACE_DRAWER(self->obj));
+  nsp_type_gvariant= new_type_gvariant(T_BASE);
+  if((ret = nsp_copy_GVariant(ret))==NULL) return RET_BUG;
+  nsp_ret =(NspObject*) nsp_gvariant_create(NVOID,ret,(NspTypeBase *) nsp_type_gvariant);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+static int _wrap_gtk_source_space_drawer_set_matrix(NspGtkSourceSpaceDrawer *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end};
+  GVariant *matrix = NULL;
+  NspObject *nsp_matrix = NULL;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_matrix) == FAIL) return RET_BUG;
+  if ( IsGVariant(nsp_matrix))
+    { matrix = ((NspGVariant *) nsp_matrix)->obj->value;
+      if((matrix = nsp_copy_GVariant(matrix))==NULL) return RET_BUG;
+    }
+  else
+    {
+      Scierror("Error: matrix should be of type GVariant\n");
+      return RET_BUG;
+    }
+    gtk_source_space_drawer_set_matrix(GTK_SOURCE_SPACE_DRAWER(self->obj),matrix);
+  return 0;
+}
+
+static int _wrap_gtk_source_space_drawer_get_enable_matrix(NspGtkSourceSpaceDrawer *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int ret;
+  CheckRhs(0,0);
+    ret =gtk_source_space_drawer_get_enable_matrix(GTK_SOURCE_SPACE_DRAWER(self->obj));
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  return 1;
+}
+
+static int _wrap_gtk_source_space_drawer_set_enable_matrix(NspGtkSourceSpaceDrawer *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_bool, t_end};
+  int enable_matrix;
+  if ( GetArgs(stack,rhs,opt,T,&enable_matrix) == FAIL) return RET_BUG;
+    gtk_source_space_drawer_set_enable_matrix(GTK_SOURCE_SPACE_DRAWER(self->obj),enable_matrix);
+  return 0;
+}
+
+static NspMethods gtksourcespacedrawer_methods[] = {
+  {"get_types_for_locations",(nsp_method *) _wrap_gtk_source_space_drawer_get_types_for_locations},
+  {"set_types_for_locations",(nsp_method *) _wrap_gtk_source_space_drawer_set_types_for_locations},
+  {"get_matrix",(nsp_method *) _wrap_gtk_source_space_drawer_get_matrix},
+  {"set_matrix",(nsp_method *) _wrap_gtk_source_space_drawer_set_matrix},
+  {"get_enable_matrix",(nsp_method *) _wrap_gtk_source_space_drawer_get_enable_matrix},
+  {"set_enable_matrix",(nsp_method *) _wrap_gtk_source_space_drawer_set_enable_matrix},
+  { NULL, NULL}
+};
+
+static NspMethods *gtksourcespacedrawer_get_methods(void) { return gtksourcespacedrawer_methods;};
+/*-------------------------------------------
+ * Attributes
+ *-------------------------------------------*/
+
+static AttrTab gtksourcespacedrawer_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
 
 
 /* -----------NspGtkSourceStyleScheme ----------- */
@@ -9147,24 +9518,15 @@ static int _wrap_gtk_source_view_get_smart_home_end(NspGtkSourceView *self,Stack
   return 1;
 }
 
-static int _wrap_gtk_source_view_set_draw_spaces(NspGtkSourceView *self,Stack stack,int rhs,int opt,int lhs)
+static int _wrap_gtk_source_view_get_space_drawer(NspGtkSourceView *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj, t_end};
-  GtkSourceDrawSpacesFlags flags;
-  NspObject *nsp_flags = NULL;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_flags) == FAIL) return RET_BUG;
-  if (nspg_flags_get_value(GTK_SOURCE_TYPE_DRAW_SPACES_FLAGS, nsp_flags, &flags)==FAIL)
-      return RET_BUG;
-    gtk_source_view_set_draw_spaces(GTK_SOURCE_VIEW(self->obj),flags);
-  return 0;
-}
-
-static int _wrap_gtk_source_view_get_draw_spaces(NspGtkSourceView *self,Stack stack,int rhs,int opt,int lhs)
-{
-  guint ret;
+  GtkSourceSpaceDrawer *ret;
+  NspObject *nsp_ret;
   CheckRhs(0,0);
-    ret =gtk_source_view_get_draw_spaces(GTK_SOURCE_VIEW(self->obj));
-  if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
+    ret =gtk_source_view_get_space_drawer(GTK_SOURCE_VIEW(self->obj));
+  nsp_type_gtksourcespacedrawer = new_type_gtksourcespacedrawer(T_BASE);
+  if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcespacedrawer))== NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
   return 1;
 }
 
@@ -9248,8 +9610,7 @@ static NspMethods gtksourceview_methods[] = {
   {"get_smart_backspace",(nsp_method *) _wrap_gtk_source_view_get_smart_backspace},
   {"set_smart_home_end",(nsp_method *) _wrap_gtk_source_view_set_smart_home_end},
   {"get_smart_home_end",(nsp_method *) _wrap_gtk_source_view_get_smart_home_end},
-  {"set_draw_spaces",(nsp_method *) _wrap_gtk_source_view_set_draw_spaces},
-  {"get_draw_spaces",(nsp_method *) _wrap_gtk_source_view_get_draw_spaces},
+  {"get_space_drawer",(nsp_method *) _wrap_gtk_source_view_get_space_drawer},
   {"get_visual_column",(nsp_method *) _wrap_gtk_source_view_get_visual_column},
   {"get_completion",(nsp_method *) _wrap_gtk_source_view_get_completion},
   {"set_background_pattern",(nsp_method *) _wrap_gtk_source_view_set_background_pattern},
@@ -9588,7 +9949,6 @@ static OpTab gtksourceview_func[]={
   { "gtksourcecompletioninfo_new", _wrap_gtk_source_completion_info_new},
   { "gtk_source_completion_item_new", _wrap_gtk_source_completion_item_new},
   { "gtksourcecompletionitem_new", _wrap_gtk_source_completion_item_new},
-  { "gtk_source_completion_item_new_with_markup", _wrap_gtk_source_completion_item_new_with_markup},
   { "gtk_source_file_new", _wrap_gtk_source_file_new},
   { "gtksourcefile_new", _wrap_gtk_source_file_new},
   { "gtk_source_file_loader_new", _wrap_gtk_source_file_loader_new},
@@ -9614,6 +9974,8 @@ static OpTab gtksourceview_func[]={
   { "gtksourcesearchcontext_new", _wrap_gtk_source_search_context_new},
   { "gtk_source_search_settings_new", _wrap_gtk_source_search_settings_new},
   { "gtksourcesearchsettings_new", _wrap_gtk_source_search_settings_new},
+  { "gtk_source_space_drawer_new", _wrap_gtk_source_space_drawer_new},
+  { "gtksourcespacedrawer_new", _wrap_gtk_source_space_drawer_new},
   { "gtk_source_style_scheme_chooser_button_new", _wrap_gtk_source_style_scheme_chooser_button_new},
   { "gtksourcestyleschemechooserbutton_new", _wrap_gtk_source_style_scheme_chooser_button_new},
   { "gtk_source_style_scheme_chooser_widget_new", _wrap_gtk_source_style_scheme_chooser_widget_new},
@@ -9675,7 +10037,8 @@ gtksourceview_add_constants(NspObject *module, const gchar *strip_prefix)
   nsp_enum_add_constants((NspHash  * ) module, GTK_SOURCE_TYPE_BACKGROUND_PATTERN_TYPE, strip_prefix);
   nsp_enum_add_constants((NspHash  * ) module, GTK_SOURCE_TYPE_VIEW_GUTTER_POSITION, strip_prefix);
   nsp_enum_add_constants((NspHash  * ) module, GTK_SOURCE_TYPE_SMART_HOME_END_TYPE, strip_prefix);
-  nsp_flags_add_constants((NspHash * ) module, GTK_SOURCE_TYPE_DRAW_SPACES_FLAGS, strip_prefix);
+  nsp_flags_add_constants((NspHash * ) module, GTK_SOURCE_TYPE_SPACE_TYPE_FLAGS, strip_prefix);
+  nsp_flags_add_constants((NspHash * ) module, GTK_SOURCE_TYPE_SPACE_LOCATION_FLAGS, strip_prefix);
 }
 
 void nsp_initialize_gtksourceview_types(void)
@@ -9701,6 +10064,7 @@ void nsp_initialize_gtksourceview_types(void)
   new_type_gtksourceprintcompositor(T_BASE);
   new_type_gtksourcesearchcontext(T_BASE);
   new_type_gtksourcesearchsettings(T_BASE);
+  new_type_gtksourcespacedrawer(T_BASE);
   new_type_gtksourcestylescheme(T_BASE);
   new_type_gtksourcestyleschemechooserbutton(T_BASE);
   new_type_gtksourcestyleschemechooserwidget(T_BASE);
@@ -9710,4 +10074,4 @@ void nsp_initialize_gtksourceview_types(void)
   new_type_gtksourcemap(T_BASE);
 }
 
-#line 9714 "gtksourceview.c"
+#line 10078 "gtksourceview.c"

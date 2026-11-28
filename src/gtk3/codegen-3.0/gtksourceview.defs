@@ -402,17 +402,6 @@
   (return-type "GList*")
 )
 
-(define-method show
-  (of-object "GtkSourceCompletion")
-  (c-name "gtk_source_completion_show")
-  (available "")
-  (return-type "gboolean")
-  (parameters
-    '("GList*" "providers")
-    '("GtkSourceCompletionContext*" "context")
-  )
-)
-
 (define-method hide
   (of-object "GtkSourceCompletion")
   (c-name "gtk_source_completion_hide")
@@ -535,22 +524,67 @@
   (c-name "gtk_source_completion_item_new")
   (is-constructor-of "GtkSourceCompletionItem")
   (return-type "GtkSourceCompletionItem*")
+)
+
+(define-method set_label
+  (of-object "GtkSourceCompletionItem")
+  (c-name "gtk_source_completion_item_set_label")
+  (return-type "none")
   (parameters
     '("const-gchar*" "label")
-    '("const-gchar*" "text")
-    '("GdkPixbuf*" "icon")
-    '("const-gchar*" "info")
   )
 )
 
-(define-function gtk_source_completion_item_new_with_markup
-  (c-name "gtk_source_completion_item_new_with_markup")
-  (is-constructor-of "GtkSourceCompletionItem")
-  (return-type "GtkSourceCompletionItem*")
+(define-method set_markup
+  (of-object "GtkSourceCompletionItem")
+  (c-name "gtk_source_completion_item_set_markup")
+  (return-type "none")
   (parameters
     '("const-gchar*" "markup")
+  )
+)
+
+(define-method set_text
+  (of-object "GtkSourceCompletionItem")
+  (c-name "gtk_source_completion_item_set_text")
+  (return-type "none")
+  (parameters
     '("const-gchar*" "text")
+  )
+)
+
+(define-method set_icon
+  (of-object "GtkSourceCompletionItem")
+  (c-name "gtk_source_completion_item_set_icon")
+  (return-type "none")
+  (parameters
     '("GdkPixbuf*" "icon")
+  )
+)
+
+(define-method set_icon_name
+  (of-object "GtkSourceCompletionItem")
+  (c-name "gtk_source_completion_item_set_icon_name")
+  (return-type "none")
+  (parameters
+    '("const-gchar*" "icon_name")
+  )
+)
+
+(define-method set_gicon
+  (of-object "GtkSourceCompletionItem")
+  (c-name "gtk_source_completion_item_set_gicon")
+  (return-type "none")
+  (parameters
+    '("GIcon*" "gicon")
+  )
+)
+
+(define-method set_info
+  (of-object "GtkSourceCompletionItem")
+  (c-name "gtk_source_completion_item_set_info")
+  (return-type "none")
+  (parameters
     '("const-gchar*" "info")
   )
 )
@@ -2370,16 +2404,6 @@
   (return-type "GtkSourceSearchSettings*")
 )
 
-(define-method set_settings
-  (of-object "GtkSourceSearchContext")
-  (c-name "gtk_source_search_context_set_settings")
-  (available "")
-  (return-type "none")
-  (parameters
-    '("GtkSourceSearchSettings*" "settings")
-  )
-)
-
 (define-method get_highlight
   (of-object "GtkSourceSearchContext")
   (c-name "gtk_source_search_context_get_highlight")
@@ -2448,6 +2472,7 @@
     '("const-GtkTextIter*" "iter")
     '("GtkTextIter*" "match_start")
     '("GtkTextIter*" "match_end")
+    '("gboolean*" "has_wrapped_around")
   )
 )
 
@@ -2473,6 +2498,7 @@
     '("GAsyncResult*" "result")
     '("GtkTextIter*" "match_start")
     '("GtkTextIter*" "match_end")
+    '("gboolean*" "has_wrapped_around")
     '("GError**" "error")
   )
 )
@@ -2486,6 +2512,7 @@
     '("const-GtkTextIter*" "iter")
     '("GtkTextIter*" "match_start")
     '("GtkTextIter*" "match_end")
+    '("gboolean*" "has_wrapped_around")
   )
 )
 
@@ -2511,6 +2538,7 @@
     '("GAsyncResult*" "result")
     '("GtkTextIter*" "match_start")
     '("GtkTextIter*" "match_end")
+    '("gboolean*" "has_wrapped_around")
     '("GError**" "error")
   )
 )
@@ -2639,6 +2667,70 @@
   (c-name "gtk_source_search_settings_get_regex_enabled")
   (available "")
   (return-type "gboolean")
+)
+
+
+
+;; From gtksourcespacedrawer.h
+
+(define-function gtk_source_space_drawer_get_type
+  (c-name "gtk_source_space_drawer_get_type")
+  (return-type "GType")
+)
+
+(define-function gtk_source_space_drawer_new
+  (c-name "gtk_source_space_drawer_new")
+  (is-constructor-of "GtkSourceSpaceDrawer")
+  (return-type "GtkSourceSpaceDrawer*")
+)
+
+(define-method get_types_for_locations
+  (of-object "GtkSourceSpaceDrawer")
+  (c-name "gtk_source_space_drawer_get_types_for_locations")
+  (return-type "GtkSourceSpaceTypeFlags")
+  (parameters
+    '("GtkSourceSpaceLocationFlags" "locations")
+  )
+)
+
+(define-method set_types_for_locations
+  (of-object "GtkSourceSpaceDrawer")
+  (c-name "gtk_source_space_drawer_set_types_for_locations")
+  (return-type "none")
+  (parameters
+    '("GtkSourceSpaceLocationFlags" "locations")
+    '("GtkSourceSpaceTypeFlags" "types")
+  )
+)
+
+(define-method get_matrix
+  (of-object "GtkSourceSpaceDrawer")
+  (c-name "gtk_source_space_drawer_get_matrix")
+  (return-type "GVariant*")
+)
+
+(define-method set_matrix
+  (of-object "GtkSourceSpaceDrawer")
+  (c-name "gtk_source_space_drawer_set_matrix")
+  (return-type "none")
+  (parameters
+    '("GVariant*" "matrix")
+  )
+)
+
+(define-method get_enable_matrix
+  (of-object "GtkSourceSpaceDrawer")
+  (c-name "gtk_source_space_drawer_get_enable_matrix")
+  (return-type "gboolean")
+)
+
+(define-method set_enable_matrix
+  (of-object "GtkSourceSpaceDrawer")
+  (c-name "gtk_source_space_drawer_set_enable_matrix")
+  (return-type "none")
+  (parameters
+    '("gboolean" "enable_matrix")
+  )
 )
 
 
@@ -2995,11 +3087,6 @@
   (return-type "GType")
 )
 
-(define-function gtk_source_draw_spaces_flags_get_type
-  (c-name "gtk_source_draw_spaces_flags_get_type")
-  (return-type "GType")
-)
-
 
 
 ;; From gtksourceview.h
@@ -3273,21 +3360,11 @@
   (return-type "GtkSourceSmartHomeEndType")
 )
 
-(define-method set_draw_spaces
+(define-method get_space_drawer
   (of-object "GtkSourceView")
-  (c-name "gtk_source_view_set_draw_spaces")
+  (c-name "gtk_source_view_get_space_drawer")
   (available "")
-  (return-type "none")
-  (parameters
-    '("GtkSourceDrawSpacesFlags" "flags")
-  )
-)
-
-(define-method get_draw_spaces
-  (of-object "GtkSourceView")
-  (c-name "gtk_source_view_get_draw_spaces")
-  (available "")
-  (return-type "GtkSourceDrawSpacesFlags")
+  (return-type "GtkSourceSpaceDrawer*")
 )
 
 (define-method get_visual_column
