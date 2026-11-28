@@ -39,7 +39,7 @@
 #include <nsp/plist.h> 
 #include <nsp/plistc.h> 
 #include <nsp/parse.h>
-#include <mongoc.h>
+#include <mongoc/mongoc.h>
 #include <nsp/mcollection.h>
 #include <nsp/mcursor.h>
 #include <nsp/serial.h>
@@ -895,7 +895,7 @@ void nsp_mclient_destroy_partial(NspMclient *H)
    H->obj->ref_count--;
   if ( H->obj->ref_count == 0 )
    {
-#line 341 "codegen/bson.override"
+#line 343 "codegen/bson.override"
   /* verbatim in destroy */
   mongoc_client_destroy(H->obj->cl);
 
@@ -1139,7 +1139,9 @@ int int_mclient_create(Stack stack, int rhs, int opt, int lhs)
   if ((uristr = GetString(stack,1)) == (char*)0) return RET_BUG;
   /* want to be sure that type bvar is initialized */
   nsp_type_mclient = new_type_mclient(T_BASE);
-  if (( client = mongoc_client_new (uristr)) == NULL) 
+  /* mongoc >= 2.0 requires an explicit initialization before any other call */
+  mongoc_init ();
+  if (( client = mongoc_client_new (uristr)) == NULL)
     {
       Scierror("Error: failed to parse uri %s\n",uristr);
       return RET_BUG;
@@ -1153,11 +1155,11 @@ int int_mclient_create(Stack stack, int rhs, int opt, int lhs)
   return 1;
 } 
 
-#line 1157 "bson.c"
+#line 1159 "bson.c"
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 346 "codegen/bson.override"
+#line 348 "codegen/bson.override"
 
 static int _wrap_mongoc_client_get_collection(NspMclient *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -1184,7 +1186,7 @@ static int _wrap_mongoc_client_get_collection(NspMclient *self,Stack stack,int r
   return 1;
 }
 
-#line 1188 "bson.c"
+#line 1190 "bson.c"
 
 
 static NspMethods mclient_methods[] = {
@@ -1422,11 +1424,11 @@ void nsp_mcollection_destroy_partial(NspMcollection *H)
    H->obj->ref_count--;
   if ( H->obj->ref_count == 0 )
    {
-#line 383 "codegen/bson.override"
+#line 385 "codegen/bson.override"
   /* verbatim in destroy */
   mongoc_collection_destroy(H->obj->co);
 
-#line 1430 "bson.c"
+#line 1432 "bson.c"
     FREE(H->obj);
    }
 }
@@ -1673,7 +1675,7 @@ int int_mcollection_create(Stack stack, int rhs, int opt, int lhs)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 388 "codegen/bson.override"
+#line 390 "codegen/bson.override"
 
 static int _wrap_mongoc_collection_find(NspMcollection *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -1681,7 +1683,7 @@ static int _wrap_mongoc_collection_find(NspMcollection *self,Stack stack,int rhs
   bson_uint32_t skip=0,limit=0,batch_size=0;
   NspMcursor *M;
   bson_error_t error;
-  bson_t query;
+  bson_t query, fopts;
   mongoc_cursor_t *cursor;
   CheckStdRhs(0,0);
   CheckLhs(0,1);
@@ -1700,22 +1702,25 @@ static int _wrap_mongoc_collection_find(NspMcollection *self,Stack stack,int rhs
   if ( get_optional_args(stack, rhs, opt, opts, &nsp_type_bson,&Query,&nsp_type_bson,&Fields, &skip, &limit) == FAIL )
     return RET_BUG;
   
-  cursor = mongoc_collection_find (self->obj->co,
-				   MONGOC_QUERY_NONE,
-				   skip,
-				   limit,
-				   batch_size,
-				   (Query == NULL) ? &query : ((NspBson *)Query)->obj->b,
-				   /* Fields, NULL for all. */
-				   (Fields == NULL) ? NULL : ((NspBson *)Fields)->obj->b,
-				   NULL); /* Read Prefs, NULL for default */
-  
+  /* mongoc >= 2.0: skip, limit and projection are given through opts */
+  bson_init (&fopts);
+  if ( skip > 0 ) BSON_APPEND_INT64 (&fopts, "skip", (int64_t) skip);
+  if ( limit > 0 ) BSON_APPEND_INT64 (&fopts, "limit", (int64_t) limit);
+  if ( batch_size > 0 ) BSON_APPEND_INT64 (&fopts, "batchSize", (int64_t) batch_size);
+  if ( Fields != NULL ) BSON_APPEND_DOCUMENT (&fopts, "projection", ((NspBson *)Fields)->obj->b);
+  cursor = mongoc_collection_find_with_opts (self->obj->co,
+					     (Query == NULL) ? &query : ((NspBson *)Query)->obj->b,
+					     &fopts,
+					     NULL); /* Read Prefs, NULL for default */
+  /* the cursor keeps its own copies of filter and opts */
+  bson_destroy (&fopts);
+  bson_destroy (&query);
   if (mongoc_cursor_error (cursor, &error)) 
     {
+      mongoc_cursor_destroy (cursor);
       Scierror("Error: %s\n", error.message);
       return RET_BUG;
     }
-  bson_destroy (&query); /* can we kill the query here ? */
   nsp_type_mcursor = new_type_mcursor(T_BASE);
   if(( M = nsp_mcursor_create(NVOID,(void *) cursor,NULL,(NspTypeBase *) nsp_type_mcursor)) == NULL)
     {
@@ -1726,10 +1731,10 @@ static int _wrap_mongoc_collection_find(NspMcollection *self,Stack stack,int rhs
   return 1;
 }
 
-#line 1730 "bson.c"
+#line 1735 "bson.c"
 
 
-#line 474 "codegen/bson.override"
+#line 480 "codegen/bson.override"
 
 static int _wrap_mongoc_collection_insert(NspMcollection *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -1756,10 +1761,10 @@ static int _wrap_mongoc_collection_insert(NspMcollection *self,Stack stack,int r
 }
 
 
-#line 1760 "bson.c"
+#line 1765 "bson.c"
 
 
-#line 442 "codegen/bson.override"
+#line 447 "codegen/bson.override"
 
 static int _wrap_mongoc_collection_delete(NspMcollection *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -1769,11 +1774,12 @@ static int _wrap_mongoc_collection_delete(NspMcollection *self,Stack stack,int r
   CheckStdRhs(0,0);
   CheckLhs(0,1);
   bson_init (&b);
-  r = mongoc_collection_remove(self->obj->co,
-				MONGOC_DELETE_NONE,
-				&b,
-				NULL,
-				&error);
+  /* empty selector: all the documents are removed */
+  r = mongoc_collection_delete_many(self->obj->co,
+				     &b,     /* selector */
+				     NULL,   /* opts */
+				     NULL,   /* reply */
+				     &error);
   bson_destroy(&b);
   if (!r && lhs != 1) 
     {
@@ -1790,7 +1796,7 @@ static int _wrap_mongoc_collection_delete(NspMcollection *self,Stack stack,int r
     return 0;
 }
 
-#line 1794 "bson.c"
+#line 1800 "bson.c"
 
 
 static NspMethods mcollection_methods[] = {
@@ -2031,12 +2037,12 @@ void nsp_mcursor_destroy_partial(NspMcursor *H)
    H->obj->ref_count--;
   if ( H->obj->ref_count == 0 )
    {
-#line 511 "codegen/bson.override"
+#line 517 "codegen/bson.override"
   /* verbatim in destroy */
   mongoc_cursor_destroy(H->obj->cu);
   if (H->obj->doc != NULL) bson_destroy(H->obj->doc);
 
-#line 2040 "bson.c"
+#line 2046 "bson.c"
     FREE(H->obj);
    }
 }
@@ -2289,7 +2295,7 @@ int int_mcursor_create(Stack stack, int rhs, int opt, int lhs)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 517 "codegen/bson.override"
+#line 523 "codegen/bson.override"
 
 static int _wrap_mongoc_cursor_error(NspMcursor *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -2313,10 +2319,10 @@ static int _wrap_mongoc_cursor_error(NspMcursor *self,Stack stack,int rhs,int op
     return 0;
 }
 
-#line 2317 "bson.c"
+#line 2323 "bson.c"
 
 
-#line 542 "codegen/bson.override"
+#line 548 "codegen/bson.override"
 
 static int _wrap_mongoc_cursor_next(NspMcursor *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -2348,10 +2354,10 @@ static int _wrap_mongoc_cursor_next(NspMcursor *self,Stack stack,int rhs,int opt
   return ret;
 }
 
-#line 2352 "bson.c"
+#line 2358 "bson.c"
 
 
-#line 575 "codegen/bson.override"
+#line 581 "codegen/bson.override"
 
 static int _wrap_mongoc_cursor_more(NspMcursor *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -2363,7 +2369,7 @@ static int _wrap_mongoc_cursor_more(NspMcursor *self,Stack stack,int rhs,int opt
 }
 
 
-#line 2367 "bson.c"
+#line 2373 "bson.c"
 
 
 static NspMethods mcursor_methods[] = {
@@ -2390,7 +2396,7 @@ static int _wrap_mclient_create(Stack stack,int rhs,int opt,int lhs)
   return int_mclient_create(stack,rhs,opt,lhs);
 }
 
-#line 2394 "bson.c"
+#line 2400 "bson.c"
 
 
 /*----------------------------------------------------
@@ -2427,7 +2433,7 @@ void nsp_initialize_Bson_types(void)
   new_type_mcursor(T_BASE);
 }
 
-#line 595 "codegen/bson.override"
+#line 601 "codegen/bson.override"
 
 static bson_t *nsp_bson_create_from_hash(const char *name, NspHash *H)
 {
@@ -2623,7 +2629,7 @@ static void bson_show(void *self)
   NspBson *B= self;
   bson_t * b = B->obj->b;
   char *str;
-  str = bson_as_json (b, NULL);
+  str = bson_as_legacy_extended_json (b, NULL);
   Sciprintf("%s\n",str);
   bson_free (str);
 }
@@ -2794,4 +2800,4 @@ static bson_t *nsp_bson_b_copy(const bson_t *b)
 }
 
 
-#line 2798 "bson.c"
+#line 2804 "bson.c"

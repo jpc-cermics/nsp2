@@ -2227,12 +2227,12 @@ if test "$with_mongodb" != "no"; then
       ## try first to use pkg-config
       ## If sndfile.pc is found, set GMP_CFLAGS and GMP_LIBS
       ## this is not supposed to work since sndfile.pc does not exists
-      PKG_CHECK_MODULES(MONGODB_C, libmongoc-1.0 >= 0.90.1 , HAVE_MONGODB_C="yes", HAVE_MONGODB_C="no")
+      PKG_CHECK_MODULES(MONGODB_C, mongoc2, HAVE_MONGODB_C="yes", HAVE_MONGODB_C="no")
       ## In case of success I just want portaudio be added in GTK_PKGS_CFLAGS
       if test "$HAVE_MONGODB_C" = "yes"; then
       	 # we also need gthread-2.0 for our portaudio files.
-	 GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS libmongoc-1.0"
-	 GTK_PKGS_LIBS="$GTK_PKGS_LIBS libmongoc-1.0"
+	 GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS mongoc2"
+	 GTK_PKGS_LIBS="$GTK_PKGS_LIBS mongoc2"
          GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
          GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
 	 MONGODB_C_FILE=bson.o
