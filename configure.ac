@@ -1450,7 +1450,7 @@ if test "$with_gtk" == no ; then
 else
   # check only if gtk is active 
   if test "$with_gtk3" == yes; then
-    # GTK3 
+    # GTK3 with  gtksourceview-4
     PKG_CHECK_MODULES(gtksourceview, gtksourceview-4 , have_gtksourceview=yes, have_gtksourceview=no)
     if test "x${have_gtksourceview}" = "xyes" ; then
        GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS gtksourceview-4"
