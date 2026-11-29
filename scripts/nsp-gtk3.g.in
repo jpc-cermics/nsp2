@@ -11,6 +11,20 @@ if test "$SCI" = ""; then
 fi
 export SCI
 export UBUNTU_MENUPROXY=0
+# Wayland session: if XWayland is available (DISPLAY is set) force
+# the gtk x11 backend unless GDK_BACKEND is already set by the user.
+# Without XWayland we will fall back to nsp own gtk window (-tv).
+wayland_no_x=
+if test -n "$WAYLAND_DISPLAY" || test "$XDG_SESSION_TYPE" = "wayland"; then
+    if test -n "$DISPLAY"; then
+	if test "$GDK_BACKEND" = ""; then
+	    GDK_BACKEND=x11
+	    export GDK_BACKEND
+	fi
+    else
+	wayland_no_x=1
+    fi
+fi
 if test "$DISPLAY" = ""; then
     DISPLAY="unix:0.0"
 fi
@@ -207,10 +221,11 @@ if test -n "$term_name"; then
     zterm_args="$zterm_args -N $term_name"
 fi
 
-# if zterm does not exists start scilex with -tv
-# or scilex -nw if nw was already present 
+# if zterm does not exists (or if we are in a Wayland session
+# without XWayland) start scilex with -tv
+# or scilex -nw if nw was already present
 
-if test -f $SCI/bin/zterm; then
+if test -f $SCI/bin/zterm && test -z "$wayland_no_x"; then
     ok=1
 else
     if test -n "$now"; then
