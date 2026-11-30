@@ -260,7 +260,7 @@ static int nsp_help_fill_help_table(const char *index_file)
       strcat(buf, dirname);
       for ( j = 0 ; j < strlen(buf) ; j++)
 	{
-	  if ( buf[i] == '\\') buf[i]= '/';
+	  if ( buf[j] == '\\') buf[j]= '/';
 	}
 #else
       strcpy(buf,dirname);

@@ -1275,7 +1275,14 @@ HELP_OBJS=
 WEBKIT_GEN=
 WEBKIT2_REP=webkit2-gtk
 
-if test "$with_gtk" = yes; then
+# WebKit2GTK does not exist for Windows: by default with mingw the help
+# is displayed in the default system browser (src/gtksci/helpsystem.c)
+AC_ARG_WITH(system-help-browser,
+  AS_HELP_STRING([--with-system-help-browser],
+    [display help in the default system browser instead of an embedded WebKit window (default: yes for mingw, no otherwise)]),
+  [], [if test "$MINGW32" = "yes"; then with_system_help_browser=yes; else with_system_help_browser=no; fi])
+
+if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
   # only checks if gtk is selected 
      # new version for 4.1 to be finished
      # that is uncomment the two lines below 
@@ -1340,7 +1347,7 @@ if test xx"$have_webkit2" != xx"yes"; then
   HELP_OBJS=
   WEBKIT_GEN=
 
-  if test "$with_gtk" = yes; then 
+  if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then 
     # only checks if gtk is selected 
     WEBKIT=webkitgtk-3.0
   
@@ -1362,6 +1369,17 @@ if test xx"$have_webkit2" != xx"yes"; then
 fi
 
 ###############################
+# help in the system browser
+###############################
+
+if test "$with_gtk" = yes && test "$with_system_help_browser" = yes; then
+  HELP_OBJS="helpwebkit.o helpsystem.o"
+  WEBKIT_GEN=
+  have_webkit=system
+  AC_MSG_NOTICE([help will be displayed in the default system browser])
+fi
+
+###############################
 # no webkit found: no interactive help
 ###############################
 
@@ -1369,6 +1387,7 @@ if test "$with_gtk" = yes; then
   if test "x${have_webkit}" = "xno" ; then
      HELP_OBJS="helpvoid.o"
      AC_MSG_WARN([Could not find webkit: install libwebkit2gtk-4.1-dev or libwebkit2gtk-4.0-dev (Debian/Ubuntu)])
+     AC_MSG_WARN([or use --with-system-help-browser to display help in the default browser])
      AC_MSG_WARN([interactive help will not be build.],)
   fi
 fi
