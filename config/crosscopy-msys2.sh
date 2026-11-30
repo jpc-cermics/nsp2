@@ -59,7 +59,7 @@ glib-compile-schemas share/glib-2.0/schemas
 
 # 3. executables needed at run time
 cp -f "$M"/bin/gspawn-win64-helper*.exe bin/
-cp -f "$M"/bin/libgvplugin_{core,dot_layout,neato_layout,pango,rsvg}-*.dll bin/ 2>/dev/null || true
+cp -f "$M"/bin/libgvplugin_{core,dot_layout,neato_layout,pango,rsvg,poppler}-*.dll bin/ 2>/dev/null || true
 
 # 4. copy recursively the dlls imported by exe/dll from the msys2 prefix
 declare -A seen
