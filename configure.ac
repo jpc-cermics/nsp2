@@ -1320,7 +1320,8 @@ if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
        	 if test "x${have_webkit_zoom}" = "xyes" ; then
        	  AC_DEFINE(HAVE_WEBKIT_ZOOM,[] , [Whether WebKit has zoom API])
 	 fi
-       else	
+       else
+         WEBKIT=webkit2gtk-3.0
          PKG_CHECK_MODULES(webkit2, $WEBKIT , have_webkit2=yes, have_webkit2=no)
          if test "x${have_webkit2}" = "xyes" ; then
            GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS $WEBKIT"
@@ -2113,6 +2114,8 @@ if test "x${have_webkit2}" = "xyes" ; then
 else
   if test "x${have_webkit}" = "xyes" ; then
    MAN_VIZUALIZATION="webkit-gtk"
+  elif test "x${have_webkit}" = "xsystem" ; then
+   MAN_VIZUALIZATION="system help browser"
   else
     MAN_VIZUALIZATION="no man vizualization tool"
   fi
@@ -2468,6 +2471,8 @@ if test "x${have_webkit2}" = "xyes" ; then
 else
 if test "x${have_webkit}" = "xyes" ; then
    man_browser="webkit"
+elif test "x${have_webkit}" = "xsystem" ; then
+   man_browser="default system browser"
 else
    man_browser="no browser !"
 fi
