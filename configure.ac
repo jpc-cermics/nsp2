@@ -1444,24 +1444,13 @@ fi
 
 if test "$check_vte" = "yes" ; then
      # for gtk3
-     VTE_FILE=vteapp-gtk3-vte-2.91.c
-     VTE_FILE=vteapp-gtk3.c
-     VTE_LIB=vte
      PKG_CHECK_MODULES(vte, vte-2.91 , have_vte_291_gtk3=yes, have_vte_291_gtk3=no)
      if test "$have_vte_291_gtk3" = "yes"; then
        VTE_PKG=vte-2.91
        VTE_FILE=vteapp-gtk3-vte-2.91.c
        VTE_LIB=vte-2.91
      else
-       PKG_CHECK_MODULES(vte, vte-2.90 , have_vte_290_gtk3=yes, have_vte_290_gtk3=no)
-       if test "$have_vte_290_gtk3" = "yes"; then
-         VTE_PKG=vte-2.90
-         VTE_FILE=vteapp-gtk3-vte-2.90.c
-	 # XXXXX a vérifier est-ce 2.90
-	 VTE_LIB=vte
-       else
-         AC_MSG_ERROR([you should install library and devel for VTE gtk+-3.0 (Terminal emulator widget): install libvte-2.91-dev (Debian/Ubuntu)])
-       fi
+       AC_MSG_ERROR([you should install library and devel for VTE gtk+-3.0 (Terminal emulator widget): install libvte-2.91-dev (Debian/Ubuntu)])
      fi
      ac_save_LIBS="$LIBS"
      LIBS=`$PKG_CONFIG $VTE_PKG --cflags --libs`
