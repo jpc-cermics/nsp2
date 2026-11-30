@@ -1275,12 +1275,17 @@ HELP_OBJS=
 WEBKIT_GEN=
 WEBKIT2_REP=webkit2-gtk
 
-# WebKit2GTK does not exist for Windows: by default with mingw the help
-# is displayed in the default system browser (src/gtksci/helpsystem.c)
+# WebKit2GTK does not exist for Windows and is not usable on macOS: by
+# default with mingw and darwin the help is displayed in the default
+# system browser (src/gtksci/helpsystem.c)
 AC_ARG_WITH(system-help-browser,
   AS_HELP_STRING([--with-system-help-browser],
-    [display help in the default system browser instead of an embedded WebKit window (default: yes for mingw, no otherwise)]),
-  [], [if test "$MINGW32" = "yes"; then with_system_help_browser=yes; else with_system_help_browser=no; fi])
+    [display help in the default system browser instead of an embedded WebKit window (default: yes for mingw and darwin, no otherwise)]),
+  [], [with_system_help_browser=no
+       if test "$MINGW32" = "yes"; then with_system_help_browser=yes; fi
+       case "$host" in
+         *-*-darwin*) with_system_help_browser=yes ;;
+       esac])
 
 if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
   # only checks if gtk is selected 
