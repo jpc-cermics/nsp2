@@ -9,8 +9,8 @@ dnl  TCL_VERSION_OK : 1 if OK, 0 otherwise
 dnl  Check the version of tcl associated to header file tcl.h 
  AC_MSG_CHECKING([if tcl is version $1.$2 or later])
  TCL_VERSION_OK=0
- if test $TCL_MAJOR_VERSION==$1 ; then 
-     if test $TCL_MINOR_VERSION==$2 ; then 
+ if test -n "$TCL_MAJOR_VERSION" && test "$TCL_MAJOR_VERSION" -ge $1 ; then 
+     if test "$TCL_MAJOR_VERSION" -gt $1 || test "$TCL_MINOR_VERSION" -ge $2 ; then 
 	TCL_VERSION_OK=1
         AC_MSG_RESULT([yes])
      else 
@@ -30,10 +30,10 @@ dnl
 dnl OUTPUTS
 dnl  TK_VERSION_OK : 1 if OK, 0 otherwise
 dnl  Check the version of tcl associated to header file tcl.h 
- AC_MSG_CHECKING([if tcl is version $1.$2 or later])
+ AC_MSG_CHECKING([if tk is version $1.$2 or later])
  TK_VERSION_OK=0
- if test $TK_MAJOR_VERSION==$1 ; then 
-     if test $TK_MINOR_VERSION==$2 ; then 
+ if test -n "$TK_MAJOR_VERSION" && test "$TK_MAJOR_VERSION" -ge $1 ; then 
+     if test "$TK_MAJOR_VERSION" -gt $1 || test "$TK_MINOR_VERSION" -ge $2 ; then 
 	TK_VERSION_OK=1
         AC_MSG_RESULT(yes)
      else 

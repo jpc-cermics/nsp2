@@ -25,7 +25,7 @@ WEBKIT2_1_OBJS= BrowserCellRendererVariant.o \
 	BrowserWindow.o \
 
 OBJSC =	command.o  io.o  menus.o  x_main.o \
-	about.o queue.o @HELP_OBJS@ @GTKPLUGBUG@ \
+	about.o queue.o @HELP_OBJS@ \
 	testtext1.o edit.o @RC_FILE@ threads.o
 
 OBJSF  = 

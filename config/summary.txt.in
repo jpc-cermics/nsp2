@@ -8,7 +8,6 @@ Sndfile support........:@HAVE_SNDFILE@
 Portaudio support......:@HAVE_PORTAUDIO@
 Mongodb support........:@HAVE_MONGODB_C@
 Graphviz support.......:@HAVE_GRAPHVIZ@
-Asound support.........:@HAVE_ASOUND@
 Glpk support...........:@HAVE_GLPK@
 Clp support............:@HAVE_CLP@
 Cholmod support........:@HAVE_CHOLMOD@

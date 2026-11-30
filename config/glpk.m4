@@ -57,6 +57,7 @@ AC_DEFUN([CHECK_GLPK],
        GLPK_LIBS=""
        GLPK_LIB=
        AC_MSG_RESULT([no])
+       AC_MSG_WARN([glpk >= 4.33 not found: install libglpk-dev (Debian/Ubuntu)])
     fi
     AC_CHECK_LIB(glpk,glp_error_hook,[GLPK_ERROR_HOOK=yes])
     if test "$GLPK_ERROR_HOOK" = yes; then

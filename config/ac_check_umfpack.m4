@@ -141,7 +141,7 @@ AC_DEFUN([AC_CHECK_UMFPACK],
       ## Invalidate the cache and try again without -lSuiteSparse
       $as_unset ac_cv_lib_umfpack_umfpack_di_solve
       AC_CHECK_LIB(umfpack,umfpack_di_solve,[umfpack_libs="-L${ac_umfpack_libdir} -lumfpack -lSuiteSparse ${amd_libs}"],[umfpack_fail=yes])
-      if test "xx$umfpack_fail" == "xxyes";then
+      if test "xx$umfpack_fail" = "xxyes";then
         ## Invalidate the cache and try again without -lSuiteSparse
 	$as_unset ac_cv_lib_umfpack_umfpack_di_solve
 	LDFLAGS=${ac_save_ldflags_one}

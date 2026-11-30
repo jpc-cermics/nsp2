@@ -13,7 +13,7 @@ SCIDIRS = \
 	@GLPK_LIB@ @AMOS_CEPHES_LIB@ @QHULL_LIB@ \
 
 ALLSCIDIRS = \
-	nspbind zcalelm objects interp functions gtk2 gtk3 \
+	nspbind zcalelm objects interp functions gtk3 \
 	system graphics-old graphics-new menus gtksci \
 	gzvt2 modules gobjects types-test librand \
 	libcdf libmaxplus libfft libinteg libapprox libspmf lapack \

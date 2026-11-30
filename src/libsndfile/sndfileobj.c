@@ -681,27 +681,8 @@ static int int_sndfile_fopen(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-/* replaced by portaudio 
- */
-
-static int int_nsp_play(Stack stack, int rhs, int opt, int lhs)
-{
-  NspMatrix *Val=NULL;
-  int job=1;
-  int_types T[] = {realmat,s_int, t_end} ;
-  if ( GetArgs(stack,rhs,opt,T,&Val,&job) == FAIL) return RET_BUG;
-#ifdef WITH_PLAY 
-  if ( nsp_play (Val,job) == FAIL) return RET_BUG;
-  return 0;
-#else 
-  Scierror("nsp_play not activated \n");
-  return RET_BUG;
-#endif
-}
-
 static OpTab SndFile_func[]={
   {"sndfile", int_sndfile_fopen},
-  {"play_asoud", int_nsp_play},
   {(char *) 0, NULL}
 };
 

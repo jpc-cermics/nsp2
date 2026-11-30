@@ -154,18 +154,6 @@
  */
 
 /**
- *  WITH_GTKGLEXT:
- *
- * Defined if gtkglext is used 
- */
-
-/**
- *  WITH_GTKHTML:
- *
- * Defined if gtkhtml is used 
- */
-
-/**
  *  WITH_MAXPLUSLIB:
  *
  * Defined if maxplus is used 
@@ -193,12 +181,6 @@
  *  WITH_SNDFILE:
  *
  * Defined if sndfile library is used 
- */
-
-/**
- *  WITH_ASOUND:
- *
- * Defined if asound is used 
  */
 
 /**

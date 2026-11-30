@@ -3,6 +3,14 @@ dnl Process this file with autoconf to produce a configure script.
 
 AC_REVISION($Revision$)dnl
 AC_INIT([nsp],[1.5])
+
+dnl collect all the AC_MSG_WARN messages to display them again
+dnl at the end of the summary
+nsp_warnings=""
+m4_copy([AC_MSG_WARN],[_NSP_ORIG_MSG_WARN])
+m4_define([AC_MSG_WARN],[_NSP_ORIG_MSG_WARN($@)
+nsp_warnings="${nsp_warnings}WARNING: $1
+"])
 DATE=`date +%Y-%m-%d`
 SCIDIR=`pwd`
 AC_CONFIG_AUX_DIR(config)
@@ -65,13 +73,7 @@ AC_ARG_WITH(amoscephes,
     [  --with-amoscephes       add amoscephes lib ])
 
 AC_ARG_WITH(gi,
-    [  --with-gi               add  gobject-introspection lib (default=no) ])
-
-AC_ARG_WITH(gtk3,
-    [  --with-gtk3             prefer gtk3 to gtk2 (default value)])
-
-AC_ARG_WITH(gtk2,
-    [  --with-gtk2             prefer gtk2 to gtk3 ])
+    [  --without-gi            do not use gobject-introspection lib (default: used if found) ])
 
 #########################################
 ## optional packages which can be omited
@@ -92,9 +94,6 @@ AC_ARG_WITH(portaudio,
 AC_ARG_WITH(mongodb,
     [  --without-mongodb       do not compile with mongodb support ])
 
-AC_ARG_WITH(gtkglext,
-    [  --without-gtkglext      do not use Gtkglext widget for graphics ])
-
 AC_ARG_WITH(fftw3,
     [  --without-fftw3         do not use fftw3 for fft but fftpack])
 
@@ -113,6 +112,9 @@ AC_ARG_WITH(graphviz,
 AC_ARG_WITH(glpk,
     [  --without-glpk          do not compile with glpk support ])
 
+AC_ARG_WITH(qhull,
+    [  --without-qhull         do not compile with qhull support ])
+
 AC_ARG_WITH(suitesparse,
     [  --without-suitesparse  do not compile with suite-sparse support ])
 
@@ -126,21 +128,16 @@ AC_ARG_WITH(gtk,
 
 GRAPHICS_LIB_OLD=
 
-# use gtk2 (the default is gtk3)
+# gtk is used unless --without-gtk is given: normalize with_gtk to yes/no
 
-if test xx"$with_gtk2" = xx; then
-   with_gtk3=yes
+if test "x$with_gtk" = xno; then
+   with_gtk=no
 else
-   with_gtk3=
+   with_gtk=yes
 fi
 
-if test xx"$with_gtk3" = xx; then
-   with_gtk3=no
-else
-   with_gtk3=yes
-   AC_DEFINE(WITH_GTK3,[],[using gtk3])	
-   with_gtkglext=no
-fi
+# gtk3 is the only supported gtk version
+AC_DEFINE(WITH_GTK3,[],[using gtk3])
 
 if test xx"$with_packages" = xx"no"; then
 # do not use the optional packages 
@@ -148,7 +145,6 @@ if test xx"$with_packages" = xx"no"; then
     with_sndfile=no
     with_portaudio=no
     with_mongodb=no
-    with_gtkglext=no
     with_fftw3=no
     with_clp=no
     with_gmp=no
@@ -419,9 +415,9 @@ LD_LDFLAGS="${LDFLAGS}"
 CXX_OPTIONS="${CXXFLAGS}"
 
 if test "$enable_pg" = yes; then
-   CC_OPTIONS="${CFLAGS} -pg"
-   FC_OPTIONS="${FFLAGS} -pg"
-   CXX_OPTIONS="${CXXFLAGS} -pg"
+   CC_OPTIONS="${CC_OPTIONS} -pg"
+   FC_OPTIONS="${FC_OPTIONS} -pg"
+   CXX_OPTIONS="${CXX_OPTIONS} -pg"
    enable_optimize=no;
 fi
 
@@ -487,7 +483,7 @@ case "$host" in
     CC_OPTIONS="${CC_OPTIONS} -mieee-with-inexact -Dlinux"
     CC_LDFLAGS="${CC_LDFLAGS} -ldl -rdynamic -mieee-with-inexact"
     CC_PICFLAGS=-fPIC
-    FC_OPTIONS= "${FC_OPTIONS} -mieee-with-inexact"
+    FC_OPTIONS="${FC_OPTIONS} -mieee-with-inexact"
     FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic -mieee-with-inexact"
     MAKEFILE_TARGET=Makefile.linux
    ;;
@@ -497,6 +493,19 @@ case "$host" in
     CC_PICFLAGS=-fPIC
     FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic"
     FC_PICFLAGS=-fPIC
+    MAKEFILE_TARGET=Makefile.linux
+   ;;
+# other Linux systems (aarch64, riscv64, ppc64le, s390x, musl based, ...)
+# same settings as x86_64 with gcc
+  *-*-linux*)
+    CC_PICFLAGS=-fPIC
+    FC_PICFLAGS=-fPIC
+    FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic"
+    CC_LDFLAGS="${CC_LDFLAGS} -ldl -rdynamic"
+    LIBXDR_LOCAL="libxdr-n"
+    LIBXDR=
+    LIBXDRA=libs/xdr.a
+    XDR=NSPXDR
     MAKEFILE_TARGET=Makefile.linux
    ;;
 # CYGWIN32 for Windows 9X/NT/XP
@@ -561,9 +570,9 @@ case "$host" in
      FC_PICFLAGS='-fPIC'
      LD=ld
      LD_LDFLAGS="${LDFLAGS} -lm"
-     DLDLIB='${SCIDIR}/libs/libdld.a'
-     DLD_SUBDIR=dld
-     MAKEFILE_TARGET=Makefile.freebsd
+     # src/dld no longer exists and there is no config/Makefile.freebsd:
+     # use the generic Makefile.linux (FreeBSD linkers accept --whole-archive)
+     MAKEFILE_TARGET=Makefile.linux
     ;;
 # NetBSD  systems
   *-*-netbsd*)
@@ -670,7 +679,6 @@ TARGET_MACHINE=
 CROSS=no
 CROSS_VERSION=
 CROSS_POPULATE=
-CROSS_COPIER=crosscopy.sh
 SHAREDWIN32=shared-win32
 # can we produce .lib 
 LIB_TARGET=no
@@ -683,9 +691,7 @@ AC_CHECK_FILE_ALWAYS("/mingw64/bin/lib",[mingw64_libexe_exists="yes"], [mingw64_
 AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib.exe",[msys2_i686_libexe_exists="yes"], [msys2_i686_libexe_exists="no"])
 AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib",[mingw32_libexe_exists="yes"], [mingw32_libexe_exists="no"])
 
-if test "$with_gtk3" == yes; then
-  CROSS_COPIER=crosscopy-gtk3.sh
-fi
+CROSS_COPIER=crosscopy-gtk3.sh
 
 case "$host" in
   x86_64-w64-mingw32 )
@@ -698,13 +704,13 @@ case "$host" in
     CROSS_POPULATE=cross-populate
     # visual linker needed to produce lib files 
     # from dlls 
-    if test "$msys2_x86_64_libexe_exists" == "yes"; then
+    if test "$msys2_x86_64_libexe_exists" = "yes"; then
        # msys2 x86_64 
        LIBEXE=x86_64-w64-mingw32-lib.exe
        SHAREDWIN32=shared-win32-and-lib
        LIB_TARGET=yes
     fi
-    if test "$mingw64_libexe_exists" == "yes"; then
+    if test "$mingw64_libexe_exists" = "yes"; then
        # mingw64 on linux 
        LIBEXE=/mingw64/bin/lib
        SHAREDWIN32=shared-win32-and-lib
@@ -728,13 +734,13 @@ case "$host" in
     CROSS_POPULATE=cross-populate
     # visual linker needed to produce lib files 
     # from dlls 
-    if test "$msys2_i686_libexe_exists" == "yes"; then
+    if test "$msys2_i686_libexe_exists" = "yes"; then
        # msys2 i686
        LIBEXE=i686-w64-mingw32-lib.exe
        SHAREDWIN32=shared-win32-and-lib
        LIB_TARGET=yes
     fi
-    if test "$mingw32_libexe_exists" == "yes"; then
+    if test "$mingw32_libexe_exists" = "yes"; then
        # mingw32 on linux 
        LIBEXE=/mingw32/bin/lib
        SHAREDWIN32=shared-win32-and-lib
@@ -749,19 +755,14 @@ esac
 
 FPIC=WITHOUT_FPIC
 if test "$enable_fpic" = yes; then
-   CC_OPTIONS="${CFLAGS} ${CC_PICFLAGS}"
-   FC_OPTIONS="${FFLAGS} ${FC_PICFLAGS}"
-   CXX_OPTIONS="${CXXFLAGS} ${CC_PICFLAGS}"
+   CC_OPTIONS="${CC_OPTIONS} ${CC_PICFLAGS}"
+   FC_OPTIONS="${FC_OPTIONS} ${FC_PICFLAGS}"
+   CXX_OPTIONS="${CXX_OPTIONS} ${CC_PICFLAGS}"
    FPIC=WITH_FPIC
 fi
 
-if test "$with_gtk3" == yes; then
-  NSP_ISS_GTK=gtk3
-  GTK_PKG='gtk+-3.0'
-else
-  NSP_ISS_GTK=gtk2
-  GTK_PKG='gtk+-2.0'
-fi
+NSP_ISS_GTK=gtk3
+GTK_PKG='gtk+-3.0'
 
 # to be improved
 
@@ -840,13 +841,10 @@ fi
 
 # flag for possible compilations in configure
 
-if test "$with_gtk3" == yes; then
-  # CC_OPTIONS="${CC_OPTIONS} -DGTK_DISABLE_SINGLE_INCLUDES -DGTK_DISABLE_DEPRECATED  -DGDK_DISABLE_DEPRECATED -DGSEAL_ENABLE -DPANGO_DISABLE_DEPRECATED"
-  CC_OPTIONS="${CC_OPTIONS} -DGTK_DISABLE_SINGLE_INCLUDES -DGSEAL_ENABLE"
-fi
+# CC_OPTIONS="${CC_OPTIONS} -DGTK_DISABLE_SINGLE_INCLUDES -DGTK_DISABLE_DEPRECATED  -DGDK_DISABLE_DEPRECATED -DGSEAL_ENABLE -DPANGO_DISABLE_DEPRECATED"
+CC_OPTIONS="${CC_OPTIONS} -DGTK_DISABLE_SINGLE_INCLUDES -DGSEAL_ENABLE"
 
 CFLAGS=$CC_OPTIONS
-LDLAGS=$CC_LDFLAGS
 
 ############################
 ## Check compiler features
@@ -1005,6 +1003,7 @@ if test "$TERMCAPLIB" != no; then
   AC_DEFINE(HAVE_TERMCAP,[],[termcap library available])
 else
   TERMCAPLIB=
+  AC_MSG_WARN([no termcap/curses library found: install libncurses-dev (Debian/Ubuntu)])
 fi
 
 ##################
@@ -1027,6 +1026,7 @@ if test "$USE_LOCAL_BLAS" = no; then
 else
    BLAS_LIBS=libs/blas.a
    AC_MSG_WARN([using $BLAS_LIBS for blas: umfpack and cholmod check will fail ])
+   AC_MSG_WARN([to use a system blas install libblas-dev or libopenblas-dev (Debian/Ubuntu)])
 fi
 
 if test "$USE_LOCAL_LAPACK" = no; then
@@ -1034,6 +1034,7 @@ if test "$USE_LOCAL_LAPACK" = no; then
    LAPACK_LOCAL=
 else
    LAPACK_LIBS=libs/lapack.a
+   AC_MSG_WARN([using internal $LAPACK_LIBS for lapack: to use a system lapack install liblapack-dev (Debian/Ubuntu)])
 fi
 
 #################
@@ -1058,6 +1059,9 @@ if test -n "$zlib_lib"; then
         ZLIB_LIBS="-l$zlib_lib"
         LIBS="$ZLIB_LIBS $LIBS"
         AC_DEFINE(HAVE_ZLIB, [], [Define if ZLIB is available.])])])
+  if test "x$ZLIB_LIBS" = x; then
+    AC_MSG_WARN([zlib not found: install zlib1g-dev (Debian/Ubuntu) or use --without-zlib])
+  fi
 fi
 
 
@@ -1147,7 +1151,7 @@ if test "$with_pvm" != no; then
     ;;
   esac
 
-  if test $PVMROOT == "$SCIDIR/pvm3"; then
+  if test $PVMROOT = "$SCIDIR/pvm3"; then
     PVMLIBDIR='$(SCIDIR)/pvm3/lib/'$ac_cv_PVM_arch
   else
     PVMLIBDIR=$PVMROOT/lib/$ac_cv_PVM_arch
@@ -1164,53 +1168,8 @@ if test "$with_pvm" != no; then
 
 fi
 
-#################
-## GTK2
-#################
-
 PKG_PROG_PKG_CONFIG()
 GTK_OSX=
-
-if test xx"$with_gtk" = xx; then 
-  if test "$with_gtk3" = no; then
-    GTKDIR=gtk2
-    ZZLEDT="reader"
-    GTK_REQUIRED_VERSION=2.12.0
-    GTK_PKGS_CFLAGS='gtk+-2.0'
-    GTK_PKGS_LIBS='gtk+-2.0'
-    
-    PKG_CHECK_MODULES(GTK2,[$GTK_PKGS_CFLAGS >= $GTK_REQUIRED_VERSION])
-    
-    AC_MSG_CHECKING([gtk version ])
-    GTK_VER=`$PKG_CONFIG --modversion $GTK_PKGS_CFLAGS`
-    case $GTK_VER in
-          2.2.* | 2.3.0 | 2.3.1| 2.3.2| 2.3.4 )
-            GTKPLUGBUG=gtkmenu.o
-    	;;
-    esac
-    AC_MSG_RESULT([$GTK_VER])
-    # we have cheched above that gtk-config is in the
-    # path, then we don't want to generate a full path
-    # for gtk-config or to directly generate the
-    # result of `gtk-config --cflags`.
-    GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-    GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-    AC_DEFINE(WITH_GTK,[],[gtk library])
-    GUILIB='gtksci'
-    GZVT='gzvt2'
-    # we need a patched version
-    NSP_SCRIPT=nsp-gtk2.g
-    MENUSOBJS=GOBJS
-    PERICAIRO=
-    # detect if a quartz version is used 
-    PKG_CHECK_MODULES(gtk2quartz, gtk+-quartz-2.0 , have_gtk_quartz=yes, have_gtk_quartz=no)
-    if test "$have_gtk_quartz" = "yes"; then
-      AC_DEFINE(WITH_GTKOSX,[],[Gtk version with native OsX graphics])
-      GTK_OSX="yes"
-      GZVT=
-    fi
-  fi 
-fi
 
 #################
 ## GTK3
@@ -1219,15 +1178,16 @@ HAVE_EPOXY=no
 HAVE_OPENGL="no"
 PERIGLEXT=
 
-if test xx"$with_gtk" = xx; then 
-  if test "$with_gtk3" = yes; then
+if test "$with_gtk" = yes; then 
     GTKDIR=gtk3
     ZZLEDT="reader"
     GTK_REQUIRED_VERSION=3.0.0
     GTK_PKGS_CFLAGS='gtk+-3.0'
     GTK_PKGS_LIBS='gtk+-3.0'
     
-    PKG_CHECK_MODULES(GTK3,[$GTK_PKGS_CFLAGS >= $GTK_REQUIRED_VERSION])
+    PKG_CHECK_MODULES(GTK3,[$GTK_PKGS_CFLAGS >= $GTK_REQUIRED_VERSION], [],
+       [AC_MSG_ERROR([$GTK3_PKG_ERRORS
+gtk+-3.0 >= $GTK_REQUIRED_VERSION not found: install libgtk-3-dev (Debian/Ubuntu)])])
     
     AC_MSG_CHECKING([gtk version ])
     GTK_VER=`$PKG_CONFIG --modversion $GTK_PKGS_CFLAGS`
@@ -1267,11 +1227,10 @@ if test xx"$with_gtk" = xx; then
           GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
  	  PERIGLEXT="periGTK3GL.o graphene-matrix.o "
 	else
-         AC_MSG_WARN([you should install epoxy library to enable opengl support with gtk3])
+         AC_MSG_WARN([you should install epoxy library to enable opengl support with gtk3: install libepoxy-dev (Debian/Ubuntu)])
         fi 
       fi
     fi
-  fi	
 fi
 
 #################
@@ -1303,6 +1262,8 @@ fi
 
 if test "$HAVE_CLP" = "yes"; then
   AC_DEFINE(WITH_CLP,[],[clp linear programming solvers])
+elif test "$with_clp" != no; then
+  AC_MSG_WARN([clp not found: install coinor-libclp-dev (Debian/Ubuntu) to enable clp linear programming solvers])
 fi
 
 ###########################
@@ -1314,9 +1275,8 @@ HELP_OBJS=
 WEBKIT_GEN=
 WEBKIT2_REP=webkit2-gtk
 
-if test xx"$with_gtk" == xx; then
+if test "$with_gtk" = yes; then
   # only checks if gtk is selected 
-  if test "$with_gtk3" == yes; then
      # new version for 4.1 to be finished
      # that is uncomment the two lines below 
      WEBKIT=webkit2gtk-4.1   
@@ -1370,25 +1330,19 @@ if test xx"$with_gtk" == xx; then
        	 fi
        fi
      fi
-   fi
 fi
 
 ###########################
-# check for WebKit version 1
-# which exists for gtk2 or gtk3
+# check for WebKit version 1 (webkitgtk-3.0)
 ###########################
 
 if test xx"$have_webkit2" != xx"yes"; then 
   HELP_OBJS=
   WEBKIT_GEN=
 
-  if test xx"$with_gtk" == xx; then 
+  if test "$with_gtk" = yes; then 
     # only checks if gtk is selected 
-    if test "$with_gtk3" == no; then
-       WEBKIT=webkit-1.0
-    else
-       WEBKIT=webkitgtk-3.0
-    fi
+    WEBKIT=webkitgtk-3.0
   
     PKG_CHECK_MODULES(webkit, $WEBKIT , have_webkit=yes, have_webkit=no)
     if test "x${have_webkit}" = "xyes" ; then
@@ -1397,11 +1351,7 @@ if test xx"$have_webkit2" != xx"yes"; then
        GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
        GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
        WEBKIT_GEN="webkit.o"
-       if test "$with_gtk3" == no; then
-         HELP_OBJS="helpwebkit.o helpwebkit-1.o eggfindbar.o"
-       else
-         HELP_OBJS="helpwebkit.o helpwebkit-1.o eggfindbar.o"
-       fi
+       HELP_OBJS="helpwebkit.o helpwebkit-1.o eggfindbar.o"
        AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
        PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
        if test "x${have_webkit_zoom}" = "xyes" ; then
@@ -1412,31 +1362,14 @@ if test xx"$have_webkit2" != xx"yes"; then
 fi
 
 ###############################
-# check for libgtkhtml-2.0
-# if WebKit not found
+# no webkit found: no interactive help
 ###############################
 
-GTKHTML=no
-
-if test xx"$with_gtk" == xx; then 
-  # only checks if gtk is selected 
+if test "$with_gtk" = yes; then 
   if test "x${have_webkit}" = "xno" ; then
-     ac_save_LIBS="$LIBS"
-     LIBS=`$PKG_CONFIG libgtkhtml-2.0 --cflags --libs`
      HELP_OBJS="helpvoid.o"
-     AC_CHECK_LIB(gtkhtml-2,html_document_open_stream,[GTKHTML=yes])
-     if test "$GTKHTML" = no; then
-        AC_MSG_WARN([Could not find webkit or the libgtkhtml-2.0 package.],)
-        AC_MSG_WARN([WARNING interactive help will not be build.],)
-     else
-       	GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS libgtkhtml-2.0"
-       	GTK_PKGS_LIBS="$GTK_PKGS_LIBS libgtkhtml-2.0"
-       	GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-       	GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-       	HELP_OBJS="helpbrowser.o uri.o"
-       	AC_DEFINE(WITH_GTKHTML,[],[gtkhtml])
-     fi
-     LIBS=$ac_save_LIBS
+     AC_MSG_WARN([Could not find webkit: install libwebkit2gtk-4.1-dev or libwebkit2gtk-4.0-dev (Debian/Ubuntu)])
+     AC_MSG_WARN([interactive help will not be build.],)
   fi
 fi
 
@@ -1444,12 +1377,11 @@ fi
 # check for gtksourceview
 #############################
 
-if test "$with_gtk" == no ; then
+if test "$with_gtk" = no ; then
   # do not use gtksourceview 
   have_gtksourceview=no
 else
   # check only if gtk is active 
-  if test "$with_gtk3" == yes; then
     # GTK3 with  gtksourceview-4
     PKG_CHECK_MODULES(gtksourceview, gtksourceview-4 , have_gtksourceview=yes, have_gtksourceview=no)
     if test "x${have_gtksourceview}" = "xyes" ; then
@@ -1467,27 +1399,9 @@ else
        if test "x${have_context_class}" = "xyes" ; then
        	AC_DEFINE(HAVE_GTKSOURCEVIEW_CONTEXT_CLASS,[] , [Whether gtksourceview-4 has context_class API])
        fi
+    else
+       AC_MSG_WARN([gtksourceview-4 not found: install libgtksourceview-4-dev (Debian/Ubuntu)])
     fi
-  else
-    # GTK2
-    PKG_CHECK_MODULES(gtksourceview, gtksourceview-2.0 , have_gtksourceview=yes, have_gtksourceview=no)
-    if test "x${have_gtksourceview}" = "xyes" ; then
-       GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS gtksourceview-2.0"
-       GTK_PKGS_LIBS="$GTK_PKGS_LIBS gtksourceview-2.0"
-       GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-       GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-       GTKSOURCEVIEW_OBJS="gtksourceview.o"
-       AC_DEFINE(HAVE_GTKSOURCEVIEW,[] , [Whether gtksourceview-2.0 is available])
-       PKG_CHECK_MODULES(gtk_source_gutter_insert,  gtksourceview-2.0 >= 2.8.0 , have_gutter=yes, have_gutter=no)
-       if test "x${have_gutter}" = "xyes" ; then
-       	AC_DEFINE(HAVE_GTKSOURCEVIEW_GUTTER,[] , [Whether gtksourceview-2.0 has gutter API])
-       fi
-       PKG_CHECK_MODULES(gtk_source_buffer_get_context_classes_at_iter,  gtksourceview-2.0 >= 2.10.0 , have_context_class=yes, have_context_class=no)
-       if test "x${have_context_class}" = "xyes" ; then
-       	AC_DEFINE(HAVE_GTKSOURCEVIEW_CONTEXT_CLASS,[] , [Whether gtksourceview-2.0 has context_class API])
-       fi
-    fi
-  fi
 fi
 
 ##########################
@@ -1523,24 +1437,12 @@ if test "$MINGW32" = "yes" ; then
   check_vte=no
 fi
 
+# vte is only used by the gtk terminal (gzvt2)
+if test "$with_gtk" = no ; then
+  check_vte=no
+fi
+
 if test "$check_vte" = "yes" ; then
-  # for gtk2
-  if test xx"$with_gtk3" = xx"no"; then	
-     VTE_FILE=vteapp-gtk2.c
-     VTE_PKG=vte
-     PKG_CHECK_MODULES(vte, vte , have_vte_gtk2=yes, have_vte_gtk2=no)
-     if test "$have_vte_gtk2" = "no"; then
-       AC_MSG_ERROR([you should install library and devel for VTE gtk+-2.0 (Terminal emulator widget)])
-     fi
-     ac_save_LIBS="$LIBS"
-     LIBS=`$PKG_CONFIG vte --cflags --libs`
-     VTE=no
-     AC_CHECK_LIB(vte,vte_terminal_new,[VTE=yes],[VTE=no])
-     if test "$VTE" = no; then
-     	AC_MSG_ERROR([vte_terminal_new not found in vte])
-     fi
-     LIBS=$ac_save_LIBS
-  else
      # for gtk3
      VTE_FILE=vteapp-gtk3-vte-2.91.c
      VTE_FILE=vteapp-gtk3.c
@@ -1558,7 +1460,7 @@ if test "$check_vte" = "yes" ; then
 	 # XXXXX a vérifier est-ce 2.90
 	 VTE_LIB=vte
        else
-         AC_MSG_ERROR([you should install library and devel for VTE gtk+-3.0 (Terminal emulator widget)])
+         AC_MSG_ERROR([you should install library and devel for VTE gtk+-3.0 (Terminal emulator widget): install libvte-2.91-dev (Debian/Ubuntu)])
        fi
      fi
      ac_save_LIBS="$LIBS"
@@ -1566,10 +1468,9 @@ if test "$check_vte" = "yes" ; then
      VTE=no
      AC_CHECK_LIB($VTE_LIB,vte_terminal_new,[VTE=yes],[VTE=no])
      if test "$VTE" = no; then
-     	AC_MSG_ERROR([vte_terminal_new not found in $VTE_PKG])
+     	AC_MSG_ERROR([vte_terminal_new not found in $VTE_PKG: install libvte-2.91-dev (Debian/Ubuntu)])
      fi
      LIBS=$ac_save_LIBS
-  fi
 else
    # no use to compile gzvt2 for windows or brew
    GZVT=
@@ -1585,7 +1486,7 @@ if test "$with_brew" = "yes"; then
    CC_LDFLAGS="${CC_LDFLAGS} -L/usr/local/opt/readline/lib"
    FC_LDFLAGS="${FC_LDFLAGS} -L/usr/local/opt/readline/lib"
    CFLAGS=$CC_OPTIONS
-   LDLAGS=$CC_LDFLAGS
+   LDFLAGS="${LDFLAGS} -L/usr/local/opt/readline/lib"
 fi
 
 ac_save_LIBS="$LIBS"
@@ -1597,7 +1498,7 @@ if test "no$READLINE" != no; then
    ZZLEDT="reader_rl"
    AC_DEFINE(WITH_READLINE,[],[readline library])
 else
-   AC_MSG_ERROR([Could not find/use the GNU readline library (or associated devel files)],)
+   AC_MSG_ERROR([Could not find/use the GNU readline library (or associated devel files): install libreadline-dev (Debian/Ubuntu)],)
 fi
 
 ##################################
@@ -1606,118 +1507,28 @@ fi
 
 if test "$with_cairo" != no; then
   ac_save_LIBS="$LIBS"
-  if test "$with_gtk3" == yes; then
-     LIBS=`$PKG_CONFIG gtk+-3.0  --cflags --libs`
-  else
-     LIBS=`$PKG_CONFIG gtk+-2.0  --cflags --libs`
-  fi
+  LIBS=`$PKG_CONFIG gtk+-3.0  --cflags --libs`
 		    
   AC_CHECK_LIB(cairo, cairo_pdf_surface_create, enable_cairo_pdf=yes, :)
   AC_CHECK_LIB(cairo, cairo_ps_surface_create, enable_cairo_ps=yes, :)
   AC_CHECK_LIB(cairo, cairo_svg_surface_create, enable_cairo_svg=yes, :)
   AC_CHECK_LIB(cairo, cairo_image_surface_create, enable_cairo_image=yes, :)
   LIBS=$ac_save_LIBS
-  if test X"$enable_cairo_pdf" == Xyes; then
+  if test X"$enable_cairo_pdf" = Xyes; then
      AC_DEFINE(HAVE_cairo_pdf_surface,[],[cairo pdf supported])
   fi
-  if test X"$enable_cairo_ps" == Xyes; then
+  if test X"$enable_cairo_ps" = Xyes; then
      AC_DEFINE(HAVE_cairo_ps_surface,[],[cairo ps supported])
   fi
-  if test X"$enable_cairo_svg" == Xyes; then
+  if test X"$enable_cairo_svg" = Xyes; then
      AC_DEFINE(HAVE_cairo_svg_surface,[],[cairo svg supported])
   fi
-  if test X"$enable_cairo_image" == Xyes; then
+  if test X"$enable_cairo_image" = Xyes; then
      AC_DEFINE(HAVE_cairo_image_surface,[],[cairo image supported])
      # switch to cairo driver
      PERICAIRO=periCairoNew.o
      AC_DEFINE(WITH_CAIRO,[],[cairo driver used ])
   fi
-fi
-
-##########################################
-## GTKglext: opengl for Gtk version 2
-##########################################
-
-if test "$with_gtkglext" != no; then
-    gtkglext_version="1.0.0"
-    AC_MSG_CHECKING([if gtkglext exists ])
-    if $PKG_CONFIG --exists gtkglext-1.0; then
-       AC_MSG_RESULT([yes])
-       AC_MSG_CHECKING([if gtkglext is version $gtkglext_version or later])
-       if $PKG_CONFIG --atleast-version=$gtkglext_version gtkglext-1.0 ; then
-          AC_MSG_RESULT([yes])
-          GTKGLEXT_VER=`$PKG_CONFIG --modversion gtkglext-1.0`
-          # we have cheched above that gtk-config is in the
-          # path, then we don't want to generate a full path
-          # for gtk-config or to directly generate the
-          # result of `gtk-config --cflags`. Idem for gnome
-          #GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS gtkglext-1.0"
-          #GTK_PKGS_LIBS="$GTK_PKGS_LIBS gtkglext-1.0"
-          #GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-          #GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --libs\`"
-          #WITH_GL="yes"
-	  AC_MSG_CHECKING([if freetype2 exists])
-	  if $PKG_CONFIG --exists freetype2; then
-		 AC_MSG_RESULT([yes])
-		 AC_MSG_CHECKING([if pangoft2 exists])
-		 if $PKG_CONFIG --exists pangoft2; then
-			AC_MSG_RESULT([yes])
-			GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS gtkglext-1.0 pangoft2 freetype2"
-			GTK_PKGS_LIBS="$GTK_PKGS_LIBS gtkglext-1.0 pangoft2 "
-			GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-			GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-			AC_DEFINE(WITH_OPENGL,[],[use opengl as possible graphic driver])
-			HAVE_OPENGL="yes"
-			PERIGLEXT="periGL.o"
-			AC_DEFINE(WITH_GTKGLEXT,[],[gtkglext: opengl in gtk ])
-		 else
-			AC_MSG_WARN([pangoft2 is missing.])
-			AC_MSG_WARN([WARNING OpenGL driver will not be build.])
-		 fi
-	  fi
-       else
-    	  AC_MSG_WARN([Could not find the gtkglext-1.0 package version $gtkglext_version or later .],)
-    	  AC_MSG_WARN([WARNING OpenGL driver will not be build .],)
-       fi
-    else
-       AC_MSG_WARN([Could not find the gtkglext-1.0  package.],)
-       AC_MSG_WARN([WARNING OpenGL driver will not be build .],)
-    fi
-fi
-
-
-# check if -LGLU is added in pkg-config gtkglext-1.0 --libs or explicitely add it
-
-if test "$CROSS" != yes; then
-if test "$with_gtkglext" != no; then
-  AC_MSG_CHECKING([if pkg-config gtkglext-1.0 provides -LGLU])
-  ac_save_LIBS="$LIBS"
-  LIBS=`$PKG_CONFIG gtkglext-1.0 --cflags --libs`
-  AC_LINK_IFELSE([AC_LANG_PROGRAM([[]], [[ gluLookAt();]])],[glu_in_gtkglext=yes],[glu_in_gtkglext=no])
-  LIBS=$ac_save_LIBS
-
-  if test X"$glu_in_gtkglext" == Xno; then
-   AC_MSG_RESULT([no])
-  else
-   AC_MSG_RESULT([yes])
-  fi
-
-  GLU_LIBS=
-  if test X"$glu_in_gtkglext" == Xno; then
-  # need to search for GLU and add it explicitely
-   AC_MSG_CHECKING([if GLU exists])
-   ac_save_LIBS="$LIBS"
-   LIBS="-lGLU"
-   AC_CHECK_LIB(GLU, gluLookAt, libglu_ok=yes, :)
-   LIBS=$ac_save_LIBS
-   if test X"$libglu_ok" == Xyes; then
-      AC_MSG_RESULT([yes])
-      GLU_LIBS="-lGLU"
-   else
-      AC_MSG_ERROR([ library GLU is missing ])
-   fi
-  fi
-fi
 fi
 
 #################
@@ -1744,8 +1555,8 @@ if test "$with_tcltk" = "yes"; then
  AC_CHECK_TK_VERSION(8,4)
 
  WITH_TKSCI=0
- if test $TCL_VERSION_OK == 1;then
-   if test $TK_VERSION_OK == 1 ; then
+ if test $TCL_VERSION_OK = 1;then
+   if test $TK_VERSION_OK = 1 ; then
      WITH_TKSCI=1
    fi
  fi
@@ -1753,7 +1564,7 @@ if test "$with_tcltk" = "yes"; then
  if test $WITH_TKSCI = 1; then
   AC_DEFINE(WITH_TK, [],[Defined if tcl/tk is interfaced])
   TCLTK_NSPDIR=nsp-tcltk
-  if test xx"$TCL_INCLUDE_SPEC" == xx"$TK_INCLUDE_SPEC"; then
+  if test xx"$TCL_INCLUDE_SPEC" = xx"$TK_INCLUDE_SPEC"; then
    TCLTK_INC_PATH="$TCL_INCLUDE_SPEC"
   else
    TCLTK_INC_PATH="$TCL_INCLUDE_SPEC $TK_INCLUDE_SPEC"
@@ -1766,7 +1577,7 @@ if test "$with_tcltk" = "yes"; then
     ;;
   esac
  else
-  AC_MSG_ERROR([TCL/TK not found. Use --without-tk or specify the librairies and include paths manually])
+  AC_MSG_ERROR([TCL/TK not found: install tcl-dev and tk-dev (Debian/Ubuntu). Remove --with-tcltk or give the directories containing tclConfig.sh and tkConfig.sh with --with-tcl=DIR and --with-tk=DIR])
  fi
 fi
 
@@ -1869,7 +1680,7 @@ if test "$with_suitesparse" != no; then
   
   builtin(include,config/ac_check_suitesparse.m4)
   
-  if test "xx$umfpack_libs" == "xx" ; then
+  if test "xx$umfpack_libs" = "xx" ; then
     AC_CHECK_SUITESPARSE()
     if test "xx$umfpack_libs" != "xx" ; then
       HAVE_UMFPACK="yes"
@@ -1908,6 +1719,9 @@ if test "$with_suitesparse" != no; then
   fi
 
   if test "xx$spqr_libs" != "xx"    ; then HAVE_SPQR="yes"; else HAVE_SPQR="no"; fi
+  if test "$HAVE_UMFPACK" = "no" -o "$HAVE_CHOLMOD" = "no" -o "$HAVE_SPQR" = "no"; then
+    AC_MSG_WARN([umfpack, cholmod or spqr not found: install libsuitesparse-dev (Debian/Ubuntu)])
+  fi
 
 else
   HAVE_UMFPACK="no";
@@ -1955,6 +1769,9 @@ if test "$HAVE_FFTW3" = "yes"; then
   IN_FFTPACK=NOTHING
 else
   IN_FFTPACK=FFTPACK
+  if test "$with_fftw3" != no; then
+    AC_MSG_WARN([fftw3 not found, using fftpack: install libfftw3-dev (Debian/Ubuntu) to use fftw3])
+  fi
 fi
 
 #################
@@ -1989,7 +1806,7 @@ fi
 if test "$with_gmp" != no; then
    ## search for gmp since gmp.pc does not exists
    ## the next test is deactivated
-   if test "x$PKG_CONFIG" == xDEACTIVATED ; then
+   if test "x$PKG_CONFIG" = xDEACTIVATED ; then
       ## try first to use pkg-config
       ## If gmp.pc is found, set GMP_CFLAGS and GMP_LIBS
       ## this is not supposed to work since gmp.pc does not exists
@@ -2023,6 +1840,8 @@ fi
 
 if test "$HAVE_GMP" = "yes"; then
   AC_DEFINE(WITH_GMP,[],[gmp multiprecision library])
+elif test "$with_gmp" != no; then
+  AC_MSG_WARN([gmp not found: install libgmp-dev (Debian/Ubuntu)])
 fi
 
 #################
@@ -2067,47 +1886,8 @@ fi
 if test "$HAVE_SNDFILE" = "yes"; then
   AC_DEFINE(WITH_SNDFILE,[],[soundfile library])
   SNDFILE_LIB=libsndfile
-fi
-
-#################
-## libasound
-#################
-
-if test "$with_asound" != no; then
-   ## search for sndfile
-   if test "x$PKG_CONFIG" != x ; then
-      ## try first to use pkg-config
-      ## If sndfile.pc is found, set GMP_CFLAGS and GMP_LIBS
-      ## this is not supposed to work since sndfile.pc does not exists
-      PKG_CHECK_MODULES(ASOUND, alsa >= 1.0, HAVE_ASOUND="yes", HAVE_ASOUND="no")
-      ## In case of success I just want fftw3 be added in GTK_PKGS_CFLAGS
-      if test "$HAVE_ASOUND" = "yes"; then
-	 GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS alsa"
-	 GTK_PKGS_LIBS="$GTK_PKGS_LIBS alsa"
-         GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-         GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-	 ASOUND_CFLAGS=""
-	 ASOUND_LIBS=""
-      fi
-   fi
-   if test "$HAVE_ASOUND" = "no"; then # try to find sndfile at usual places
-     AC_CHECK_HEADERS(
-        [sndfile.h],
-        AC_CHECK_LIB(
-           [asound],
-           [alsa_open],
-           ASOUND_CFLAGS=
-	   ASOUND_LIBS="-lasound"
-           [HAVE_ASOUND="yes"],
-           [HAVE_ASOUND="no"]),
-        [HAVE_ASOUND="no"])
-   fi
-else
-   HAVE_ASOUND="no"
-fi
-
-if test "$HAVE_ASOUND" = "yes"; then
-  AC_DEFINE(WITH_ASOUND,[],[asound support])
+elif test "$with_sndfile" != no; then
+  AC_MSG_WARN([sndfile not found: install libsndfile1-dev (Debian/Ubuntu); portaudio support also requires sndfile])
 fi
 
 #################
@@ -2154,6 +1934,8 @@ fi
 if test "$HAVE_PORTAUDIO" = "yes"; then
   AC_DEFINE(WITH_PORTAUDIO,[],[portaudio library])
   PORTAUDIO_LIB=libportaudio
+elif test "$HAVE_SNDFILE" = "yes" -a "$with_portaudio" != "no"; then
+  AC_MSG_WARN([portaudio not found: install portaudio19-dev (Debian/Ubuntu)])
 fi
 
 #########################
@@ -2183,6 +1965,8 @@ fi
 if test "$HAVE_GRAPHVIZ" = "yes"; then
   AC_DEFINE(WITH_GRAPHVIZ,[],[graphviz library])
   GRAPHVIZ_LIB=libgraphviz
+elif test "$with_graphviz" != "no"; then
+  AC_MSG_WARN([graphviz (libgvc >= 2.36.0) not found: install libgraphviz-dev (Debian/Ubuntu)])
 fi
 
 #################
@@ -2215,6 +1999,8 @@ if test "$HAVE_QHULL" = "yes"; then
   QHULL_LIB=libqhull
   QHULL_LIBS=-lqhull
   LIBS="$QHULL_LIBS $LIBS"
+elif test "$with_qhull" != "no"; then
+  AC_MSG_WARN([qhull not found: install libqhull-dev (Debian/Ubuntu)])
 fi
 
 #################
@@ -2241,6 +2027,8 @@ fi
 
 if test "$HAVE_MONGODB_C" = "yes"; then
   AC_DEFINE(WITH_MONGODB_C,[],[mongodb library])
+elif test "$with_mongodb" != "no"; then
+  AC_MSG_WARN([mongoc2 not found: install libmongoc-dev (Debian/Ubuntu) or use --without-mongodb])
 fi
 
 #########################
@@ -2262,14 +2050,35 @@ fi
 
 HAVE_GI="no"
 
-if test xx"$with_gtk" == xx; then 
+if test "$with_gtk" = yes; then 
    if test "$with_gi" != no; then
       ## search for gobject introspection
       if test "x$PKG_CONFIG" != x ; then
       	 ## try first to use pkg-config
-         ## If sndfile.pc is found, set GMP_CFLAGS and GMP_LIBS
-         ## this is not supposed to work since sndfile.pc does not exists
+         ## If gobject-introspection-1.0.pc is found, set GIR_CFLAGS and GIR_LIBS
          PKG_CHECK_MODULES(GIR, gobject-introspection-1.0 >= 1.0 , HAVE_GI="yes", HAVE_GI="no")
+         ## gobject-introspection-1.0.pc may be provided by the gobject-introspection
+         ## package (e.g. on Debian/Ubuntu) while headers are in libgirepository-1.0-dev.
+         ## Check that girepository.h is usable and that we can link with libgirepository.
+         if test "$HAVE_GI" = "yes"; then
+            gi_save_CPPFLAGS="$CPPFLAGS"
+            gi_save_LIBS="$LIBS"
+            CPPFLAGS="$CPPFLAGS $GIR_CFLAGS"
+            LIBS="$GIR_LIBS $LIBS"
+            AC_CHECK_HEADER(girepository.h, [], [HAVE_GI="no"])
+            if test "$HAVE_GI" = "yes"; then
+               AC_MSG_CHECKING([for g_irepository_get_default in libgirepository-1.0])
+               AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <girepository.h>]],
+                                               [[GIRepository *r = g_irepository_get_default(); (void) r;]])],
+                              [AC_MSG_RESULT(yes)],
+                              [AC_MSG_RESULT(no); HAVE_GI="no"])
+            fi
+            CPPFLAGS="$gi_save_CPPFLAGS"
+            LIBS="$gi_save_LIBS"
+            if test "$HAVE_GI" = "no"; then
+               AC_MSG_WARN([gobject-introspection-1.0.pc found but girepository.h or libgirepository-1.0 is not usable: install libgirepository-1.0-dev (or libgirepository1.0-dev). gobject-introspection support disabled.])
+            fi
+         fi
          ## In case of success I just want  gobject-introspection-1.0 to be added in GTK_PKGS_CFLAGS
          if test "$HAVE_GI" = "yes"; then
 	    GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS  gobject-introspection-1.0"
@@ -2297,11 +2106,7 @@ else
   if test "x${have_webkit}" = "xyes" ; then
    MAN_VIZUALIZATION="webkit-gtk"
   else
-    if test "$GTKHTML" = yes; then
-     MAN_VIZUALIZATION="gtkhtml2"
-    else
-     MAN_VIZUALIZATION="no man vizualization tool"
-    fi
+    MAN_VIZUALIZATION="no man vizualization tool"
   fi
 fi
 
@@ -2350,9 +2155,11 @@ if test "$OCAML_CHECK" = "yes"; then
       AC_SUBST(OCAMLPRINTC)
    fi
    if test "$OCAMLC" = "no"; then
- 	 AC_MSG_WARN([Ocaml compiler is not found, toolboxes/compilers will not be compiled])
+ 	 AC_MSG_WARN([Ocaml compiler is not found, toolboxes/compilers and toolboxes/simport will not be compiled: install ocaml (Debian/Ubuntu)])
+         TOOLBOX_COMPILERS=
+         TOOLBOX_SIMPORT=
    else 
-        TOOLBOX_COMPILERS=compilers
+        :
         AC_SUBST(CAML_BYT_COMP_FLAGS)
         AC_SUBST(CAML_BIN_COMP_FLAGS)
    fi			
@@ -2434,7 +2241,6 @@ AC_SUBST(DLD_SUBDIR)
 AC_SUBST(XMULIB)
 AC_SUBST(GTKCFLAGS)
 AC_SUBST(GTKLIBS)
-AC_SUBST(GLU_LIBS)
 AC_SUBST(TERMCAPLIB)
 AC_SUBST(MAIN)
 AC_SUBST(MAKEFILE_TARGET)
@@ -2487,8 +2293,6 @@ AC_SUBST(GRAPHVIZ_CFLAGS)
 AC_SUBST(GRAPHVIZ_LIBS)
 AC_SUBST(GRAPHVIZ_LIB)
 #
-AC_SUBST(ASOUND_CFLAGS)
-AC_SUBST(ASOUND_LIBS)
 AC_SUBST(SHELL)
 AC_SUBST(DLLTOOL)
 AC_SUBST(LD)
@@ -2524,7 +2328,6 @@ AC_SUBST(PERIGLEXT)
 AC_SUBST(HELP_OBJS)
 AC_SUBST(WEBKIT_GEN)
 AC_SUBST(WEBKIT2_REP)
-AC_SUBST(GTKPLUGBUG)
 AC_SUBST(MPLUSLIB)
 AC_SUBST(MPLUSLIBDIR)
 AC_SUBST(ENABLE_DEBUG)
@@ -2557,7 +2360,6 @@ AC_SUBST(HAVE_GI)
 AC_SUBST(HAVE_PORTAUDIO)
 AC_SUBST(HAVE_MONGODB_C)
 AC_SUBST(HAVE_GRAPHVIZ)
-AC_SUBST(HAVE_ASOUND)
 AC_SUBST(HAVE_GLPK)
 AC_SUBST(HAVE_CLP)
 AC_SUBST(HAVE_CHOLMOD)
@@ -2589,7 +2391,7 @@ AC_SUBST(CROSS_COPIER)
 
 AC_SUBST(FPIC)
 
-AC_CONFIG_FILES([Makefile.incl Makefile nsp.iss scripts/Makefile src/Makefile src/graphics-old/Makefile  src/graphics-new/Makefile src/menus/Makefile config/Makemex config/Makeso.incl scripts/nsp.g scripts/nsp-gtk2.g scripts/nsp-gtk3.g src/include/nsp/version.h src/gtksci/Makefile pvm3/Makefile pvm3/hoster/Makefile.aimk pvm3/lib/pvmarch src/gzvt2/Makefile src/interp/Makefile config/Makefile.linux src/liblapack/Makefile src/libfft/Makefile src/include/nsp/shext.h src/system/Makefile config/Version.incl config/summary.txt src/types-test/Makefile config/Makefile.incl.mak src/gtk3/Makefile src/gtk2/Makefile config/Makefile.mingw32 toolboxes/Makefile $CAML_OUTPUTS config/Make.ocaml pvm3/conf/LINUXX86_64.def src/include/nsp/machine.h])
+AC_CONFIG_FILES([Makefile.incl Makefile nsp.iss scripts/Makefile src/Makefile src/graphics-old/Makefile  src/graphics-new/Makefile src/menus/Makefile config/Makemex config/Makeso.incl scripts/nsp.g scripts/nsp-gtk3.g src/include/nsp/version.h src/gtksci/Makefile pvm3/Makefile pvm3/hoster/Makefile.aimk pvm3/lib/pvmarch src/gzvt2/Makefile src/interp/Makefile config/Makefile.linux src/liblapack/Makefile src/libfft/Makefile src/include/nsp/shext.h src/system/Makefile config/Version.incl config/summary.txt src/types-test/Makefile config/Makefile.incl.mak src/gtk3/Makefile config/Makefile.mingw32 toolboxes/Makefile $CAML_OUTPUTS config/Make.ocaml pvm3/conf/LINUXX86_64.def src/include/nsp/machine.h])
 AC_OUTPUT
 
 # should be executable
@@ -2607,7 +2409,6 @@ echo "Sndfile support........:" $HAVE_SNDFILE
 echo "Portaudio support......:" $HAVE_PORTAUDIO
 echo "Mongodb support........:" $HAVE_MONGODB_C
 echo "Graphviz support.......:" $HAVE_GRAPHVIZ
-echo "Asound support.........:" $HAVE_ASOUND
 echo "Glpk support...........:" $HAVE_GLPK
 echo "Clp support............:" $HAVE_CLP
 echo "Cholmod support........:" $HAVE_CHOLMOD
@@ -2637,19 +2438,19 @@ fi
 if test "xx$spqr_libs" != "xx" ; then
    echo "spqr...................:" $SPQR_LIBS
 fi
-if test X"$enable_cairo_image" == Xyes; then
+if test X"$enable_cairo_image" = Xyes; then
    echo "default graphic driver.:" gtk/cairo
 else
    echo "default graphic driver.:" gtk
 fi
 cairo_out=""
-if test X"$enable_cairo_pdf" == Xyes; then
+if test X"$enable_cairo_pdf" = Xyes; then
    cairo_out=" pdf"
 fi
-if test X"$enable_cairo_ps" == Xyes; then
+if test X"$enable_cairo_ps" = Xyes; then
    cairo_out="${cairo_out} ps"
 fi
-if test X"$enable_cairo_svg" == Xyes; then
+if test X"$enable_cairo_svg" = Xyes; then
    cairo_out="${cairo_out} svg"
 fi
 echo "cairo output files.....:" $cairo_out
@@ -2660,11 +2461,7 @@ else
 if test "x${have_webkit}" = "xyes" ; then
    man_browser="webkit"
 else
-if test "$GTKHTML" = yes; then
-   man_browser="gtkhtml2"
-else
    man_browser="no browser !"
-fi
 fi
 fi
 echo "man browser............: " $man_browser
@@ -2682,7 +2479,6 @@ if test "$scicos_scicosc" = "yes"; then
    if test "$OCAMLC" = "no"; then
       echo "Ocaml compiler.........:" "no"
    else 
-     TOOLBOX_COMPILERS=compilers
       echo "ocamlc compiler........:" "$OCAMLC"
       echo "ocamlopt compiler......:" "$OCAMLOPT"
       echo "ocamlc options.........:" "$CAML_BYT_COMP_FLAGS"
@@ -2702,3 +2498,17 @@ if test "$scicos_scicosc" = "yes"; then
 fi 
 echo 
 echo "nsp toolboxes..........:" $TOOLBOXES
+
+# recall the warnings emitted during configure
+if test "x$nsp_warnings" != "x"; then
+   echo
+   echo "*******************"
+   echo "*    Warnings     *"
+   echo "*******************"
+   echo
+   printf '%s' "$nsp_warnings"
+   # also keep them in config/summary.txt
+   if test -f config/summary.txt; then
+      { echo; echo "Warnings:"; printf '%s' "$nsp_warnings"; } >> config/summary.txt
+   fi
+fi

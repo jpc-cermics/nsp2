@@ -77,7 +77,7 @@ AC_DEFUN([AC_CHECK_SUITESPARSE],
  $as_unset ac_cv_lib_umfpack_umfpack_di_solve
  ## global try with 
  AC_CHECK_LIB(umfpack,umfpack_di_solve,[umfpack_libs="${UMFPACKLIBS}"],[umfpack_fail=yes]) 
- if test "xx$umfpack_fail" == "xxno";then 
+ if test "xx$umfpack_fail" = "xxno";then 
    AC_SUBST(umfpack_libs)
    cholmod_libs=
    AC_SUBST(cholmod_libs)

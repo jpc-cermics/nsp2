@@ -30,7 +30,7 @@ sudo apt install \
   coinor-libclp-dev libglpk-dev libgmp-dev \
   libsuitesparse-dev libqhull-dev libfftw3-dev \
   libsndfile1-dev libasound2-dev portaudio19-dev \
-  libgvc-dev libmongoc-dev libbson-dev
+  libgvc-dev libmongoc-dev libbson-dev libgirepository-1.0-dev
 ```
 
 | Feature | Package(s) |
