@@ -59,6 +59,7 @@ static void nsp_gtk_gl_init (int *argc,char ***argv);
 static void nsp_create_gtk_toplevel(gint argc, gchar *argv[]);
 static void nsp_set_emacs_key_theme(void) ;
 static void nsp_unset_gtk_error(int no_log);
+static void nsp_wine_font_backend(void);
 
 /**
  * nsp_gtk_init:
@@ -95,6 +96,7 @@ void nsp_gtk_init(int argc, char **argv,int no_window,int use_textview)
       gtk_set_locale();
 #endif
 #endif
+      nsp_wine_font_backend();
       gtk_init(&argc,&argv);
       /* TRUE: means no log, this is for production */
       nsp_unset_gtk_error(TRUE);
@@ -179,6 +181,7 @@ void start_sci_gtk(void)
   gtk_set_locale();
 #endif
 #endif
+  nsp_wine_font_backend();
   gtk_init(&argc,&argv);
   nsp_gtk_gl_init (&argc, &argv);
   nsp_activate_gtk_events_check();
@@ -313,6 +316,7 @@ static void nsp_create_gtk_toplevel(gint argc, gchar *argv[])
   setlocale(LC_ALL,"");
 #endif
 
+  nsp_wine_font_backend();
   gtk_init(&argc, &argv);
   nsp_gtk_gl_init (&argc, &argv);
   /*
@@ -444,4 +448,34 @@ static void nsp_unset_gtk_error(int no_log)
       g_critical("This is critical\n");
       g_log(NULL, G_LOG_LEVEL_INFO , "This is info\n");
     }
+}
+
+/**
+ * nsp_wine_font_backend:
+ *
+ * When the windows version of nsp runs under wine, the default
+ * pango font backend (win32/DirectWrite) displays garbage glyphs.
+ * In that case we select the fontconfig/freetype backend of pango,
+ * unless PANGOCAIRO_BACKEND is already set. Must be called before
+ * gtk_init(). Nothing is done on native windows or other systems.
+ **/
+
+#ifdef WIN32
+#include <windows.h>
+#ifdef interface
+#undef interface
+#endif
+#endif
+
+static void nsp_wine_font_backend(void)
+{
+#ifdef WIN32
+  HMODULE ntdll = GetModuleHandleA("ntdll.dll");
+  /* wine_get_version is only exported by the ntdll of wine */
+  if ( ntdll != NULL && GetProcAddress(ntdll, "wine_get_version") != NULL
+       && g_getenv("PANGOCAIRO_BACKEND") == NULL )
+    {
+      g_setenv("PANGOCAIRO_BACKEND", "fontconfig", TRUE);
+    }
+#endif
 }

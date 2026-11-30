@@ -692,6 +692,11 @@ AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib.exe",[msys2_i686_libexe_exists="yes"], [m
 AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib",[mingw32_libexe_exists="yes"], [mingw32_libexe_exists="no"])
 
 CROSS_COPIER=crosscopy-gtk3.sh
+# MSYS2 packages installed in a sysroot (PKG_CONFIG_SYSROOT_DIR, see
+# myconfigure-msys2): copy runtime files from there, following dll imports
+if test -n "$PKG_CONFIG_SYSROOT_DIR" -a -d "$PKG_CONFIG_SYSROOT_DIR/mingw64/bin"; then
+  CROSS_COPIER=crosscopy-msys2.sh
+fi
 
 case "$host" in
   x86_64-w64-mingw32 )
@@ -1169,6 +1174,9 @@ if test "$with_pvm" != no; then
 fi
 
 PKG_PROG_PKG_CONFIG()
+# also keep the pkg-config sysroot (cross-compilation with MSYS2 packages):
+# pkg-config is called again at make time, see Makefile.incl.in
+AC_ARG_VAR([PKG_CONFIG_SYSROOT_DIR], [sysroot prepended by pkg-config to -I and -L paths])
 GTK_OSX=
 
 #################

@@ -87,6 +87,10 @@ endif
 ifneq (@PKG_CONFIG_PATH@,)
 export PKG_CONFIG_PATH = @PKG_CONFIG_PATH@
 endif
+# sysroot prepended to -I/-L by pkg-config (MSYS2 packages in /opt/msys2)
+ifneq (@PKG_CONFIG_SYSROOT_DIR@,)
+export PKG_CONFIG_SYSROOT_DIR = @PKG_CONFIG_SYSROOT_DIR@
+endif
 #
 # PVM 
 #

@@ -1,0 +1,8 @@
+#!/bin/bash
+# comme myconfigure mais avec les paquets MSYS2 (mingw64, msvcrt)
+# installés dans /opt/msys2 (voir /usr/local/src/mingw64-build/scripts/withmsys2)
+# glpk, clp et gtksourceview-4 : /usr/local/src/mingw64-build/msys2-extra
+source /usr/local/src/mingw64-build/scripts/withmsys2
+# openblas fournit blas et lapack, configure ne le cherche pas tout seul
+./configure --host=x86_64-w64-mingw32 --without-pvm \
+	    --with-blas=openblas --with-lapack=openblas "$@"

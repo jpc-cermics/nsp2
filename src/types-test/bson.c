@@ -32,6 +32,11 @@
 /* requested by mongo */
 #undef __USE_MINGW_ANSI_STDIO
 #define __USE_MINGW_ANSI_STDIO 1
+/* objbase.h (included by winsock2.h) defines interface as struct
+ * which conflicts with type->interface (see nsp/object.h) */
+#ifdef interface
+#undef interface
+#endif
 #endif 
 
 #include <nsp/objects.h>
@@ -40,6 +45,9 @@
 #include <nsp/plistc.h> 
 #include <nsp/parse.h>
 #include <mongoc/mongoc.h>
+#ifdef interface
+#undef interface
+#endif
 #include <nsp/mcollection.h>
 #include <nsp/mcursor.h>
 #include <nsp/serial.h>

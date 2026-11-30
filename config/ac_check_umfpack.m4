@@ -44,6 +44,12 @@ AC_DEFUN([AC_SUITESPARSE_PATH],
      ac_amd_includedirs="/usr/x86_64-w64-mingw32/include/suitesparse /mingw64/include"
      ac_amd_libdirs="/usr/x86_64-w64-mingw32/lib /mingw64/lib"
      ac_ssparse_includedirs="/usr/x86_64-w64-mingw32/include/suitesparse /mingw64/include $ac_ssparse_includedirs"
+     if test -n "$PKG_CONFIG_SYSROOT_DIR"; then
+       # MSYS2 packages installed in a sysroot (e.g. /opt/msys2/mingw64):
+       # search there first, before the toolchain default directories
+       ac_amd_includedirs="$PKG_CONFIG_SYSROOT_DIR/mingw64/include/suitesparse $ac_amd_includedirs"
+       ac_ssparse_includedirs="$PKG_CONFIG_SYSROOT_DIR/mingw64/include/suitesparse $ac_ssparse_includedirs"
+     fi
      ;;
     *-*-darwin*)
      if test $with_macports = yes; then
