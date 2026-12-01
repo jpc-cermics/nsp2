@@ -675,6 +675,7 @@ esac
 
 LIBEXE=
 NSP_ISS=
+NSP_ISS_ARCH=
 TARGET_MACHINE=
 CROSS=no
 CROSS_VERSION=
@@ -726,6 +727,8 @@ case "$host" in
     # cross compilation target 64 bits
     AC_DEFINE(TARGET_W64,[],[Defined if target is 64bits windows])
     NSP_ISS=w64
+    # Inno Setup architecture (nsp.iss): 64 bits install mode
+    NSP_ISS_ARCH=x64compatible
     TARGET_MACHINE=x64
     CROSS_VERSION=`x86_64-w64-mingw32-gcc -dumpversion`
     CROSS=yes
@@ -2223,11 +2226,44 @@ if test "$OCAML_CHECK" = "yes"; then
    COMPILERS_SRC_INSTALL_DIR=../..
    AC_SUBST(COMPILERS_SRC_INSTALL_DIR)
 
+   # dune: native build in _build/default, or, when cross compiling with an
+   # OCaml cross compiler ($host-ocamlc, e.g. /opt/mingw-ucrt/ocaml), build
+   # with the findlib toolchain "windows": dune build -x windows, the
+   # executables are then in _build/default.windows
+   # (see /usr/local/src/mingw64-build/ocaml-cross/build-ocaml-cross.sh).
+   DUNE_FLAGS=
+   DUNE_BUILD_DIR=default
+   if test "$CROSS" = "yes" -a "$OCAMLC" != "no"; then
+      case "$OCAMLC" in
+        $host-ocamlc*)
+          AC_MSG_CHECKING([for the findlib toolchain windows (dune -x windows)])
+          if ocamlfind -toolchain windows printconf path >/dev/null 2>&1; then
+             AC_MSG_RESULT([yes])
+             DUNE_FLAGS="-x windows"
+             DUNE_BUILD_DIR=default.windows
+             OCAMLFIND="ocamlfind -toolchain windows"
+          else
+             AC_MSG_RESULT([no])
+             AC_MSG_WARN([no findlib toolchain windows: toolboxes/compilers would produce linux executables, it is not compiled])
+             TOOLBOX_COMPILERS=
+          fi
+          ;;
+        *)
+          AC_MSG_WARN([cross compiling without an OCaml cross compiler ($host-ocamlc): toolboxes/compilers and toolboxes/simport are not compiled])
+          TOOLBOX_COMPILERS=
+          TOOLBOX_SIMPORT=
+          ;;
+      esac
+   fi
+   AC_SUBST(DUNE_FLAGS)
+   AC_SUBST(DUNE_BUILD_DIR)
+
    # To be done, check for num
    # $OCAML_PKG_num will be num or no
    AC_CHECK_OCAML_PKG(num)
    # echo ZZZZZZZZ  $OCAML_PKG_num
-   AC_CHECK_OCAML_MODULE(Inum,num,[Num],[+../num])
+   # +../num: opam layout, +num: cross compiler layout (lib/ocaml/num)
+   AC_CHECK_OCAML_MODULE(Inum,num,[Num],[+../num +num])
    # echo ZZZZZZZZ  $Inum
    # chercher aussi
    # ocamlfind query -i-format num
@@ -2432,6 +2468,7 @@ AC_SUBST(CC_OPTIONS)
 AC_SUBST(FC)
 AC_SUBST(FC_OPTIONS)
 AC_SUBST(NSP_ISS)
+AC_SUBST(NSP_ISS_ARCH)
 AC_SUBST(NSP_ISS_GTK)
 AC_SUBST(SCICOS_GEN_LIB)
 AC_SUBST(GTKDIR)

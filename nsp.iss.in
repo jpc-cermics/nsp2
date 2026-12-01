@@ -6,8 +6,12 @@ AppPublisherURL=http://cermics.enpc.fr/~jpc/nsp-tiddly/mine.html
 AppSupportURL=http://code.google.com/p/tumbi/issues/list
 AppUpdatesURL=http://cermics.enpc.fr/~jpc/nsp-tiddly/mine.html
 CreateAppDir=yes
-; pf for program files
-DefaultDirName={pf}\nsp-@NSP_ISS_GTK@-@NSP_ISS@
+; autopf: "Program Files" (64 bits) or "Program Files (x86)" (32 bits)
+DefaultDirName={autopf}\nsp-@NSP_ISS_GTK@-@NSP_ISS@
+; x64compatible for the 64 bits version (Inno Setup >= 6.3), empty for 32 bits:
+; install in 64 bits mode and refuse 32 bits windows
+ArchitecturesAllowed=@NSP_ISS_ARCH@
+ArchitecturesInstallIn64BitMode=@NSP_ISS_ARCH@
 DefaultGroupName=Nsp
 ; icon for uninstall
 UninstallDisplayIcon={app}\nsp-win.exe
@@ -16,9 +20,6 @@ LicenseFile=COPYING
 DisableDirPage=no
 DisableProgramGroupPage=no
 DisableStartupPrompt=no
-WindowShowCaption=yes
-BackColor=clPurple
-BackColor2=clBlack
 Compression=bzip/9
 OutputDir=..
 ;; @DATE@
@@ -45,7 +46,7 @@ Source: "demos\*.*"; Excludes: "CVS"; Destdir: "{app}\demos\"; Flags: recursesub
 Source: "demos3\*.*"; Excludes: "CVS"; Destdir: "{app}\demos3\"; Flags: recursesubdirs
 Source: "toolboxes\*.*"; Excludes: "CVS, *.o, *.c, *.lo, *.f, compilers"; Destdir: "{app}\toolboxes\"; Flags: recursesubdirs
 Source: "libs\NperiPos.ps"; Excludes: "CVS"; Destdir: "{app}\libs\"; Flags: recursesubdirs
-Source: "libs\simport_pervasives.mdlio"; Excludes: "CVS"; Destdir: "{app}\libs\"; Flags: recursesubdirs
+; Source: "libs\simport_pervasives.mdlio"; Excludes: "CVS"; Destdir: "{app}\libs\"; Flags: recursesubdirs
 
 [Icons]
 Name: "{commondesktop}\Nsp"; Filename: "{app}\bin\nsp-win.exe"

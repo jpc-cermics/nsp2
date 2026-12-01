@@ -27,5 +27,20 @@ bin/gspawn-win64-helper-console.exe
 bin/gspawn-win64-helper.exe
 bin/libnsp.def
 bin/libnsp.dll.a
+bin/config8
+bin/libnsp.exp
+bin/libnsp.lib
+bin/nsp-nowin.exe
+bin/nsp-win.exe
+etc/
+lib/
+share/
+pvm3/bin/MINGW/
+pvm3/console/MINGW/
+pvm3/hoster/MINGW/
+pvm3/pvmgs/MINGW/
+pvm3/src/MINGW/
+pvm3/tracer/MINGW/
+
 
 
