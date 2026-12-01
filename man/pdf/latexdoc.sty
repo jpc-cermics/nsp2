@@ -1,26 +1,36 @@
 \usepackage{a4wide}
 %\usepackage[french]{babel}
-\usepackage[dvips]{epsfig} 
+\usepackage{epsfig} 
 \usepackage[latin1]{inputenc}
 \usepackage{verbatim,moreverb,alltt}
 \usepackage{makeidx}
 \usepackage{amsmath}
 \usepackage{amsfonts}
 \usepackage{fancyvrb}
-\usepackage[dvips]{hyperref}
-\usepackage[dvips]{color}
+\usepackage{hyperref}
+\usepackage[dvipsnames]{color}
+
 \newenvironment{mansection}[1]{\newpage\section*{\color[named]{Blue} #1}}
 
 \def\mansep{ -- }
 
-\def\short#1#2{%
+\def\short{\item\begingroup\catcode`\_=12 \short@}
+\def\short@#1#2{%
   \index{#1}\hypertarget{#1}{}
-  \texttt{#1} \mansep #2}%
+  \texttt{#1} \mansep #2\endgroup}%
+
+% \short writes a raw _ in the .idx file (e.g. put_matrix): make _ active
+% (printing \textunderscore) while the .ind file is read by \printindex
+\begingroup\catcode`\_=\active
+\gdef\nsp@activeunderscore{\catcode`\_=\active \def_{\textunderscore}}
+\endgroup
+\AtBeginDocument{%
+  \let\nsp@printindex\printindex
+  \def\printindex{\begingroup\nsp@activeunderscore\nsp@printindex\endgroup}}
 
 \def\shortunder#1#2#3{%
   \index{#1}\hypertarget{#2}{}
   \texttt{#1} \mansep #3}%
-
 
 %% mandesc with color in latex 
 \newsavebox{\manbox}
@@ -39,11 +49,19 @@
   \renewcommand{\descriptionlabel}[1]{\hspace{\labelsep}\texttt{##1}}%
   \begin{description}}{\end{description}}
 
-\def\vname#1{\item \texttt{#1}}
+% \vname accepts a raw _ in its argument (catcode changed before reading it)
+\def\vname{\item\begingroup\catcode`\_=12 \vname@}
+\def\vname@#1{\texttt{#1}\endgroup}
 \renewenvironment{varlist}{%
   \begin{itemize}}{\end{itemize}}
 
-\def\manlink#1#2{{#1} (\ref{#2})\quad}
+% \manlink also accepts a raw _ in its arguments
+\def\manlink{\begingroup\catcode`\_=12 \manlink@}
+\def\manlink@#1#2{\hyperlink{#2}{#1}\endgroup\quad}
+
+% also defined in ../html/common.tex (needed by src/model/model.tex)
+\def\coloritem#1{\item #1}
+\newenvironment{nbitemize}{\begin{itemize}}{\end{itemize}}
 
 \def\itemdesc#1{{\color[named]{Maroon}#1}}
 

@@ -51,8 +51,8 @@ by \verb+g_date+ in the glib. The following manual is copied from the glib manua
     this routine may change the day of the month (because the destination month may not have the current day in it). 
     \vname{D.add_years[n]}: increments a date by some number of years. If the date is February 29, 
     and the destination year is not a leap year, the date will be changed to February 28. 
-    \vname{D.clamp[date_min,date_max]}: If date is prior to min_date, sets date equal to min_date. If date falls 
-    after max_date, sets date equal to max_date. 
+    \vname{D.clamp[date_min,date_max]}: If date is prior to \verb+min_date+, sets date equal to \verb+min_date+. If date falls 
+    after \verb+max_date+, sets date equal to \verb+max_date+. 
     \vname{D.compare[D1]}: qsort()-style comparison function for dates.
     \vname{D.days_between[D1]}: Computes the number of days between \verb+D+ and \verb+D1+.
     If \verb+D1+ is prior to \verb+D+, the returned value is negative. 
@@ -72,11 +72,11 @@ by \verb+g_date+ in the glib. The following manual is copied from the glib manua
     \vname{D.order[D1]}: checks if \verb+D+ is less than or equal to \verb+D1+, and swap the values if this is not the case.
     \vname{D.set_day[day]}: sets the day of the month for a gdate. If the resulting day-month-year triplet is invalid, the date will be invalid.
     \vname{D.set_dmy[day,month,year]}: sets the value of a gdate from a day, month, and year. 
-    The day-month-year triplet must be valid; if you aren't sure it is, call g_date_valid_dmy() to check before you set it.
+    The day-month-year triplet must be valid; if you aren't sure it is, call \verb+g_date_valid_dmy()+ to check before you set it.
     \vname{D.set_julian[n]}: sets the value of a gdate from a Julian day number.
     \vname{D.set_month[month]}: sets the month of the year for a gdate. If the resulting day-month-year triplet is invalid, the date will be invalid.
-    \vname{D.set_parse[str]}: parses a user-inputted string str, and try to figure out what date it represents, taking the current locale into account. If the string is successfully parsed, the date will be valid after the call. Otherwise, it will be invalid. You should check using g_date_valid() to see whether the parsing succeeded.
-    \vname{D.set_time_t[d]}: sets the value of a date from a time_t value.
+    \vname{D.set_parse[str]}: parses a user-inputted string str, and try to figure out what date it represents, taking the current locale into account. If the string is successfully parsed, the date will be valid after the call. Otherwise, it will be invalid. You should check using \verb+g_date_valid()+ to see whether the parsing succeeded.
+    \vname{D.set_time_t[d]}: sets the value of a date from a \verb+time_t+ value.
     \vname{D.set_year[n]}: sets the year for a gdate. If the resulting day-month-year triplet is invalid, the date will be invalid.
     \vname{D.strftime[format]}: generates a printed representation of the date, in a locale-specific way. Works just like the standard C strftime() function, but only accepts date-related formats; time-related formats give undefined results. Date must be valid.
     \vname{D.subtract_days[n]}: moves a date some number of days into the past. To move by weeks, just move by weeks*7 days. 
