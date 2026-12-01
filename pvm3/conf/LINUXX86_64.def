@@ -24,7 +24,7 @@ NSPXDR_INCLUDES=-I../../../src/libxdr-n/nspxdr
 LTIRPC_INCLUDES=`pkg-config libtirpc --cflags`
 NSPXDR_LIBS= ../../../libs/xdr.a
 LTIRPC_LIBS=`pkg-config libtirpc --libs`
-WITH_FPIC=
+WITH_FPIC=-fPIC
 WITHOUT_FPIC=
 
 ARCHCFLAGS	= \
@@ -33,11 +33,11 @@ ARCHCFLAGS	= \
 		  -DHASSTDINT -DCTIMEISTIMET -DSYSERRISCONST -DNOTMPNAM \
 		  -DUSESTRERROR -DSYSVSTR -DHASSTDLIB -DSOCKLENISsocklen_t \
 		  -Wno-implicit-int  -Wno-implicit-function-declaration -Wno-unused-result \
-		  $(_INCLUDES) $(WITHOUT_FPIC) \
+		  $(NSPXDR_INCLUDES) $(WITHOUT_FPIC) \
 		  
-ARCHDLIB	= -L/usr/lib64 $(_LIBS)
+ARCHDLIB	= -L/usr/lib64 $(NSPXDR_LIBS)
 ARCHDOBJ	=
-ARCHLIB		= $(_LIBS)
+ARCHLIB		= $(NSPXDR_LIBS)
 HASRANLIB	=	t
 AR		=	ar
 PVM_ARCH	=	LINUX64
