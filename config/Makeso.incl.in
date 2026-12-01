@@ -38,7 +38,12 @@ LTCOMPILE = $(LIBTOOL) --mode=compile $(QUIET) $(CC) $(INCLUDES) $(CPPFLAGS) $(C
 FLTCOMPILE = $(LIBTOOL) --mode=compile $(QUIET) $(FC) $(INCLUDES) $(FFLAGS)
 CXXLTCOMPILE = $(LIBTOOL) --mode=compile $(QUIET) $(CXX) $(INCLUDES) $(CXXFLAGS)
 
-LINK = $(LIBTOOL) --mode=link $(QUIET) $(CC) $(CFLAGS) $(LDFLAGS)  $(FLIBS) $(OTHERLIBS) -o $@
+# on mingw, -luuid (added by gtk pkg-config) is a static-only archive which makes
+# libtool refuse to build a dll: filter it out (OTHERLIBS may contain backquotes,
+# hence the $(shell echo ...) expansion).
+OTHERLIBS_FILTERED = $(filter-out -luuid,$(shell echo $(OTHERLIBS)))
+
+LINK = $(LIBTOOL) --mode=link $(QUIET) $(CC) $(CFLAGS) $(LDFLAGS)  $(FLIBS) $(OTHERLIBS_FILTERED) -o $@
 
 OBJECTS = $(OBJS:.o=.lo)
 LIBRARY_NAME = $(LIBRARY:.a=)
