@@ -91,6 +91,10 @@ endif
 ifneq (@PKG_CONFIG_SYSROOT_DIR@,)
 export PKG_CONFIG_SYSROOT_DIR = @PKG_CONFIG_SYSROOT_DIR@
 endif
+# MSYS2 environment directory (used by config/crosscopy-msys2.sh)
+ifneq (@MSYS2_PREFIX@,)
+export MSYS2_PREFIX = @MSYS2_PREFIX@
+endif
 #
 # PVM 
 #

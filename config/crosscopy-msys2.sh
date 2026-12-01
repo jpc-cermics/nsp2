@@ -1,10 +1,10 @@
 #!/bin/bash
 # Populate bin/, lib/, share/ and etc/ with the runtime files of the MSYS2
-# packages (mingw64) installed in a sysroot, for a cross-compiled nsp.
+# packages (ucrt64 or mingw64) installed in a sysroot, for a cross-compiled nsp.
 #   ./config/crosscopy-msys2.sh [host [version]]   (make cross-populate)
 # the arguments (same as crosscopy-gtk3.sh) are ignored; the msys2 prefix is
-# $MSYS2_PREFIX or $PKG_CONFIG_SYSROOT_DIR/mingw64 (exported by Makefile.incl)
-# or /opt/msys2/mingw64.
+# $MSYS2_PREFIX (exported by Makefile.incl), or the ucrt64 or mingw64
+# directory of $PKG_CONFIG_SYSROOT_DIR, or /opt/msys2/mingw64.
 #
 # Unlike crosscopy-gtk3.sh (fixed list of dlls copied from /mingw64), the
 # dlls are found by following the imports of bin/*.exe and of the nsp dlls,
@@ -13,7 +13,17 @@
 # are generated here: gschemas.compiled, loaders.cache, graphviz config.
 
 set -e
-M=${MSYS2_PREFIX:-${PKG_CONFIG_SYSROOT_DIR:-/opt/msys2}/mingw64}
+M=$MSYS2_PREFIX
+if [ -z "$M" ]; then
+    for env in ucrt64 mingw64; do
+        if [ -d "${PKG_CONFIG_SYSROOT_DIR:-/opt/msys2}/$env/bin" ]; then
+            M=${PKG_CONFIG_SYSROOT_DIR:-/opt/msys2}/$env; break
+        fi
+    done
+fi
+M=${M:-/opt/msys2/mingw64}
+# other places from which dlls may have been copied by a previous populate
+OTHERS="/opt/msys2/mingw64/bin /opt/msys2-ucrt/ucrt64/bin"
 OBJDUMP=x86_64-w64-mingw32-objdump
 OPENSUSE=/usr/x86_64-w64-mingw32
 
@@ -22,12 +32,14 @@ if [ ! -d "$M/bin" ]; then
 fi
 echo "populate bin, lib, share, etc from $M"
 
-# 1. remove dlls copied by a previous populate (msys2 or opensuse) but keep
-#    the dlls built by nsp (libnsp.dll, ...)
+# 1. remove dlls copied by a previous populate (msys2 ucrt64/mingw64 or
+#    opensuse) but keep the dlls built by nsp (libnsp.dll, ...)
 for f in bin/*.dll bin/gspawn-win*.exe; do
     [ -e "$f" ] || continue
     b=$(basename "$f")
-    if [ -f "$M/bin/$b" ] || [ -f "$OPENSUSE/bin/$b" ]; then rm -f "$f"; fi
+    for d in "$M/bin" "$OPENSUSE/bin" $OTHERS; do
+        if [ -f "$d/$b" ]; then rm -f "$f"; break; fi
+    done
 done
 rm -f bin/config6 bin/config8
 

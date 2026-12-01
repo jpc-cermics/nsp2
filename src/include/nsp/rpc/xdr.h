@@ -126,8 +126,14 @@ enum xdr_op {
  * to be decoded.  If this pointer is 0, then the type routines should
  * allocate dynamic storage of the appropriate size and return it.
  * bool_t	(*xdrproc_t)(XDR *, caddr_t *);
+ *
+ * It cannot be fully prototyped since some xdr routines take three
+ * arguments: as in libtirpc/glibc use a variadic prototype. The old
+ * K&R declaration bool_t (*xdrproc_t)() means "no argument" in C23,
+ * the default C standard of gcc >= 15.
  */
-typedef	bool_t (*xdrproc_t)();
+typedef struct XDR XDR;
+typedef	bool_t (*xdrproc_t)(XDR *, ...);
 
 /*
  * The XDR handle.
@@ -135,7 +141,6 @@ typedef	bool_t (*xdrproc_t)();
  * an operations vector for the particular implementation (e.g. see xdr_mem.c),
  * and two private fields for the use of the particular implementation.
  */
-typedef struct XDR XDR;
 
 struct XDR {
   enum xdr_op	x_op;		/* operation; fast additional param */
@@ -338,7 +343,7 @@ struct netobj {
   char	*n_bytes;
 };
 typedef struct netobj netobj;
-extern bool_t   xdr_netobj();
+extern bool_t   xdr_netobj(XDR *, struct netobj *);
 
 /*
  * These are the public routines for the various implementations of

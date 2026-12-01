@@ -133,8 +133,19 @@ $(LIBRARY_NAME).dia	: $(LIBRARY_NAME).la $(LIBRARY_NAME).tst
 # produce also a lib file
 
 CROSS=@CROSS@
-LIBEXE=@LIBEXE@
 LIB_TARGET=@LIB_TARGET@
+
+# The program used to produce the .lib file is searched when make runs:
+# this file is also used to compile toolboxes after installation, for
+# example directly on windows with msys2 gcc, where the program found at
+# configure time (e.g. /usr/bin/llvm-lib-21) does not exist.
+# We try in order: the configure choice, llvm-lib, lib.exe (visual).
+# LIBEXE=... on the make command line forces a program.
+LIBEXE_CONFIGURE=@LIBEXE@
+nsp_find_prog = $(firstword $(wildcard $(1)) \
+	$(foreach d,$(subst :, ,$(PATH)),$(wildcard $(d)/$(1) $(d)/$(1).exe)))
+LIBEXE ?= $(firstword $(call nsp_find_prog,$(LIBEXE_CONFIGURE)) \
+	$(call nsp_find_prog,llvm-lib) $(call nsp_find_prog,lib.exe))
 
 ifeq ($(CROSS),yes)
 
@@ -143,7 +154,11 @@ all :: $(LIBRARY_NAME).lib
 endif
 
 $(LIBRARY_NAME).lib: $(LIBRARY_NAME).la $(LIBRARY_NAME).def
+ifneq ($(strip $(LIBEXE)),)
 	@$(LIBEXE) /machine:$(TARGET_MACHINE) /def:$(LIBRARY_NAME).def /out:$(LIBRARY_NAME).lib
+else
+	@echo "Warning: $(LIBRARY_NAME).lib not created (neither llvm-lib nor lib.exe found)"
+endif
 
 distclean::
 	@$(RM) $(LIBRARY_NAME).dll $(LIBRARY_NAME).dll.a $(LIBRARY_NAME).exp

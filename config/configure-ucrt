@@ -1,0 +1,15 @@
+#!/bin/bash
+# comme config/configure-msys2 mais avec le runtime UCRT (à lancer depuis
+# la racine de nsp : ./config/configure-ucrt) :
+#  - gcc croisé UCRT de /opt/mingw-ucrt
+#    (voir /usr/local/src/mingw64-build/ucrt-toolchain)
+#  - paquets MSYS2 ucrt64 de /opt/msys2-ucrt
+#    (voir /usr/local/src/mingw64-build/scripts/withmsys2-ucrt)
+source /usr/local/src/mingw64-build/scripts/withmsys2-ucrt
+# compilateurs avec chemin absolu : sinon make, lancé sans withucrt,
+# prendrait le gcc mingw-w64 d'Ubuntu (msvcrt) qui a le même nom
+U=${MINGW_UCRT_PREFIX:-/opt/mingw-ucrt}/bin/x86_64-w64-mingw32
+# openblas fournit blas et lapack, configure ne le cherche pas tout seul
+./configure --host=x86_64-w64-mingw32 --without-pvm \
+	    --with-blas=openblas --with-lapack=openblas \
+	    CC=$U-gcc CXX=$U-g++ F77=$U-gfortran FC=$U-gfortran "$@"

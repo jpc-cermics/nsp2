@@ -691,11 +691,34 @@ AC_CHECK_FILE_ALWAYS("/mingw64/bin/lib",[mingw64_libexe_exists="yes"], [mingw64_
 AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib.exe",[msys2_i686_libexe_exists="yes"], [msys2_i686_libexe_exists="no"])
 AC_CHECK_FILE_ALWAYS("/mingw32/bin/lib",[mingw32_libexe_exists="yes"], [mingw32_libexe_exists="no"])
 
+# llvm-lib (LLVM, native linux program) accepts the same arguments than the
+# visual lib.exe (/machine: /def: /out:) and produces the same import
+# libraries without wine: it is preferred to lib.exe when found.
+# Use LLVM_LIB=no to disable it and use lib.exe.
+AC_ARG_VAR([LLVM_LIB], [llvm-lib program used in place of lib.exe to produce .lib files (no to disable)])
+if test "x$LLVM_LIB" != "xno"; then
+  AC_PATH_PROGS([LLVM_LIB], [llvm-lib llvm-lib-22 llvm-lib-21 llvm-lib-20 llvm-lib-19 llvm-lib-18 llvm-lib-17 llvm-lib-16 llvm-lib-15 llvm-lib-14 llvm-lib-13])
+fi
+
 CROSS_COPIER=crosscopy-gtk3.sh
 # MSYS2 packages installed in a sysroot (PKG_CONFIG_SYSROOT_DIR, see
-# myconfigure-msys2): copy runtime files from there, following dll imports
-if test -n "$PKG_CONFIG_SYSROOT_DIR" -a -d "$PKG_CONFIG_SYSROOT_DIR/mingw64/bin"; then
+# config/configure-msys2 and config/configure-ucrt). MSYS2_PREFIX is the msys2
+# environment directory: $PKG_CONFIG_SYSROOT_DIR/ucrt64 (ucrt runtime)
+# or $PKG_CONFIG_SYSROOT_DIR/mingw64 (msvcrt runtime), it can also be
+# given in the environment (exported by withmsys2 and withmsys2-ucrt).
+AC_ARG_VAR([MSYS2_PREFIX], [MSYS2 environment directory (e.g. /opt/msys2-ucrt/ucrt64) for cross-compilation])
+if test -z "$MSYS2_PREFIX" -a -n "$PKG_CONFIG_SYSROOT_DIR"; then
+  for msys2_env in ucrt64 mingw64; do
+    if test -d "$PKG_CONFIG_SYSROOT_DIR/$msys2_env/bin"; then
+      MSYS2_PREFIX="$PKG_CONFIG_SYSROOT_DIR/$msys2_env"
+      break
+    fi
+  done
+fi
+if test -n "$MSYS2_PREFIX" -a -d "$MSYS2_PREFIX/bin"; then
+  # copy runtime files from there, following dll imports
   CROSS_COPIER=crosscopy-msys2.sh
+  AC_MSG_NOTICE([using MSYS2 packages from $MSYS2_PREFIX])
 fi
 
 case "$host" in
@@ -716,10 +739,19 @@ case "$host" in
        LIB_TARGET=yes
     fi
     if test "$mingw64_libexe_exists" = "yes"; then
-       # mingw64 on linux 
+       # mingw64 on linux
        LIBEXE=/mingw64/bin/lib
        SHAREDWIN32=shared-win32-and-lib
        LIB_TARGET=yes
+    fi
+    if test -n "$LLVM_LIB" -a "x$LLVM_LIB" != "xno"; then
+       # llvm-lib: preferred to lib.exe (no wine needed)
+       LIBEXE="$LLVM_LIB"
+       SHAREDWIN32=shared-win32-and-lib
+       LIB_TARGET=yes
+    fi
+    if test -n "$LIBEXE"; then
+       AC_MSG_NOTICE([using $LIBEXE to produce .lib files])
     fi
     ;;
   i686-pc-mingw32 )

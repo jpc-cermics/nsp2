@@ -511,7 +511,7 @@ int int_spqr_create(Stack stack, int rhs, int opt, int lhs)
 /* standard qr interface for sparses matrices (for compatibility) 
  */
 
-int nsp_spqr_get_qr(NspSpqr *self,cholmod_sparse *Q,cholmod_sparse *R, long *E, long rk,
+int nsp_spqr_get_qr(NspSpqr *self,cholmod_sparse *Q,cholmod_sparse *R, int64_t *E, long rk,
 		    NspSpColMatrix **Qs, NspSpColMatrix **Rs, NspMatrix **Es, NspMatrix **Rk, int nargs)
 {
   int nc = self->obj->A->ncol;
@@ -537,7 +537,7 @@ int nsp_spqr_get_qr(NspSpqr *self,cholmod_sparse *Q,cholmod_sparse *R, long *E, 
 	{
 	  for (i = 0 ; i < nc ; i++) (*Es)->R[i]= (E[i]+1);
 	  /* need to clean E */
-	  cholmod_l_free (nc, sizeof (long), E, &(self->obj->Common)) ;
+	  cholmod_l_free (nc, sizeof (int64_t), E, &(self->obj->Common)) ;
 	}
     }
   if ( nargs >=4 )
@@ -558,7 +558,8 @@ int int_spqr_qr(Stack stack, int rhs, int opt, int lhs)
 {
   cholmod_sparse *Q=NULL;   // m-by-e sparse matrix
   cholmod_sparse *R=NULL;     // e-by-n sparse matrix
-  long *E=NULL;               // size n column permutation, NULL if identity
+  /* int64_t and not long: long is 32 bits on windows (SuiteSparse uses int64_t) */
+  int64_t *E=NULL;            // size n column permutation, NULL if identity
   long econ=-1;
   long rk;
   NspSpColMatrix *Qs = NULL,*Rs = NULL;
@@ -835,7 +836,8 @@ static int int_spqr_meth_get_qr(NspSpqr *self,Stack stack, int rhs, int opt, int
   long econ;  
   cholmod_sparse *Q=NULL;   // m-by-e sparse matrix
   cholmod_sparse *R=NULL;     // e-by-n sparse matrix
-  long *E=NULL;               // size n column permutation, NULL if identity
+  /* int64_t and not long: long is 32 bits on windows (SuiteSparse uses int64_t) */
+  int64_t *E=NULL;            // size n column permutation, NULL if identity
   NspSpColMatrix *Qs,*Rs;
 
   CheckStdRhs(0,0);
