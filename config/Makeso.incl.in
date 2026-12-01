@@ -42,8 +42,9 @@ CXXLTCOMPILE = $(LIBTOOL) --mode=compile $(QUIET) $(CXX) $(INCLUDES) $(CXXFLAGS)
 # libtool refuse to build a dll: filter it out (OTHERLIBS may contain backquotes,
 # hence the $(shell echo ...) expansion).
 OTHERLIBS_FILTERED = $(filter-out -luuid,$(shell echo $(OTHERLIBS)))
+LDFLAGS_FILTERED = $(filter-out -luuid,$(shell echo $(LDFLAGS)))
 
-LINK = $(LIBTOOL) --mode=link $(QUIET) $(CC) $(CFLAGS) $(LDFLAGS)  $(FLIBS) $(OTHERLIBS_FILTERED) -o $@
+LINK = $(LIBTOOL) --mode=link $(QUIET) $(CC) $(CFLAGS) $(LDFLAGS_FILTERED) $(FLIBS) $(OTHERLIBS_FILTERED) -o $@
 
 OBJECTS = $(OBJS:.o=.lo)
 LIBRARY_NAME = $(LIBRARY:.a=)
