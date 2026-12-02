@@ -571,6 +571,47 @@ parse_color (const gchar *value,
   return TRUE;
 }
 
+/* Get the colors that the current gtk theme gives to gnome-terminal
+ * screens (css selector "terminal-window .terminal-screen"), which is
+ * what gnome-terminal uses when its profile uses theme colors
+ * (e.g. Yaru gives #300A24 background and white foreground).
+ * Returns FALSE when the theme does not provide such colors.
+ */
+
+static gboolean
+get_gnome_terminal_theme_colors (GdkRGBA *fg, GdkRGBA *bg)
+{
+  GtkWidgetPath *path;
+  GtkStyleContext *ctx;
+  gint pos;
+  GdkRGBA *bg_color = NULL;
+
+  path = gtk_widget_path_new ();
+  pos = gtk_widget_path_append_type (path, GTK_TYPE_WINDOW);
+  gtk_widget_path_iter_set_object_name (path, pos, "terminal-window");
+  gtk_widget_path_iter_add_class (path, pos, "background");
+  pos = gtk_widget_path_append_type (path, VTE_TYPE_TERMINAL);
+  gtk_widget_path_iter_set_object_name (path, pos, "vte-terminal");
+  gtk_widget_path_iter_add_class (path, pos, "terminal-screen");
+
+  ctx = gtk_style_context_new ();
+  gtk_style_context_set_screen (ctx, gdk_screen_get_default ());
+  gtk_style_context_set_path (ctx, path);
+  gtk_style_context_set_state (ctx, GTK_STATE_FLAG_NORMAL);
+  gtk_style_context_get_color (ctx, GTK_STATE_FLAG_NORMAL, fg);
+  gtk_style_context_get (ctx, GTK_STATE_FLAG_NORMAL, "background-color", &bg_color, NULL);
+  g_object_unref (ctx);
+  gtk_widget_path_unref (path);
+
+  if (bg_color == NULL) return FALSE;
+  *bg = *bg_color;
+  gdk_rgba_free (bg_color);
+  /* a transparent background means the theme says nothing */
+  if (bg->alpha == 0.0) return FALSE;
+  bg->alpha = 1.0;
+  return TRUE;
+}
+
 static void
 add_dingus (VteTerminal *terminal,
             char **dingus)
@@ -702,7 +743,8 @@ main(int argc, char **argv)
     icon_title = FALSE, shell = TRUE,
     reverse = -3,  use_geometry_hints = TRUE,
     use_scrolled_window = FALSE,
-    show_object_notifications = FALSE, rewrap = TRUE, dark_theme = FALSE;
+    show_object_notifications = FALSE, rewrap = TRUE, dark_theme = FALSE,
+    use_terminal_colors = FALSE;
   char *geometry = NULL;
   gint lines = -1;
   const char *message = "Launching interactive shell...\r\n";
@@ -1128,13 +1170,22 @@ main(int argc, char **argv)
     }
 
   /* mix between dark_theme (TRUE|FALSE) and reverse (TRUE|FALSE) */
-  
+
   dark_theme = ( theme_bg.red == 1.0 && theme_bg.green == 1.0 && theme_bg.blue == 1.0 ) ?
     FALSE : TRUE ;
+  /* dark theme: use gnome-terminal colors (e.g aubergine for Yaru-dark)
+   * light theme: white background and black foreground (see below)
+   */
+  use_terminal_colors = dark_theme && (reverse == -3)
+    && get_gnome_terminal_theme_colors (&fore, &back);
   reverse = (dark_theme) ? ((reverse == -3) ? TRUE : !reverse)
     : ((reverse == -3) ? FALSE : reverse);
-  
-  if (!reverse)
+
+  if (use_terminal_colors)
+    {
+      /* same colors as gnome-terminal (dark theme and no --reverse) */
+    }
+  else if (!reverse)
     {
       back.red = back.green = back.blue = 1.0; back.alpha = 1.0;
       fore.red = fore.green = fore.blue = 0.0; fore.alpha = 1.0;
