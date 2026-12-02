@@ -1053,8 +1053,9 @@
     %   "\mintednsp@codefile"
     % \fi
   }%
-  % For debugging, uncomment: %%%%
-  \immediate\typeout{\mintednsp@cmd}%
+  % Display the command only if \mintednspverbose is defined
+  % (MINTED_VERBOSE=1 make manual)
+  \ifdefined\mintednspverbose\immediate\typeout{\mintednsp@cmd}\fi
   % %%%%
   \ifthenelse{\boolean{mintednsp@cache}}%
     {%
