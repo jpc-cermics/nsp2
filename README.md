@@ -52,6 +52,14 @@ sudo apt install \
 | MongoDB | `libmongoc-dev`, `libbson-dev` |
 | HTML help browser | `libwebkit2gtk-4.1-dev`.
 
+## running nsp 
+
+The script bin/nsp will detect how to launch nsp 
+
+- Wayland with XWayland: nsp with an x11 backend 
+  this will work if the xwayland package is installed 
+- Wayland without XWayland: nsp will use nsp -tv
+- else: nsp -nw 
 
 ## Cross-compiling for Windows from Linux
 
