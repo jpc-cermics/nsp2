@@ -5,7 +5,7 @@ all:: manual
 MANPAGE=model/model.tex
 
 manual::
-	./htlatex ../manual 'manual,html,3,section+,next,notoc*' ' -cunihtf' '' '\def\manname{$(MANPAGE)}'
+	./htlatex ../manual 'manual,html,3,section+,next,notoc*,pic-align' ' -cunihtf' '' '\def\manname{$(MANPAGE)}'
 	$(RM) -f  manual.css
 	cp ../../html/manual.css manual.css
 
@@ -35,5 +35,6 @@ distclean::
 	@$(RM) manual.xref*
 	@$(RM) *.aux
 	@$(RM) manual*.png
+	@$(RM) -fr _mintednsp-manual
 
 clean	::

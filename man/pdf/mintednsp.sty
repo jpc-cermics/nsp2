@@ -1023,7 +1023,7 @@
   \immediate\closeout\FV@OutFile\endgroup\@esphack
   \setcounter{FancyVerbLine}{\value{mintednsp@FancyVerbLineTemp}}}%
 \ifcsname MintedPygmentize\endcsname\else
-  \newcommand{\MintedPygmentize}{../../../bin/nsp}
+  \newcommand{\MintedPygmentize}{../../bin/nsp}
 \fi
 \newcommand{\mintednsp@pygmentize}[2][\mintednsp@outputdir\mintednsp@jobname.pyg]{%
   \ifthenelse{\equal{\mintednsp@get@opt{autogobble}{false}}{true}}%
@@ -1053,8 +1053,9 @@
     %   "\mintednsp@codefile"
     % \fi
   }%
-  % For debugging, uncomment: %%%%
-  \immediate\typeout{\mintednsp@cmd}%
+  % Display the command only if \mintednspverbose is defined
+  % (MINTED_VERBOSE=1 make manual)
+  \ifdefined\mintednspverbose\immediate\typeout{\mintednsp@cmd}\fi
   % %%%%
   \ifthenelse{\boolean{mintednsp@cache}}%
     {%

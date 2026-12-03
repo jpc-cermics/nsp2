@@ -2,6 +2,10 @@
 
 \usepackage{latexdoc}
 \usepackage{mintednsp}
+\usepackage{nsp}
+
+\def\R{{\mathbb R}}
+\def\N{{\mathbb N}}
 
 \def\mansrc{../src/}
 
@@ -21,13 +25,35 @@
 
 \tableofcontents 
 
-\include{strings}
-\include{lists}
-\include{misc}
-\include{model}
+\input{datatypes}
+\input{basicnumarrays}
+\input{arrays}
+\input{basicnumarrays}
+\input{strings}
+\input{numbers}
+\input{misc}
+\input{numerics}
+\input{sorting}
+\input{linalg}
+\input{statistics}
+\input{gui}
+\input{graphics}
+\input{system}
+\input{sounds}
+\input{signal}
+\input{control}
+\input{robust}
 
 \chapter{Index}
 \printindex
 
 \end{document}
+
+
+
+\chapter{Index}
+\printindex
+
+\end{document}
+
 

@@ -12,14 +12,14 @@ SHELL=/bin/bash
 # July 2022
 
 manual:
-	./htlatex ../manual 'manual,html,3,section+,next,notoc*' ' -cunihtf' ''
+	./htlatex ../manual 'manual,html,3,section+,next,notoc*,pic-align' ' -cunihtf' ''
 	@cp ../manual.css manual.css
 
 all:: manual-silent index-silent manual2-silent  manualindex 
 
 manual-silent manual2-silent:
 	@echo -n "running htlatex..."
-	@./htlatex ../manual 'manual,html,3,section+,next,notoc*' ' -cunihtf' '' >& /dev/null
+	@./htlatex ../manual 'manual,html,3,section+,next,notoc*,pic-align' ' -cunihtf' '' >& /dev/null
 	@cp ../manual.css manual.css
 	@echo "done"
 
