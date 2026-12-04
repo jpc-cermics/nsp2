@@ -1388,33 +1388,9 @@ if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
      fi
 fi
 
-###########################
-# check for WebKit version 1 (webkitgtk-3.0)
-###########################
-
 if test xx"$have_webkit2" != xx"yes"; then 
   HELP_OBJS=
   WEBKIT_GEN=
-
-  if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then 
-    # only checks if gtk is selected 
-    WEBKIT=webkitgtk-3.0
-  
-    PKG_CHECK_MODULES(webkit, $WEBKIT , have_webkit=yes, have_webkit=no)
-    if test "x${have_webkit}" = "xyes" ; then
-       GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS $WEBKIT"
-       GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
-       GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-       GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-       WEBKIT_GEN="webkit.o"
-       HELP_OBJS="helpwebkit.o helpwebkit-1.o eggfindbar.o"
-       AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
-       PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
-       if test "x${have_webkit_zoom}" = "xyes" ; then
-       	AC_DEFINE(HAVE_WEBKIT_ZOOM,[] , [Whether WebKit has zoom API])
-       fi
-    fi
-  fi
 fi
 
 ###############################
@@ -1468,7 +1444,7 @@ else
        	AC_DEFINE(HAVE_GTKSOURCEVIEW_CONTEXT_CLASS,[] , [Whether gtksourceview-4 has context_class API])
        fi
     else
-       AC_MSG_WARN([gtksourceview-4 not found: install libgtksourceview-4-dev (Debian/Ubuntu)])
+       AC_MSG_ERROR([gtksourceview-4 not found: install libgtksourceview-4-dev (Debian/Ubuntu)])
     fi
 fi
 

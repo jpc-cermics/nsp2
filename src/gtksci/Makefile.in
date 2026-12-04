@@ -62,7 +62,7 @@ distclean::
 nsp_ico.o: nsp.rc nsp.ico
 	$(RC) nsp.rc nsp_ico.o
 
-edit.o: gtktextview.c gtksourceview.c
+edit.o: gtksourceview.c
 
 # to be added when target is win32 
 # 

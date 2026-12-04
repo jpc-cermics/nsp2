@@ -1,7 +1,7 @@
 .SUFFIXES: .defs .diff .idiff .c $(SUFFIXES)
 SHELL = /bin/sh
 
-ALL=  pango.c atk.c gdk.c gtk.c webkit.c gvalue.c girepository.c gio.c cairo.c glib.c gparamspec.c gtksourceview.c
+ALL=  pango.c atk.c gdk.c gtk.c gvalue.c girepository.c gio.c cairo.c glib.c gparamspec.c gtksourceview.c
 
 DIFF=$(patsubst %.c,%.diff,$(ALL))
 
@@ -26,7 +26,6 @@ pango.c: pango.defs pango.override pango-types.defs
 atk.c: atk.defs atk.override atk-types.defs
 gdk.c: gdk.defs gdk.override gdk-types.defs
 gtk.c: gtk.defs gtk.override gtk-types.defs
-webkit.c: webkit.defs webkit.override
 gvalue.c: gvalue.defs gvalue.override
 gparamspec.c: gparamspec.defs gparamspec.override
 cairo.c: cairo.defs cairo.override cairo-types.defs

@@ -36,7 +36,6 @@
 #include <nsp/smatrix.h>
 
 #include "../system/regexp.h"
-#include "eggfindbar.h"
 
 /* on windows TRUE and FALSE are undef by
  * "nsp/object.h"

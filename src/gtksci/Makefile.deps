@@ -25,7 +25,6 @@ edit.o: edit.c ../include/nsp/config.h \
  ../include/nsp/nsptcl.h ../include/nsp/stack.h \
  ../include/nsp/interf.h ../include/nsp/dstring.h \
  ../include/nsp/system.h
-eggfindbar.o: eggfindbar.c    eggfindbar.h
 helpwebkit.o: helpwebkit.c    ../include/nsp/nsp.h \
  ../include/nsp/machine.h ../include/nsp/config.h \
  ../include/nsp/package_undef.h ../include/nsp/object.h \
@@ -37,7 +36,7 @@ helpwebkit.o: helpwebkit.c    ../include/nsp/nsp.h \
  ../include/nsp/sciio.h ../include/nsp/user-prefs.h \
  ../include/nsp/tokenizer.h ../include/nsp/plisttoken.h \
  ../include/nsp/file.h ../include/nsp/smatrix.h \
- ../system/regexp.h ../include/nsp/dstring.h eggfindbar.h \
+ ../system/regexp.h ../include/nsp/dstring.h \
  ../include/nsp/interf.h ../include/nsp/nsptcl.h \
  ../include/nsp/stack.h ../include/nsp/nspthreads.h
 io.o: io.c  ../include/nsp/math.h \

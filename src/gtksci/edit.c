@@ -21,8 +21,4 @@
 
 #include <nsp/config.h>
 
-#ifdef  HAVE_GTKSOURCEVIEW
-#include "gtksourceview.c"
-#else 
-#include "gtktextview.c"
-#endif 
+#include "gtksourceview.c" 

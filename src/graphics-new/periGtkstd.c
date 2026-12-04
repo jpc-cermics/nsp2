@@ -1549,7 +1549,6 @@ static void xset_fpf_def(BCG *Xgc)
 /* shared by all the drivers */
 
 #include "perigtk/events.c"
-#include "perigtk/actions.c"
 #include "perigtk/init.c"
 
 static void xset_default(BCG *Xgc)

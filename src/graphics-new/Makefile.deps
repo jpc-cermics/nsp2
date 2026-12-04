@@ -220,7 +220,7 @@ periCairoNew.o: periCairoNew.c periGtkstd.c \
  ../include/nsp/gtk/gtkcontainer.h \
  ../include/nsp/gtk/gtkwidget.h \
  ../include/nsp/gtk/gtkobject.h \
- ../include/nsp/gtk/gobject.h perigtk/events.c perigtk/actions.c \
+ ../include/nsp/gtk/gobject.h perigtk/events.c \
  perigtk/init.c perigtk/peridraw_cairo_new.c
 periGTK3GL.o: periGTK3GL.c periGtkstd.c \
  ../include/nsp/math.h \
@@ -255,7 +255,7 @@ periGTK3GL.o: periGTK3GL.c periGtkstd.c \
  ../include/nsp/gtk/gtkcontainer.h \
  ../include/nsp/gtk/gtkwidget.h \
  ../include/nsp/gtk/gtkobject.h \
- ../include/nsp/gtk/gobject.h perigtk/events.c perigtk/actions.c \
+ ../include/nsp/gtk/gobject.h perigtk/events.c \
  perigtk/init.c perigtk/peridraw_gtk3gl.c
 periFig.o: periFig.c ../include/nsp/object.h \
  ../include/nsp/math.h ../include/nsp/machine.h \
@@ -308,7 +308,7 @@ periGtk.o: periGtk.c periGtkstd.c    ../include/nsp/math.h \
  ../include/nsp/gtk/gtkcontainer.h \
  ../include/nsp/gtk/gtkwidget.h \
  ../include/nsp/gtk/gtkobject.h \
- ../include/nsp/gtk/gobject.h perigtk/events.c perigtk/actions.c \
+ ../include/nsp/gtk/gobject.h perigtk/events.c \
  perigtk/init.c perigtk/peridraw_gdk.c perigtk/points.c
 periPos.o: periPos.c ../include/nsp/object.h \
  ../include/nsp/math.h ../include/nsp/machine.h \
