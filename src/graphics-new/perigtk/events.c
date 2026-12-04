@@ -263,8 +263,7 @@ static gint key_press_event_new (GtkWidget *widget, GdkEventKey *event, BCG *gc)
   if ( device == NULL ) 
     {
       GdkDisplay *display=gdk_display_get_default ();
-      GdkDeviceManager *device_manager=gdk_display_get_device_manager(display);
-      device = gdk_device_manager_get_client_pointer(device_manager);
+      device = gdk_seat_get_pointer(gdk_display_get_default_seat(display));
     }
   if (nsp_event_info.getkey == TRUE && (event->keyval >= 0x20) && (event->keyval <= 0xFF))
     {

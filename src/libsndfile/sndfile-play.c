@@ -229,11 +229,6 @@ alsa_open (int channels,unsigned int samplerate)
   /* note: set start threshold to delay start until the ring buffer is full */
   snd_pcm_sw_params_current (alsa_dev, sw_params) ;
 
-  if ((err = snd_pcm_sw_params_set_xfer_align (alsa_dev,sw_params,1)) < 0)
-    {	
-      fprintf (stderr, "cannot set xfer align (%s)\n", snd_strerror (err)) ;
-      return NULL ;
-    } ;
 
 
   start_threshold = (buffer_size / alsa_period_size) * alsa_period_size;

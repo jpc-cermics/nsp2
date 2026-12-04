@@ -218,7 +218,7 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
   NewXgc->figure = Fig;
   nsp_set_current_figure(Fig);
   nsp_set_win_counter(WinNum);
-  gdk_flush();
+  gdk_display_sync(gdk_display_get_default());
   return Fig;
 }
 

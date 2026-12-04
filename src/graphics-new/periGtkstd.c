@@ -212,7 +212,7 @@ static void xselgraphic(BCG *Xgc)
   if ( Xgc == (BCG *)0 || Xgc->private->window ==  NULL)
     initgraphic("",NULL,NULL,NULL,NULL,NULL,'e',NULL,NULL);
   gdk_window_show(gtk_widget_get_window(Xgc->private->window));
-  gdk_flush();
+  gdk_display_sync(gdk_display_get_default());
 }
 
 /**
@@ -1579,8 +1579,8 @@ static gint realize_event_common(GtkWidget *widget, gpointer data)
   g_return_val_if_fail(dd != NULL, FALSE);
   g_return_val_if_fail(dd->private->drawing != NULL, FALSE);
   g_return_val_if_fail(GTK_IS_DRAWING_AREA(dd->private->drawing), FALSE);
-  dd->private->gcursor = gdk_cursor_new(GDK_CROSSHAIR);
-  dd->private->ccursor = gdk_cursor_new(GDK_TOP_LEFT_ARROW);
+  dd->private->gcursor = gdk_cursor_new_for_display(gtk_widget_get_display(dd->private->drawing),GDK_CROSSHAIR);
+  dd->private->ccursor = gdk_cursor_new_for_display(gtk_widget_get_display(dd->private->drawing),GDK_TOP_LEFT_ARROW);
   dd->private->extra_cursor = NULL;
   gdk_window_set_cursor(gtk_widget_get_window(dd->private->drawing), dd->private->ccursor);
   return TRUE;
@@ -1956,7 +1956,7 @@ static gint expose_event_new(GtkWidget *widget, GdkEventExpose *event, gpointer 
   dd->private->invalidated.width = 0;
   dd->private->invalidated.height = 0;
 
-  gdk_flush();
+  gdk_display_sync(gdk_display_get_default());
   return FALSE;
 }
 #endif
@@ -2312,7 +2312,7 @@ void nsp_set_cursor(BCG *Xgc,int id)
     }
   else
     {
-      cursor = gdk_cursor_new(id);
+      cursor = gdk_cursor_new_for_display(gtk_widget_get_display(Xgc->private->drawing),id);
       if ( cursor != NULL)
 	{
 	  gdk_window_set_cursor (gtk_widget_get_window(Xgc->private->drawing),

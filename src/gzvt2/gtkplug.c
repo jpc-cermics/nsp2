@@ -52,7 +52,7 @@ int Xorgetchar()
 
   for( ; ; ) {
     /* always flush writes before waiting */
-    gdk_flush();
+    gdk_display_sync(gdk_display_get_default());
     /* Update the masks and, unless X events are already in the queue,
      * wait for I/O to be possible. 
      */

@@ -1403,7 +1403,6 @@ static View *nsptv_create_view (Buffer *buffer)
   nsptv_buffer_ref (buffer);
 
   view->window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
-  gtk_window_set_wmclass(GTK_WINDOW(view->window),"Nsp","Nsp");
   gtk_window_set_title(GTK_WINDOW(view->window),"Nsp");
     
   g_object_set_data (G_OBJECT (view->window), "view", view);
@@ -1435,9 +1434,7 @@ static View *nsptv_create_view (Buffer *buffer)
   gtk_text_view_set_wrap_mode (GTK_TEXT_VIEW (view->text_view),
                                GTK_WRAP_CHAR); /* GTK_WRAP_WORD */
 
-  PangoFontDescription* p = pango_font_description_from_string("Monospace");
-  gtk_widget_override_font (GTK_WIDGET (view->text_view),p);
-  pango_font_description_free (p);
+  gtk_text_view_set_monospace (GTK_TEXT_VIEW (view->text_view), TRUE);
   gtk_container_set_border_width (GTK_CONTAINER (view->text_view), 5);
 
   g_signal_connect (view->text_view,

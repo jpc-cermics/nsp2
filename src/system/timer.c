@@ -160,9 +160,7 @@ double nsp_cputime_void(void)
 
 int nsp_stimer(void)
 {
-  GTimeVal time;
-  g_get_current_time(&time);
-  return time.tv_usec;
+  return (int) (g_get_real_time() % G_USEC_PER_SEC);
 }
 
 /**
@@ -182,9 +180,7 @@ static double start_time=0;
 double nsp_toc(double *etime)
 {
   double res;
-  GTimeVal time;
-  g_get_current_time(&time);
-  res = (double) time.tv_sec + 1e-6 * (double) time.tv_usec;
+  res = 1e-6 * (double) g_get_real_time();
   res -= (etime != NULL) ? *etime : start_time;
   return res;
 }
@@ -202,9 +198,7 @@ double nsp_toc(double *etime)
 double nsp_tic(int set_start_time)
 {
   double res; 
-  GTimeVal time;
-  g_get_current_time(&time);
-  res =  (double) time.tv_sec + 1e-6 * (double) time.tv_usec;
+  res = 1e-6 * (double) g_get_real_time();
   if ( set_start_time == TRUE )  start_time = res ; 
   return res; 
 }

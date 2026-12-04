@@ -297,7 +297,6 @@ static void nsp_create_gtk_toplevel(gint argc, gchar *argv[])
    */
   window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
   gtk_window_set_title (GTK_WINDOW (window), "Nsp");
-  gtk_window_set_wmclass (GTK_WINDOW (window), "toplevel", "Scilab");
   gtk_widget_set_size_request (window,600,400);
   /* create vbox */
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -355,8 +354,7 @@ void nsp_set_emacs_key_theme(void)
   if ( settings == NULL) return ;
   g_object_get (settings, "gtk-key-theme-name", &default_key_theme, NULL);
   if ( default_key_theme == NULL || strcmp(default_key_theme,"Emacs") != 0)
-    gtk_settings_set_string_property (settings,
-				      "gtk-key-theme-name", "Emacs","");
+    g_object_set (settings, "gtk-key-theme-name", "Emacs", NULL);
   if ( default_key_theme != NULL)  free(default_key_theme);
 }
 

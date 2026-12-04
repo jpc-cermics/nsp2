@@ -1117,7 +1117,7 @@ static int nsp_set_gldrawable(BCG *Xgc,GdkPixmap *pixmap)
 
   gdk_error_trap_push ();
   gdk_gl_drawable_make_current(Xgc->private->gldrawable,Xgc->private->glcontext);
-  gdk_flush ();
+  gdk_display_sync(gdk_display_get_default());
   if (gdk_error_trap_pop ())
     {
       return FALSE;

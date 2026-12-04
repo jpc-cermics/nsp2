@@ -6485,7 +6485,7 @@ static int int_window_debug_updates(Stack stack, int rhs, int opt, int lhs)
   int flag=FALSE;
   CheckStdRhs(1,1);
   if (GetScalarBool(stack,1,&flag) == FAIL) return RET_BUG;
-  gdk_window_set_debug_updates(flag);
+  /* gdk_window_set_debug_updates() has no effect since gtk 3.22 */
   return 0;
 }
 

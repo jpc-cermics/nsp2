@@ -170,7 +170,7 @@ int Xorgetchar_select(void)
   for( ; ; ) {
     SELECT_DEBUG(fprintf(stderr,"looping %d\n",counter++);)
     /* always flush writes before waiting */
-    gdk_flush();
+    gdk_display_sync(gdk_display_get_default());
 #ifdef WITH_TK 
     nsp_flush_tkevents();
 #endif

@@ -554,7 +554,7 @@ gtk_plug_realize (GtkWidget *widget)
 	{
 	  gdk_error_trap_push ();
 	  gdk_window_destroy (widget->window);
-	  gdk_flush ();
+	  gdk_display_sync(gdk_display_get_default());
 	  gdk_error_trap_pop ();
 	  widget->window = gdk_window_new (gtk_widget_get_root_window (widget),
 					   &attributes, attributes_mask);

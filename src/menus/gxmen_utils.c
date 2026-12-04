@@ -31,7 +31,8 @@ void nsp_dialogs_insert_title(const char *title,GtkWidget *vbox)
 						      GTK_ICON_SIZE_DIALOG);
       gtk_box_pack_start (GTK_BOX (vbox),hbox, FALSE, FALSE, 5);
       gtk_box_pack_start (GTK_BOX (hbox),image,FALSE, FALSE, 5);
-      gtk_misc_set_alignment (GTK_MISC(image), 0.5, 0.0);
+      gtk_widget_set_halign (image, GTK_ALIGN_CENTER);
+      gtk_widget_set_valign (image, GTK_ALIGN_START);
       gtk_box_pack_start (GTK_BOX (hbox), gtk_label_new (title), FALSE, FALSE,5);
     }
 }

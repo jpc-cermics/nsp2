@@ -88,7 +88,6 @@ static void createBrowserWindow(const gchar *uri, WebKitSettings *webkitSettings
     }
 
     gtk_widget_grab_focus(webView);
-    gtk_window_set_wmclass(GTK_WINDOW(mainWindow),"helpbrowser", "Nsp");
     gtk_widget_show(mainWindow);
 }
 
@@ -277,10 +276,7 @@ aboutURISchemeRequestCallback(WebKitURISchemeRequest *request, gpointer userData
 static int nsp_webkit2_help(const gchar *help_file)
 {
   int argc=0;
-  const gchar *singleprocess = g_getenv("MINIBROWSER_SINGLEPROCESS");
-  webkit_web_context_set_process_model(webkit_web_context_get_default(), (singleprocess && *singleprocess) ?
-				       WEBKIT_PROCESS_MODEL_SHARED_SECONDARY_PROCESS :
-				       WEBKIT_PROCESS_MODEL_MULTIPLE_SECONDARY_PROCESSES);
+  /* webkit always uses one web process per view (process model is no longer configurable) */
     
   GOptionContext *context = g_option_context_new(NULL);
   g_option_context_add_main_entries(context, commandLineOptions, 0);

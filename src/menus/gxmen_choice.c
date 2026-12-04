@@ -250,7 +250,6 @@ static void nsp_setup_table_combo(nsp_choice_array *ca,GtkWidget *table,int row,
   GtkWidget *tmp;
   ca->widget = nsp_setup_choice(ca->type,title,Obj,Ms,Mm,Mn,active);
   tmp = gtk_label_new (title);
-  gtk_misc_set_alignment (GTK_MISC (tmp), 0.0, 0.5);
   gtk_widget_set_halign (tmp, GTK_ALIGN_START);
   gtk_widget_set_valign (tmp, GTK_ALIGN_CENTER);
   gtk_grid_attach (GTK_GRID(table),tmp, 0, row, 1, 1 );
