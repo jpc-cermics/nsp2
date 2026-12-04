@@ -1,0 +1,37 @@
+% -*- mode: latex -*-
+
+\mansection{gtk\_start}
+\begin{mandesc}
+  \shortunder{gtk\_start}{gtk_start}{initialize Gtk when nsp is started without graphics}\\ % @mandesc@
+\end{mandesc}
+\index{gtk\_start}\label{gtk-start}
+%-- Calling sequence section
+\begin{calling_sequence}
+  \begin{verbatim}
+    gtk_start()
+  \end{verbatim}
+\end{calling_sequence}
+\begin{mandescription}
+  When nsp is started with \verb!nsp -nw!, Gtk is not initialized at
+  startup. The graphic windows, the dialogs (\verb!x_message!,
+  \verb!x_dialog!, \verb!xgetfile!, \ldots), the editor and the help
+  browser initialize Gtk when needed, but the Gtk bindings
+  (\verb!gtk_window_new!, \verb!gtk_button_new!, \ldots) do not.
+  A script which creates Gtk widgets with the bindings must therefore
+  call \verb!gtk_start()! first when it may be run with \verb!nsp -nw!.
+  Calling \verb!gtk_start()! when Gtk is already initialized does nothing.
+\end{mandescription}
+%--example
+\begin{examples}
+\begin{mintednsp}{nsp}
+gtk_start();
+window = gtk_window_new();
+window.set_title["Hello"];
+window.show_all[];
+window.destroy[];
+\end{mintednsp}
+\end{examples}
+%-- see also
+\begin{manseealso}
+  \manlink{x\_message}{x_message} \manlink{x\_dialog}{x_dialog}
+\end{manseealso}
