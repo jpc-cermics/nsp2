@@ -67,223 +67,273 @@ static char *buffer_pretty_name (GtkSourceBuffer *buffer);
 static gboolean save_buffer (GtkSourceBuffer *buffer,const char *filename );
 static GtkSourceLanguage *nsp_gtksource_language (void);
 
-static void open_file_cb (GtkAction *action, gpointer  user_data);
-static void close_cb (GtkAction *action, gpointer user_data);
-static void execute_selection_cb (GtkAction *action, gpointer user_data);
-static void execute_cb (GtkAction *action, gpointer user_data);
+static void open_file_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void close_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void execute_selection_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void execute_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
 static void execute_tag_error(GtkSourceBuffer *buffer,int line);
-static void save_as_cb   (GtkAction *action, gpointer user_data);
-static void save_cb   (GtkAction *action, gpointer user_data);
-static void print_file_cb(GtkAction *action, gpointer user_data);
-static void find_cb(GtkAction *action, gpointer user_data);
-static void replace_cb(GtkAction *action, gpointer user_data);
-static void numbers_toggled_cb (GtkAction *action, gpointer user_data);
-static void marks_toggled_cb (GtkAction *action, gpointer user_data);
-static void margin_toggled_cb (GtkAction *action, gpointer user_data);
-static void hl_bracket_toggled_cb(GtkAction *action, gpointer user_data);
-static void hl_line_toggled_cb (GtkAction *action, gpointer user_data);
-static void draw_spaces_toggled_cb(GtkAction *action, gpointer user_data);
-static void wrap_lines_toggled_cb (GtkAction *action, gpointer user_data);
-static void auto_indent_toggled_cb (GtkAction *action, gpointer user_data);
-static void insert_spaces_toggled_cb(GtkAction *action, gpointer user_data);
-static void silent_execute_toggled_cb (GtkAction *action, gpointer user_data);
-static void tabs_toggled_cb (GtkAction *action,GtkAction *current, gpointer user_data);
-static void indent_toggled_cb(GtkAction *action,GtkAction *current, gpointer user_data);
+static void save_as_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void save_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void print_file_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void find_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void replace_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+/* change-state handlers of stateful actions (check and radio menu items) */
+static void numbers_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void marks_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void margin_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void hl_bracket_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void hl_line_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void draw_spaces_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void wrap_lines_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void auto_indent_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void insert_spaces_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void silent_execute_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void tabs_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void indent_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
+static void smart_home_end_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data);
 
 #ifdef HAVE_GTKSOURCEVIEW_CONTEXT_CLASS
-static void forward_string_cb (GtkAction *action, gpointer user_data);
-static void backward_string_cb (GtkAction *action, gpointer user_data);
+static void forward_string_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
+static void backward_string_cb (GSimpleAction *action, GVariant *param, gpointer user_data);
 #endif
 
 static GtkWidget *
 create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *comment, int close);
 
-/* Actions & UI definition ---------------------------------------------------- */
+/* Actions & menu definition ------------------------------------------------------
+ * View actions ("view." prefix) act on the GtkSourceView,
+ * buffer actions ("buf." prefix) act on the GtkSourceBuffer.
+ * Boolean stateful actions are check menu items and integer stateful
+ * actions are radio menu items (one menu item per target value).
+ */
 
-static GtkActionEntry buffer_action_entries[] = {
-  { "Open", GTK_STOCK_OPEN, "_Open", "<control>O",
-    "Open a file", G_CALLBACK (open_file_cb) },
-  { "Save", GTK_STOCK_SAVE, "Save", NULL,NULL, G_CALLBACK(save_cb)},
-  { "SaveAs", GTK_STOCK_SAVE_AS, "Save _As...", NULL,NULL, G_CALLBACK(save_as_cb)},
-  { "Close", GTK_STOCK_CLOSE, "_Close", NULL, "Close edit window", G_CALLBACK (close_cb) },
-  {"Execute",NULL, "_Execute...", "<control>l" ,NULL, G_CALLBACK (execute_cb)},
-  {"ExecuteSelection",NULL, "Execute Selection","<control>y" ,NULL, G_CALLBACK (execute_selection_cb)},
+static GActionEntry buffer_action_entries[] = {
+  { "Open", open_file_cb, NULL, NULL, NULL },
+  { "Save", save_cb, NULL, NULL, NULL },
+  { "SaveAs", save_as_cb, NULL, NULL, NULL },
+  { "Close", close_cb, NULL, NULL, NULL },
+  { "Execute", execute_cb, NULL, NULL, NULL },
+  { "ExecuteSelection", execute_selection_cb, NULL, NULL, NULL },
 };
 
-static GtkActionEntry view_action_entries[] = {
-  { "FileMenu", NULL, "_File", NULL, NULL, NULL },
-  { "Print", GTK_STOCK_PRINT, "_Print", NULL /*"<control>P"*/ ,
-    "Print the current file", G_CALLBACK (print_file_cb) },
-  { "ViewMenu", NULL, "_View", NULL, NULL, NULL },
-  { "ExecMenu", NULL, "Tools", NULL, NULL, NULL },
-  { "TabWidth", NULL, "_Tab Width", NULL, NULL, NULL },
-  { "IndentWidth", NULL, "I_ndent Width", NULL, NULL, NULL },
-  { "SmartHomeEnd", NULL, "_Smart Home/End", NULL, NULL, NULL },
-  { "Find", GTK_STOCK_FIND, "_Find", NULL /* "<control>F */,
-    "Find", G_CALLBACK (find_cb) },
-  { "Replace", GTK_STOCK_FIND_AND_REPLACE, "Search and _Replace", "<control>R",
-    "Search and Replace", G_CALLBACK (replace_cb) },
+static GActionEntry view_action_entries[] = {
+  { "Print", print_file_cb, NULL, NULL, NULL },
+  { "Find", find_cb, NULL, NULL, NULL },
+  { "Replace", replace_cb, NULL, NULL, NULL },
 #ifdef HAVE_GTKSOURCEVIEW_CONTEXT_CLASS
-  { "ForwardString", NULL, "_Forward to string toggle", "<control>S",
-    "Forward to the start or end of the next string", G_CALLBACK (forward_string_cb) },
-  { "BackwardString", NULL, "_Backward to string toggle", "<control><shift>S",
-    "Backward to the start or end of the next string", G_CALLBACK (backward_string_cb) }
+  { "ForwardString", forward_string_cb, NULL, NULL, NULL },
+  { "BackwardString", backward_string_cb, NULL, NULL, NULL },
+#endif
+  { "HlBracket", NULL, NULL, "false", hl_bracket_toggled_cb },
+  { "ShowNumbers", NULL, NULL, "false", numbers_toggled_cb },
+  { "ShowMarks", NULL, NULL, "false", marks_toggled_cb },
+  { "ShowMargin", NULL, NULL, "false", margin_toggled_cb },
+  { "HlLine", NULL, NULL, "false", hl_line_toggled_cb },
+  { "DrawSpaces", NULL, NULL, "false", draw_spaces_toggled_cb },
+  { "WrapLines", NULL, NULL, "false", wrap_lines_toggled_cb },
+  { "AutoIndent", NULL, NULL, "false", auto_indent_toggled_cb },
+  { "InsertSpaces", NULL, NULL, "false", insert_spaces_toggled_cb },
+  { "SilentExecute", NULL, NULL, "true", silent_execute_toggled_cb },
+  { "TabWidth", NULL, "i", "2", tabs_toggled_cb },
+  { "IndentWidth", NULL, "i", "-1", indent_toggled_cb },
+  { "SmartHomeEnd", NULL, "i", "0", smart_home_end_toggled_cb },
+};
+
+/* keyboard accelerators: action (with prefix) and accelerator */
+
+typedef struct { const char *action; const char *accel; } nsp_edit_accel;
+
+static const nsp_edit_accel edit_accels[] = {
+  { "buf.Open", "<control>O" },
+  { "buf.Execute", "<control>l" },
+  { "buf.ExecuteSelection", "<control>y" },
+  { "view.Replace", "<control>R" },
+#ifdef HAVE_GTKSOURCEVIEW_CONTEXT_CLASS
+  { "view.ForwardString", "<control>S" },
+  { "view.BackwardString", "<control><shift>S" },
 #endif
 };
 
-static GtkToggleActionEntry toggle_entries[] = {
-  { "HlBracket", NULL, "Highlight Matching _Bracket", NULL,
-    "Toggle highlighting of matching bracket",
-    G_CALLBACK (hl_bracket_toggled_cb), FALSE },
-  { "ShowNumbers", NULL, "Show _Line Numbers", NULL,
-    "Toggle visibility of line numbers in the left margin",
-    G_CALLBACK (numbers_toggled_cb), FALSE },
-  { "ShowMarks", NULL, "Show Line _Marks", NULL,
-    "Toggle visibility of marks in the left margin",
-    G_CALLBACK (marks_toggled_cb), FALSE },
-  { "ShowMargin", NULL, "Show Right M_argin", NULL,
-    "Toggle visibility of right margin indicator",
-    G_CALLBACK (margin_toggled_cb), FALSE },
-  { "HlLine", NULL, "_Highlight Current Line", NULL,
-    "Toggle highlighting of current line",
-    G_CALLBACK (hl_line_toggled_cb), FALSE },
-  { "DrawSpaces", NULL, "_Draw Spaces", NULL,
-    "Draw Spaces",
-    G_CALLBACK (draw_spaces_toggled_cb), FALSE },
-  { "WrapLines", NULL, "_Wrap Lines", NULL,
-    "Toggle line wrapping",
-    G_CALLBACK (wrap_lines_toggled_cb), FALSE },
-  { "AutoIndent", NULL, "Enable _Auto Indent", NULL,
-    "Toggle automatic auto indentation of text",
-    G_CALLBACK (auto_indent_toggled_cb), FALSE },
-  { "InsertSpaces", NULL, "Insert _Spaces Instead of Tabs", NULL,
-    "Whether to insert space characters when inserting tabulations",
-    G_CALLBACK (insert_spaces_toggled_cb), FALSE },
-  { "SilentExecute", NULL, "Execute code silently", NULL,
-    "Toggle silent execution code option",
-    G_CALLBACK (silent_execute_toggled_cb), TRUE }
-};
+static const char *edit_accel_for(const char *action)
+{
+  guint i;
+  for ( i = 0 ; i < G_N_ELEMENTS (edit_accels) ; i++)
+    if ( strcmp (edit_accels[i].action, action) == 0) return edit_accels[i].accel;
+  return NULL;
+}
 
-static GtkRadioActionEntry tabs_radio_entries[] = {
-  { "TabWidth2", NULL, "2", NULL, "Set tabulation width to 2 spaces", 2 },
-  { "TabWidth4", NULL, "4", NULL, "Set tabulation width to 4 spaces", 4 },
-  { "TabWidth6", NULL, "6", NULL, "Set tabulation width to 6 spaces", 6 },
-  { "TabWidth8", NULL, "8", NULL, "Set tabulation width to 8 spaces", 8 },
-  { "TabWidth10", NULL, "10", NULL, "Set tabulation width to 10 spaces", 10 },
-  { "TabWidth12", NULL, "12", NULL, "Set tabulation width to 12 spaces", 12 }
-};
+typedef struct { GActionGroup *group; gchar *name; } nsp_edit_accel_data;
 
-static GtkRadioActionEntry indent_radio_entries[] = {
-  { "IndentWidthUnset", NULL, "Use Tab Width", NULL, "Set indent width same as tab width", -1 },
-  { "IndentWidth2", NULL, "2", NULL, "Set indent width to 2 spaces", 2 },
-  { "IndentWidth4", NULL, "4", NULL, "Set indent width to 4 spaces", 4 },
-  { "IndentWidth6", NULL, "6", NULL, "Set indent width to 6 spaces", 6 },
-  { "IndentWidth8", NULL, "8", NULL, "Set indent width to 8 spaces", 8 },
-  { "IndentWidth10", NULL, "10", NULL, "Set indent width to 10 spaces", 10 },
-  { "IndentWidth12", NULL, "12", NULL, "Set indent width to 12 spaces", 12 }
-};
+static gboolean edit_accel_activate (GtkAccelGroup *accel_group, GObject *acceleratable,
+				     guint keyval, GdkModifierType modifier, gpointer user_data)
+{
+  nsp_edit_accel_data *data = user_data;
+  if ( g_action_group_get_action_enabled (data->group, data->name))
+    g_action_group_activate_action (data->group, data->name, NULL);
+  return TRUE;
+}
 
-static GtkRadioActionEntry smart_home_end_entries[] = {
-  { "SmartHomeEndDisabled", NULL, "Disabled", NULL,
-    "Smart Home/End disabled", GTK_SOURCE_SMART_HOME_END_DISABLED },
-  { "SmartHomeEndBefore", NULL, "Before", NULL,
-    "Smart Home/End before", GTK_SOURCE_SMART_HOME_END_BEFORE },
-  { "SmartHomeEndAfter", NULL, "After", NULL,
-    "Smart Home/End after", GTK_SOURCE_SMART_HOME_END_AFTER },
-  { "SmartHomeEndAlways", NULL, "Always", NULL,
-    "Smart Home/End always", GTK_SOURCE_SMART_HOME_END_ALWAYS }
-};
+static void edit_accel_data_free (gpointer user_data, GClosure *closure)
+{
+  nsp_edit_accel_data *data = user_data;
+  g_object_unref (data->group);
+  g_free (data->name);
+  g_free (data);
+}
 
-static const gchar *view_ui_description =
-  "<ui>"
-  "  <menubar name=\"MainMenu\">"
-  "    <menu action=\"FileMenu\">"
-  "      <!--"
-  "      <menuitem action=\"PrintPreview\"/>"
-  "      -->"
-  "    </menu>"
-  "    <menu action=\"ViewMenu\">"
-  "      <menuitem action=\"HlBracket\"/>"
-  "      <menuitem action=\"ShowNumbers\"/>"
-  "      <menuitem action=\"ShowMarks\"/>"
-  "      <menuitem action=\"ShowMargin\"/>"
-  "      <menuitem action=\"HlLine\"/>"
-  "      <menuitem action=\"DrawSpaces\"/>"
-  "      <menuitem action=\"WrapLines\"/>"
-  "      <separator/>"
-  "      <menuitem action=\"AutoIndent\"/>"
-  "      <menuitem action=\"InsertSpaces\"/>"
-  "      <separator/>"
-  "      <menu action=\"TabWidth\">"
-  "        <menuitem action=\"TabWidth2\"/>"
-  "        <menuitem action=\"TabWidth4\"/>"
-  "        <menuitem action=\"TabWidth6\"/>"
-  "        <menuitem action=\"TabWidth8\"/>"
-  "        <menuitem action=\"TabWidth10\"/>"
-  "        <menuitem action=\"TabWidth12\"/>"
-  "      </menu>"
-  "      <menu action=\"IndentWidth\">"
-  "        <menuitem action=\"IndentWidthUnset\"/>"
-  "        <menuitem action=\"IndentWidth2\"/>"
-  "        <menuitem action=\"IndentWidth4\"/>"
-  "        <menuitem action=\"IndentWidth6\"/>"
-  "        <menuitem action=\"IndentWidth8\"/>"
-  "        <menuitem action=\"IndentWidth10\"/>"
-  "        <menuitem action=\"IndentWidth12\"/>"
-  "      </menu>"
-  "      <separator/>"
-  "      <menu action=\"SmartHomeEnd\">"
-  "        <menuitem action=\"SmartHomeEndDisabled\"/>"
-  "        <menuitem action=\"SmartHomeEndBefore\"/>"
-  "        <menuitem action=\"SmartHomeEndAfter\"/>"
-  "        <menuitem action=\"SmartHomeEndAlways\"/>"
-  "      </menu>"
+/* connect the accelerators of actions prefix.* found in @group */
+
+static void edit_add_accels (GtkAccelGroup *accel_group, GActionGroup *group, const char *prefix)
+{
+  guint i, len = strlen (prefix);
+  for ( i = 0 ; i < G_N_ELEMENTS (edit_accels) ; i++)
+    {
+      const char *action = edit_accels[i].action;
+      nsp_edit_accel_data *data;
+      guint key;
+      GdkModifierType mods;
+      if ( strncmp (action, prefix, len) != 0 || action[len] != '.') continue;
+      if ( ! g_action_group_has_action (group, action + len + 1)) continue;
+      gtk_accelerator_parse (edit_accels[i].accel, &key, &mods);
+      if ( key == 0 ) continue;
+      data = g_new (nsp_edit_accel_data, 1);
+      data->group = g_object_ref (group);
+      data->name = g_strdup (action + len + 1);
+      gtk_accel_group_connect (accel_group, key, mods, GTK_ACCEL_VISIBLE,
+			       g_cclosure_new (G_CALLBACK (edit_accel_activate), data,
+					       edit_accel_data_free));
+    }
+}
+
+/* menu model helpers */
+
+static void edit_menu_add (GMenu *menu, const char *label, const char *action)
+{
+  GMenuItem *item = g_menu_item_new (label, action);
+  const char *accel = edit_accel_for (action);
+  if ( accel != NULL ) g_menu_item_set_attribute (item, "accel", "s", accel);
+  g_menu_append_item (menu, item);
+  g_object_unref (item);
+}
+
+static void edit_menu_add_radio (GMenu *menu, const char *label, const char *action, int value)
+{
+  GMenuItem *item = g_menu_item_new (label, NULL);
+  g_menu_item_set_action_and_target_value (item, action, g_variant_new_int32 (value));
+  g_menu_append_item (menu, item);
+  g_object_unref (item);
+}
+
+static void edit_menu_add_section (GMenu *menu, GMenu *section)
+{
+  g_menu_append_section (menu, NULL, G_MENU_MODEL (section));
+  g_object_unref (section);
+}
+
+static void edit_menu_add_submenu (GMenu *menu, const char *label, GMenu *submenu)
+{
+  g_menu_append_submenu (menu, label, G_MENU_MODEL (submenu));
+  g_object_unref (submenu);
+}
+
+/* the menu bar model: @flag is TRUE for a file buffer and
+ * FALSE for a string matrix buffer
+ */
+
+static GMenuModel *edit_menubar_model (int flag)
+{
+  static const int widths[] = { 2, 4, 6, 8, 10, 12 };
+  GMenu *bar = g_menu_new (), *menu, *section, *sub;
+  char label[8];
+  guint i;
+
+  /* File */
+  menu = g_menu_new ();
+  section = g_menu_new ();
+  if ( flag )
+    {
+      edit_menu_add (section, "_Open", "buf.Open");
+      edit_menu_add (section, "Save", "buf.Save");
+      edit_menu_add (section, "Save _As...", "buf.SaveAs");
+    }
+  edit_menu_add (section, "_Print", "view.Print");
+  edit_menu_add (section, "_Find", "view.Find");
+  edit_menu_add (section, "Search and _Replace", "view.Replace");
+  edit_menu_add_section (menu, section);
+  section = g_menu_new ();
+  edit_menu_add (section, "_Close", "buf.Close");
+  edit_menu_add_section (menu, section);
+  edit_menu_add_submenu (bar, "_File", menu);
+
+  /* View */
+  menu = g_menu_new ();
+  section = g_menu_new ();
+  edit_menu_add (section, "Highlight Matching _Bracket", "view.HlBracket");
+  edit_menu_add (section, "Show _Line Numbers", "view.ShowNumbers");
+  edit_menu_add (section, "Show Line _Marks", "view.ShowMarks");
+  edit_menu_add (section, "Show Right M_argin", "view.ShowMargin");
+  edit_menu_add (section, "_Highlight Current Line", "view.HlLine");
+  edit_menu_add (section, "_Draw Spaces", "view.DrawSpaces");
+  edit_menu_add (section, "_Wrap Lines", "view.WrapLines");
+  edit_menu_add_section (menu, section);
+  section = g_menu_new ();
+  edit_menu_add (section, "Enable _Auto Indent", "view.AutoIndent");
+  edit_menu_add (section, "Insert _Spaces Instead of Tabs", "view.InsertSpaces");
+  edit_menu_add_section (menu, section);
+  section = g_menu_new ();
+  sub = g_menu_new ();
+  for ( i = 0 ; i < G_N_ELEMENTS (widths) ; i++)
+    {
+      g_snprintf (label, sizeof (label), "%d", widths[i]);
+      edit_menu_add_radio (sub, label, "view.TabWidth", widths[i]);
+    }
+  edit_menu_add_submenu (section, "_Tab Width", sub);
+  sub = g_menu_new ();
+  edit_menu_add_radio (sub, "Use Tab Width", "view.IndentWidth", -1);
+  for ( i = 0 ; i < G_N_ELEMENTS (widths) ; i++)
+    {
+      g_snprintf (label, sizeof (label), "%d", widths[i]);
+      edit_menu_add_radio (sub, label, "view.IndentWidth", widths[i]);
+    }
+  edit_menu_add_submenu (section, "I_ndent Width", sub);
+  edit_menu_add_section (menu, section);
+  section = g_menu_new ();
+  sub = g_menu_new ();
+  edit_menu_add_radio (sub, "Disabled", "view.SmartHomeEnd", GTK_SOURCE_SMART_HOME_END_DISABLED);
+  edit_menu_add_radio (sub, "Before", "view.SmartHomeEnd", GTK_SOURCE_SMART_HOME_END_BEFORE);
+  edit_menu_add_radio (sub, "After", "view.SmartHomeEnd", GTK_SOURCE_SMART_HOME_END_AFTER);
+  edit_menu_add_radio (sub, "Always", "view.SmartHomeEnd", GTK_SOURCE_SMART_HOME_END_ALWAYS);
+  edit_menu_add_submenu (section, "_Smart Home/End", sub);
+  edit_menu_add_section (menu, section);
 #ifdef HAVE_GTKSOURCEVIEW_CONTEXT_CLASS
-  "      <separator/>"
-  "      <menuitem action=\"ForwardString\"/>"
-  "      <menuitem action=\"BackwardString\"/>"
+  section = g_menu_new ();
+  edit_menu_add (section, "_Forward to string toggle", "view.ForwardString");
+  edit_menu_add (section, "_Backward to string toggle", "view.BackwardString");
+  edit_menu_add_section (menu, section);
 #endif
-  "    </menu>"
-  "  </menubar>"
-  "</ui>";
+  edit_menu_add_submenu (bar, "_View", menu);
 
-static const gchar *buffer_file_ui_description =
-  "<ui>"
-  "  <menubar name=\"MainMenu\">"
-  "    <menu action=\"FileMenu\">"
-  "      <menuitem action=\"Open\"/>"
-  "      <menuitem action=\"Save\"/>"
-  "      <menuitem action=\"SaveAs\"/>"
-  "      <menuitem action=\"Print\"/>"
-  "      <menuitem action=\"Find\"/>"
-  "      <menuitem action=\"Replace\"/>"
-  "      <separator/>"
-  "      <menuitem action=\"Close\"/>"
-  "    </menu>"
-  "    <menu action=\"ViewMenu\">"
-  "    </menu>"
-  "    <menu action=\"ExecMenu\">"
-  "      <menuitem action=\"Execute\" />\n"
-  "      <menuitem action=\"ExecuteSelection\" />\n"
-  "      <menuitem action=\"SilentExecute\" />\n"
-  "    </menu>"
-  "  </menubar>"
-  "</ui>";
+  /* Tools */
+  if ( flag )
+    {
+      menu = g_menu_new ();
+      edit_menu_add (menu, "_Execute...", "buf.Execute");
+      edit_menu_add (menu, "Execute Selection", "buf.ExecuteSelection");
+      edit_menu_add (menu, "Execute code silently", "view.SilentExecute");
+      edit_menu_add_submenu (bar, "Tools", menu);
+    }
+  return G_MENU_MODEL (bar);
+}
 
-static const gchar *buffer_smatrix_ui_description =
-  "<ui>"
-  "  <menubar name=\"MainMenu\">"
-  "    <menu action=\"FileMenu\">"
-  "      <menuitem action=\"Print\"/>"
-  "      <menuitem action=\"Find\"/>"
-  "      <menuitem action=\"Replace\"/>"
-  "      <separator/>"
-  "      <menuitem action=\"Close\"/>"
-  "    </menu>"
-  "    <menu action=\"ViewMenu\">"
-  "    </menu>"
-  "  </menubar>"
-  "</ui>";
+static void edit_set_bool_state (GActionGroup *group, const char *name, gboolean value)
+{
+  g_action_group_change_action_state (group, name, g_variant_new_boolean (value));
+}
+
+static void edit_set_int_state (GActionGroup *group, const char *name, int value)
+{
+  g_action_group_change_action_state (group, name, g_variant_new_int32 (value));
+}
 
 /* File loading code ----------------------------------------------------------------- */
 
@@ -590,7 +640,7 @@ static NspSMatrix *save_buffer_in_smatrix(GtkSourceBuffer *buffer)
 /* View action callbacks -------------------------------------------------------- */
 
 
-static void execute_cb (GtkAction *action, gpointer user_data)
+static void execute_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   char *filename;
   GtkSourceBuffer *buffer = user_data;
@@ -653,7 +703,7 @@ static void execute_cb (GtkAction *action, gpointer user_data)
   */
 }
 
-static void execute_selection_cb (GtkAction *action, gpointer user_data)
+static void execute_selection_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GtkSourceBuffer *buffer = user_data;
   GtkTextIter start,end;
@@ -702,59 +752,65 @@ static void execute_tag_error(GtkSourceBuffer *buffer,int line)
 }
 
 static void
-numbers_toggled_cb (GtkAction *action, gpointer user_data)
+numbers_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_show_line_numbers (
 					 GTK_SOURCE_VIEW (user_data),
-					 gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)));
+					 g_variant_get_boolean (state));
 }
 
 static void
-marks_toggled_cb (GtkAction *action, gpointer user_data)
+marks_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_show_line_marks (
 				       GTK_SOURCE_VIEW (user_data),
-				       gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)));
+				       g_variant_get_boolean (state));
 }
 
 static void
-margin_toggled_cb (GtkAction *action, gpointer user_data)
+margin_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_show_right_margin (
 					 GTK_SOURCE_VIEW (user_data),
-					 gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)));
+					 g_variant_get_boolean (state));
 }
 
 static void
-hl_bracket_toggled_cb (GtkAction *action, gpointer user_data)
+hl_bracket_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
   GtkTextBuffer *buffer;
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   buffer = gtk_text_view_get_buffer (user_data);
   gtk_source_buffer_set_highlight_matching_brackets (
 						     GTK_SOURCE_BUFFER (buffer),
-						     gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)));
+						     g_variant_get_boolean (state));
 }
 
 static void
-hl_line_toggled_cb (GtkAction *action, gpointer user_data)
+hl_line_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_highlight_current_line (
 					      GTK_SOURCE_VIEW (user_data),
-					      gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)));
+					      g_variant_get_boolean (state));
 }
 
 static void
-draw_spaces_toggled_cb (GtkAction *action, gpointer user_data)
+draw_spaces_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
   gboolean draw_spaces;
 
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
-  draw_spaces = gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
+  draw_spaces = g_variant_get_boolean (state);
 
 #if defined(GTK_SOURCE_CHECK_VERSION) && GTK_SOURCE_CHECK_VERSION(3,24,0)
   /* gtk_source_view_set_draw_spaces is deprecated since 3.24
@@ -779,82 +835,79 @@ draw_spaces_toggled_cb (GtkAction *action, gpointer user_data)
 }
 
 static void
-wrap_lines_toggled_cb (GtkAction *action, gpointer user_data)
+wrap_lines_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_text_view_set_wrap_mode (user_data,
-			       gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)) ?
+			       g_variant_get_boolean (state) ?
 			       GTK_WRAP_WORD : GTK_WRAP_NONE);
 }
 
 static void
-auto_indent_toggled_cb (GtkAction *action,
-			gpointer   user_data)
+auto_indent_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_auto_indent (
 				   GTK_SOURCE_VIEW (user_data),
-				   gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)));
+				   g_variant_get_boolean (state));
 }
 
 static void
-insert_spaces_toggled_cb (GtkAction *action,
-			  gpointer   user_data)
+insert_spaces_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_insert_spaces_instead_of_tabs (
 						     GTK_SOURCE_VIEW (user_data),
-						     gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action)));
+						     g_variant_get_boolean (state));
 }
 
 static void
-silent_execute_toggled_cb (GtkAction *action,
-			   gpointer user_data)
+silent_execute_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_TOGGLE_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
-  execute_silently = gtk_toggle_action_get_active (GTK_TOGGLE_ACTION (action));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
+  execute_silently = g_variant_get_boolean (state);
 
 }
 
 static void
-tabs_toggled_cb (GtkAction *action,
-		 GtkAction *current,
-		 gpointer user_data)
+tabs_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_RADIO_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_tab_width (
 				 GTK_SOURCE_VIEW (user_data),
-				 gtk_radio_action_get_current_value (GTK_RADIO_ACTION (action)));
+				 g_variant_get_int32 (state));
 }
 
 static void
-indent_toggled_cb (GtkAction *action,
-		   GtkAction *current,
-		   gpointer user_data)
+indent_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_RADIO_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_indent_width (
 				    GTK_SOURCE_VIEW (user_data),
-				    gtk_radio_action_get_current_value (GTK_RADIO_ACTION (action)));
+				    g_variant_get_int32 (state));
 }
 
 static void
-smart_home_end_toggled_cb (GtkAction *action,
-			   GtkAction *current,
-			   gpointer user_data)
+smart_home_end_toggled_cb (GSimpleAction *action, GVariant *state, gpointer user_data)
 {
-  g_return_if_fail (GTK_IS_RADIO_ACTION (action) && GTK_IS_TEXT_VIEW (user_data));
+  g_return_if_fail (GTK_IS_TEXT_VIEW (user_data));
+  g_simple_action_set_state (action, state);
   gtk_source_view_set_smart_home_end (
 				      GTK_SOURCE_VIEW (user_data),
-				      gtk_radio_action_get_current_value (GTK_RADIO_ACTION (action)));
+				      g_variant_get_int32 (state));
 }
 
 #ifdef HAVE_GTKSOURCEVIEW_CONTEXT_CLASS
 /* 2.10.0 ? version */
 
 static void
-forward_string_cb (GtkAction *action,
-		   gpointer   user_data)
+forward_string_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GtkSourceBuffer *buffer;
   GtkSourceView *view;
@@ -881,8 +934,7 @@ forward_string_cb (GtkAction *action,
 }
 
 static void
-backward_string_cb (GtkAction *action,
-		    gpointer   user_data)
+backward_string_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GtkSourceBuffer *buffer;
   GtkSourceView *view;
@@ -936,9 +988,9 @@ search_dialog (GtkWidget            *widget,
   dialog = gtk_dialog_new_with_buttons (replace ? "Replace" : "Find",
 					GTK_WINDOW (gtk_widget_get_toplevel (widget)),
 					GTK_DIALOG_MODAL,
-					GTK_STOCK_CANCEL,
+					"_Cancel",
 					GTK_RESPONSE_CANCEL,
-					GTK_STOCK_OK,
+					"_OK",
 					GTK_RESPONSE_OK,
 					NULL);
   gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
@@ -1043,21 +1095,19 @@ do_search_replace (GtkTextView *view,
 }
 
 static void
-find_cb (GtkAction *action,
-	 gpointer   user_data)
+find_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   do_search_replace (user_data, FALSE);
 }
 
 static void
-replace_cb (GtkAction *action,
-	    gpointer   user_data)
+replace_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   do_search_replace (user_data, TRUE);
 }
 
 static void
-open_file_cb (GtkAction *action, gpointer user_data)
+open_file_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GtkWidget *chooser;
   gint response;
@@ -1067,8 +1117,8 @@ open_file_cb (GtkAction *action, gpointer user_data)
   chooser = gtk_file_chooser_dialog_new ("Open file...",
 					 NULL,
 					 GTK_FILE_CHOOSER_ACTION_OPEN,
-					 GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
-					 GTK_STOCK_OPEN, GTK_RESPONSE_OK,
+					 "_Cancel", GTK_RESPONSE_CANCEL,
+					 "_Open", GTK_RESPONSE_OK,
 					 NULL);
 
   if (last_dir != NULL && g_path_is_absolute (last_dir))
@@ -1215,7 +1265,7 @@ end_print (GtkPrintOperation        *operation,
 
 
 static void
-print_file_cb (GtkAction *action, gpointer user_data)
+print_file_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GtkSourceView *view;
   GtkSourceBuffer *buffer;
@@ -1321,8 +1371,8 @@ static gboolean filechooser_save_run (GtkWindow    *parent,
   dialog = gtk_file_chooser_dialog_new (title,
 					parent,
 					GTK_FILE_CHOOSER_ACTION_SAVE,
-					GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
-					GTK_STOCK_SAVE, GTK_RESPONSE_ACCEPT,
+					"_Cancel", GTK_RESPONSE_CANCEL,
+					"_Save", GTK_RESPONSE_ACCEPT,
 					NULL);
 
   /* if (parent)  gtk_window_set_transient_for (GTK_WINDOW (dialog), parent); */
@@ -1440,9 +1490,9 @@ save_as_ok_func (const char *filename, gpointer data)
 	  GtkWidget *dialog = gtk_dialog_new_with_buttons (err,
 							   NULL,
 							   GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-							   GTK_STOCK_OK,
+							   "_OK",
 							   GTK_RESPONSE_ACCEPT,
-							   GTK_STOCK_CANCEL,
+							   "_Cancel",
 							   GTK_RESPONSE_REJECT,
 							   NULL);
 	  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
@@ -1473,7 +1523,7 @@ save_as_ok_func (const char *filename, gpointer data)
 }
 
 static void
-save_as_cb (GtkAction *action, gpointer user_data)
+save_as_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GtkSourceBuffer *buffer;
   g_return_if_fail (GTK_IS_TEXT_BUFFER (user_data));
@@ -1482,14 +1532,14 @@ save_as_cb (GtkAction *action, gpointer user_data)
 }
 
 static void
-save_cb (GtkAction *action, gpointer user_data)
+save_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GtkSourceBuffer *buffer= user_data;
   char *filename = g_object_get_data (G_OBJECT (buffer), "filename");
   g_return_if_fail (GTK_IS_TEXT_BUFFER (user_data));
   buffer = GTK_SOURCE_BUFFER (user_data);
   if ( filename == NULL)
-    save_as_cb(action,user_data);
+    save_as_cb(action,param,user_data);
   else
     save_buffer (buffer, filename );
 }
@@ -1498,7 +1548,7 @@ save_cb (GtkAction *action, gpointer user_data)
  *
  */
 
-static gboolean check_buffer_saved (GtkAction *action, gpointer user_data)
+static gboolean check_buffer_saved (gpointer user_data)
 {
   GtkSourceBuffer *buffer= user_data;
   if (gtk_text_buffer_get_modified (GTK_TEXT_BUFFER (buffer)))
@@ -1510,11 +1560,11 @@ static gboolean check_buffer_saved (GtkAction *action, gpointer user_data)
       GtkWidget *dialog = gtk_dialog_new_with_buttons (msg,
 						       NULL,
 						       GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-						       GTK_STOCK_YES,
+						       "_Yes",
 						       GTK_RESPONSE_ACCEPT,
-						       GTK_STOCK_NO,
+						       "_No",
 						       GTK_RESPONSE_REJECT,
-						       GTK_STOCK_CANCEL,
+						       "_Cancel",
 						       GTK_RESPONSE_REJECT,
 						       NULL);
       gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
@@ -1522,13 +1572,13 @@ static gboolean check_buffer_saved (GtkAction *action, gpointer user_data)
       g_free (msg);
       gtk_widget_destroy (dialog);
       if (result == GTK_RESPONSE_REJECT ) return FALSE;
-      save_cb(action, user_data);
+      save_cb(NULL, NULL, user_data);
     }
   return TRUE;
 }
 
 static void
-close_cb (GtkAction *action, gpointer user_data)
+close_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 {
   GMainLoop *loop;
   GtkWidget *window;
@@ -1545,7 +1595,7 @@ close_cb (GtkAction *action, gpointer user_data)
   else
     {
       if ( action != NULL)
-	check_buffer_saved (action, buffer);
+	check_buffer_saved (buffer);
       g_object_unref (buffer);
     }
   window =  g_object_get_data (G_OBJECT (buffer), "buffer_window");
@@ -1743,11 +1793,9 @@ mark_tooltip_func (GtkSourceMark *mark,
 static void
 add_source_mark_pixbufs (GtkSourceView *view)
 {
-  GdkColor color;
-  gdk_color_parse ("pink", &color);
   /*
   gtk_source_view_set_mark_category_background (view, MARK_TYPE_2, &color);
-  gtk_source_view_set_mark_category_icon_from_stock (view, MARK_TYPE_2, GTK_STOCK_NO);
+  gtk_source_view_set_mark_category_icon_from_stock (view, MARK_TYPE_2, "_No");
   gtk_source_view_set_mark_category_priority (view, MARK_TYPE_2, 2);
   gtk_source_view_set_mark_category_tooltip_markup_func (view,
 							 MARK_TYPE_2,
@@ -1760,7 +1808,7 @@ add_source_mark_pixbufs (GtkSourceView *view)
 
 static void button_ok_clicked(GtkWidget *widget, void *user_data)
 {
-  close_cb (NULL,user_data);
+  close_cb (NULL,NULL,user_data);
 }
 
 static void button_cancel_clicked(GtkWidget *widget, void *user_data)
@@ -1778,12 +1826,10 @@ static GtkWidget *
 create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *comment,
 		    int close)
 {
-  GtkWidget *window, *sw, *view, *vbox, *pos_label,*descr_label, *menu;
-  PangoFontDescription *font_desc = NULL;
+  GtkWidget *window, *sw, *view, *vbox, *pos_label,*descr_label;
   GtkAccelGroup *accel_group;
-  GtkActionGroup *action_group;
-  GtkUIManager *ui_manager;
-  GError *error;
+  GSimpleActionGroup *view_actions;
+  GActionGroup *group;
 
   g_return_val_if_fail (GTK_IS_TEXT_BUFFER (buffer), NULL);
   g_return_val_if_fail (from == NULL || GTK_IS_TEXT_VIEW (from), NULL);
@@ -1814,29 +1860,15 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
 
   g_signal_connect (window, "delete-event", (GCallback) window_deleted_cb, view);
 
-  /* action group and UI manager */
-  action_group = gtk_action_group_new ("ViewActions");
-  gtk_action_group_add_actions (action_group, view_action_entries,
-				G_N_ELEMENTS (view_action_entries), view);
-  gtk_action_group_add_toggle_actions (action_group, toggle_entries,
-				       G_N_ELEMENTS (toggle_entries), view);
-  gtk_action_group_add_radio_actions (action_group, tabs_radio_entries,
-				      G_N_ELEMENTS (tabs_radio_entries),
-				      -1, G_CALLBACK (tabs_toggled_cb), view);
-  gtk_action_group_add_radio_actions (action_group, indent_radio_entries,
-				      G_N_ELEMENTS (indent_radio_entries),
-				      -1, G_CALLBACK (indent_toggled_cb), view);
-  gtk_action_group_add_radio_actions (action_group, smart_home_end_entries,
-				      G_N_ELEMENTS (smart_home_end_entries),
-				      -1, G_CALLBACK (smart_home_end_toggled_cb), view);
-
-  ui_manager = gtk_ui_manager_new ();
-  gtk_ui_manager_insert_action_group (ui_manager, action_group, 0);
-  g_object_unref (action_group);
-
-  /* save a reference to the ui manager in the window for later use */
-  g_object_set_data_full (G_OBJECT (window), "ui_manager",
-			  ui_manager, (GDestroyNotify) g_object_unref);
+  /* view actions: inserted in the window with the "view" prefix */
+  view_actions = g_simple_action_group_new ();
+  g_action_map_add_action_entries (G_ACTION_MAP (view_actions), view_action_entries,
+				   G_N_ELEMENTS (view_action_entries), view);
+  group = G_ACTION_GROUP (view_actions);
+  gtk_widget_insert_action_group (window, "view", group);
+  /* the window keeps the reference */
+  g_object_set_data_full (G_OBJECT (window), "view_actions",
+			  view_actions, (GDestroyNotify) g_object_unref);
 
   /* save a reference to the window in the buffer for later use
    * but we could have more than one window for a unique buffer
@@ -1844,19 +1876,16 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
   g_object_set_data (G_OBJECT (buffer), "buffer_window", window);
   g_object_set_data (G_OBJECT (buffer), "buffer_view", view);
 
-  accel_group = gtk_ui_manager_get_accel_group (ui_manager);
+  /* keyboard accelerators of view actions */
+  accel_group = gtk_accel_group_new ();
   gtk_window_add_accel_group (GTK_WINDOW (window), accel_group);
+  g_object_set_data_full (G_OBJECT (window), "accel_group",
+			  accel_group, (GDestroyNotify) g_object_unref);
+  edit_add_accels (accel_group, group, "view");
 
-  error = NULL;
-  if (!gtk_ui_manager_add_ui_from_string (ui_manager, view_ui_description, -1, &error))
-    {
-      g_message ("building view ui failed: %s", error->message);
-      g_error_free (error);
-      exit (1);
-    }
-
-  /* misc widgets */
-  vbox = gtk_vbox_new (0, FALSE);
+  /* misc widgets: the menu bar is inserted at the top of vbox by create_main_window */
+  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  g_object_set_data (G_OBJECT (window), "vbox", vbox);
   sw = gtk_scrolled_window_new (NULL, NULL);
   gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (sw),
 				       GTK_SHADOW_IN);
@@ -1867,10 +1896,8 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
       descr_label = gtk_label_new (comment);
       g_object_set_data (G_OBJECT (view), "descr_label", descr_label);
     }
-  menu = gtk_ui_manager_get_widget (ui_manager, "/MainMenu");
   /* layout widgets */
   gtk_container_add (GTK_CONTAINER (window), vbox);
-  gtk_box_pack_start (GTK_BOX (vbox), menu, FALSE, FALSE, 0);
   if ( comment != NULL )
     gtk_box_pack_start (GTK_BOX (vbox), descr_label, FALSE, FALSE, 0);
   gtk_box_pack_start (GTK_BOX (vbox), sw, TRUE, TRUE, 0);
@@ -1880,74 +1907,40 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
   if (close )
     {
       GtkWidget *button,*hbox;
-      hbox = gtk_hbox_new (0, FALSE);
-      button = gtk_button_new_from_stock(GTK_STOCK_OK);
+      hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+      button = gtk_button_new_with_mnemonic ("_OK");
       g_signal_connect (button,"clicked",G_CALLBACK (button_ok_clicked),buffer);
       gtk_box_pack_end (GTK_BOX (hbox), button, FALSE, FALSE, 0);
-      button = gtk_button_new_from_stock(GTK_STOCK_CANCEL);
+      button = gtk_button_new_with_mnemonic ("_Cancel");
       g_signal_connect (button,"clicked",G_CALLBACK (button_cancel_clicked),buffer);
       gtk_box_pack_end (GTK_BOX (hbox), button, FALSE, FALSE, 0);
       gtk_box_pack_start (GTK_BOX (vbox), hbox, FALSE, FALSE, 0);
     }
 
   /* setup view */
-  font_desc = pango_font_description_from_string ("monospace");
-  if (font_desc != NULL)
-    {
-      gtk_widget_modify_font (view, font_desc);
-      pango_font_description_free (font_desc);
-    }
+  gtk_text_view_set_monospace (GTK_TEXT_VIEW (view), TRUE);
   /* default value used */
   gtk_source_view_set_tab_width (GTK_SOURCE_VIEW(view),2);
 
   /* change view attributes to match those of from */
   if (from)
     {
-      gchar *tmp;
-      gint i;
-      GtkAction *action;
-
-      action = gtk_action_group_get_action (action_group, "ShowNumbers");
-      gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action),
-				    gtk_source_view_get_show_line_numbers (from));
-
-      action = gtk_action_group_get_action (action_group, "ShowMarks");
-      gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action),
-				    gtk_source_view_get_show_line_marks (from));
-
-      action = gtk_action_group_get_action (action_group, "ShowMargin");
-      gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action),
-				    gtk_source_view_get_show_right_margin (from));
-
-      action = gtk_action_group_get_action (action_group, "HlLine");
-      gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action),
-				    gtk_source_view_get_highlight_current_line (from));
-
-      action = gtk_action_group_get_action (action_group, "WrapLines");
-      gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action),
-				    gtk_text_view_get_wrap_mode (GTK_TEXT_VIEW (from)) != GTK_WRAP_NONE);
-
-      action = gtk_action_group_get_action (action_group, "AutoIndent");
-      gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action),
-				    gtk_source_view_get_auto_indent (from));
-
-      action = gtk_action_group_get_action (action_group, "InsertSpaces");
-      gtk_toggle_action_set_active (
-				    GTK_TOGGLE_ACTION (action),
-				    gtk_source_view_get_insert_spaces_instead_of_tabs (from));
-
-      tmp = g_strdup_printf ("TabWidth%d", gtk_source_view_get_tab_width (from));
-      action = gtk_action_group_get_action (action_group, tmp);
-      if (action)
-	gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
-      g_free (tmp);
-
-      i = gtk_source_view_get_indent_width (from);
-      tmp = i < 0 ? g_strdup ("IndentWidthUnset") : g_strdup_printf ("IndentWidth%d", i);
-      action = gtk_action_group_get_action (action_group, tmp);
-      if (action)
-	gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
-      g_free (tmp);
+      edit_set_bool_state (group, "ShowNumbers",
+			   gtk_source_view_get_show_line_numbers (from));
+      edit_set_bool_state (group, "ShowMarks",
+			   gtk_source_view_get_show_line_marks (from));
+      edit_set_bool_state (group, "ShowMargin",
+			   gtk_source_view_get_show_right_margin (from));
+      edit_set_bool_state (group, "HlLine",
+			   gtk_source_view_get_highlight_current_line (from));
+      edit_set_bool_state (group, "WrapLines",
+			   gtk_text_view_get_wrap_mode (GTK_TEXT_VIEW (from)) != GTK_WRAP_NONE);
+      edit_set_bool_state (group, "AutoIndent",
+			   gtk_source_view_get_auto_indent (from));
+      edit_set_bool_state (group, "InsertSpaces",
+			   gtk_source_view_get_insert_spaces_instead_of_tabs (from));
+      edit_set_int_state (group, "TabWidth", gtk_source_view_get_tab_width (from));
+      edit_set_int_state (group, "IndentWidth", gtk_source_view_get_indent_width (from));
     }
 
 #ifdef HAVE_GTKSOURCEVIEW_GUTTER
@@ -1965,65 +1958,41 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
 static GtkWidget *
 create_main_window (GtkSourceBuffer *buffer,int flag,const char *comment,int close)
 {
-  GtkWidget *window;
-  GtkAction *action;
-  GtkUIManager *ui_manager;
-  GtkActionGroup *action_group;
-  GList *groups;
-  GError *error;
-  const gchar *buffer_ui_description;
-
-  buffer_ui_description = (flag) ? buffer_file_ui_description :
-    buffer_smatrix_ui_description;
+  GtkWidget *window, *vbox, *menubar;
+  GSimpleActionGroup *buffer_actions;
+  GActionGroup *view_group;
+  GMenuModel *model;
 
   window = create_view_window (buffer, NULL,comment,close);
-  ui_manager = g_object_get_data (G_OBJECT (window), "ui_manager");
 
-  /* buffer action group */
-  action_group = gtk_action_group_new ("BufferActions");
-  gtk_action_group_add_actions (action_group, buffer_action_entries,
-				G_N_ELEMENTS (buffer_action_entries), buffer);
-  gtk_ui_manager_insert_action_group (ui_manager, action_group, 1);
-  g_object_unref (action_group);
+  /* buffer actions: inserted in the window with the "buf" prefix */
+  buffer_actions = g_simple_action_group_new ();
+  g_action_map_add_action_entries (G_ACTION_MAP (buffer_actions), buffer_action_entries,
+				   G_N_ELEMENTS (buffer_action_entries), buffer);
+  gtk_widget_insert_action_group (window, "buf", G_ACTION_GROUP (buffer_actions));
+  edit_add_accels (g_object_get_data (G_OBJECT (window), "accel_group"),
+		   G_ACTION_GROUP (buffer_actions), "buf");
+  g_object_unref (buffer_actions);
 
-  /* merge buffer ui */
-  error = NULL;
+  /* menu bar at the top of the window */
+  model = edit_menubar_model (flag);
+  menubar = gtk_menu_bar_new_from_model (model);
+  g_object_unref (model);
+  vbox = g_object_get_data (G_OBJECT (window), "vbox");
+  gtk_box_pack_start (GTK_BOX (vbox), menubar, FALSE, FALSE, 0);
+  gtk_box_reorder_child (GTK_BOX (vbox), menubar, 0);
+  gtk_widget_show_all (menubar);
 
-  if (!gtk_ui_manager_add_ui_from_string (ui_manager, buffer_ui_description, -1, &error))
-    {
-      g_message ("building buffer ui failed: %s", error->message);
-      g_error_free (error);
-      exit (1);
-    }
-
-  /* preselect menu checkitems */
-  groups = gtk_ui_manager_get_action_groups (ui_manager);
-  /* retrieve the view action group at position 0 in the list */
-  action_group = g_list_nth_data (groups, 0);
-
-  action = gtk_action_group_get_action (action_group, "HlBracket");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
-
-  action = gtk_action_group_get_action (action_group, "ShowNumbers");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
-
-  action = gtk_action_group_get_action (action_group, "ShowMarks");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
-
-  action = gtk_action_group_get_action (action_group, "ShowMargin");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), FALSE);
-
-  action = gtk_action_group_get_action (action_group, "AutoIndent");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
-
-  action = gtk_action_group_get_action (action_group, "InsertSpaces");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), FALSE);
-
-  action = gtk_action_group_get_action (action_group, "TabWidth2");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
-
-  action = gtk_action_group_get_action (action_group, "IndentWidthUnset");
-  gtk_toggle_action_set_active (GTK_TOGGLE_ACTION (action), TRUE);
+  /* preselect menu check items: this also sets up the view */
+  view_group = G_ACTION_GROUP (g_object_get_data (G_OBJECT (window), "view_actions"));
+  edit_set_bool_state (view_group, "HlBracket", TRUE);
+  edit_set_bool_state (view_group, "ShowNumbers", TRUE);
+  edit_set_bool_state (view_group, "ShowMarks", TRUE);
+  edit_set_bool_state (view_group, "ShowMargin", FALSE);
+  edit_set_bool_state (view_group, "AutoIndent", TRUE);
+  edit_set_bool_state (view_group, "InsertSpaces", FALSE);
+  edit_set_int_state (view_group, "TabWidth", 2);
+  edit_set_int_state (view_group, "IndentWidth", -1);
 
   return window;
 }
