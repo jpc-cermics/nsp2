@@ -1316,7 +1316,6 @@ fi
 
 HELP_OBJS=
 WEBKIT_GEN=
-WEBKIT2_REP=webkit2-gtk
 
 # WebKit2GTK does not exist for Windows and is not usable on macOS: by
 # default with mingw and darwin the help is displayed in the default
@@ -1341,11 +1340,8 @@ if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
        GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
        GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
        GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-       WEBKIT2_REP="webkit2-gtk"
-       #WEBKIT2_REP="webkit2-1-gtk"
        WEBKIT_GEN="webkit2.o"
-       HELP_OBJS="helpwebkit.o helpwebkit-2.o \$(WEBKIT2_OBJS) "
-       #HELP_OBJS="helpwebkit.o helpwebkit-2-1.o \$(WEBKIT2_1_OBJS) "
+       HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
        AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
        PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
        if test "x${have_webkit_zoom}" = "xyes" ; then
@@ -1360,9 +1356,8 @@ if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
          GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
          GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
        	 GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-	 WEBKIT2_REP="webkit2-gtk"
        	 WEBKIT_GEN="webkit2.o"
-       	 HELP_OBJS="helpwebkit.o helpwebkit-2.o \$(WEBKIT2_OBJS) "
+       	 HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
        	 AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
        	 PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
        	 if test "x${have_webkit_zoom}" = "xyes" ; then
@@ -1377,7 +1372,7 @@ if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
            GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
            GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
            WEBKIT_GEN="webkit2.o"
-           HELP_OBJS="helpwebkit.o helpwebkit-2.o \$(WEBKIT2_OBJS) "
+           HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
            AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
            PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
            if test "x${have_webkit_zoom}" = "xyes" ; then
@@ -1400,6 +1395,7 @@ fi
 if test "$with_gtk" = yes && test "$with_system_help_browser" = yes; then
   HELP_OBJS="helpwebkit.o helpsystem.o"
   WEBKIT_GEN=
+  AC_DEFINE(NSP_SYSTEM_HELP_BROWSER,[],[help displayed in the default system browser])
   have_webkit=system
   AC_MSG_NOTICE([help will be displayed in the default system browser])
 fi
@@ -2395,7 +2391,6 @@ AC_SUBST(STRIP)
 AC_SUBST(PERIGLEXT)
 AC_SUBST(HELP_OBJS)
 AC_SUBST(WEBKIT_GEN)
-AC_SUBST(WEBKIT2_REP)
 AC_SUBST(MPLUSLIB)
 AC_SUBST(MPLUSLIBDIR)
 AC_SUBST(ENABLE_DEBUG)

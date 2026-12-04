@@ -16,13 +16,15 @@
  * Free Software Foundation, Inc., 59 Temple Place - Suite 330,
  * Boston, MA 02111-1307, USA.
  *
- * Help browser without WebKit: the help pages are displayed in the
- * default browser of the system. This is used for mingw (WebKit2GTK
- * is not available on Windows) and can be selected on other systems
- * with configure --with-system-help-browser.
+ * Help pages displayed in the default browser of the system.
+ * nsp_help_system_browser() is also used by the WebKit help window
+ * (helpwindow.c) to open pages in the system browser.
  *
- * This file only provides nsp_open_webkit_window(); topic lookup and
- * thread handling are done in helpwebkit.c which must be linked too.
+ * When the help window is not built (mingw: WebKit2GTK is not available
+ * on Windows, darwin, or configure --with-system-help-browser), this
+ * file also provides nsp_open_webkit_window() (NSP_SYSTEM_HELP_BROWSER).
+ * Topic lookup and thread handling are done in helpwebkit.c which must
+ * be linked too.
  *--------------------------------------------------------------------------*/
 
 #include <string.h>
@@ -32,14 +34,15 @@
 #include <nsp/sciio.h>
 #include <nsp/gtksci.h>
 
-int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gchar *help_file);
+gchar *nsp_help_file_to_uri (const gchar *help_file);
+int nsp_help_system_browser (const gchar *help_file);
 
 /* help_file is either an uri (file:, http:, https:) or a
  * local file name, possibly followed by an anchor (#name).
  * returns a newly allocated uri or NULL.
  */
 
-static gchar *nsp_help_file_to_uri(const gchar *help_file)
+gchar *nsp_help_file_to_uri(const gchar *help_file)
 {
   GError *error = NULL;
   const gchar *anchor;
@@ -78,7 +81,7 @@ static gchar *nsp_help_file_to_uri(const gchar *help_file)
   return res;
 }
 
-int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gchar *help_file)
+int nsp_help_system_browser (const gchar *help_file)
 {
   GError *error = NULL;
   gboolean ok;
@@ -99,3 +102,10 @@ int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gch
   g_free(uri);
   return 0;
 }
+
+#ifdef NSP_SYSTEM_HELP_BROWSER
+int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gchar *help_file)
+{
+  return nsp_help_system_browser (help_file);
+}
+#endif
