@@ -1144,7 +1144,7 @@ static int int_plot3d_G( Stack stack, int rhs, int opt, int lhs,f3d func,f3d1 fu
        *   matrix of the same size as z, we set izcol to 2. This
        *   value is later transmitted to the C2F(fac3dg) routine,
        *   which has been modified to do the interpolated shading
-       *    (see the file SCI/routines/graphics-old/Plo3d.c
+       *    (see the file Plo3d.c
        */
       if ( Mcolors->mn == z->mn ) izcol=2  ;
     }
@@ -6037,7 +6037,7 @@ static int int_fec_new(Stack stack, int rhs, int opt, int lhs)
 
   CheckLhs(0,1);
 
-  if ( rhs <= 0) { return nsp_graphic_demo (NspFname(stack)," exec(\"NSP/demos/graphics/fec/fec1.sce\");",1);}
+  if ( rhs <= 0) { return nsp_graphic_demo (NspFname(stack)," exec(\"NSP/demos3/graphics/fec/fec1.sce\");",1);}
 
   if ( GetArgs(stack,rhs,opt,T,&x,&y,&Tr,&F,&opts_fec,&axes,&Mcolminmax,&Mcolout,&frame,
 	       &leg,&leg_pos,&logflags,&mesh,&Mnax,&Mrect,&strf,&Mstyle,&Mzminmax,
@@ -7091,7 +7091,7 @@ static int int_show_pixbuf( Stack stack, int rhs, int opt, int lhs)
 }
 
 /* experimental: draw a pixbuf in a region of a graphic window.
- * gtk_logo = getenv('NSP')+'/demos/gtk2/libplus/gtk-logo-rgb.gif";
+ * gtk_logo = getenv('NSP')+'/demos3/gtk3/libbase/demo_images/gtk-logo-rgb.gif";
  * gtk_logo_pixbuf = gdk_pixbuf_new_from_file(gtk_logo);
  * plot2d();
  * xdraw_pixbuf(gtk_logo_pixbuf,0,0,2,0,1,1)
@@ -7132,7 +7132,7 @@ static int int_draw_pixbuf( Stack stack, int rhs, int opt, int lhs)
 }
 
 /* experimental: draw a pixbuf in a region of a graphic window.
- * gtk_logo = getenv('NSP')+'/demos/gtk2/libplus/gtk-logo-rgb.gif";
+ * gtk_logo = getenv('NSP')+'/demos3/gtk3/libbase/demo_images/gtk-logo-rgb.gif";
  * xdraw_pixbuf_from_file(0,gtk_logo_pixbuf,0,0,2,0,1,1)
  */
 

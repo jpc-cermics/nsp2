@@ -14,7 +14,7 @@ SCIDIRS = \
 
 ALLSCIDIRS = \
 	nspbind zcalelm objects interp functions gtk3 \
-	system graphics-old graphics-new menus gtksci \
+	system graphics-new menus gtksci \
 	gzvt2 modules gobjects types-test librand \
 	libcdf libmaxplus libfft libinteg libapprox libspmf lapack \
 	libminpack liboptim libcontrol libslicot libcalelm libsignal \

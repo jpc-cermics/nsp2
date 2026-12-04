@@ -422,7 +422,7 @@ function draw_scope(rect)
   execstr(str);
 endfunction;
 
-gtk_logo = getenv('NSP')+'/demos/gtk2/libplus/gtk-logo-rgb.gif";
+gtk_logo = getenv('NSP')+'/demos3/gtk3/libbase/demo_images/gtk-logo-rgb.gif";
 global gtk_logo_pixbuf;
 gtk_logo_pixbuf = gdk_pixbuf_new_from_file(gtk_logo);
 

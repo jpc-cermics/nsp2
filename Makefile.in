@@ -68,7 +68,7 @@ scilex-lib::
 	   	esac;\
 	done
 
-SUBDIRS = scripts macros demos demos3 toolboxes
+SUBDIRS = scripts macros demos3 toolboxes
 
 all :: 
 	@case '${MFLAGS}' in *[ik]*) set +e;; esac; \
@@ -166,8 +166,6 @@ install-dest:
 	@cd src/include ; make install;
 	@echo "installing config files"
 	@cd config ; make install;
-	@echo "installing demos files"
-	@cd demos ; make install;
 	@echo "installing demos3 files"
 	@cd demos3 ; make install;
 	@echo "installing macros files"
