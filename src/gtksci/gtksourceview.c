@@ -51,6 +51,7 @@
 #include <nsp/parse.h>
 #include <nsp/nsptcl.h>
 #include <nsp/system.h> /* FSIZE */
+#include <nsp/gtksci.h> /* start_sci_gtk */
 
 extern void nsp_eval_str_in_terminal(const gchar *str, int execute_silently);
 
@@ -2152,6 +2153,7 @@ int nsp_edit(const char *fname,int read_only, int wait)
   test_schemes () ;
   test_get_language ();
 #endif
+  start_sci_gtk(); /* be sure that gtk is started (nsp -nw) */
   /* create buffer */
   buffer = gtk_source_buffer_new (NULL);
   open_file (buffer, fname);
@@ -2180,6 +2182,7 @@ NspSMatrix *nsp_edit_smatrix(const char *title,const char *comment, NspSMatrix *
   GtkWidget *window;
   GtkSourceBuffer *buffer;
   GMainLoop *loop=NULL;
+  start_sci_gtk(); /* be sure that gtk is started (nsp -nw) */
   /* create buffer */
   buffer = gtk_source_buffer_new (NULL);
   open_smatrix (buffer,title,S);
