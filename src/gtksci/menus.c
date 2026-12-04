@@ -1264,7 +1264,6 @@ static void nsp_menu_start_editor(void)
 }
 
 
-void create_prop_editor(){};
 
 /**
  * nsp_menu_demos:
