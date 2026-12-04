@@ -4,7 +4,7 @@
 // Copyright Enpc 
 
 if ~new_graphics() then switch_graphics();end 
-path='NSP/demos/graphics/fec/';
+path='NSP/demos3/graphics/fec/';
 exec(path+'macros.sci')
 amdbaR(path+'MESH');
 meshvisu()

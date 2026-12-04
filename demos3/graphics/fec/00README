@@ -3,7 +3,7 @@ fec is used to plot contour level of a function defined on a mesh constituted of
 triangles and assuming that f is linear on triangles
 
 The best way to undersantd how it works is to look at the demo files 
-in demos/graphics/fec 
+in demos3/graphics/fec 
 
 Fec is used as folows : let no be the number of nodes and Ntr the number of triangles 
 

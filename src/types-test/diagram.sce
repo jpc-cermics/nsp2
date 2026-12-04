@@ -429,7 +429,7 @@ gtk_logo_pixbuf = gdk_pixbuf_new_from_file(gtk_logo);
 function draw_gtk_logo(rect)
 // test function for block drawing 
   global gtk_logo_pixbuf;
-  xdraw_pixbuf(0,gtk_logo_pixbuf,0,0,rect(1),rect(2),rect(3),rect(4));
+  xdraw_pixbuf(gtk_logo_pixbuf,0,0,rect(1),rect(2),rect(3),rect(4));
 endfunction;
 
 function F= diagram()
