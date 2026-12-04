@@ -1314,12 +1314,19 @@ fi
 # which exists for gtk3 only
 ###########################
 
+###############################
+# help browser
+###############################
+# The help is displayed in an embedded WebKit window (src/gtksci/helpwindow.c)
+# when webkit2gtk is found, otherwise in the default system browser
+# (src/gtksci/helpsystem.c). WebKit2GTK does not exist for Windows and is not
+# usable on macOS: there the system browser is used by default.
+# help_browser is webkit, system or none (no gtk: src/gtksci/helpvoid.c).
+
 HELP_OBJS=
 WEBKIT_GEN=
+help_browser=none
 
-# WebKit2GTK does not exist for Windows and is not usable on macOS: by
-# default with mingw and darwin the help is displayed in the default
-# system browser (src/gtksci/helpsystem.c)
 AC_ARG_WITH(system-help-browser,
   AS_HELP_STRING([--with-system-help-browser],
     [display help in the default system browser instead of an embedded WebKit window (default: yes for mingw and darwin, no otherwise)]),
@@ -1330,87 +1337,33 @@ AC_ARG_WITH(system-help-browser,
        esac])
 
 if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
-  # only checks if gtk is selected 
-     # new version for 4.1 to be finished
-     # that is uncomment the two lines below 
-     WEBKIT=webkit2gtk-4.1   
-     PKG_CHECK_MODULES(webkit2, $WEBKIT , have_webkit2=yes, have_webkit2=no)
-     if test "x${have_webkit2}" = "xyes" ; then
-       GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS $WEBKIT"
-       GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
-       GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-       GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-       WEBKIT_GEN="webkit2.o"
-       HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
-       AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
-       PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
-       if test "x${have_webkit_zoom}" = "xyes" ; then
-       	AC_DEFINE(HAVE_WEBKIT_ZOOM,[] , [Whether WebKit has zoom API])
-       fi
-     else
-       # what follows should also work for 4.1
-       WEBKIT=webkit2gtk-4.0  
-       PKG_CHECK_MODULES(webkit2, $WEBKIT , have_webkit2=yes, have_webkit2=no)
-       if test "x${have_webkit2}" = "xyes" ; then
-         GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS $WEBKIT"
-         GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
-         GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-       	 GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-       	 WEBKIT_GEN="webkit2.o"
-       	 HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
-       	 AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
-       	 PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
-       	 if test "x${have_webkit_zoom}" = "xyes" ; then
-       	  AC_DEFINE(HAVE_WEBKIT_ZOOM,[] , [Whether WebKit has zoom API])
-	 fi
-       else
-         WEBKIT=webkit2gtk-3.0
-         PKG_CHECK_MODULES(webkit2, $WEBKIT , have_webkit2=yes, have_webkit2=no)
-         if test "x${have_webkit2}" = "xyes" ; then
-           GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS $WEBKIT"
-           GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
-           GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
-           GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-           WEBKIT_GEN="webkit2.o"
-           HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
-           AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
-           PKG_CHECK_MODULES(webkit_zoom, $WEBKIT >= 1.0.1 , have_webkit_zoom=yes, have_webkit_zoom=no)
-           if test "x${have_webkit_zoom}" = "xyes" ; then
-       	     AC_DEFINE(HAVE_WEBKIT_ZOOM,[] , [Whether WebKit has zoom API])
-           fi
-       	 fi
-       fi
-     fi
+  for WEBKIT in webkit2gtk-4.1 webkit2gtk-4.0; do
+    PKG_CHECK_EXISTS([$WEBKIT], [help_browser=webkit; break])
+  done
+  if test "$help_browser" = webkit; then
+    GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS $WEBKIT"
+    GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
+    GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
+    GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
+    WEBKIT_GEN="webkit2.o"
+    HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
+    AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
+    AC_MSG_NOTICE([help will be displayed in a $WEBKIT window])
+  else
+    AC_MSG_WARN([webkit2gtk not found: install libwebkit2gtk-4.1-dev (Debian/Ubuntu) to get the help window])
+  fi
 fi
 
-if test xx"$have_webkit2" != xx"yes"; then 
-  HELP_OBJS=
-  WEBKIT_GEN=
-fi
-
-###############################
-# help in the system browser
-###############################
-
-if test "$with_gtk" = yes && test "$with_system_help_browser" = yes; then
+if test "$with_gtk" = yes && test "$help_browser" != webkit; then
+  help_browser=system
   HELP_OBJS="helpwebkit.o helpsystem.o"
-  WEBKIT_GEN=
   AC_DEFINE(NSP_SYSTEM_HELP_BROWSER,[],[help displayed in the default system browser])
-  have_webkit=system
   AC_MSG_NOTICE([help will be displayed in the default system browser])
 fi
 
-###############################
-# no webkit found: no interactive help
-###############################
-
-if test "$with_gtk" = yes; then 
-  if test "x${have_webkit}" = "xno" ; then
-     HELP_OBJS="helpvoid.o"
-     AC_MSG_WARN([Could not find webkit: install libwebkit2gtk-4.1-dev or libwebkit2gtk-4.0-dev (Debian/Ubuntu)])
-     AC_MSG_WARN([or use --with-system-help-browser to display help in the default browser])
-     AC_MSG_WARN([interactive help will not be build.],)
-  fi
+if test "$with_gtk" != yes; then
+  # gtksci is always compiled: stub nsp_help_browser
+  HELP_OBJS="helpvoid.o"
 fi
 
 #############################
@@ -2129,17 +2082,11 @@ fi
 ## webkit should be mandatory.
 #########################
 
-if test "x${have_webkit2}" = "xyes" ; then
-   MAN_VIZUALIZATION="webkit2"
-else
-  if test "x${have_webkit}" = "xyes" ; then
-   MAN_VIZUALIZATION="webkit-gtk"
-  elif test "x${have_webkit}" = "xsystem" ; then
-   MAN_VIZUALIZATION="system help browser"
-  else
-    MAN_VIZUALIZATION="no man vizualization tool"
-  fi
-fi
+case "$help_browser" in
+  webkit) MAN_VIZUALIZATION="webkit2" ;;
+  system) MAN_VIZUALIZATION="system help browser" ;;
+  *) MAN_VIZUALIZATION="no man vizualization tool" ;;
+esac
 
 #########################
 ## ocaml 
@@ -2519,17 +2466,11 @@ if test X"$enable_cairo_svg" = Xyes; then
 fi
 echo "cairo output files.....:" $cairo_out
 echo
-if test "x${have_webkit2}" = "xyes" ; then
-   man_browser="webkit2"
-else
-if test "x${have_webkit}" = "xyes" ; then
-   man_browser="webkit"
-elif test "x${have_webkit}" = "xsystem" ; then
-   man_browser="default system browser"
-else
-   man_browser="no browser !"
-fi
-fi
+case "$help_browser" in
+  webkit) man_browser="webkit window (or system browser with NSP_HELP_BROWSER=system)" ;;
+  system) man_browser="default system browser" ;;
+  *) man_browser="no browser !" ;;
+esac
 echo "man browser............: " $man_browser
 echo
 echo "C compiler.............:" $CC
