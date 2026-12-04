@@ -24,7 +24,11 @@ fi
 M=${M:-/opt/msys2/mingw64}
 # other places from which dlls may have been copied by a previous populate
 OTHERS="/opt/msys2/mingw64/bin /opt/msys2-ucrt/ucrt64/bin"
-OBJDUMP=x86_64-w64-mingw32-objdump
+# objdump able to read windows dlls: the one of the UCRT cross toolchain
+# (not always in the PATH when make is run), else any x86_64-w64-mingw32-objdump
+# in the PATH, else the native objdump (Ubuntu's binutils also read pei-x86-64)
+OBJDUMP=${OBJDUMP:-${MINGW_UCRT_PREFIX:-/opt/mingw-ucrt}/bin/x86_64-w64-mingw32-objdump}
+[ -x "$OBJDUMP" ] || OBJDUMP=$(command -v x86_64-w64-mingw32-objdump || echo objdump)
 OPENSUSE=/usr/x86_64-w64-mingw32
 
 if [ ! -d "$M/bin" ]; then
