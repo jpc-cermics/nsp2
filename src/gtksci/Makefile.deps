@@ -79,7 +79,6 @@ menus.o: menus.c    ../include/nsp/nsp.h \
  ../include/nsp/gtksci.h ../include/nsp/nsptcl.h \
  ../include/nsp/stack.h ../include/nsp/interf.h \
  ../include/nsp/dstring.h
-queue.o: queue.c  queue.h
 testtext1.o: testtext1.c ../include/nsp/nsp.h \
  ../include/nsp/machine.h ../include/nsp/config.h \
  ../include/nsp/package_undef.h ../include/nsp/object.h \
