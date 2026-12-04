@@ -85,7 +85,6 @@ extern void *new_type_figure(type_mode mode);
 extern void *new_type_figuredata(type_mode mode);
 extern void *new_type_gmatrix(type_mode mode);
 extern void *new_type_gmatrix1(type_mode mode);
-extern void *new_type_rect(type_mode mode); 
 extern void *new_type_grarc(type_mode mode);
 extern void *new_type_grimage(type_mode mode);
 extern void *new_type_groot(type_mode mode);
@@ -603,7 +602,9 @@ void primitive_types_register(void)
   new_type_type(T_BASE);
   new_type_classa(T_BASE);
   new_type_classb(T_BASE);
-  new_type_rect(T_BASE);
+  /* id formerly used by the removed Rect type: reserved to keep
+   * type ids stable for files saved with numeric type ids */
+  nsp_new_type_id();
   new_type_block(T_BASE);
   new_type_link(T_BASE);
   new_type_diagram(T_BASE);
