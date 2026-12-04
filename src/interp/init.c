@@ -60,11 +60,6 @@ static void nsp_syntax (char *badOption) ;
 static void set_nsp_home_env(char *nsp_abs_path);
 static int nsp_execute_command_for_extension(const char *command_fmt,const char *fname,const char *error_fmt,int *ret);
 
-/* needed when wekbit-gtk is used (in fact just in recent versions) */
-#if defined(HAVE_GTHREAD) && defined(HAVE_WEBKIT)
-#define ACTIVATE_THREAD
-#endif
-
 /* this is for a threaded main in nsp: still experimental */
 
 #ifdef NSP_WITH_MAIN_GTK_THREAD
@@ -202,18 +197,6 @@ int nsp_init_and_loop(int argc, char **argv,int loop)
 #endif
 
   nsp_set_in_text_view(use_textview);
-
-#if (defined(NSP_WITH_MAIN_GTK_THREAD) || defined(ACTIVATE_THREAD))
-  /* init threads but useless after version 2.32
-   * causes errors on win32 versions
-   */
-#if !GLIB_CHECK_VERSION (2,32,0)
-    {
-      g_thread_init(NULL);
-      gdk_threads_init();
-    }
-#endif
-#endif
 
   /* FIXME: should be moved here  */
   nsp_gtk_init(argc,argv,no_window,use_textview);

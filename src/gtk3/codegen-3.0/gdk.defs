@@ -122,10 +122,10 @@
 
 ;;  From gdkthreads.h
 
-(define-function gdk_threads_init
-  (c-name "gdk_threads_init")
-  (return-type "none")
-)
+;; (define-function gdk_threads_init
+;;   (c-name "gdk_threads_init")
+;;   (return-type "none")
+;; )
 
 ;; (define-function gdk_threads_enter
 ;;   (c-name "gdk_threads_enter")

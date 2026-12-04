@@ -103,13 +103,7 @@ BCG *check_graphic_window_new(void)
   BCG *loc =  window_list_get_first();
   if ( loc == NULL )
     {
-#ifdef THREAD_VERSION
-      gdk_threads_enter();
-#endif
       Cairo_gengine.xset_curwin(0,TRUE);
-#ifdef THREAD_VERSION
-      gdk_threads_leave();
-#endif
     }
   return  window_list_get_first();
 }

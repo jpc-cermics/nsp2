@@ -2168,9 +2168,7 @@ int nsp_edit(const char *fname,int read_only, int wait)
   g_object_set_data (G_OBJECT (window), "main_loop", loop);
   if ( wait == TRUE )
     {
-      GDK_THREADS_LEAVE();
       g_main_loop_run (loop);
-      GDK_THREADS_ENTER();
     }
   return 0;
 }
@@ -2198,9 +2196,7 @@ NspSMatrix *nsp_edit_smatrix(const char *title,const char *comment, NspSMatrix *
   g_object_set_data (G_OBJECT (window), "main_loop", loop);
   if ( wait == TRUE )
     {
-      GDK_THREADS_LEAVE();
       g_main_loop_run (loop);
-      GDK_THREADS_ENTER();
     }
 
   Res = g_object_get_data (G_OBJECT (buffer), "smatrix_value");

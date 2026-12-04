@@ -22,8 +22,6 @@
  *--------------------------------------------------------------------------*/
 
 
-#define MY_THREADS_LEAVE  /* GDK_THREADS_LEAVE (); */
-#define MY_THREADS_ENTER  /* GDK_THREADS_ENTER (); */
 
 /* FIXME */
 extern char * nsp_string_to_utf8( char *str);
@@ -72,9 +70,7 @@ static void nsp_gtk_main(void)
   if (nsp_loop==NULL) {
     nsp_loop = g_main_loop_new (NULL, TRUE);
   }
-  MY_THREADS_LEAVE;
   g_main_loop_run (nsp_loop);
-  MY_THREADS_ENTER;
 }
 
 /**
@@ -332,12 +328,10 @@ static gint timeout_menu_check (BCG *gc)
     if (  dequeue_nsp_command(nsp_event_info.str,nsp_event_info.lstr) == OK)
 #endif
       {
-	MY_THREADS_ENTER;
 	nsp_event_info.ok = 1 ; nsp_event_info.x = 0 ; nsp_event_info.y =0 ; nsp_event_info.button =  -2;
 	nsp_event_info.mask = 0;
 	nsp_event_info.win = (gc == NULL) ? 0 : gc->CurWindow;
 	nsp_gtk_main_quit();
-	MY_THREADS_LEAVE ;
 #ifdef  DEBUG_T
 	Sciprintf("quit the menu_check with a message\n");
 #endif
@@ -352,9 +346,7 @@ extern void nsp_flush_tkevents(void);
 
 static gint timeout_tk (void *v)
 {
-  MY_THREADS_ENTER;
   nsp_flush_tkevents();
-  MY_THREADS_LEAVE;
   return TRUE;
 }
 
@@ -826,9 +818,7 @@ static void scig_deconnect_handlers(BCG *winxgc)
 
 static gint timeout_pause (void *data)
 {
-  MY_THREADS_ENTER;
   nsp_gtk_main_quit();
-  MY_THREADS_LEAVE;
   return TRUE;
 }
 

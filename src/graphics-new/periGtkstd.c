@@ -1803,9 +1803,7 @@ static gint timeout_configured (void *data)
   if ( dd->private->configured == TRUE ) 
     {
       DEBUG_GRAPHICS(Sciprintf("TIMEOUT: Configured\n"));
-      MY_THREADS_ENTER;
       nsp_gtk_main_quit();
-      MY_THREADS_LEAVE;
       return FALSE;
     }
   else
@@ -1818,9 +1816,7 @@ static gint timeout_configured (void *data)
 extern void controlC_handler (int sig);
 static void controlC_handler_configured(int sig)
 {
-  MY_THREADS_ENTER;
   nsp_gtk_main_quit();
-  MY_THREADS_LEAVE;
 }
 
 static void nsp_configure_wait(BCG *dd)

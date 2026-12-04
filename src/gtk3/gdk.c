@@ -9943,87 +9943,6 @@ int _wrap_gdk_set_double_click_time(Stack stack, int rhs, int opt, int lhs) /* s
   return 0;
 }
 
-#line 43 "codegen-3.0/gdk.override"
-
-/* block/unblock threads implementations using GDK lock to handle
- * recursion (as in 1.2 version).  Here is the comments about it from
- * the 1.2 version of pygtk:*/
-
-/* The threading hacks are based on ones supplied by Duncan Grisby
- * of AT&T Labs Cambridge.  Since then they have been modified a bit. */
-
-/* The threading code has been enhanced to be a little better with multiple
- * threads accessing GTK+.  Here are some notes on the changes by
- * Paul Fisher:
- *
- * If threading is enabled, we create a recursive version of Nspthon's
- * global interpreter mutex using TSD.  This scheme makes it possible,
- * although rather hackish, for any thread to make a call into NspGTK,
- * as long as the GDK lock is held (that is, Nspthon code is wrapped
- * around a threads_{enter,leave} pair).
- *
- * A viable alternative would be to wrap each and every GTK call, at
- * the Nspthon/C level, with Nsp_{BEGIN,END}_ALLOW_THREADS.  However,
- * given the nature of Nspthon threading, this option is not
- * particularly appealing.
- */
-#ifdef ENABLE_PYGTK_THREADING
-static GStaticPrivate pythreadstate_key = G_STATIC_PRIVATE_INIT;
-static GStaticPrivate lock_count_key = G_STATIC_PRIVATE_INIT;
-static NspInterpreterState *pyinterpstate = NULL;
-
-static void
-nspgdk_block_threads (void)
-{
-  gint lock_count = GPOINTER_TO_INT(g_static_private_get(&lock_count_key));
-
-  if (lock_count == 0) {
-    NspThreadState *_save;
-
-    _save = g_static_private_get(&pythreadstate_key);
-    if (_save == NULL) {
-      _save = NspThreadState_New(pyinterpstate);
-    }
-    Nsp_BLOCK_THREADS;
-  }
-  lock_count++;
-  g_static_private_set(&lock_count_key, GINT_TO_POINTER(lock_count), NULL);
-}
-static void
-nspgdk_unblock_threads (void)
-{
-  gint lock_count = GPOINTER_TO_INT(g_static_private_get(&lock_count_key));
-
-  lock_count--;
-  if (lock_count == 0) {
-    NspThreadState *_save;
-
-    Nsp_UNBLOCK_THREADS;
-    g_static_private_set(&pythreadstate_key, _save, NULL);
-  }
-  g_static_private_set(&lock_count_key, GINT_TO_POINTER(lock_count), NULL);
-}
-#endif
-
-static int
-_wrap_gdk_threads_init(Stack stack,int rhs,int opt,int lhs)
-{
-#ifdef ENABLE_PYGTK_THREADING
-  /* register gdk thread block/unblock routines with gobjectmodule */
-  nspg_set_thread_block_funcs (nspgdk_block_threads, nspgdk_unblock_threads);
-
-  NspEval_InitThreads();
-  gdk_threads_init();
-  g_static_private_set(&lock_count_key, GINT_TO_POINTER(1), NULL);
-
-  pyinterpstate = NspThreadState_Get()->interp;
-  return 0;
-#else
-  Scierror("nspgtk threading disabled at compile time \n");
-  return 0;
-#endif
-}
-#line 10027 "gdk.c"
 
 
 int _wrap_gdk_pre_parse_libgtk_only(Stack stack, int rhs, int opt, int lhs) /* pre_parse_libgtk_only */
@@ -10950,7 +10869,6 @@ static OpTab gdk_func[]={
   { "gdk_flush", _wrap_gdk_flush},
   { "gdk_beep", _wrap_gdk_beep},
   { "gdk_set_double_click_time", _wrap_gdk_set_double_click_time},
-  { "gdk_threads_init", _wrap_gdk_threads_init},
   { "gdk_pre_parse_libgtk_only", _wrap_gdk_pre_parse_libgtk_only},
   { "gdk_error_trap_push", _wrap_gdk_error_trap_push},
   { "gdk_error_trap_pop", _wrap_gdk_error_trap_pop},

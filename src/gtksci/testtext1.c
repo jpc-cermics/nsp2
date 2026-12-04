@@ -1972,10 +1972,7 @@ static void  nsp_textview_gtk_main(void)
     nsp_textview_loop = g_main_loop_new (NULL, TRUE);
   }
   timer= g_timeout_add(100,  (GSourceFunc) timeout_command ,nsp_textview_loop);
-  /* at that point we are in a  GDK_THREADS_ENTER(); */
-  /* GDK_THREADS_LEAVE(); */
   g_main_loop_run (nsp_textview_loop);
-  /* GDK_THREADS_ENTER();*/
   g_source_remove(timer);
 }
 
@@ -1989,9 +1986,7 @@ static gboolean  timeout_command (void *v)
 {
   if ( checkqueue_nsp_command() == TRUE)
     {
-      /* GDK_THREADS_ENTER(); */
       g_main_loop_quit ((GMainLoop *) v);
-      /* GDK_THREADS_LEAVE();*/
     }
   return TRUE;
 }
