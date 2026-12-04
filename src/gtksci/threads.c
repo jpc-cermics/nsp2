@@ -47,17 +47,9 @@ void nsp_check_threads(const char *str)
 static gboolean nsp_interface_idle_in_main_thread(gpointer user_data)
 {
   nsp_thread_interface *data = user_data;
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_enter ();
-#endif
   printf("-->execution of interface %d in the main gtk thread (through idle)\n",data->i);
   data->ans = (*(data->fun))(*(data->stack), data->rhs, data->opt, data->lhs);
   printf("<--execution of interface %d in the main gtk thread (through idle)\n",data->i);
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_leave();
-#endif
   g_async_queue_push(data->queue,data);
   return FALSE;
 }
@@ -120,17 +112,9 @@ int nsp_interface_executed_in_main_thread(int i, function f,Stack *stack, int rh
 static gboolean nsp_method_idle_in_main_thread(gpointer user_data)
 {
   nsp_thread_method *data = user_data;
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_enter ();
-#endif
   printf("-->execution of a method in the main gtk thread (through idle)\n");
   data->ans = (*(data->fun))(data->Obj,*(data->stack), data->rhs, data->opt, data->lhs);
   printf("<--execution of a method in the main gtk thread (through idle)\n");
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_leave();
-#endif
   g_async_queue_push(data->queue,data);
   return FALSE;
 }

@@ -59,7 +59,6 @@ static void nsp_configure_wait(BCG *dd);
 
 #ifdef PERICAIRO
 static void nsp_drawing_resize(BCG *dd,int width, int height);
-#if GTK_CHECK_VERSION(3,0,0)
 #ifdef PERIGTK3GL
 static void xget_color_rgb(BCG *Xgc,double *rgb);
 static gint resize_event(GtkWidget *widget, int width, int height, gpointer data);
@@ -72,11 +71,7 @@ static gint draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
 static gint scrolled_draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
 static void nsp_drawing_invalidate_handler(GdkWindow *window, cairo_region_t *region);
 #endif 
-#endif 
 
-#ifdef PERIGL
-static void xget_color_rgb(BCG *Xgc,double *rgb);
-#endif
 
 static void nsp_get_color_rgb(BCG *Xgc,int color,double *rgb, NspMatrix *colors);
 
@@ -342,13 +337,8 @@ static void xget_windowdim(BCG *Xgc,int *width, int *height)
 
 static void nsp_gtk_widget_get_size(GtkWidget *widget, gint *width, gint *height)
 {
-#if GTK_CHECK_VERSION(3,0,0)
   *width = gtk_widget_get_allocated_width (widget);
   *height = gtk_widget_get_allocated_height (widget);
-#else
-  *width = widget->allocation.width;
-  *height = widget->allocation.height;
-#endif
 }
 
 /**
@@ -1623,70 +1613,6 @@ static gint realize_event(GtkWidget *widget, gpointer data)
 #endif
 
 
-#ifdef PERIGL
-static void realize_event_ogl(BCG *dd );
-
-static gint realize_event(GtkWidget *widget, gpointer data)
-{
-  BCG *Xgc = (BCG *) data;
-  if ( realize_event_common(widget,data) == FALSE ) return FALSE;
-
-  Xgc->private->glcontext = gtk_widget_get_gl_context (widget);
-  Xgc->private->gldrawable = gtk_widget_get_gl_drawable (widget);
-
-  if (!gdk_gl_drawable_gl_begin (Xgc->private->gldrawable, Xgc->private->glcontext))
-    return FALSE;
-
-#if 0
-  glClear(GL_STENCIL_BUFFER_BIT);
-  glStencilFunc(GL_ALWAYS, 0x1, 0x1);
-  glStencilOp(GL_REPLACE, GL_REPLACE, GL_REPLACE);
-  glBegin(GL_QUADS);
-  glVertex2f(0,0);
-  glVertex2f(100,0);
-  glVertex2f(100,100);
-  glVertex2f(0,100);
-  glEnd();
-#endif
-
-  xset_background(Xgc,Xgc->NumBackground);
-
-#ifdef LIGHTS
-  init_gl_lights(light0_pos);
-#endif
-  realize_event_ogl(Xgc);
-
-  gdk_gl_drawable_gl_end (Xgc->private->gldrawable);
-
-  return FALSE;
-}
-
-static void realize_event_ogl(BCG *dd )
-{
-  glClearDepth(1.0);
-  glEnable(GL_DEPTH_TEST);
-  /*     glDrawBuffer(GL_FRONT_AND_BACK); */
-  /*     glEnable(GL_TEXTURE_2D); */
-  /*     glEnable (GL_CULL_FACE); */
-  /*     glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);  */
-  glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
-  glClearStencil(0x0);
-  glEnable(GL_STENCIL_TEST);
-  /* antialiasing on or off, but when changed
-   * the effect of glLineWidth is not the same
-   */
-  /* glEnable(GL_LINE_SMOOTH); */
-  /* glEnable(GL_BLEND); */
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  /*     glHint(GL_LINE_SMOOTH_HINT, GL_DONT_CARE); */
-  /*     glLineWidth(1.5); */
-  /*     glHint(GL_LINE_SMOOTH_HINT, GL_NICEST); */
-  glLineWidth(1.5);
-  glAlphaFunc(GL_GREATER,0.1f);
-  glEnable(GL_ALPHA_TEST);
-  glShadeModel(GL_SMOOTH);
-}
-#endif
 
 /*
 static void size_allocate_event (GtkWidget *widget, GdkRectangle *allocation, gpointer user_data)
@@ -1786,7 +1712,6 @@ static gint configure_event(GtkWidget *widget, GdkEventConfigure *event, gpointe
 }
 
 
-#if GTK_CHECK_VERSION(3,0,0)
 #ifdef PERIGTK3GL
 
 /* configure_event is not called on gtk_gl_area 
@@ -1869,7 +1794,6 @@ static gint resize_event(GtkWidget *widget, int width, int height, gpointer data
   dd->private->resize = 1;
   return FALSE;
 }
-#endif
 #endif
 
 /* wait for a configure event in the graphic window */
@@ -2077,7 +2001,6 @@ static void nsp_drawing_resize(BCG *dd,int width, int height)
 }
 
 
-#if GTK_CHECK_VERSION(3,0,0)
 static void nsp_drawing_invalidate_handler(GdkWindow *window, cairo_region_t *region)
 {
   GQuark quark = g_quark_from_string("xgc");
@@ -2094,9 +2017,7 @@ static void nsp_drawing_invalidate_handler(GdkWindow *window, cairo_region_t *re
     Sciprintf("Inside the nsp_drawing_invalidate_handler dd is null [%d,%d,%d,%d]\n",r.x,r.y,r.width,r.height);
 }
 
-#endif 
 
-#if GTK_CHECK_VERSION(3,0,0)
 
 /* the drawing callback for GTk+3 
  * we use a non-double buffered window 
@@ -2343,88 +2264,7 @@ static gint scrolled_draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data
   return FALSE;
 }
 #endif
-#endif
 
-#ifdef PERIGL
-/* periGL version */
-static gint expose_event_new(GtkWidget *widget, GdkEventExpose *event, gpointer data)
-{
-  GdkRectangle *rect;
-  BCG *dd = (BCG *) data;
-  g_return_val_if_fail(dd != NULL, FALSE);
-  g_return_val_if_fail(dd->private->drawing != NULL, FALSE);
-  g_return_val_if_fail(GTK_IS_DRAWING_AREA(dd->private->drawing), FALSE);
-
-  /*   rect = ( event != NULL) ? &dd->private->invalidated : NULL; */
-  /*
-   * with this driver we need to fully redraw.
-   */
-  rect = NULL;
-
-  if ( dd->private->resize != 0)
-    {
-      /* redraw after resize
-       */
-      dd->private->resize = 0;
-      if (!gdk_gl_drawable_gl_begin (dd->private->gldrawable, dd->private->glcontext)) return FALSE;
-      /* glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); */
-      glClear(GL_DEPTH_BUFFER_BIT);
-      nsp_ogl_set_view(dd);
-      /* if we have an extra pixmap we must resize */
-      dd->graphic_engine->pixmap_resize(dd);
-      /* we want to redraw all the window */
-      dd->private->draw = TRUE;
-      rect = NULL;
-    }
-  else
-    {
-      if (!gdk_gl_drawable_gl_begin (dd->private->gldrawable, dd->private->glcontext)) return FALSE;
-    }
-
-  /* with this driver we have to draw all times */
-
-  if ( 1 ||  dd->private->draw == TRUE  )
-    {
-      /* just redraw if we have recorded stuffs */
-      /* glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); */
-      glClear(GL_DEPTH_BUFFER_BIT);
-      nsp_ogl_set_view(dd);
-      dd->private->draw = FALSE;
-      /* need to redraw */
-      if (dd->figure == NULL)
-	{
-	  dd->graphic_engine->cleararea(dd,rect);
-	}
-      else
-	{
-	  NspGraphic *G = (NspGraphic *) dd->figure ;
-	  G->type->draw(dd,G,rect,NULL);
-	}
-      if ( dd->zrect[2] != 0 && dd->zrect[3] != 0)
-	{
-	  double zrect[4];
-	  int i;
-	  for ( i = 0 ; i < 4 ; i++) zrect[i]=dd->zrect[i];
-	  dd->graphic_engine->drawrectangle(dd,zrect);
-	}
-      if (gdk_gl_drawable_is_double_buffered (dd->private->gldrawable))
-	gdk_gl_drawable_swap_buffers (dd->private->gldrawable);
-      else
-	glFlush ();
-    }
-  else
-    {
-      /* just try a swap buffer ? */
-      if (gdk_gl_drawable_is_double_buffered (dd->private->gldrawable))
-	gdk_gl_drawable_swap_buffers (dd->private->gldrawable);
-      else
-	glFlush ();
-    }
-  gdk_gl_drawable_gl_end (dd->private->gldrawable);
-  return FALSE;
-}
-
-#endif
 
 /*
  * basic graphics: we switch here depending on drivers
@@ -2442,14 +2282,11 @@ static gint expose_event_new(GtkWidget *widget, GdkEventExpose *event, gpointer 
  * include the opengl basic graphic routines
  */
 
-#if defined(PERIGL) 
-#include "perigtk/peridraw_gl.c"
-#endif /* PERIGL */
 
 
 #if defined(PERIGTK3GL)
 #include "perigtk/peridraw_gtk3gl.c"
-#endif /* PERIGL */
+#endif /* PERIGTK3GL */
 
 
 
@@ -2469,11 +2306,7 @@ void nsp_set_cursor(BCG *Xgc,int id)
 			     Xgc->private->ccursor);
       if (Xgc->private->extra_cursor != NULL)
 	{
-#if GTK_CHECK_VERSION(3,0,0)
 	  g_object_unref (G_OBJECT(Xgc->private->extra_cursor));
-#else
-	  gdk_cursor_unref (Xgc->private->extra_cursor);
-#endif
 	}
       Xgc->private->extra_cursor = NULL;
     }
@@ -2486,11 +2319,7 @@ void nsp_set_cursor(BCG *Xgc,int id)
 				 cursor);
 	  if (Xgc->private->extra_cursor != NULL)
 	    {
-#if GTK_CHECK_VERSION(3,0,0)
 	      g_object_unref (G_OBJECT(Xgc->private->extra_cursor));
-#else
-	      gdk_cursor_unref (Xgc->private->extra_cursor);
-#endif
 	    }
 	  Xgc->private->extra_cursor = cursor;
 	}
@@ -2595,7 +2424,6 @@ void nsp_initialize_gc( BCG *Xgc )
  * Returns:
  **/
 
-#if GTK_CHECK_VERSION(3,0,0)
 GdkPixbuf* nsp_get_pixbuf(BCG *Xgc)
 {
   cairo_surface_t *surface;
@@ -2618,25 +2446,6 @@ GdkPixbuf* nsp_get_pixbuf(BCG *Xgc)
   return pixbuf;
 }
 
-#else
-
-GdkPixbuf* nsp_get_pixbuf(BCG *Xgc)
-{
-  int width, height;
-  GdkPixbuf *pixbuf;
-  GdkPixmap *pixmap;
-  GtkWidget *graphic_widget = Xgc->private->drawing;
-  if (  Xgc->private->drawing == NULL ) return NULL;
-  pixmap = gtk_widget_get_snapshot (graphic_widget, NULL);
-  gdk_drawable_get_size (pixmap, &width, &height);
-  pixbuf = gdk_pixbuf_get_from_drawable (NULL, pixmap,
-					 gtk_widget_get_colormap (graphic_widget),
-					 0, 0, 0, 0, width, height);
-  g_object_unref (pixmap);
-  return pixbuf;
-}
-
-#endif /* GTK_CHECK_VERSION(3,0,0) */
 
 void nsp_pause(int sec_time,int events)
 {

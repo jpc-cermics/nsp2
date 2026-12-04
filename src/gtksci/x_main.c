@@ -37,14 +37,9 @@
 
 #if !defined(WITH_GTKOSX) && !defined(WIN32) 
 #define WITH_GTKXH
-#if GTK_CHECK_VERSION (3,0,0)
 #include <gtk/gtkx.h>
 #endif
-#endif
 
-#ifdef WITH_GTKGLEXT
-#include <gtk/gtkgl.h>
-#endif
 
 extern GtkWidget *create_main_menu( GtkWidget  *window);
 extern void nsp_create_main_text_view(void);
@@ -55,7 +50,6 @@ extern void nsp_create_main_text_view(void);
 static void create_nsp_status(void);
 #endif
 
-static void nsp_gtk_gl_init (int *argc,char ***argv);
 static void nsp_create_gtk_toplevel(gint argc, gchar *argv[]);
 static void nsp_set_emacs_key_theme(void) ;
 static void nsp_unset_gtk_error(int no_log);
@@ -90,11 +84,7 @@ void nsp_gtk_init(int argc, char **argv,int no_window,int use_textview)
       gtk_disable_setlocale();
       setlocale(LC_ALL,"");
 #else
-#if GTK_CHECK_VERSION (3,0,0)
       setlocale(LC_ALL,"");
-#else
-      gtk_set_locale();
-#endif
 #endif
       nsp_wine_font_backend();
       gtk_init(&argc,&argv);
@@ -107,7 +97,6 @@ void nsp_gtk_init(int argc, char **argv,int no_window,int use_textview)
 		    "gtk-enable-accels", TRUE, NULL);
       */
       /* initialise opengl */
-      nsp_gtk_gl_init (&argc, &argv);
       /* we are in window mode */
       if ( shmid != NULL )
 	{
@@ -175,30 +164,16 @@ void start_sci_gtk(void)
   gtk_disable_setlocale();
   setlocale(LC_ALL,"");
 #else
-#if GTK_CHECK_VERSION (3,0,0)
   setlocale(LC_ALL,"");
-#else
-  gtk_set_locale();
-#endif
 #endif
   nsp_wine_font_backend();
   gtk_init(&argc,&argv);
-  nsp_gtk_gl_init (&argc, &argv);
   nsp_activate_gtk_events_check();
   nsp_set_emacs_key_theme();
   /* locale for LC_NUMERIC must be english type
    * and starting gtk can change this.
    */
   setlocale(LC_NUMERIC,"C");
-}
-
-static void nsp_gtk_gl_init (int *argc,char ***argv)
-{
-#ifdef WITH_GTKGLEXT
-#if ! GTK_CHECK_VERSION(3,0,0)
-  gtk_gl_init(argc,argv);
-#endif
-#endif
 }
 
 /*-------------------------------------------------------
@@ -318,7 +293,6 @@ static void nsp_create_gtk_toplevel(gint argc, gchar *argv[])
 
   nsp_wine_font_backend();
   gtk_init(&argc, &argv);
-  nsp_gtk_gl_init (&argc, &argv);
   /*
    */
   window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
@@ -326,11 +300,7 @@ static void nsp_create_gtk_toplevel(gint argc, gchar *argv[])
   gtk_window_set_wmclass (GTK_WINDOW (window), "toplevel", "Scilab");
   gtk_widget_set_size_request (window,600,400);
   /* create vbox */
-#if GTK_CHECK_VERSION (3,0,0)
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-#else
-  vbox = gtk_vbox_new (FALSE, 0);
-#endif
   gtk_box_set_spacing (GTK_BOX (vbox), 2);
   gtk_container_set_border_width (GTK_CONTAINER (vbox), 0);
   gtk_container_add (GTK_CONTAINER (window), vbox);
@@ -362,12 +332,8 @@ static void nsp_create_gtk_toplevel(gint argc, gchar *argv[])
   *xid = GDK_WINDOW_XWINDOW(socket_button->window);
 #endif
 #else
-#if GTK_CHECK_VERSION (3,0,0)
   /* *xid= gtk_socket_get_plug_window(GTK_SOCKET(socket_button)); */
   *xid= (gulong) gtk_socket_get_id(GTK_SOCKET(socket_button));
-#else
-  *xid = (gulong) socket_button->window;
-#endif
 #endif
   *shm = '*' ; /* just to tell that there's something to read */
 #endif

@@ -7410,15 +7410,7 @@ static gpointer run_thread (gpointer thread)
   g_source_set_callback (s, idle_thingy, NULL, NULL);
   g_source_attach (s, ct);
   g_source_unref (s);
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_enter ();
-#endif
   create_event_box (NULL,"Thread event Box");
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_leave ();
-#endif
   g_main_loop_run (loop);
   g_main_loop_unref (loop);
   g_print ("Thread is done\n");
@@ -7432,15 +7424,7 @@ static int int_gtk_loop(Stack stack, int rhs, int opt, int lhs)
   g_thread_init (NULL);
   gdk_threads_init();
   thread = g_thread_create (run_thread, NULL, TRUE, NULL);
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_enter ();
-#endif
   nsp_message_modeless_("Quit the thread message");
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_leave ();
-#endif
   g_print ("make the main thread sleep \n");
   sleep(60);
   g_print ("main thread re-activated \n");

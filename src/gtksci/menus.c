@@ -21,9 +21,7 @@
  *--------------------------------------------------------------------------*/
 
 #include <gtk/gtk.h>
-#if GTK_CHECK_VERSION (3,0,0)
 #include <gtk/gtkx.h> 
-#endif
 #include <nsp/nsp.h>
 #include <nsp/command.h>
 #include <nsp/graphics-new/periGtk.h>
@@ -605,11 +603,7 @@ static void sci_menubar_add_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *
   if ( m == NULL ) return ;
   if ( m->stock_name != NULL )
     {
-#if GTK_CHECK_VERSION (3,0,0)
       menuitem = gtk_menu_item_new_with_mnemonic (m->name);
-#else 
-      menuitem = gtk_image_menu_item_new_from_stock (m->stock_name, NULL);
-#endif 
       /* Attention 2.16 only */
       /* gtk_image_menu_item_set_always_show_image ( GTK_IMAGE_MENU_ITEM(menuitem),TRUE);*/
     }
@@ -641,14 +635,8 @@ static void sci_menubar_add_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *
 	{
 	  if ( loc->stock_name != NULL )
 	    {
-#if GTK_CHECK_VERSION (3,0,0)
 	      menuitem1 = gtk_menu_item_new_with_mnemonic (loc->name);
 	      /* menuitem1 = gtk_menu_item_new_with_label(loc->stock_name); */
-#else 
-	      menuitem1 = gtk_image_menu_item_new_from_stock(loc->stock_name, NULL); 
-	      /* 2.16 only */
-	      /* gtk_image_menu_item_set_always_show_image ( GTK_IMAGE_MENU_ITEM(menuitem1),TRUE); */
-#endif 
 	    }
 	  else
 	    menuitem1 = gtk_menu_item_new_with_mnemonic(loc->name);
@@ -1276,9 +1264,7 @@ static void nsp_menu_start_editor(void)
 }
 
 
-#if GTK_CHECK_VERSION (3,0,0)
 void create_prop_editor(){};
-#endif 
 
 /**
  * nsp_menu_demos:
@@ -1289,11 +1275,7 @@ void create_prop_editor(){};
 
 static void nsp_menu_demos(void)
 {
-#if GTK_CHECK_VERSION (3,0,0)
   enqueue_nsp_command( get_sci_data_strings(6));
-#else
-  enqueue_nsp_command( get_sci_data_strings(2));
-#endif
 
 }
 

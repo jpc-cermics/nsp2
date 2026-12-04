@@ -87,11 +87,7 @@ int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gch
   if ( help_file == NULL || help_file[0] == '\0') return 0;
   if ((uri = nsp_help_file_to_uri(help_file)) == NULL) return 1;
 
-#if GTK_CHECK_VERSION(3,22,0)
   ok = gtk_show_uri_on_window(NULL, uri, GDK_CURRENT_TIME, &error);
-#else
-  ok = gtk_show_uri(NULL, uri, GDK_CURRENT_TIME, &error);
-#endif
   if ( ! ok )
     {
       Sciprintf("Error: cannot open help page %s in the system browser: %s\n",

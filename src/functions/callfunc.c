@@ -214,20 +214,16 @@ extern  sci_interface  Stochdec_Interf; extern  interface_info Stochdec_Interf_I
 extern  sci_interface  Stochdec_Interf ;extern  interface_info  Stochdec_Interf_Info ;
 #endif 
 
-#if GTK_CHECK_VERSION(3,0,0)
 extern  sci_interface  cairo_Interf; extern  interface_info cairo_Interf_Info;
 extern  sci_interface  gio_Interf; extern  interface_info gio_Interf_Info;
 extern  sci_interface  glib_Interf; extern  interface_info glib_Interf_Info;
-#endif 
 
 extern  sci_interface  Control_Interf; extern  interface_info Control_Interf_Info;
 extern  sci_interface  RMatrix_Interf; extern  interface_info RMatrix_Interf_Info;
 
 #ifdef GTKSOURCEVIEW_WIP
-#if GTK_CHECK_VERSION(3,0,0)
 #ifdef HAVE_GTKSOURCEVIEW
 extern  sci_interface   gtksourceview_Interf ; extern  interface_info  gtksourceview_Interf_Info;
-#endif
 #endif
 #endif
 
@@ -380,11 +376,9 @@ InterfTab Interfaces[]={
 #ifdef WITH_GI
   {girepository_Interf, girepository_Interf_Info},
 #endif
-#if GTK_CHECK_VERSION(3,0,0)
   {cairo_Interf, cairo_Interf_Info},
   {gio_Interf, gio_Interf_Info},
   {glib_Interf, glib_Interf_Info},
-#endif
 #ifdef WITH_STOCHDEC 
   {Stochdec_Interf, Stochdec_Interf_Info},
 #endif
@@ -392,10 +386,8 @@ InterfTab Interfaces[]={
   {RMatrix_Interf, RMatrix_Interf_Info},
 
 #ifdef GTKSOURCEVIEW_WIP
-#if GTK_CHECK_VERSION(3,0,0)
 #ifdef HAVE_GTKSOURCEVIEW
   {gtksourceview_Interf, gtksourceview_Interf_Info},
-#endif
 #endif
 #endif 
 #ifdef WITH_QHULL

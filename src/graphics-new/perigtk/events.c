@@ -22,13 +22,8 @@
  *--------------------------------------------------------------------------*/
 
 
-#if GTK_CHECK_VERSION(3,0,0)
 #define MY_THREADS_LEAVE  /* GDK_THREADS_LEAVE (); */
 #define MY_THREADS_ENTER  /* GDK_THREADS_ENTER (); */
-#else
-#define MY_THREADS_LEAVE  gdk_threads_leave();
-#define MY_THREADS_ENTER  gdk_threads_enter();
-#endif
 
 /* FIXME */
 extern char * nsp_string_to_utf8( char *str);
@@ -208,11 +203,7 @@ static gboolean locator_button_motion(GtkWidget *widget,
       gdk_event_request_motions(event);
 #else
       GdkModifierType state;
-#if GTK_CHECK_VERSION(3,0,0)
       gdk_window_get_device_position(event->window,event->device, &x, &y, &state);
-#else
-      gdk_window_get_pointer (event->window, &x, &y, &state);
-#endif
 
 #endif
     }
@@ -268,7 +259,6 @@ static gint key_press_event_new (GtkWidget *widget, GdkEventKey *event, BCG *gc)
 {
   gint x,y;
   GdkModifierType state;
-#if GTK_CHECK_VERSION(3,0,0)
   static GdkDevice *device= NULL;
   if ( device == NULL ) 
     {
@@ -276,7 +266,6 @@ static gint key_press_event_new (GtkWidget *widget, GdkEventKey *event, BCG *gc)
       GdkDeviceManager *device_manager=gdk_display_get_device_manager(display);
       device = gdk_device_manager_get_client_pointer(device_manager);
     }
-#endif
   if (nsp_event_info.getkey == TRUE && (event->keyval >= 0x20) && (event->keyval <= 0xFF))
     {
       /* since Alt-keys and Ctrl-keys are stored in menus I want to ignore them here */
@@ -288,21 +277,13 @@ static gint key_press_event_new (GtkWidget *widget, GdkEventKey *event, BCG *gc)
 	  /* here we are not in an xclick or xgetmouse
 	   * thus we have to store events in queue.
 	   */
-#if GTK_CHECK_VERSION(3,0,0)
 	  gdk_window_get_device_position(gtk_widget_get_window(gc->private->drawing), device, &x, &y, &state);
-#else
-	  gdk_window_get_pointer (gtk_widget_get_window(gc->private->drawing), &x, &y, &state);
-#endif
 	  nsp_gwin_event ev={ gc->CurWindow,x, y,event->keyval ,event->state,0,1};
 	  nsp_enqueue(&gc->queue,&ev);
 	}
       else
 	{
-#if GTK_CHECK_VERSION(3,0,0)
 	  gdk_window_get_device_position(gtk_widget_get_window(gc->private->drawing), device, &x, &y, &state);
-#else
-	  gdk_window_get_pointer (gtk_widget_get_window(gc->private->drawing), &x, &y, &state);
-#endif
 	  nsp_event_info.x=x ; nsp_event_info.y=y;
 	  nsp_event_info.ok =1 ;  nsp_event_info.win=  gc->CurWindow;
 	  nsp_event_info.button = event->keyval;
@@ -783,29 +764,17 @@ static void delete_window(BCG *dd,int intnum)
   menu_entry_delete(winxgc->private->menu_entries);
   if (winxgc->private->gcursor != NULL)
     {
-#if GTK_CHECK_VERSION(3,0,0)
       g_object_unref (G_OBJECT(winxgc->private->gcursor));
-#else
-      gdk_cursor_unref (winxgc->private->gcursor);
-#endif
       winxgc->private->gcursor= NULL;
     }
   if (winxgc->private->ccursor != NULL)
     {
-#if GTK_CHECK_VERSION(3,0,0)
       g_object_unref (G_OBJECT(winxgc->private->ccursor));
-#else
-      gdk_cursor_unref (winxgc->private->ccursor);
-#endif
       winxgc->private->ccursor= NULL;
     }
   if (winxgc->private->extra_cursor != NULL)
     {
-#if GTK_CHECK_VERSION(3,0,0)
       g_object_unref (G_OBJECT(winxgc->private->extra_cursor));
-#else
-      gdk_cursor_unref(winxgc->private->extra_cursor);
-#endif
       winxgc->private->extra_cursor= NULL;
     }
   /*
@@ -889,11 +858,7 @@ target_drag_data_received  (GtkWidget          *widget,
 			    guint               info,
 			    guint               time)
 {
-#if GTK_CHECK_VERSION(3,0,0)
   GdkAtom data_target = gtk_selection_data_get_target(data);
-#else
-  GdkAtom data_target = data->target;
-#endif
   /* Sciprintf("In target_drag_data_received\n"); */
   if (gtk_drag_get_source_widget (context) == widget)
     {
@@ -966,13 +931,9 @@ target_drag_data_received  (GtkWidget          *widget,
 	       *  ids[0],ids[1],winnum);
 	       */
 	      Xgc = window_list_search(winnum);
-#if GTK_CHECK_VERSION(3,0,0)
 	      gdk_window_get_device_position(gtk_widget_get_window(Xgc->private->drawing),
 					     gdk_drag_context_get_device (context),
 					     &x1, &y1, &state);
-#else
-	      gdk_window_get_pointer (gtk_widget_get_window(Xgc->private->drawing), &x1, &y1, &state);
-#endif
 
 	      if ( nsp_new_graphics() == TRUE)
 		nsp_get_point_axes(Xgc,x1,y1,pt);

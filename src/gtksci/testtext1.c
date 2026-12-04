@@ -1175,10 +1175,6 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
   gboolean success = TRUE;
   GtkTextIter drop_point,start,end;
   View *view= (View *) data;
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  GtkTextView *text_view =GTK_TEXT_VIEW(view->text_view);
-#endif 
   GtkTextBuffer *buffer = view->buffer->buffer;
   /*
   GtkTextViewPrivate *priv =  text_view->priv;
@@ -1196,15 +1192,9 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
   /* deals with the drop */
 
   gtk_text_buffer_begin_user_action (buffer);
-#if GTK_CHECK_VERSION(3,0,0)
   gtk_text_buffer_get_iter_at_mark (buffer,
                                     &drop_point,
 				    gtk_text_buffer_get_insert (view->buffer->buffer));
-#else 
-  gtk_text_buffer_get_iter_at_mark (buffer,
-                                    &drop_point,
-                                    text_view->dnd_mark);
-#endif 
   
   switch (info) {
   case GTK_TEXT_BUFFER_TARGET_INFO_BUFFER_CONTENTS:
@@ -1262,13 +1252,8 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
 	  GtkTextIter iter;
 	  gchar *str;
 	  str = gtk_text_iter_get_visible_text (&start, &end);
-#if GTK_CHECK_VERSION(3,0,0)
 	  gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter,
 					    gtk_text_buffer_get_insert (view->buffer->buffer));
-#else
-	  gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter,
-					    GTK_TEXT_VIEW(view->text_view)->dnd_mark );
-#endif 
 	  nsp_eval_pasted_from_clipboard(str,view,1,iter);
 	  g_free (str);
         }
@@ -1325,13 +1310,8 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
        {
 	 int n = strlen((char *) str);
 	 GtkTextIter iter;
-#if GTK_CHECK_VERSION(3,0,0)
 	 gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter,
 					   gtk_text_buffer_get_insert (view->buffer->buffer));
-#else
-	 gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter,
-					   GTK_TEXT_VIEW(view->text_view)->dnd_mark );
-#endif 
 	 /* we get here after a drag/drop from help or a drag/drop from desktop
 	  * we should find how to better detect each case
 	  */
@@ -1440,11 +1420,7 @@ static View *nsptv_create_view (Buffer *buffer)
    XXXX accel group to share with menu
   */
 
-#if GTK_CHECK_VERSION (3,0,0)
       vbox =gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-#else
-      vbox =gtk_vbox_new (FALSE, 0);
-#endif
 
   gtk_container_add (GTK_CONTAINER (view->window), vbox);
   menu = create_main_menu(view->window);
@@ -1459,12 +1435,9 @@ static View *nsptv_create_view (Buffer *buffer)
   gtk_text_view_set_wrap_mode (GTK_TEXT_VIEW (view->text_view),
                                GTK_WRAP_CHAR); /* GTK_WRAP_WORD */
 
-#if GTK_CHECK_VERSION(3,0,0)
   PangoFontDescription* p = pango_font_description_from_string("Monospace");
   gtk_widget_override_font (GTK_WIDGET (view->text_view),p);
   pango_font_description_free (p);
-#else
-#endif
   gtk_container_set_border_width (GTK_CONTAINER (view->text_view), 5);
 
   g_signal_connect (view->text_view,
@@ -1634,15 +1607,7 @@ static gboolean nsp_insert_idle_text(gpointer user_data)
 {
   View *view = (View *) user_data;
   char *text = view->user_data;
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_enter();
-#endif
   nsp_tv_print(view,"%s",text);
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_leave();
-#endif
   nsp_textview_awake_for_end_print_text(view);
   return FALSE;
 }
@@ -1703,15 +1668,7 @@ static void nsp_insert_prompt(View *view,const char *prompt)
 static gboolean nsp_insert_idle_prompt(gpointer user_data)
 {
   View *view = (View *) user_data;
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_enter ();
-#endif
   nsp_insert_prompt(view,(const char *) view->user_data);
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_leave();
-#endif
   nsp_textview_awake_for_end_print_text(view);
   return FALSE;
 }
@@ -1966,15 +1923,7 @@ static gboolean nsptv_idle_destroy(gpointer user_data)
   GAsyncQueue *queue=  user_data;
   int x=0;
   printf("inside nsptv_idle_destroy\n");
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_enter ();
-#endif
   nsp_textview_destroy_internal();
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-  gdk_threads_leave();
-#endif
   g_async_queue_push(queue,&x);
   return FALSE;
 }

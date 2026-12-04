@@ -1224,7 +1224,7 @@ PERIGLEXT=
 if test "$with_gtk" = yes; then 
     GTKDIR=gtk3
     ZZLEDT="reader"
-    GTK_REQUIRED_VERSION=3.0.0
+    GTK_REQUIRED_VERSION=3.22.0
     GTK_PKGS_CFLAGS='gtk+-3.0'
     GTK_PKGS_LIBS='gtk+-3.0'
     

@@ -543,7 +543,6 @@ static gboolean scrollEventCallback(WebKitWebView *webView, const GdkEventScroll
     return browserWindowZoomOut(window);
 }
 
-#if GTK_CHECK_VERSION(3, 12, 0)
 #if WEBKIT_CHECK_VERSION(2,8,0)
 static void colorChooserRGBAChanged(GtkColorChooser *colorChooser, GParamSpec *paramSpec, WebKitColorChooserRequest *request)
 {
@@ -588,7 +587,6 @@ static gboolean runColorChooserCallback(WebKitWebView *webView, WebKitColorChoos
     return TRUE;
 }
 #endif /* WEBKIT_CHECK_VERSION(2,8,0) */
-#endif /* GTK_CHECK_VERSION(3, 12, 0) */
 
 static void browserWindowUpdateZoomActions(BrowserWindow *window)
 {
@@ -1150,10 +1148,8 @@ static void browserWindowConstructed(GObject *gObject)
     g_signal_connect(window->webView, "leave-fullscreen", G_CALLBACK(webViewLeaveFullScreen), window);
     g_signal_connect(window->webView, "notify::is-loading", G_CALLBACK(webViewIsLoadingChanged), window);
     g_signal_connect(window->webView, "scroll-event", G_CALLBACK(scrollEventCallback), window);
-#if GTK_CHECK_VERSION(3, 12, 0)
 #if WEBKIT_CHECK_VERSION(2,8,0)
     g_signal_connect(window->webView, "run-color-chooser", G_CALLBACK(runColorChooserCallback), window);
-#endif
 #endif
 
     g_signal_connect(webkit_web_view_get_context(window->webView), "download-started", G_CALLBACK(downloadStarted), window);

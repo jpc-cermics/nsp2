@@ -219,10 +219,6 @@ static GtkWidget*create_browser (WebKitWebView **web_view_p)
 	       */
 	       "default-font-size", 10 ,
 	       "default-monospace-font-size", 10 ,
-#if GTK_CHECK_VERSION(3,0,0)
-#else
-	       "enable-java-appleT",FALSE,
-#endif
 	       "enable-plugins",FALSE,
 	       NULL);
 #endif
@@ -248,59 +244,35 @@ static GtkWidget*create_toolbar ()
   GtkWidget* uri_entry;
   GtkWidget* toolbar = gtk_toolbar_new ();
   GtkToolItem* item;
-#if GTK_CHECK_VERSION(3,0,0)
   gtk_orientable_set_orientation (GTK_ORIENTABLE(toolbar), GTK_ORIENTATION_HORIZONTAL);
-#else
-  gtk_toolbar_set_orientation (GTK_TOOLBAR (toolbar), GTK_ORIENTATION_HORIZONTAL);
-#endif
   gtk_toolbar_set_style (GTK_TOOLBAR (toolbar), GTK_TOOLBAR_BOTH_HORIZ);
 
   /* the back button */
-#if GTK_CHECK_VERSION(3,0,0)
   item = gtk_tool_button_new (NULL, "Back");
   gtk_tool_button_set_icon_name (GTK_TOOL_BUTTON(item), "go-previous");
-#else
-  item = gtk_tool_button_new_from_stock (GTK_STOCK_GO_BACK);
-#endif
   g_signal_connect (G_OBJECT (item), "clicked", G_CALLBACK (go_back_cb), NULL);
   gtk_toolbar_insert (GTK_TOOLBAR (toolbar), item, -1);
 
   /* The forward button */
-#if GTK_CHECK_VERSION(3,0,0)
   item = gtk_tool_button_new (NULL, "Forward");
   gtk_tool_button_set_icon_name (GTK_TOOL_BUTTON(item),"go-next");
-#else
-  item = gtk_tool_button_new_from_stock (GTK_STOCK_GO_FORWARD);
-#endif
   g_signal_connect (G_OBJECT (item), "clicked", G_CALLBACK (go_forward_cb), NULL);
   gtk_toolbar_insert (GTK_TOOLBAR (toolbar), item, -1);
 
 #ifdef HAVE_WEBKIT_ZOOM
   /* The zooms buttons */
-#if GTK_CHECK_VERSION(3,0,0)
   item = gtk_tool_button_new (NULL, "zoom-in");
   gtk_tool_button_set_icon_name (GTK_TOOL_BUTTON(item),"zoom-in");
-#else
-  item = gtk_tool_button_new_from_stock (GTK_STOCK_ZOOM_IN);
-#endif
   g_signal_connect (G_OBJECT (item), "clicked", G_CALLBACK (go_zoom_in_cb), NULL);
   gtk_toolbar_insert (GTK_TOOLBAR (toolbar), item, -1);
   
-#if GTK_CHECK_VERSION(3,0,0)
   item = gtk_tool_button_new (NULL, "zoom-out");
   gtk_tool_button_set_icon_name (GTK_TOOL_BUTTON(item),"zoom-out");
-#else
-  item = gtk_tool_button_new_from_stock (GTK_STOCK_ZOOM_OUT);
-#endif
   g_signal_connect (G_OBJECT (item), "clicked", G_CALLBACK (go_zoom_out_cb), NULL);
   gtk_toolbar_insert (GTK_TOOLBAR (toolbar), item, -1);
   
-#if GTK_CHECK_VERSION(3,0,0)
   item = gtk_tool_button_new (NULL, "zoom-100");
   gtk_tool_button_set_icon_name (GTK_TOOL_BUTTON(item),"zoom-original");
-#else
-  item = gtk_tool_button_new_from_stock (GTK_STOCK_ZOOM_100);
-#endif
   g_signal_connect (G_OBJECT (item), "clicked", G_CALLBACK (go_zoom_100_cb), NULL);
   gtk_toolbar_insert (GTK_TOOLBAR (toolbar), item, -1);
 #endif
@@ -315,12 +287,8 @@ static GtkWidget*create_toolbar ()
   gtk_toolbar_insert (GTK_TOOLBAR (toolbar), item, -1);
 
   /* The go button */
-#if GTK_CHECK_VERSION(3,0,0)
   item = gtk_tool_button_new (NULL, "ok");
   gtk_tool_button_set_icon_name (GTK_TOOL_BUTTON(item),"go-jump");
-#else
-  item = gtk_tool_button_new_from_stock (GTK_STOCK_OK);
-#endif
   g_signal_connect_swapped (G_OBJECT (item), "clicked", G_CALLBACK (activate_uri_entry_cb), (gpointer)uri_entry);
   gtk_toolbar_insert (GTK_TOOLBAR (toolbar), item, -1);
 
@@ -338,40 +306,24 @@ create_window ()
 }
 
 static void window_activate_print
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
   webkit_web_view_execute_script (web_view, "print();");
 }
 
 static void window_activate_close 
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   gtk_widget_destroy(main_window);
   main_window=NULL;
 }
 
 static void window_activate_copy
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   /* window is main_window */
-#if GTK_CHECK_VERSION(3,0,0)
   GtkWidget *widget =  gtk_window_get_focus (GTK_WINDOW (main_window));
-#else
-  GtkWidget *widget =  gtk_window_get_focus (GTK_WINDOW (window));
-#endif  
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
   if (GTK_IS_EDITABLE (widget))
     {
@@ -384,11 +336,7 @@ static void window_activate_copy
 }
 
 static void window_activate_find
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   GtkWidget* find_bar = g_object_get_data(G_OBJECT (main_window),"help_find_bar");
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
@@ -400,22 +348,14 @@ static void window_activate_find
 
 /* int window_activate_preferences(){}; */
 static void  window_activate_back
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
   webkit_web_view_go_back (web_view);
 }
 
 static void  window_activate_forward
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
   webkit_web_view_go_forward (web_view);
@@ -423,33 +363,21 @@ static void  window_activate_forward
 
 #ifdef HAVE_WEBKIT_ZOOM
 static void window_activate_zoom_in
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
   webkit_web_view_zoom_in (web_view);
 }
 
 static void window_activate_zoom_out
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
   webkit_web_view_zoom_out (web_view);
 }
 
 static void window_activate_zoom_default
-#if GTK_CHECK_VERSION(3,0,0)
  (GSimpleAction  *action, GVariant *parameter, gpointer user_data)
-#else
-  (GtkAction *action,  void  *window)
-#endif
 {
   WebKitWebView* web_view= g_object_get_data(G_OBJECT (main_window),"help_web_view");
   double zl=webkit_web_view_get_zoom_level(web_view);
@@ -529,12 +457,6 @@ static const gchar *view_ui_description =
 
 int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gchar *help_file)
 {
-#if GTK_CHECK_VERSION (3,0,0)
-#else
-#ifdef WIN32
-  GdkGeometry geometry_hints;
-#endif
-#endif
   GtkWidget     *find_bar;
   GtkUIManager  *manager;
   GtkAccelGroup *accel_group;
@@ -563,11 +485,7 @@ int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gch
       	  g_error_free (error);
       	}
       menubar = gtk_ui_manager_get_widget (manager, "/MenuBar");
-#if GTK_CHECK_VERSION (3,0,0)
       vbox =gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-#else
-      vbox =gtk_vbox_new (FALSE, 0);
-#endif
       gtk_box_pack_start (GTK_BOX (vbox), menubar, FALSE, FALSE, 0);
       gtk_box_pack_start (GTK_BOX (vbox), create_toolbar (), FALSE, FALSE, 0);
       gtk_box_pack_start (GTK_BOX (vbox), create_browser (&web_view), TRUE, TRUE, 0);
@@ -619,20 +537,6 @@ int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,const gch
       }
 #endif
       gtk_widget_show_all (main_window);
-#if GTK_CHECK_VERSION (3,0,0)
-#else
-#ifdef WIN32
-      /* do not resiqe window on windows to prevent a crash */
-      geometry_hints.min_width = 800;
-      geometry_hints.max_width = 800;
-      geometry_hints.min_height = 600;
-      geometry_hints.max_height = 600;
-      gtk_window_set_geometry_hints (GTK_WINDOW(main_window),
-				     NULL,
-				     &geometry_hints,
-				     GDK_HINT_MAX_SIZE|GDK_HINT_MIN_SIZE);
-#endif
-#endif
     }
   else
     {

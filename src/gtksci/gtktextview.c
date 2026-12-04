@@ -610,7 +610,6 @@ static void do_search (GtkAction *action)
   gtk_widget_show_all (dialog);
 }
 
-#if GTK_CHECK_VERSION(2,10,0)
 static void do_select_all (GtkAction *action)
 {
   View *view = view_from_action (action);
@@ -622,7 +621,6 @@ static void do_select_all (GtkAction *action)
   gtk_text_buffer_get_bounds (buffer, &start, &end);
   gtk_text_buffer_select_range (buffer, &start, &end);
 }
-#endif
 
 
 static GtkActionEntry menu_actions[] = {
@@ -639,9 +637,7 @@ static GtkActionEntry menu_actions[] = {
   {"Exit", GTK_STOCK_EXIT,  "E_xit","<control>Q" ,NULL,  G_CALLBACK (do_exit)},
 #endif
   {"Find",GTK_STOCK_FIND, "Find...", NULL,NULL, G_CALLBACK (do_search)},
-#if GTK_CHECK_VERSION(2,10,0)
   {"SelectAll",GTK_STOCK_SELECT_ALL, "Select All", NULL ,NULL, G_CALLBACK (do_select_all)}
-#endif
 };
 
 static guint n_menu_actions = G_N_ELEMENTS (menu_actions);
@@ -658,9 +654,7 @@ static GtkActionEntry menu_actions_read[] = {
   {"Exit", GTK_STOCK_EXIT,  "E_xit","<control>Q" ,NULL,  G_CALLBACK (do_exit)},
 #endif
   {"Find",GTK_STOCK_FIND, "Find...", NULL,NULL, G_CALLBACK (do_search)},
-#if GTK_CHECK_VERSION(2,10,0)
   {"SelectAll",GTK_STOCK_SELECT_ALL, "Select All", NULL ,NULL, G_CALLBACK (do_select_all)}
-#endif
 };
 
 static guint n_menu_actions_read = G_N_ELEMENTS (menu_actions_read);
@@ -1335,16 +1329,9 @@ get_lines (GtkTextView  *text_view,
   *countp = count;
 }
 
-#if GTK_CHECK_VERSION(3,0,0)
 static gboolean
 line_numbers_draw(GtkWidget *widget,
 		  cairo_t   *cr)
-#else 
-static gint
-line_numbers_expose (GtkWidget      *widget,
-                     GdkEventExpose *event,
-                     gpointer        user_data)
-#endif
 {
   gint count;
   GArray *numbers;
@@ -1355,7 +1342,6 @@ line_numbers_expose (GtkWidget      *widget,
   PangoLayout *layout;
   GtkTextView *text_view= GTK_TEXT_VIEW (widget);
   GtkTextWindowType type=GTK_TEXT_WINDOW_LEFT;;
-#if GTK_CHECK_VERSION(3,0,0)
   GtkAllocation allocation;
   gtk_widget_get_allocation (widget,&allocation);
   /* See if this expose is on the line numbers window */
@@ -1363,32 +1349,6 @@ line_numbers_expose (GtkWidget      *widget,
   first_y = 0;
   last_y = allocation.height + 30;
 
-#else 
-  GdkWindow *target;
-  GdkWindow *right_win;
-  GdkWindow *left_win;
-  /* See if this expose is on the line numbers window */
-  left_win = gtk_text_view_get_window (text_view,
-                                       GTK_TEXT_WINDOW_LEFT);
-  
-  right_win = gtk_text_view_get_window (text_view,
-                                        GTK_TEXT_WINDOW_RIGHT);
-
-  if (event->window == left_win)
-    {
-      type = GTK_TEXT_WINDOW_LEFT;
-      target = left_win;
-    }
-  else if (event->window == right_win)
-    {
-      type = GTK_TEXT_WINDOW_RIGHT;
-      target = right_win;
-    }
-  else
-    return FALSE;
-  first_y = event->area.y;
-  last_y = first_y + event->area.height;
-#endif 
 
   gtk_text_view_window_to_buffer_coords (text_view,
                                          type,
@@ -1433,22 +1393,10 @@ line_numbers_expose (GtkWidget      *widget,
       str = g_strdup_printf ("%d",1+ g_array_index (numbers, gint, i));
 
       pango_layout_set_text (layout, str, -1);
-#if GTK_CHECK_VERSION(3,0,0)
       {
 	GtkStyleContext *context = gtk_widget_get_style_context (widget);
 	gtk_render_layout (context, cr, 4, pos+4, layout);
       }
-#else 
-      gtk_paint_layout (widget->style,
-                        target,
-                        GTK_WIDGET_STATE (widget),
-                        FALSE,
-                        NULL,
-                        widget,
-                        NULL,
-                        2, pos + 2,
-                        layout);
-#endif 
       g_free (str);
 
       ++i;
@@ -1550,17 +1498,10 @@ create_view (Buffer *buffer,int read_only)
                                         GTK_TEXT_WINDOW_LEFT,
                                         30);
 
-#if GTK_CHECK_VERSION(3,0,0)
   g_signal_connect (view->text_view,
                     "draw",
                     G_CALLBACK (line_numbers_draw),
                     NULL);
-#else
-  g_signal_connect (view->text_view,
-                    "expose_event",
-                    G_CALLBACK (line_numbers_expose),
-                    NULL);
-#endif 
 
   if ( read_only == TRUE )
     gtk_text_view_set_editable (GTK_TEXT_VIEW (view->text_view),FALSE);

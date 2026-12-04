@@ -10,14 +10,11 @@
 #define WITH_PANGO
 #endif /* PERICAIRO */
 
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
 #ifdef WIN32
 #include <windows.h>
 #endif
 
-#if ! defined(PERIGTK3GL)
-#include <gtk/gtkgl.h>
-#endif
 
 /* should be checked in configure */
 #define HAVE_FREETYPE
@@ -45,9 +42,6 @@
 #endif
 
 #include <gtk/gtk.h>
-#if ! defined(PERIGTK3GL)
-#include <gtk/gtkgl.h>
-#endif
 
 #define TAILLE_CHAR 16
 #define TRANSLATE_CHAR 10
@@ -100,7 +94,7 @@ typedef struct
   double xmin,xmax,ymin,ymax;
 } t_camera;
 
-#endif /* PERIGL  */
+#endif /* PERIGTK3GL */
 
 /*
  * private data for the gtk widget
@@ -157,7 +151,7 @@ typedef struct  _gtk_data {
   GdkGC *wgc;
   GdkGC *stdgc;
 #else 
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   void *pixmap;              /* backing store surface */
   void *extra_pixmap;        /* extra backing store pixmap used when pixmap mode is on  */
   void *drawable;            /* can be set to pixmap or extra_pixmap */
@@ -194,7 +188,7 @@ typedef struct  _gtk_data {
   cairo_t *cairo_extra_pixmap_cr;       /* used to draw on the private surface pixmap */
   cairo_t *cairo_drawable_cr;           /* set to one of the two previous */
 #endif
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   int gdk_only;                         /* when true only gdk draw  */
   int gl_only;                          /* when true only gl draw  */
   TextureImage  tab_textures_font[2];   /* caracters as textures */
@@ -202,14 +196,9 @@ typedef struct  _gtk_data {
   GLuint  tab_base[2];
   GLuint  base_encours;
   t_camera camera;                      /*   opengl camera */
-#if defined(PERIGL)
-  GdkGLContext *glcontext ;
-  GdkGLDrawable *gldrawable;
-#else
   void *glcontext ;
   void *gldrawable;
-#endif /* defined(PERIGL) */
-#endif /* defined(PERIGL) || defined(PERIGTK3GL) */
+#endif /* defined(PERIGTK3GL) */
   GdkRectangle invalidated;             /* used for expose_event */
   int          configured;              /* used to wait for configure event */
   cairo_rectangle_int_t invalidated_r;  /* filled in the nsp_drawing_invalidate_handler */
@@ -238,7 +227,7 @@ extern Gengine1 nsp_gengine1 ;
 #define xx__gengine Cairo_gengine
 #endif
 
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
 #define xx__gengine GL_gengine
 #endif
 
@@ -388,15 +377,12 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 extern void create_graphic_window_menu( BCG *dd);
 extern void start_sci_gtk(void);
 
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
 static void drawpolyline3D(BCG *Xgc, float *vertex, int n,int closeflag);
 static void fillpolyline3D(BCG *Xgc, float *vertex, int back_color, int n,int closeflag);
-#if defined(PERIGL) 
-static int nsp_set_gldrawable(BCG *Xgc,GdkPixmap *pixmap);
-#endif
 #ifdef LIGHTS
 static void init_gl_lights(GLfloat light0_pos[4]);
 #endif /* LIGHTS */
-#endif /* PERIGL */
+#endif /* PERIGTK3GL */
 
 #endif /*  PERI_PRIVATE */

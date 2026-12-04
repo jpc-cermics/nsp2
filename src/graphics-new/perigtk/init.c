@@ -48,7 +48,7 @@ static void *initgraphic(const char *string, int *v2,int *wdim,int *wpdim,double
  * widget hierarchy
  */
 
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
 #define nsp_graphic_new_new nsp_graphic_new_gl_new
 #endif
 
@@ -94,7 +94,7 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
   private->draw_init= TRUE;
   private->gcol_bg = white;
   private->gcol_fg = black;
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   private->gdk_only= FALSE;
   private->gl_only= FALSE;
 #endif
@@ -111,7 +111,7 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
   NewXgc->CurWindow = WinNum;
 
   /* the graphic engine associated to this graphic window */
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   NewXgc->graphic_engine = &GL_gengine ;
 #else
 #if defined(PERICAIRO) && !defined(PERIGTK3GL)
@@ -186,7 +186,7 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
    */
   /* Default value is without Pixmap */
   NewXgc->CurPixmapStatus = 0;
-#if defined(PERIGL) || defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   NewXgc->private->drawable = gtk_widget_get_window(NewXgc->private->drawing);
 #endif
   /* initialize a pango_layout */
@@ -242,11 +242,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 
 static GtkWidget *nsp_gtk_vbox_new(void)
 {
-#if GTK_CHECK_VERSION(3,0,0)
   return gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-#else 
-  return gtk_vbox_new (FALSE, 0);
-#endif
 }
 
 static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win,GtkWidget *box,
@@ -256,23 +252,6 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   gint iw, ih;
   GtkWidget *scrolled_window;
   GtkWidget *vbox;
-#if defined(PERIGL) 
-  guint mode = GDK_GL_MODE_RGB | GDK_GL_MODE_DEPTH | GDK_GL_MODE_STENCIL;
-  GdkGLConfig *glconfig;
-
-  glconfig = gdk_gl_config_new_by_mode (mode | GDK_GL_MODE_DOUBLE);
-  if (glconfig == NULL)
-    {
-      glconfig = gdk_gl_config_new_by_mode (mode);
-      if (glconfig == NULL)
-	{
-	  /* FIXME XXX */
-	  g_print ("*** No appropriate OpenGL-capable visual found.\n");
-	  return;
-	}
-    }
-  /* examine_gl_config_attrib(glconfig); */
-#endif
 
   /* initialise pointers */
   dd->private->drawing = NULL;
@@ -307,11 +286,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
       gtk_window_set_title (GTK_WINDOW (dd->private->window),  gwin_name);
       gtk_window_set_resizable(GTK_WINDOW(dd->private->window), TRUE);
       gtk_widget_realize(dd->private->window);
-#if GTK_CHECK_VERSION(3,0,0)
       vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-#else 
-      vbox = gtk_vbox_new (FALSE, 0);
-#endif 
       gtk_container_add (GTK_CONTAINER (dd->private->window), vbox);
     }
   else
@@ -320,11 +295,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
       sprintf( gwin_name, "Graphic Window %d", dd->CurWindow );
       gtk_window_set_title (GTK_WINDOW (dd->private->window),  gwin_name);
       gtk_window_set_resizable(GTK_WINDOW(dd->private->window), TRUE);
-#if GTK_CHECK_VERSION(3,0,0)
       vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-#else 
-      vbox = gtk_vbox_new (FALSE, 0);
-#endif 
       if ( wpdim != NULL)
 	{
 	  gtk_widget_set_size_request (vbox,Min(wpdim[0],iw),Min(wpdim[1],ih));
@@ -354,9 +325,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   /* create a new scrolled window. */
   dd->private->scrolled = scrolled_window = gtk_scrolled_window_new (NULL, NULL);
   gtk_container_set_border_width (GTK_CONTAINER (scrolled_window),0);
-#if GTK_CHECK_VERSION(3,16,0)
   gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scrolled_window),FALSE);
-#endif
   /* fix min size of the scrolled window */
   if ( wpdim != NULL)
     {
@@ -381,7 +350,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   
   /* create private->drawingarea */
   
-#if GTK_CHECK_VERSION(3,0,0) && defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   dd->private->drawing = gtk_gl_area_new ();
   gtk_widget_set_hexpand (dd->private->drawing, TRUE);
   gtk_widget_set_vexpand (dd->private->drawing, TRUE);
@@ -390,20 +359,9 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   dd->private->drawing = gtk_drawing_area_new();
 #endif
     
-#if defined(PERIGL) 
-  /* Set OpenGL-capability to the widget
-   * opengl rendering in the window
-   */
-  gtk_widget_set_gl_capability (dd->private->drawing,
-				glconfig,
-				NULL,
-				TRUE,
-				GDK_GL_RGBA_TYPE);
-#else
   /* we use our own double buffer */
   gtk_widget_set_double_buffered (dd->private->drawing , FALSE);
 
-#endif /* defined(PERIGL) */
 
   /* gtk_widget_set_usize (GTK_WIDGET (dd->private->cairo_drawing),600,400); */
 #if 0
@@ -424,7 +382,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 		     target_table, n_targets ,GDK_ACTION_COPY
 		     | GDK_ACTION_MOVE |GDK_ACTION_LINK);
 
-#if GTK_CHECK_VERSION(3,0,0) && defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   g_signal_connect ((dd->private->drawing), "realize",
 		    G_CALLBACK (realize_gtk3gl), (gpointer) dd);
   g_signal_connect ((dd->private->drawing), "unrealize",
@@ -461,12 +419,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   gtk_widget_set_size_request(GTK_WIDGET (dd->private->drawing), iw, ih);
 
   /* insert drawing area in the scrolled window */
-#if GTK_CHECK_VERSION(3,0,0)
   gtk_container_add(GTK_CONTAINER(scrolled_window),GTK_WIDGET (dd->private->drawing));
-#else 
-  gtk_scrolled_window_add_with_viewport ( GTK_SCROLLED_WINDOW (scrolled_window),
-					  GTK_WIDGET (dd->private->drawing));
-#endif 
   if ( is_top == TRUE )
     {
       gtk_widget_realize(dd->private->drawing);
@@ -477,7 +430,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
     }
   
   /* connect to signal handlers, etc */
-#if GTK_CHECK_VERSION(3,0,0) && defined(PERIGTK3GL)
+#if defined(PERIGTK3GL)
   g_signal_connect(dd->private->drawing, "resize",
 		   G_CALLBACK(resize_event), (gpointer) dd);
 #else
@@ -489,7 +442,6 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
      G_CALLBACK(size_allocate_event), (gpointer) dd);
   */
 
-#if GTK_CHECK_VERSION(3,0,0)
 #if defined(PERIGTK3GL)
   g_signal_connect((dd->private->drawing), "render",
 		   G_CALLBACK(render_callback), (gpointer) dd);
@@ -501,10 +453,6 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   g_signal_connect((dd->private->scrolled), "draw",
 		   G_CALLBACK(scrolled_draw_callback), (gpointer) dd);
 #endif
-#else
-  g_signal_connect((dd->private->drawing), "expose_event",
-		   G_CALLBACK(expose_event_new), (gpointer) dd);
-#endif 
   
   /*
    *  g_signal_connect (G_OBJECT (dd->private->cairo_drawing), "paint",
@@ -541,7 +489,6 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
     }
 
 
-#if GTK_CHECK_VERSION(3,0,0)
   {
     /* need dd->private->window to be realized */
     GQuark quark = g_quark_from_string("xgc");
@@ -551,7 +498,6 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 				       gtk_widget_get_window(dd->private->drawing),
 				       nsp_drawing_invalidate_handler);
   }
-#endif
   
   if ( viewport_pos != NULL )
     {
