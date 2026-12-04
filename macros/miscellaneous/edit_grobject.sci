@@ -254,7 +254,7 @@ function L=edit_grobject(L,with_scroll=%t,title="Edit Graphic object",size_reque
   else
     vbox = top;
   end
-  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
+  stock = gtkimage_new('icon_name','document-edit', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]

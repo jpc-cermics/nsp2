@@ -270,7 +270,7 @@ function x=edit_matrix(x,with_scroll=%f,title="Edit matrix",size_request=[],head
   else
     vbox = top;
   end
-  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
+  stock = gtkimage_new('icon_name','document-edit', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]
@@ -758,7 +758,7 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
   else
     vbox = top;
   end
-  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
+  stock = gtkimage_new('icon_name','document-edit', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]
@@ -918,7 +918,7 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
     return;
   end
 
-  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
+  stock = gtkimage_new('icon_name','document-edit', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]
@@ -991,7 +991,7 @@ function x=edit_object_astnode(x,with_scroll=%f,title="Edit astnode",size_reques
   else
     vbox = top;
   end
-  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
+  stock = gtkimage_new('icon_name','document-edit', GTK.ICON_SIZE_DIALOG);
 
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
