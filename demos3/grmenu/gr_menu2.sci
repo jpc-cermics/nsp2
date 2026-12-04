@@ -52,7 +52,7 @@ function w=create_object_menu (win,xc,yc)
   end
 
   //
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-delete");
+  menuitem = gtkmenuitem_new("_Delete");
   if L.nobjs[]==0 then
     menuitem.set_sensitive[%f];
   end
@@ -79,7 +79,7 @@ function w=create_object_menu (win,xc,yc)
   end
 
   //-- copy
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-copy");
+  menuitem = gtkmenuitem_new("_Copy");
   if  L.nobjs[]==0 then
     menuitem.set_sensitive[%f];
   end
@@ -90,7 +90,7 @@ function w=create_object_menu (win,xc,yc)
   // menuitem.set_sensitive[%f];
   //-- paste
   if %f then
-    menuitem = gtkimagemenuitem_new(stock_id="gtk-paste");
+    menuitem = gtkmenuitem_new("_Paste");
     if ~( GF.iskey['clipboard'] && length(GF('clipboard')) ==  1) then
       // nothing to paste
       menuitem.set_sensitive[%f];
@@ -174,7 +174,6 @@ function menu=create_right_menu (win,xc,yc)
   tags = ['link';'block';'connector';'empty super block';'selection to super block']
   for i=1:size(tags,'*')
     // BUG: mnemonic and label are not active ?
-    // menuitem = gtkimagemenuitem_new(stock_id="gtk-new",mnemonic=tags(i),label=tags(i));
     menuitem = gtkmenuitem_new(label=tags(i));
     menuitem.connect["activate",menuitem_response,list(i,win)];
     menu.append[menuitem]
@@ -191,7 +190,7 @@ function menu=create_right_menu (win,xc,yc)
   menu.append[menuitem]
   menuitem.show[];
   //-- copy
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-copy");
+  menuitem = gtkmenuitem_new("_Copy");
   [ok, Lo] = GF(s_win).get_selection[];
   if  ~ok then
     menuitem.set_sensitive[%f];
@@ -200,7 +199,7 @@ function menu=create_right_menu (win,xc,yc)
   menu.append[menuitem]
   menuitem.show[];
   //-- paste
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-paste");
+  menuitem = gtkmenuitem_new("_Paste");
   if ~( GF.iskey['clipboard'] && length(GF('clipboard')) ==  1) then
     // nothing to paste
     menuitem.set_sensitive[%f];
@@ -213,12 +212,12 @@ function menu=create_right_menu (win,xc,yc)
   menu.append[menuitem]
   menuitem.show[];
   //--  save to file
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-save-as");
+  menuitem = gtkmenuitem_new("Save _As");
   menuitem.connect["activate",menuitem_response,list(7,win)];
   menu.append[menuitem]
   menuitem.show[];
   //--  load file
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-open");
+  menuitem = gtkmenuitem_new("_Open");
   menuitem.connect["activate",menuitem_response,list(8,win)];
   menu.append[menuitem]
   menuitem.show[];
@@ -279,7 +278,7 @@ function w=create_menu (depth, length, tearoff)
     menu.append[  menuitem]
     menuitem.show[];
   end
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-open");
+  menuitem = gtkmenuitem_new("_Open");
   menu.append[menuitem]
   menuitem.show[];
 

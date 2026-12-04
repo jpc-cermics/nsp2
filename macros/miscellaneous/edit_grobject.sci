@@ -237,11 +237,7 @@ function L=edit_grobject(L,with_scroll=%t,title="Edit Graphic object",size_reque
     tree_view.user_data=h;
     tree_view.expand_all[];
   endfunction
-  if exists('gtk_get_major_version','function') then
-    hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
-  else
-    hbox = gtkhbox_new(homogeneous=%f,spacing=8);
-  end
+  hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
 
   if top.equal[[]] then
     // we want a top level windows
@@ -252,30 +248,19 @@ function L=edit_grobject(L,with_scroll=%t,title="Edit Graphic object",size_reque
 
     // window.set_border_width[  5]
     // window.connect[  "destroy",gtk_widget_destroyed, &window]
-    if exists('gtk_get_major_version','function') then
-      vbox = window.get_content_area[];
-    else
-      vbox = window.vbox;
-    end
+    vbox = window.get_content_area[];
     vbox.pack_start[hbox,expand=%f,fill=%f,padding=0]
 
   else
     vbox = top;
   end
-  if exists('gtk_get_major_version','function') then
-    stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
-  else
-    stock = gtkimage_new("stock","gtk-edit" , GTK.ICON_SIZE_DIALOG);
-  end
+  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]
 
   // create tree view
   treeview = create_tree_view(L);
-  if ~exists('gtk_get_major_version','function') then
-    treeview.set_rules_hint[  %t]
-  end
   treeview.get_selection[].set_mode[GTK.SELECTION_SINGLE];
   // show column headers
   treeview.set_headers_visible[headers];
@@ -292,11 +277,7 @@ function L=edit_grobject(L,with_scroll=%t,title="Edit Graphic object",size_reque
     end
     treeview.set_size_request[min(300,size_request(1)),size_request(2)]
   else
-    if exists('gtk_get_major_version','function') then
-      vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-    else
-      vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-    end
+    vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
     vbox.pack_start[treeview,expand=%f,fill=%f,padding=0];
   end
 

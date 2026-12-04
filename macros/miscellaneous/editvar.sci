@@ -253,11 +253,7 @@ function x=edit_matrix(x,with_scroll=%f,title="Edit matrix",size_request=[],head
   //   end
 
   size_request1 =   size_request;
-  if exists('gtk_get_major_version','function') then
-    hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
-  else
-    hbox = gtkhbox_new(homogeneous=%f,spacing=8);
-  end
+  hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
 
   if top.equal[[]] then
     // we want a top level windows
@@ -268,21 +264,13 @@ function x=edit_matrix(x,with_scroll=%f,title="Edit matrix",size_request=[],head
 
     // window.set_border_width[  5]
     // window.connect[  "destroy",gtk_widget_destroyed, &window]
-    if exists('gtk_get_major_version','function') then
-      vbox = window.get_content_area[];
-    else
-      vbox = window.vbox;
-    end
+    vbox = window.get_content_area[];
     vbox.pack_start[hbox,expand=%f,fill=%f,padding=0]
 
   else
     vbox = top;
   end
-  if exists('gtk_get_major_version','function') then
-    stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
-  else
-    stock = gtkimage_new("stock","gtk-edit" , GTK.ICON_SIZE_DIALOG);
-  end
+  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]
@@ -293,9 +281,6 @@ function x=edit_matrix(x,with_scroll=%f,title="Edit matrix",size_request=[],head
     // create tree view
     treeview = gtktreeview_new(model);
     // treeview.connect["button-press-event", on_treeview_button_press_event];
-    if ~exists('gtk_get_major_version','function') then
-      treeview.set_rules_hint[  %t]
-    end
     treeview.get_selection[].set_mode[GTK.SELECTION_SINGLE];
     // show column headers
     treeview.set_headers_visible[headers];
@@ -328,11 +313,7 @@ function x=edit_matrix(x,with_scroll=%f,title="Edit matrix",size_request=[],head
 	sw.set_size_request[min(60*size(x,2),size_request(1)),min(30*(size(x,1)+1),size_request(2))]
       end
     else
-      if exists('gtk_get_major_version','function') then
 	vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-      else
-	vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-      end
       vbox.pack_start[treeview,expand=%f,fill=%f,padding=0];
     end
   else
@@ -342,11 +323,7 @@ function x=edit_matrix(x,with_scroll=%f,title="Edit matrix",size_request=[],head
   end
 
   if  type(x,'short') == 's' then
-    if exists('gtk_get_major_version','function') then
-      vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-    else
-      vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-    end
+    vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
     evaluate_str_check = gtkcheckbutton_new(label="Evaluate entries when edited");
     vbox.pack_start[ evaluate_str_check,expand=%f,fill=%t,padding=0]
     evaluate_str_check.connect[  "toggled",entry_toggle_evaluate_str, list(treeview)]
@@ -354,11 +331,7 @@ function x=edit_matrix(x,with_scroll=%f,title="Edit matrix",size_request=[],head
     evaluate_str_check.set_active[val];
     treeview.set_data[evaluate_str=val];
   end
-  if exists('gtk_get_major_version','function') then
-    hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
-  else
-    hbox = gtkhbox_new(homogeneous=%f,spacing=8);
-  end
+  hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
   label = gtklabel_new (str="new expression:");
   // label.set_alignment[ 0, 0.5];
   hbox.pack_start[ label, expand=%f,fill= %t,padding=0];
@@ -491,11 +464,7 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
 			   buttons = ["gtk-ok","gtk-cancel"]);
     ok_rep = 1; // buttons return code is their indice in buttons matrix
 
-    if exists('gtk_get_major_version','function') then
-      box1 = window.get_content_area[];
-    else
-      box1 = window.vbox;
-    end
+    box1 = window.get_content_area[];
     entry = gtkentry_new ();
     entry.set_text["name"]
     entry.select_region[ 0, 5];
@@ -629,7 +598,7 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
   function menu=create_menu(data,dtype,flag)
     menu = gtkmenu_new ();
     if flag then
-      menuitem = gtkimagemenuitem_new(stock_id="gtk-edit");
+      menuitem = gtkmenuitem_new("_Edit");
       data1=data;
       data1(0)=0;
       menuitem.connect["activate",menuitem_response,data1];
@@ -773,11 +742,7 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
     tree_view.user_data=h;
     tree_view.expand_all[];
   endfunction
-  if exists('gtk_get_major_version','function') then
-    hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
-  else
-    hbox = gtkhbox_new(homogeneous=%f,spacing=8);
-  end
+  hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
   if top.equal[[]] then
     // we want a top level windows
     flags = ior(GTK.DIALOG_MODAL, GTK.DIALOG_DESTROY_WITH_PARENT),
@@ -787,30 +752,19 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
 
     // window.set_border_width[  5]
     // window.connect[  "destroy",gtk_widget_destroyed, &window]
-    if exists('gtk_get_major_version','function') then
-      vbox = window.get_content_area[];
-    else
-      vbox = window.vbox;
-    end
+    vbox = window.get_content_area[];
 
       vbox.pack_start[hbox,expand=%f,fill=%f,padding=0]
   else
     vbox = top;
   end
-  if exists('gtk_get_major_version','function') then
-    stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
-  else
-    stock = gtkimage_new("stock","gtk-edit" , GTK.ICON_SIZE_DIALOG);
-  end
+  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]
 
   // create tree view
   treeview = create_tree_view(L);
-  if ~exists('gtk_get_major_version','function') then
-    treeview.set_rules_hint[  %t]
-  end
   treeview.get_selection[].set_mode[GTK.SELECTION_SINGLE];
   // show column headers
   treeview.set_headers_visible[headers];
@@ -828,11 +782,7 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
     end
     treeview.set_size_request[min(300,size_request(1)),size_request(2)]
   else
-    if exists('gtk_get_major_version','function') then
-      vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-    else
-      vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-    end
+    vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
     vbox.pack_start[treeview,expand=%f,fill=%f,padding=0];
   end
 
@@ -945,11 +895,7 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
       treeview.append_column[tc];
     end
   endfunction
-  if exists('gtk_get_major_version','function') then
-    hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
-  else
-    hbox = gtkhbox_new(homogeneous=%f,spacing=8);
-  end
+  hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
   if top.equal[[]] then
     // we want a top level windows
     flags = ior(GTK.DIALOG_MODAL, GTK.DIALOG_DESTROY_WITH_PARENT),
@@ -959,11 +905,7 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
 
     // window.set_border_width[  5]
     // window.connect[  "destroy",gtk_widget_destroyed, &window]
-    if exists('gtk_get_major_version','function') then
-      vbox = window.get_content_area[];
-    else
-      vbox = window.vbox;
-    end
+    vbox = window.get_content_area[];
 
     vbox.pack_start[hbox,expand=%f,fill=%f,padding=0]
 
@@ -976,11 +918,7 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
     return;
   end
 
-  if exists('gtk_get_major_version','function') then
-    stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
-  else
-    stock = gtkimage_new("stock","gtk-edit" , GTK.ICON_SIZE_DIALOG);
-  end
+  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
   hbox.pack_start[label,expand=%t,fill=%t,padding=0]
@@ -992,9 +930,6 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
   treeview = gtktreeview_new(model);
   treeview.user_data = x;
   treeview.connect["button-press-event", on_treeview_button_press_event];
-  if ~exists('gtk_get_major_version','function') then
-    treeview.set_rules_hint[  %t]
-  end
   treeview.get_selection[].set_mode[GTK.SELECTION_SINGLE];
   // show column headers
   treeview.set_headers_visible[headers];
@@ -1014,20 +949,12 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
     end
     sw.set_size_request[min(60*size(x,2),size_request(1)),min(30*(size(x,1)+1),size_request(2))]
   else
-    if exists('gtk_get_major_version','function') then
-      vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-    else
-      vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-    end
+    vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
     vbox.pack_start[treeview,expand=%f,fill=%f,padding=0];
   end
 
   if type_x == 's' then
-    if exists('gtk_get_major_version','function') then
-      vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-    else
-      vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-    end
+    vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
     evaluate_str_check = gtkcheckbutton_new(label="Evaluate entries");
     vbox.pack_start[ evaluate_str_check,expand=%f,fill=%t,padding=0]
     evaluate_str_check.connect[  "toggled",entry_toggle_evaluate_str, list(treeview)]
@@ -1049,11 +976,7 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
 endfunction
 
 function x=edit_object_astnode(x,with_scroll=%f,title="Edit astnode",size_request=[],headers=%t,top=[],parent=[])
-  if exists('gtk_get_major_version','function') then
-    hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
-  else
-    hbox = gtkhbox_new(homogeneous=%f,spacing=8);
-  end
+  hbox = gtk_box_new(GTK.ORIENTATION_HORIZONTAL,spacing=8);
   if top.equal[[]] then
     // we want a top level windows
     flags = ior(GTK.DIALOG_MODAL, GTK.DIALOG_DESTROY_WITH_PARENT),
@@ -1063,20 +986,12 @@ function x=edit_object_astnode(x,with_scroll=%f,title="Edit astnode",size_reques
 
     // window.set_border_width[  5]
     // window.connect[  "destroy",gtk_widget_destroyed, &window]
-    if exists('gtk_get_major_version','function') then
-      vbox = window.get_content_area[];
-    else
-      vbox = window.vbox;
-    end
+    vbox = window.get_content_area[];
     vbox.pack_start[hbox,expand=%f,fill=%f,padding=0]
   else
     vbox = top;
   end
-  if exists('gtk_get_major_version','function') then
-    stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
-  else
-    stock = gtkimage_new("stock","gtk-edit" , GTK.ICON_SIZE_DIALOG);
-  end
+  stock = gtkimage_new('icon_name','insert-text', GTK.ICON_SIZE_DIALOG);
 
   hbox.pack_start[stock,expand=%f,fill=%f,padding=0]
   label=gtklabel_new(str=catenate(title));
@@ -1094,20 +1009,12 @@ function x=edit_object_astnode(x,with_scroll=%f,title="Edit astnode",size_reques
     end
     sw.set_size_request[min(60*size(x,2),size_request(1)),min(30*(size(x,1)+1),size_request(2))]
   else
-    if exists('gtk_get_major_version','function') then
-      vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-    else
-      vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-    end
+    vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
     // vbox.pack_start[treeview,expand=%f,fill=%f,padding=0];
   end
 
   if %f && type_x == 's' then
-    if exists('gtk_get_major_version','function') then
-      vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
-    else
-      vbox.pack_start[gtkhseparator_new(),expand=%f,fill=%t];
-    end
+    vbox.pack_start[gtk_separator_new(GTK.ORIENTATION_HORIZONTAL),expand=%f,fill=%t];
     evaluate_str_check = gtkcheckbutton_new(label="Evaluate entries");
     vbox.pack_start[ evaluate_str_check,expand=%f,fill=%t,padding=0]
     evaluate_str_check.connect[  "toggled",entry_toggle_evaluate_str, list(treeview)]
