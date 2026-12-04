@@ -247,6 +247,11 @@ extern void nsp_init_stack(Stack *stack);
 extern Stack *nsp_get_stack(void);
 extern void *nsp_get_datas();
 extern int nsp_init_frames(void *user_data,int argc, char **argv);
+extern void nsp_free_frames(void *user_data);
+extern int nsp_interp_get_id(void);
+extern int nsp_interp_set_id(int id);
+extern void **nsp_interp_io_slot(void);
+extern void nsp_interp_io_free(void *data);
 
 
 /*-----------------------------------------------------------

@@ -64,7 +64,8 @@ static int DirParseAndXdrSave (Tokenizer *T,const char *Dir);
  * Set Ctrl_C action while parsing 
  */
 
-static jmp_buf vtjmpbuf ;
+/* thread local: each interpreter thread has its own top level */
+static __thread jmp_buf vtjmpbuf ;
 
 void controlC_handler (int sig)
 {
@@ -564,7 +565,7 @@ static int DirParseAndXdrSave(Tokenizer *T,const char *Dir)
 static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause)
 {
   NspObject **Ob;
-  static int count = 0;
+  static __thread int count = 0;
   int err,rep,  first =0;
   PList plist = NULLPLIST ;
   Stack *stack = nsp_get_stack();

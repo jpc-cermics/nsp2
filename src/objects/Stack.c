@@ -34,65 +34,150 @@ struct _nsp_interp {
   GThread *thread;
   Stack stack;
   void *datas;
+  void *io;     /* output state, see nsp_io.c */
+  int used;
 };
 
-static nsp_interp nsp_data_interp[128];
-static int nsp_interp_count = 0;
+/* table of interpreters: slot 0 is the main interpreter.
+ * Each thread records the slot of its interpreter in a thread
+ * local variable. Threads which never called nsp_new_interp
+ * use slot 0 (main interpreter).
+ */
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-G_LOCK_DEFINE(nsp_interp_count);
-#endif 
+#define NSP_MAX_INTERP 128
+static nsp_interp nsp_data_interp[NSP_MAX_INTERP];
+static __thread int nsp_interp_id = 0;
+static GThread *nsp_main_thread = NULL; /* thread of the main interpreter */
+G_LOCK_DEFINE_STATIC(nsp_interp_table);
+
+/**
+ * nsp_new_interp:
+ * @thread: the thread which will use the interpreter
+ * @argc: length of @argv
+ * @argv: array of strings used for %argv
+ *
+ * creates a new interpreter (evaluation stack and frames) and
+ * attach it to the calling thread. The first call creates the
+ * main interpreter (slot 0).
+ *
+ * Returns: the slot number of the new interpreter or -1
+ **/
 
 int nsp_new_interp(GThread *thread,int argc, char **argv)
 {
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  G_LOCK (nsp_interp_count);
-#endif 
-  nsp_init_stack(&nsp_data_interp[nsp_interp_count].stack);
-  nsp_data_interp[nsp_interp_count].thread= thread;
-  nsp_init_frames(&nsp_data_interp[nsp_interp_count].datas,argc,argv);
-  nsp_interp_count++;
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  G_UNLOCK (nsp_interp_count);
-#endif 
-  return OK;
-}
-
-
-static int nsp_get_interp()
-{
-  GThread *self = g_thread_self();
-  int i = 0;
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  G_LOCK (nsp_interp_count);
-  int imax = nsp_interp_count;
-  G_UNLOCK (nsp_interp_count);
-#else 
-  int imax = nsp_interp_count;
-#endif 
-  for ( i=0; i <  imax ; i++)
+  int i, id = -1;
+  G_LOCK (nsp_interp_table);
+  for ( i = 0 ; i < NSP_MAX_INTERP ; i++)
     {
-      if ( self == nsp_data_interp[i].thread) 
+      if ( nsp_data_interp[i].used == FALSE )
 	{
-	  /* printf("Found interp %d\n",i); */
-	  return i;
+	  nsp_data_interp[i].used = TRUE;
+	  id = i;
+	  break;
 	}
     }
-  /* printf("Returns the default interp \n"); */
-  return 0;
+  G_UNLOCK (nsp_interp_table);
+  if ( id == -1 ) return -1;
+  nsp_data_interp[id].thread= thread;
+  if ( id == 0 ) nsp_main_thread = g_thread_self();
+  nsp_interp_id = id;
+  nsp_init_stack(&nsp_data_interp[id].stack);
+  nsp_init_frames(&nsp_data_interp[id].datas,argc,argv);
+  return id;
+}
+
+/**
+ * nsp_free_interp:
+ *
+ * releases the interpreter attached to the calling thread
+ * (which must not be the main interpreter).
+ **/
+
+void nsp_free_interp(void)
+{
+  int id = nsp_interp_id;
+  Stack *stack;
+  if ( id == 0 ) return;
+  stack = &nsp_data_interp[id].stack;
+  nsp_free_frames(&nsp_data_interp[id].datas);
+  nsp_interp_io_free(nsp_data_interp[id].io);
+  nsp_data_interp[id].io = NULL;
+  if ( stack->val != NULL )
+    {
+      if ( stack->val->error_msg != NULL) nsp_object_destroy(&stack->val->error_msg);
+      FREE(stack->val->S);
+      FREE(stack->val->current_exec_dir);
+      FREE(stack->val);
+    }
+  nsp_interp_id = 0;
+  G_LOCK (nsp_interp_table);
+  nsp_data_interp[id].thread = NULL;
+  nsp_data_interp[id].used = FALSE;
+  G_UNLOCK (nsp_interp_table);
+}
+
+/**
+ * nsp_interp_get_id:
+ *
+ * Returns: the slot number of the interpreter used by the calling thread.
+ **/
+
+int nsp_interp_get_id(void)
+{
+  return nsp_interp_id;
+}
+
+/**
+ * nsp_interp_set_id:
+ * @id: slot number of an interpreter
+ *
+ * changes the interpreter used by the calling thread. This is used
+ * when a thread executes code on behalf of another interpreter
+ * (for example the gtk main thread executing an interface called
+ * by an interpreter running in a secondary thread).
+ * The interpreter @id must not be used at the same time by its own thread.
+ *
+ * Returns: the previous slot number.
+ **/
+
+int nsp_interp_set_id(int id)
+{
+  int old = nsp_interp_id;
+  if ( id >= 0 && id < NSP_MAX_INTERP ) nsp_interp_id = id;
+  return old;
+}
+
+/**
+ * nsp_interp_main_thread:
+ *
+ * Returns: the thread in which the main interpreter was created.
+ **/
+
+GThread *nsp_interp_main_thread(void)
+{
+  return nsp_main_thread;
+}
+
+/**
+ * nsp_interp_io_slot:
+ *
+ * Returns: the address where the output state of the current
+ * interpreter is stored (see nsp_io.c).
+ **/
+
+void **nsp_interp_io_slot(void)
+{
+  return &nsp_data_interp[nsp_interp_id].io;
 }
 
 Stack *nsp_get_stack()
 {
-  int i= nsp_get_interp();
-  return &nsp_data_interp[i].stack;
+  return &nsp_data_interp[nsp_interp_id].stack;
 }
 
 void *nsp_get_datas()
 {
-  int i= nsp_get_interp();
-  return nsp_data_interp[i].datas;
-
+  return nsp_data_interp[nsp_interp_id].datas;
 }
 
 void nsp_init_stack(Stack *stack)

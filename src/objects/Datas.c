@@ -39,7 +39,7 @@
 
 /* inhibit the search for symbols in calling frames */
 
-extern int frames_search_inhibit;
+extern __thread int frames_search_inhibit;
 
 #ifndef NSP_WITH_MAIN_GTK_THREAD
 NspList   *Datas = NULLLIST; /* contains the list of frames */
@@ -72,12 +72,12 @@ int nsp_init_frames(void *user_data,int argc, char **argv)
   if (((*data) = calloc(1, sizeof(nsp_datas)))== NULL) return FAIL;
   if (((*data)->L =nsp_list_create("datas")) ==NULLLIST ) return FAIL;
 #ifndef NSP_WITH_MAIN_GTK_THREAD
-  Datas = (*data)->L;
+  if ( Datas == NULLLIST ) Datas = (*data)->L;
 #endif
   /* The GlobalFrame is not stored in Datas */
   if (((*data)->GlobalFrame=nsp_frame_create("global",NULL))== NULLFRAME) return FAIL;
 #ifndef NSP_WITH_MAIN_GTK_THREAD
-  GlobalFrame=(*data)->GlobalFrame;
+  if ( GlobalFrame == NULLFRAME ) GlobalFrame=(*data)->GlobalFrame;
 #endif
   /* The constant frame: ConstantFramecan be used for direct access */
   if ( nsp_constant_frame(*data,argc,argv) == FAIL)  return FAIL;
@@ -86,10 +86,41 @@ int nsp_init_frames(void *user_data,int argc, char **argv)
   /* Direct access to toplevel frame */
   (*data)->TopFrame = frame;
 #ifndef NSP_WITH_MAIN_GTK_THREAD
-  TopFrame = (*data)->TopFrame;
+  if ( TopFrame == NULLFRAME ) TopFrame = (*data)->TopFrame;
 #endif
   if ( nsp_list_store((*data)->L,(NspObject *) (*data)->TopFrame,1) == FAIL) return FAIL;
   return OK;
+}
+
+/**
+ * nsp_free_frames:
+ * @user_data: a pointer to a #nsp_datas pointer
+ *
+ * releases the frame data structure created by nsp_init_frames().
+ * Used when a secondary interpreter (thread) is destroyed.
+ **/
+
+void nsp_free_frames(void *user_data)
+{
+  nsp_datas **data = user_data;
+  NspObject *shared[] = {(NspObject *)nsp_types_hash_table,
+			(NspObject *)nsp_gtk_hash_table,(NspObject *)nsp_gdk_hash_table,
+			(NspObject *)nsp_atk_hash_table,(NspObject *)nsp_pango_hash_table,
+			(NspObject *)nsp_cairo_hash_table,(NspObject *)nsp_gio_hash_table,
+			(NspObject *)nsp_glib_hash_table};
+  int i;
+  if ( *data == NULL ) return;
+  /* objects shared by all the interpreters must not be destroyed */
+  if ( (*data)->ConstantFrame != NULLFRAME )
+    for ( i = 0 ; i < (int) (sizeof(shared)/sizeof(NspObject *)) ; i++)
+      {
+	if ( shared[i] == NULLOBJ ) continue;
+	nsp_eframe_search_and_remove_object((*data)->ConstantFrame,nsp_object_get_name(shared[i]));
+      }
+  if ( (*data)->L != NULLLIST ) nsp_list_destroy((*data)->L);
+  if ( (*data)->GlobalFrame != NULLFRAME ) nsp_frame_destroy((*data)->GlobalFrame);
+  if ( (*data)->Reserved != NULLOBJ ) nsp_object_destroy(&(*data)->Reserved);
+  FREE(*data);
 }
 
 /**
@@ -112,7 +143,7 @@ static int nsp_constant_frame(nsp_datas *data,int argc, char **argv)
   /* Direct access to constants */
   data->ConstantFrame=frame;
 #ifndef NSP_WITH_MAIN_GTK_THREAD
-  ConstantFrame = data->ConstantFrame;
+  if ( ConstantFrame == NULLFRAME ) ConstantFrame = data->ConstantFrame;
 #endif
   /* store the new frame in Datas */
   if ( nsp_list_store(data->L,(NspObject *)data->ConstantFrame,1) == FAIL ) return FAIL;
@@ -138,7 +169,7 @@ static int nsp_constant_frame(nsp_datas *data,int argc, char **argv)
   if ((O =nsp_create_empty_matrix_object("%null"))==NULLOBJ) return FAIL;
   data->Null = O; nsp_frame_replace_object1(data,O,-1);
 #ifndef NSP_WITH_MAIN_GTK_THREAD
-  Null = data->Null;
+  if ( Null == NULLOBJ ) Null = data->Null;
 #endif
   /* %i */
   if ((O =nsp_complexi_object_("%i"))==NULLOBJ) return FAIL;
@@ -150,7 +181,7 @@ static int nsp_constant_frame(nsp_datas *data,int argc, char **argv)
   /* reserved */
   if ((data->Reserved =nsp_create_empty_matrix_object("@keep@"))==NULLOBJ) return FAIL;
 #ifndef NSP_WITH_MAIN_GTK_THREAD
-  Reserved = data->Reserved;
+  if ( Reserved == NULLOBJ ) Reserved = data->Reserved;
 #endif
   /* flag to know that we are using nsp !! */
   if ((O =nsp_create_true_object("%nsp"))==NULLOBJ) return FAIL;

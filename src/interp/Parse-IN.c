@@ -936,6 +936,9 @@ static int int_assert(Stack stack, int rhs, int opt, int lhs)
  * The Interface for basic parse operations 
  */
 
+extern function int_thread_eval;
+extern function int_thread_join;
+
 static OpTab Parse_func[]={
   {"parse_s" , int_parse }, /* for ast */
   {"parse_eval" , int_parseevalfile },
@@ -961,6 +964,8 @@ static OpTab Parse_func[]={
   {"ast_create",int_ast_create_1}, /* for ast */
   {"astv_create",int_astv_create_1}, /* for astv */
   {"assert",int_assert}, /* for astv */
+  {"thread_eval",int_thread_eval},
+  {"thread_join",int_thread_join},
   {(char *) 0, NULL}
 };
 

@@ -45,13 +45,75 @@ static int  DefScivprintf(const char *fmt, va_list ap)
 }
 
 /*
+ * Output state of an interpreter: each nsp interpreter (see thread_eval)
+ * has its own output function, string and file redirections, diary
+ * and lasterror. The state is stored in the interpreter table (Stack.c)
+ * and allocated on first use. Switching the current interpreter
+ * (nsp_interp_set_id) thus switches the whole output state.
+ */
+
+#define SIO_BUFSIZE 2048
+
+typedef struct _nsp_interp_io nsp_interp_io;
+
+struct _nsp_interp_io {
+  IOVFun vprintf;             /* function used by Sciprintf */
+  int count;                  /* redirection to a string matrix */
+  char buf[SIO_BUFSIZE+1];
+  NspSMatrix *print_string;
+  FILE *print_file;           /* redirection to a file */
+  FILE *diary_file;           /* diary */
+  int diary_echo_out;         /* normal out when diary is on ? */
+  int diary_echo_exprs;       /* echo the nsp code  ? */
+  NspSMatrix *lasterror;      /* last error messages */
+  int echo_input_line;
+  int cap_count;              /* output capture (see thread_eval) */
+  char cap_buf[SIO_BUFSIZE+1];
+  NspSMatrix *capture;
+};
+
+static nsp_interp_io nsp_interp_io_fallback = { DefScivprintf, 0, "", NULL, NULL, NULL, TRUE, FALSE, NULL, FALSE, 0, "", NULL};
+
+static nsp_interp_io *nsp_io_get(void)
+{
+  void **slot = nsp_interp_io_slot();
+  if ( *slot == NULL )
+    {
+      nsp_interp_io *io;
+      if ((io = calloc(1,sizeof(nsp_interp_io))) == NULL) return &nsp_interp_io_fallback;
+      io->vprintf = DefScivprintf;
+      io->diary_echo_out = TRUE;
+      *slot = io;
+    }
+  return *slot;
+}
+
+/**
+ * nsp_interp_io_free:
+ * @data: output state of an interpreter
+ *
+ * releases the output state of an interpreter. The diary
+ * and print files are not closed.
+ **/
+
+void nsp_interp_io_free(void *data)
+{
+  nsp_interp_io *io = data;
+  if ( io == NULL || io == &nsp_interp_io_fallback ) return;
+  if ( io->print_string != NULL ) nsp_smatrix_destroy(io->print_string);
+  if ( io->lasterror != NULL ) nsp_smatrix_destroy(io->lasterror);
+  if ( io->capture != NULL ) nsp_smatrix_destroy(io->capture);
+  free(io);
+}
+
+/*
  * Scivprintf:
  *
  * a variable set to the default function used for
  * printing. This variable can be changed using SetScilabIO().
  */
 
-static IOVFun Scivprintf = DefScivprintf;
+/* thread local: secondary interpreter threads redirect their output */
 
 /**
  * Sciprintf:
@@ -70,7 +132,7 @@ int Sciprintf (const char *fmt, ...)
   int n;
   va_list ap;
   va_start(ap,fmt);
-  n= Scivprintf(fmt, ap );
+  n= nsp_io_get()->vprintf(fmt, ap );
   va_end(ap);
   return n;
 }
@@ -92,7 +154,7 @@ int  Sciprintf1 (int indent,const char *fmt,...)
   va_list ap;
   va_start(ap,fmt);
   for (i=0 ; i < indent ; i++) Sciprintf(" ");
-  n=  Scivprintf( fmt, ap );
+  n=  nsp_io_get()->vprintf( fmt, ap );
   va_end(ap);
   return n+indent;
 }
@@ -116,7 +178,7 @@ int  Sciprintf2 (int indent,const char *str,const char *fmt,...)
   va_list ap;
   va_start(ap,fmt);
   for (i=0 ; i < indent ; i++) Sciprintf("%s",str);
-  n=  Scivprintf( fmt, ap );
+  n=  nsp_io_get()->vprintf( fmt, ap );
   va_end(ap);
   return n+indent;
 }
@@ -139,7 +201,7 @@ int do_printf_stdout(const FILE *ignore,const char *fmt, ...)
   int n;
   va_list ap;
   va_start(ap,fmt);
-  n= Scivprintf(fmt, ap );
+  n= nsp_io_get()->vprintf(fmt, ap );
   va_end(ap);
   return n;
 }
@@ -162,7 +224,7 @@ int scidebug(int indent,char *fmt,...)
   va_start(ap,fmt);
   Sciprintf("\n%d",indent);
   for ( j=0; j < indent; j++) Sciprintf("|");
-  n= Scivprintf( fmt, ap );
+  n= nsp_io_get()->vprintf( fmt, ap );
   va_end(ap);
   return n;
 }
@@ -180,11 +242,11 @@ int scidebug(int indent,char *fmt,...)
 
 IOVFun SetScilabIO(IOVFun F)
 {
-  IOVFun g = Scivprintf;
+  IOVFun g = nsp_io_get()->vprintf;
   if ( F == NULL)
-    Scivprintf = DefScivprintf;
+    nsp_io_get()->vprintf = DefScivprintf;
   else
-    Scivprintf = F;
+    nsp_io_get()->vprintf = F;
   return g;
 }
 
@@ -239,9 +301,6 @@ IOFun2 SetScifprintf(IOFun2 F)
  *
  */
 
-#define SIO_BUFSIZE 2048
-static int count=0;
-static char buf[SIO_BUFSIZE+1];
 
 /**
  * Sciprint2string:
@@ -255,29 +314,80 @@ static char buf[SIO_BUFSIZE+1];
  * Returns: an integer.
  **/
 
-static NspSMatrix *nsp_print_string = NULL;
 
-int  Sciprint2string(const char *fmt, va_list ap)
+static int nsp_print_to_smatrix(int *count, char *buf, NspSMatrix **S,const char *fmt, va_list ap)
 {
   char *line;
   int n,i;
-  n= vsnprintf(buf+count,Max(0,SIO_BUFSIZE-count), fmt, ap );
-  if ((line = strchr(buf+count,'\n')) != NULL)
+  n= vsnprintf(buf+*count,Max(0,SIO_BUFSIZE-*count), fmt, ap );
+  if ((line = strchr(buf+*count,'\n')) != NULL)
     {
       *line = '\0';
-      if ( nsp_print_string == NULL)
-	nsp_print_string = nsp_smatrix_create_with_length(NVOID,0,0,-1);
-      if ( nsp_print_string != NULL)  nsp_row_smatrix_append_string(nsp_print_string,buf);
-      for ( i = 0 ; i < n -( line-(buf+count))-1 ; i++) buf[i]= *(line+1+i);
-      count=  n -( line-(buf+count))-1;
-      buf[count]='\0';
+      if ( *S == NULL)
+	*S = nsp_smatrix_create_with_length(NVOID,0,0,-1);
+      if ( *S != NULL)  nsp_row_smatrix_append_string(*S,buf);
+      for ( i = 0 ; i < n -( line-(buf+*count))-1 ; i++) buf[i]= *(line+1+i);
+      *count=  n -( line-(buf+*count))-1;
+      buf[*count]='\0';
     }
   else
     {
-      count+=n;
-      count=Min(count,SIO_BUFSIZE);
+      *count+=n;
+      *count=Min(*count,SIO_BUFSIZE);
     }
   return n;
+}
+
+int  Sciprint2string(const char *fmt, va_list ap)
+{
+  nsp_interp_io *io = nsp_io_get();
+  return nsp_print_to_smatrix(&io->count,io->buf,&io->print_string,fmt,ap);
+}
+
+/**
+ * nsp_print_capture:
+ * @fmt: a string
+ * @ap: variable list of arguments
+ *
+ * This function can be given as argument to SetScilabIO()
+ * in order to capture the output of an interpreter in a string matrix.
+ * Contrary to Sciprint2string() which is used temporarily by
+ * many functions, the capture is not affected by nested
+ * uses of Sciprint2string(). See nsp_print_capture_reset().
+ *
+ * Returns: an integer.
+ **/
+
+int nsp_print_capture(const char *fmt, va_list ap)
+{
+  nsp_interp_io *io = nsp_io_get();
+  return nsp_print_to_smatrix(&io->cap_count,io->cap_buf,&io->capture,fmt,ap);
+}
+
+/**
+ * nsp_print_capture_reset:
+ *
+ * returns the string matrix containing the captured output
+ * (including a last incomplete line) and resets the capture.
+ *
+ * Returns: a #NspSMatrix or %NULL
+ **/
+
+NspSMatrix *nsp_print_capture_reset(void)
+{
+  nsp_interp_io *io = nsp_io_get();
+  NspSMatrix *res;
+  if ( io->cap_count != 0 )
+    {
+      if ( io->capture == NULL)
+	io->capture = nsp_smatrix_create_with_length(NVOID,0,0,-1);
+      if ( io->capture != NULL) nsp_row_smatrix_append_string(io->capture,io->cap_buf);
+    }
+  io->cap_count = 0;
+  io->cap_buf[0] = '\0';
+  res = io->capture;
+  io->capture = NULL;
+  return res;
 }
 
 /**
@@ -292,9 +402,10 @@ int  Sciprint2string(const char *fmt, va_list ap)
 NspObject *Sciprint2string_reset(void)
 {
   NspSMatrix *res;
-  if ( count != 0 ) Sciprintf("\n");
-  res = nsp_print_string;
-  nsp_print_string = NULL;
+  nsp_interp_io *io = nsp_io_get();
+  if ( io->count != 0 ) Sciprintf("\n");
+  res = io->print_string;
+  io->print_string = NULL;
   return (NspObject *) res;
 }
 
@@ -308,12 +419,11 @@ NspObject *Sciprint2string_reset(void)
  * Returns: previous value of nsp_print_file
  **/
 
-static FILE *nsp_print_file = NULL;
 
 FILE * Sciprint_file(FILE *f)
 {
-  FILE * ret = nsp_print_file;
-  nsp_print_file = f;
+  FILE * ret = nsp_io_get()->print_file;
+  nsp_io_get()->print_file = f;
   return ret;
 }
 
@@ -331,7 +441,7 @@ FILE * Sciprint_file(FILE *f)
 
 int Sciprint2file(const char *fmt, va_list ap)
 {
-  return (nsp_print_file != NULL) ? vfprintf(nsp_print_file, fmt, ap ) : 0;
+  return (nsp_io_get()->print_file != NULL) ? vfprintf(nsp_io_get()->print_file, fmt, ap ) : 0;
 }
 
 /*
@@ -339,16 +449,13 @@ int Sciprint2file(const char *fmt, va_list ap)
  *
  */
 
-static FILE *nsp_diary_file = NULL;
-static int nsp_diary_echo_out = TRUE; /* normal out when diary is on ? */
-static int nsp_diary_echo_exprs = FALSE; /* echo the nsp code  ? */
 
 FILE * Sciprint_set_diary(FILE *f,int diary_echo_out, int diary_echo_exprs )
 {
-  FILE *f1 =   nsp_diary_file;
-  nsp_diary_file = f;
-  nsp_diary_echo_out = diary_echo_out;
-  nsp_diary_echo_exprs = diary_echo_exprs;
+  FILE *f1 =   nsp_io_get()->diary_file;
+  nsp_io_get()->diary_file = f;
+  nsp_io_get()->diary_echo_out = diary_echo_out;
+  nsp_io_get()->diary_echo_exprs = diary_echo_exprs;
   return f1;
 }
 
@@ -368,9 +475,9 @@ int Sciprint_diary(const char *fmt, va_list ap)
 {
   int n=0;
   /* to standard output */
-  if ( nsp_diary_echo_out ) n=DefScivprintf(fmt,ap);
+  if ( nsp_io_get()->diary_echo_out ) n=DefScivprintf(fmt,ap);
   /* to diary file */
-  if ( nsp_diary_file)  vfprintf(nsp_diary_file, fmt, ap );
+  if ( nsp_io_get()->diary_file)  vfprintf(nsp_io_get()->diary_file, fmt, ap );
   return n;
 }
 
@@ -390,10 +497,10 @@ int Sciprint_diary_only (const char *fmt,...)
 {
   int n=0;
   va_list ap;
-  if ( nsp_diary_echo_exprs == TRUE &&  nsp_diary_file != NULL && ! user_pref.latex  )
+  if ( nsp_io_get()->diary_echo_exprs == TRUE &&  nsp_io_get()->diary_file != NULL && ! user_pref.latex  )
     {
       va_start(ap,fmt);
-      n=vfprintf(nsp_diary_file, fmt, ap );
+      n=vfprintf(nsp_io_get()->diary_file, fmt, ap );
       va_end(ap);
     }
   return n;
@@ -412,7 +519,7 @@ void nsp_diary_print_plist(PList L)
 {
   int indent=0, color=TRUE, space = FALSE,columns=90;
   int target = ( user_pref.latex ) ? 3 : 4;
-  if ( nsp_diary_echo_exprs && user_pref.latex &&  nsp_diary_file != NULL)
+  if ( nsp_io_get()->diary_echo_exprs && user_pref.latex &&  nsp_io_get()->diary_file != NULL)
     {
       Sciprintf("%s\n","\\begin{Verbatim}[commandchars=\\\\\\{\\}]");
       Sciprintf("%s","-nsp->");
@@ -431,7 +538,7 @@ void nsp_diary_print_plist(PList L)
 
 int Sciprint_diary_on(void)
 {
-  return (nsp_diary_file != NULL);
+  return (nsp_io_get()->diary_file != NULL);
 }
 
 /*
@@ -442,7 +549,6 @@ int Sciprint_diary_on(void)
  *               change scilab Scierror function
  */
 
-static NspSMatrix *lasterror= NULLSMAT;
 
 int  def_nsp_error_vprintf(const char *fmt, va_list ap)
 {
@@ -574,18 +680,18 @@ void nsp_error_message_to_lasterror(void)
 {
   Stack *stack = nsp_get_stack();
   int i;
-  if ( lasterror== NULLSMAT )
+  if ( nsp_io_get()->lasterror== NULLSMAT )
     {
-      lasterror =  nsp_smatrix_create(NVOID,0,0,NULL,0);
+      nsp_io_get()->lasterror =  nsp_smatrix_create(NVOID,0,0,NULL,0);
     }
   else
     {
       /* keep previous messages */
       /* nsp_smatrix_resize(lasterror,0,0); */
     }
-  if ( lasterror != NULLSMAT )
+  if ( nsp_io_get()->lasterror != NULLSMAT )
     for ( i = 0 ; i < ((NspSMatrix *)stack->val->error_msg)->mn; i++)
-      nsp_row_smatrix_append_string(lasterror,((NspSMatrix *)stack->val->error_msg)->S[i]);
+      nsp_row_smatrix_append_string(nsp_io_get()->lasterror,((NspSMatrix *)stack->val->error_msg)->S[i]);
   nsp_smatrix_resize((NspSMatrix *) stack->val->error_msg,0,0);
 }
 
@@ -600,7 +706,23 @@ void nsp_error_message_to_lasterror(void)
 
 NspSMatrix *nsp_lasterror_get(void)
 {
-  return lasterror;
+  return nsp_io_get()->lasterror;
+}
+
+/**
+ * nsp_lasterror_steal:
+ *
+ * returns the value of lasterror and resets lasterror to %NULL.
+ * The caller becomes the owner of the returned matrix (which can be %NULL).
+ *
+ * Returns: a NspSMatrix or %NULL.
+ **/
+
+NspSMatrix *nsp_lasterror_steal(void)
+{
+  NspSMatrix *ret = nsp_io_get()->lasterror;
+  nsp_io_get()->lasterror = NULLSMAT;
+  return ret;
 }
 
 /**
@@ -612,7 +734,8 @@ NspSMatrix *nsp_lasterror_get(void)
 
 void nsp_lasterror_clear(void)
 {
-  nsp_smatrix_resize(lasterror,0,0);
+  if ( nsp_io_get()->lasterror != NULLSMAT )
+    nsp_smatrix_resize(nsp_io_get()->lasterror,0,0);
 }
 
 /*
@@ -651,16 +774,15 @@ int get_is_reading(void)
  *
  */
 
-static int nsp_echo_input_line = FALSE;
 
 int nsp_set_echo_input_line(int val)
 {
-  int val1 =  nsp_echo_input_line ;
-  nsp_echo_input_line = val;
+  int val1 =  nsp_io_get()->echo_input_line ;
+  nsp_io_get()->echo_input_line = val;
   return val1;
 }
 
 int nsp_get_echo_input_line(void)
 {
-  return nsp_echo_input_line;
+  return nsp_io_get()->echo_input_line;
 }

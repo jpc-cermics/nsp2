@@ -45,6 +45,14 @@ int nsp_delete_macros(const char *dirname);
 static void nsp_remove_macro_or_func(const char *name,int type);
 static int nsp_hash_enter_multiple(NspHash *H, NspObject *Obj);
 
+static NspObject * nsp_find_macro_or_func_unlocked(const char *str,int *type);
+static int nsp_enter_macro_unlocked(const char *str,int dir);
+static int nsp_enter_macros_unlocked(const char *dir_name,int recursive,int compile);
+static int nsp_delete_macros_unlocked(const char *dirname);
+static int nsp_enter_function_unlocked(const char *str, int Int, int Num);
+static void nsp_delete_interface_functions_unlocked(int interface);
+int nsp_enter_macros(const char *dir_name,int recursive,int compile);
+int nsp_enter_macro(const char *str,int dir);
 static NspSMatrix *LibDirs = NULLSMAT;
 static NspHash* nsp_functions_table = NULLHASH;
 
@@ -77,7 +85,7 @@ const char *nsp_get_libdir(int num)
  * Returns: %OK or %FAIL.
  **/
 
-int nsp_enter_macro(const char *str,int dir)
+static int nsp_enter_macro_unlocked(const char *str,int dir)
 {
   NspPList *loc; 
   if ((loc = NspPListCreate(str,NULL,NULL)) == NULL) return FAIL;
@@ -104,7 +112,7 @@ int nsp_enter_macro(const char *str,int dir)
  * Return value: %OK or %FAIL
  **/
 
-int nsp_enter_macros(const char *dir_name,int recursive,int compile)
+static int nsp_enter_macros_unlocked(const char *dir_name,int recursive,int compile)
 {
   char dirname[FSIZE+1];
   char filename[FSIZE+1];
@@ -198,7 +206,7 @@ int nsp_enter_macros(const char *dir_name,int recursive,int compile)
  **/
 
 
-int nsp_delete_macros(const char *dirname)
+static int nsp_delete_macros_unlocked(const char *dirname)
 {
   int  flen;
   GDir *dir;
@@ -336,7 +344,7 @@ void nsp_init_macro_table(void)
  * Return value: %OK or %FAIL.
  **/
 
-int  nsp_enter_function(const char *str, int Int, int Num)
+static int nsp_enter_function_unlocked(const char *str, int Int, int Num)
 {
   NspFunction *loc;
   if ((loc = function_create(str,str,Int,Num,0,NULL))== NULL)
@@ -351,9 +359,13 @@ int  nsp_enter_function(const char *str, int Int, int Num)
  * remove function name @str from function table.
  **/
 
+static GRecMutex nsp_functions_table_mutex;
+
 void nsp_delete_function(const char *str)
 {
+  g_rec_mutex_lock(&nsp_functions_table_mutex);
   nsp_remove_macro_or_func(str,1);
+  g_rec_mutex_unlock(&nsp_functions_table_mutex);
 }
 
 /**
@@ -365,7 +377,7 @@ void nsp_delete_function(const char *str)
  * 
  **/
 
-void nsp_delete_interface_functions(int interface)
+static void nsp_delete_interface_functions_unlocked(int interface)
 {
   NspObject *Obj;
   int i=0;
@@ -571,7 +583,7 @@ void nsp_init_function_table(void)
  * Returns: a #NspObject or %NULLOBJ
  **/
 
-NspObject *nsp_find_macro_or_func(const char *str,int *type)
+static NspObject * nsp_find_macro_or_func_unlocked(const char *str,int *type)
 {
   NspObject *Ob;
   NspPList *M;
@@ -811,4 +823,63 @@ void nsp_init_cpu()
 	}
       if ( rep == FAIL) break;
     }
+}
+
+/*
+ * Thread safety: the function table and the lazy loading of
+ * macros (nsp_find_macro_or_func) are protected by a recursive mutex
+ * since several interpreters can run in different threads
+ * (see thread_eval).
+ */
+
+NspObject * nsp_find_macro_or_func(const char *str,int *type)
+{
+  NspObject * ret;
+  g_rec_mutex_lock(&nsp_functions_table_mutex);
+  ret = nsp_find_macro_or_func_unlocked(str,type);
+  g_rec_mutex_unlock(&nsp_functions_table_mutex);
+  return ret;
+}
+
+int nsp_enter_macro(const char *str,int dir)
+{
+  int ret;
+  g_rec_mutex_lock(&nsp_functions_table_mutex);
+  ret = nsp_enter_macro_unlocked(str,dir);
+  g_rec_mutex_unlock(&nsp_functions_table_mutex);
+  return ret;
+}
+
+int nsp_enter_macros(const char *dir_name,int recursive,int compile)
+{
+  int ret;
+  g_rec_mutex_lock(&nsp_functions_table_mutex);
+  ret = nsp_enter_macros_unlocked(dir_name,recursive,compile);
+  g_rec_mutex_unlock(&nsp_functions_table_mutex);
+  return ret;
+}
+
+int nsp_delete_macros(const char *dirname)
+{
+  int ret;
+  g_rec_mutex_lock(&nsp_functions_table_mutex);
+  ret = nsp_delete_macros_unlocked(dirname);
+  g_rec_mutex_unlock(&nsp_functions_table_mutex);
+  return ret;
+}
+
+int nsp_enter_function(const char *str, int Int, int Num)
+{
+  int ret;
+  g_rec_mutex_lock(&nsp_functions_table_mutex);
+  ret = nsp_enter_function_unlocked(str,Int,Num);
+  g_rec_mutex_unlock(&nsp_functions_table_mutex);
+  return ret;
+}
+
+void nsp_delete_interface_functions(int interface)
+{
+  g_rec_mutex_lock(&nsp_functions_table_mutex);
+  nsp_delete_interface_functions_unlocked(interface);
+  g_rec_mutex_unlock(&nsp_functions_table_mutex);
 }

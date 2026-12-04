@@ -487,7 +487,7 @@ static int int_insert_env(Stack stack, int rhs, int opt, int lhs)
  * just to test the frames search inhibit 
  */
 
-int frames_search_inhibit = FALSE ;
+__thread int frames_search_inhibit = FALSE ;
 
 static int int_frames_flag(Stack stack, int rhs, int opt, int lhs)
 {

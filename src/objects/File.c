@@ -2288,8 +2288,8 @@ typedef enum {PF_C,PF_S,PF_D, PF_LD, PF_LLD, PF_F, PF_LLF, PF_UD, PF_LUD, PF_LLU
 /* Buffer for printf **/
 
 #define MAX_SPRINTF_SIZE  4096
-static char sprintf_buff[MAX_SPRINTF_SIZE];
-static char *sprintf_limit = sprintf_buff + MAX_SPRINTF_SIZE;
+static __thread char sprintf_buff[MAX_SPRINTF_SIZE];
+#define sprintf_limit (sprintf_buff + MAX_SPRINTF_SIZE)
 
 static int P_count_columns(Stack stack,int first_arg,int n_args)
 {

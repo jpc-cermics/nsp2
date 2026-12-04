@@ -1731,7 +1731,7 @@ static char third[]="Third argument";
  * Return value: a char * describing a position
  **/
 
-static char Name[32];
+static __thread char Name[32];
 
 char *ArgPosition(int i)
 {

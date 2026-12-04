@@ -416,7 +416,7 @@ static NspMethods *frame_get_methods(void) { return frame_methods;};
  *-------------------------------------------*/
 
 /* inhibit the search fro symbols in calling frames */
-extern int frames_search_inhibit;
+extern __thread int frames_search_inhibit;
 
 /**
  * nsp_eframe_search_object:

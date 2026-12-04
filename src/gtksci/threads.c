@@ -34,6 +34,17 @@ void nsp_check_threads(const char *str)
 #endif
 }
 
+/*
+ * When a secondary interpreter (running in its own thread) calls an
+ * interface or a method which must be executed in the gtk main thread,
+ * the call is sent to the main thread through g_idle_add and the
+ * calling thread waits for the result on an async queue (one queue
+ * for each call). The main thread switches to the interpreter of the
+ * calling thread during the call (nsp_interp_set_id) so that errors and
+ * output go to the calling interpreter. This is safe since the calling
+ * thread is blocked during the call.
+ */
+
 /**
  * nsp_interface_idle_in_main_thread:
  * @user_data: a gpointer
@@ -47,9 +58,9 @@ void nsp_check_threads(const char *str)
 static gboolean nsp_interface_idle_in_main_thread(gpointer user_data)
 {
   nsp_thread_interface *data = user_data;
-  printf("-->execution of interface %d in the main gtk thread (through idle)\n",data->i);
+  int old = nsp_interp_set_id(data->interp_id);
   data->ans = (*(data->fun))(*(data->stack), data->rhs, data->opt, data->lhs);
-  printf("<--execution of interface %d in the main gtk thread (through idle)\n",data->i);
+  nsp_interp_set_id(old);
   g_async_queue_push(data->queue,data);
   return FALSE;
 }
@@ -65,39 +76,25 @@ static gboolean nsp_interface_idle_in_main_thread(gpointer user_data)
  *
  * call an nsp interface but the call is executed through g_idle_add
  * to force the execution in the main gtk thread.
- * TO BE DONE ? : only one thread should call this function.
  *
  * Returns: an integer
  **/
 
 int nsp_interface_executed_in_main_thread(int i, function f,Stack *stack, int rhs, int opt, int lhs)
 {
-  static GAsyncQueue *queue = NULL;
-  nsp_thread_interface data = {stack,f,i,rhs,opt,lhs,0,queue};
+  nsp_thread_interface data = {stack,f,i,rhs,opt,lhs,0,NULL,nsp_interp_get_id()};
   /* checks if we are already in gtk thread */
   if ( g_thread_self() == nsp_gtk_main_thread())
     {
-      int n;
-      printf("-->direct call of interface since we are in main gtk thread\n");
-      n= (*f)(*stack,rhs,opt,lhs);
-      printf("<--quit the direct call\n");
-      return n;
+      return (*f)(*stack,rhs,opt,lhs);
     }
-
-  if ( queue == NULL)
-    {
-      queue= g_async_queue_new ();
-      data.queue = queue;
-    }
-  printf("-->Add a idle to execute stuff in main gtk thread\n");
+  data.queue = g_async_queue_new ();
   g_idle_add( nsp_interface_idle_in_main_thread,(gpointer) &data);
-  printf("-->Block until async queue pushed\n");
+  /* block until the main thread has executed the interface */
   g_async_queue_pop(data.queue);
-  printf("<--Quit the async queue returning %d\n",data.ans);
-  printf("<--Quit the idle \n");
+  g_async_queue_unref(data.queue);
   return data.ans;
 }
-
 
 /**
  * nsp_method_idle_in_main_thread:
@@ -112,9 +109,9 @@ int nsp_interface_executed_in_main_thread(int i, function f,Stack *stack, int rh
 static gboolean nsp_method_idle_in_main_thread(gpointer user_data)
 {
   nsp_thread_method *data = user_data;
-  printf("-->execution of a method in the main gtk thread (through idle)\n");
+  int old = nsp_interp_set_id(data->interp_id);
   data->ans = (*(data->fun))(data->Obj,*(data->stack), data->rhs, data->opt, data->lhs);
-  printf("<--execution of a method in the main gtk thread (through idle)\n");
+  nsp_interp_set_id(old);
   g_async_queue_push(data->queue,data);
   return FALSE;
 }
@@ -130,7 +127,6 @@ static gboolean nsp_method_idle_in_main_thread(gpointer user_data)
  *
  * call an nsp method but the call is executed through g_idle_add
  * to force the execution in the main gtk thread.
- * TO BE DONE ? : only one thread should call this function.
  *
  * Returns: an integer
  **/
@@ -138,34 +134,19 @@ static gboolean nsp_method_idle_in_main_thread(gpointer user_data)
 int nsp_method_executed_in_main_thread(NspObject *Ob, nsp_method f,Stack *stack,
 				       int rhs, int opt, int lhs)
 {
-  static GAsyncQueue *queue = NULL;
-  nsp_thread_method data = {stack,Ob,f,rhs,opt,lhs,0,queue};
+  nsp_thread_method data = {stack,Ob,f,rhs,opt,lhs,0,NULL,nsp_interp_get_id()};
   /* checks if we are already in gtk thread */
   if ( g_thread_self() == nsp_gtk_main_thread())
     {
-      int n;
-      printf("-->direct call of method since we are in main gtk thread\n");
-      n= (*f)(Ob,*stack,rhs,opt,lhs);
-      printf("<--quit the direct call\n");
-      return n;
+      return (*f)(Ob,*stack,rhs,opt,lhs);
     }
-
-  if ( queue == NULL)
-    {
-      queue= g_async_queue_new ();
-      data.queue = queue;
-    }
-  printf("-->Add a idle to execute stuff in main gtk thread\n");
+  data.queue = g_async_queue_new ();
   g_idle_add( nsp_method_idle_in_main_thread,(gpointer) &data);
-  printf("-->Block until async queue pushed\n");
+  /* block until the main thread has executed the method */
   g_async_queue_pop(data.queue);
-  printf("<--Quit the async queue returning %d\n",data.ans);
-  printf("<--Quit the idle \n");
+  g_async_queue_unref(data.queue);
   return data.ans;
 }
-
-
-
 
 /**
  * nsp_gtk_main_thread:
@@ -181,6 +162,6 @@ GThread *nsp_gtk_main_thread(void)
 #ifdef NSP_WITH_MAIN_GTK_THREAD
   return thmain;
 #else
-  return NULL;
+  return nsp_interp_main_thread();
 #endif
 }

@@ -25,6 +25,8 @@ extern int do_printf_stdout(const FILE *ignore,const char *fmt, ...);
 extern NspObject *Sciprint2string_reset();
 
 extern int  Sciprint2string(const char *fmt, va_list ap);
+extern int  nsp_print_capture(const char *fmt, va_list ap);
+extern NspSMatrix *nsp_print_capture_reset(void);
 extern FILE * Sciprint_set_diary(FILE *f,int diary_echo_out, int diary_echo_exprs );
 extern int Sciprint_diary_on(void) ;
 extern int Sciprint_diary(const char *fmt, va_list ap);

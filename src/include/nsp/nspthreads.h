@@ -16,6 +16,7 @@ struct _nsp_thread_interface {
   function *fun;
   int i, rhs, opt, lhs, ans;
   GAsyncQueue *queue;
+  int interp_id; /* interpreter of the calling thread */
 };
 
 typedef struct _nsp_thread_method nsp_thread_method;
@@ -26,6 +27,7 @@ struct _nsp_thread_method {
   nsp_method *fun;
   int rhs, opt, lhs, ans;
   GAsyncQueue *queue;
+  int interp_id; /* interpreter of the calling thread */
 };
 
 
@@ -43,6 +45,8 @@ extern GThread *nsp_gtk_main_thread(void);
 extern int nsp_interface_executed_in_main_thread(int i, function f,Stack *stack, 
 						 int rhs, int opt, int lhs);
 extern int nsp_new_interp(GThread *thread,int argc,char **argv);
+extern void nsp_free_interp(void);
+extern GThread *nsp_interp_main_thread(void);
 
 extern int nsp_method_executed_in_main_thread(NspObject *Ob, nsp_method f,
 					      Stack *stack, int rhs, int opt, int lhs);

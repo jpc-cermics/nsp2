@@ -20,6 +20,8 @@ TESTS= \
 	gsort-nsp.dia \
 	gsort.dia \
 	hash.dia \
+	thread_eval.dia \
+	thread_relay.dia \
 	insert.dia \
 	lists.dia \
 	lu.dia \
@@ -152,6 +154,7 @@ distclean	::
 	@echo cleaning tests
 	@$(RM) $(TESTS) $(ALG) $(VL) test.bib test.data
 	@../bin/nsplibtool OBJS=addinter.o LIBRARY=libaddinter distclean
+	@../bin/nsplibtool OBJS=thread_relay.o LIBRARY=libthread_relay distclean
 
 clean:	distclean
 
