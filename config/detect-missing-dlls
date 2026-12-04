@@ -1,10 +1,58 @@
 #!/bin/bash
-# 
-echo ">>> $*"
-objdump -x $* | grep "DLL Name:"  | sed -e 's/DLL Name://' -e $'s/^\t*[ ]*//g' |  \
-egrep -v "ADVAPI32.dll|COMCTL32.dll|comdlg32.dll|CRYPT32.dll|DNSAPI.dll|dwmapi.dll|GDI32.dll|GLU32.dll|IMM32.dll|IPHLPAPI.DLL|KERNEL32.dll|MSIMG32.dll|msvcrt.dll|ole32.dll|OPENGL32.dll|SETUPAPI.dll|SHELL32.dll|SHLWAPI.dll|USER32.dll|USP10.dll|VERSION.dll|WINMM.dll|WINSPOOL.DRV|WS2_32.dll|WSOCK32.dll|MSWSOCK.dll|DWrite.dll|RPCRT4.dll|WLDAP32.dll|bcrypt.dll|Secur32.dll" \
-| sort -u > /tmp/list-check$$
-cd bin; ls *.dll | sort -u > /tmp/list-avail$$ ; cd ../
-diff -riw /tmp/list-avail$$ /tmp/list-check$$ | grep ">" | egrep -v "libmodnum.dll|libscicos.dll"
-#rm -f /tmp/list-avail$$ /tmp/list-check$$
+# config/detect-missing-dlls file.dll|file.exe ...
+# (run from the nsp top directory, usually through config/detect-dlls)
+#
+# Prints, for each file, the dlls it imports that will not be found at
+# run time on Windows: neither in bin/, nor in the file's directory, nor
+# among the dlls built by nsp (toolboxes/), nor Windows system or UCRT
+# runtime dlls.
+# Exit status: 1 if a dll is missing, 0 otherwise.
 
+# objdump able to read windows dlls (see config/crosscopy-msys2.sh)
+OBJDUMP=${OBJDUMP:-${MINGW_UCRT_PREFIX:-/opt/mingw-ucrt}/bin/x86_64-w64-mingw32-objdump}
+[ -x "$OBJDUMP" ] || OBJDUMP=$(command -v x86_64-w64-mingw32-objdump || echo objdump)
+
+# dlls provided by Windows (lower case names)
+is_system_dll() {
+    case "$1" in
+        api-ms-win-*|ext-ms-win-*) return 0;;
+        advapi32.dll|bcrypt.dll|bcryptprimitives.dll|cfgmgr32.dll|comctl32.dll|\
+        comdlg32.dll|crypt32.dll|d2d1.dll|d3d9.dll|d3d11.dll|d3d12.dll|\
+        d3dcompiler_47.dll|dbghelp.dll|dnsapi.dll|dwmapi.dll|dwrite.dll|\
+        dxgi.dll|gdi32.dll|gdiplus.dll|glu32.dll|hid.dll|imm32.dll|\
+        iphlpapi.dll|kernel32.dll|msimg32.dll|msvcrt.dll|mswsock.dll|\
+        ncrypt.dll|netapi32.dll|normaliz.dll|ntdll.dll|ole32.dll|oleaut32.dll|\
+        opengl32.dll|powrprof.dll|propsys.dll|psapi.dll|rpcrt4.dll|\
+        secur32.dll|setupapi.dll|shcore.dll|shell32.dll|shlwapi.dll|\
+        ucrtbase.dll|user32.dll|userenv.dll|usp10.dll|uxtheme.dll|\
+        version.dll|winhttp.dll|wininet.dll|winmm.dll|winspool.drv|\
+        wldap32.dll|ws2_32.dll|wsock32.dll|wtsapi32.dll) return 0;;
+    esac
+    return 1
+}
+
+# available dlls: bin/ and the dlls built by nsp (toolboxes, loaded
+# explicitly; libtool .libs directories excluded)
+declare -A avail
+while read -r f; do
+    avail[$(basename "${f,,}")]=1
+done < <(find bin toolboxes -iname '*.dll' -not -path '*/.libs/*' 2>/dev/null)
+
+status=0
+for f in "$@"; do
+    dir=$(dirname "$f")
+    missing=""
+    for dll in $($OBJDUMP -p "$f" 2>/dev/null | sed -n 's/^\s*DLL Name: //p' | sort -fu); do
+        key=${dll,,}
+        [ -n "${avail[$key]}" ] && continue
+        is_system_dll "$key" && continue
+        # dll next to the file (Windows also searches this directory)
+        [ -n "$(find "$dir" -maxdepth 1 -iname "$dll" | head -1)" ] && continue
+        missing="$missing $dll"
+    done
+    if [ -n "$missing" ]; then
+        echo "$f: missing dlls:$missing" >&2
+        status=1
+    fi
+done
+exit $status
