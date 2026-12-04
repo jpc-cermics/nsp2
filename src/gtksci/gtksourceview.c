@@ -1822,6 +1822,30 @@ static void button_cancel_clicked(GtkWidget *widget, void *user_data)
   gtk_widget_destroy (window);
 }
 
+/* choose a dark style scheme when the gtk theme is dark: the default
+ * (classic) scheme is designed for light themes and with a dark theme
+ * its current line background is too light for the (light) theme text color.
+ * Returns NULL when the default scheme is to be used.
+ */
+
+static GtkSourceStyleScheme *edit_default_style_scheme (GtkWidget *view)
+{
+  static const char *dark_schemes[] = { "Yaru-dark", "oblivion", "solarized-dark", "cobalt", NULL };
+  GtkSourceStyleSchemeManager *sm;
+  GdkRGBA fg;
+  int i;
+  gtk_style_context_get_color (gtk_widget_get_style_context (view), GTK_STATE_FLAG_NORMAL, &fg);
+  /* light text color means dark theme */
+  if ( 0.299*fg.red + 0.587*fg.green + 0.114*fg.blue < 0.5 ) return NULL;
+  sm = gtk_source_style_scheme_manager_get_default ();
+  for ( i = 0 ; dark_schemes[i] != NULL ; i++)
+    {
+      GtkSourceStyleScheme *scheme = gtk_source_style_scheme_manager_get_scheme (sm, dark_schemes[i]);
+      if ( scheme != NULL ) return scheme;
+    }
+  return NULL;
+}
+
 static GtkWidget *
 create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *comment,
 		    int close)
@@ -1843,6 +1867,8 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
   /* view */
   view = gtk_source_view_new_with_buffer (buffer);
 
+  if (style_scheme == NULL)
+    style_scheme = edit_default_style_scheme (view);
   if (style_scheme)
     gtk_source_buffer_set_style_scheme (buffer, style_scheme);
 
