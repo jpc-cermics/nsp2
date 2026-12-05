@@ -1831,43 +1831,6 @@ static void button_cancel_clicked(GtkWidget *widget, void *user_data)
  * Returns NULL when the default scheme is to be used.
  */
 
-/* colors given by the gtk theme to gnome-terminal screens
- * (css selector "terminal-window .terminal-screen"), see vteapp-gtk3-vte-2.91.c
- */
-
-static gboolean edit_terminal_theme_colors (GdkRGBA *fg, GdkRGBA *bg)
-{
-  GtkWidgetPath *path;
-  GtkStyleContext *ctx;
-  gint pos;
-  GdkRGBA *bg_color = NULL;
-
-  path = gtk_widget_path_new ();
-  pos = gtk_widget_path_append_type (path, GTK_TYPE_WINDOW);
-  gtk_widget_path_iter_set_object_name (path, pos, "terminal-window");
-  gtk_widget_path_iter_add_class (path, pos, "background");
-  pos = gtk_widget_path_append_type (path, GTK_TYPE_WIDGET);
-  gtk_widget_path_iter_set_object_name (path, pos, "vte-terminal");
-  gtk_widget_path_iter_add_class (path, pos, "terminal-screen");
-
-  ctx = gtk_style_context_new ();
-  gtk_style_context_set_screen (ctx, gdk_screen_get_default ());
-  gtk_style_context_set_path (ctx, path);
-  gtk_style_context_set_state (ctx, GTK_STATE_FLAG_NORMAL);
-  gtk_style_context_get_color (ctx, GTK_STATE_FLAG_NORMAL, fg);
-  gtk_style_context_get (ctx, GTK_STATE_FLAG_NORMAL, "background-color", &bg_color, NULL);
-  g_object_unref (ctx);
-  gtk_widget_path_unref (path);
-
-  if (bg_color == NULL) return FALSE;
-  *bg = *bg_color;
-  gdk_rgba_free (bg_color);
-  /* a transparent background means the theme says nothing */
-  if (bg->alpha == 0.0) return FALSE;
-  bg->alpha = 1.0;
-  return TRUE;
-}
-
 static gchar *edit_rgba_to_hex (const GdkRGBA *c)
 {
   return g_strdup_printf ("#%02x%02x%02x", (int) (255*c->red+0.5),
@@ -1899,7 +1862,7 @@ static GtkSourceStyleScheme *edit_terminal_style_scheme (GtkSourceStyleScheme *p
   gchar *dir, *file, *xml, *bg_s, *fg_s, *cur_s, *ln_fg, *cln_fg;
   gboolean ok;
 
-  if ( ! edit_terminal_theme_colors (&fg, &bg)) return NULL;
+  if ( ! nsp_terminal_theme_colors (&fg, &bg)) return NULL;
   /* current line: background lightened by 8% */
   cur.red = bg.red + 0.08*(1-bg.red);
   cur.green = bg.green + 0.08*(1-bg.green);

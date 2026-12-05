@@ -1742,6 +1742,60 @@ static void nsptv_stdout_drain(View *view) {}
  * default size (the saved size is removed).
  */
 
+/**
+ * nsp_terminal_theme_colors:
+ * @fg: a #GdkRGBA
+ * @bg: a #GdkRGBA
+ *
+ * gets the colors given by the gtk theme to gnome-terminal screens
+ * (css selector "terminal-window .terminal-screen"), which is what
+ * gnome-terminal uses when its profile uses the theme colors (e.g.
+ * Yaru gives a #300A24 aubergine background and a white foreground).
+ * Used by the textview console and by the editor (zterm has its own
+ * copy in vteapp-gtk3-vte-2.91.c).
+ *
+ * Returns: %TRUE when the theme provides such colors.
+ **/
+
+int nsp_terminal_theme_colors(GdkRGBA *fg, GdkRGBA *bg)
+{
+  GtkWidgetPath *path;
+  GtkStyleContext *ctx;
+  gint pos;
+  GdkRGBA *bg_color = NULL;
+
+  path = gtk_widget_path_new ();
+  pos = gtk_widget_path_append_type (path, GTK_TYPE_WINDOW);
+  gtk_widget_path_iter_set_object_name (path, pos, "terminal-window");
+  gtk_widget_path_iter_add_class (path, pos, "background");
+  pos = gtk_widget_path_append_type (path, GTK_TYPE_WIDGET);
+  gtk_widget_path_iter_set_object_name (path, pos, "vte-terminal");
+  gtk_widget_path_iter_add_class (path, pos, "terminal-screen");
+
+  ctx = gtk_style_context_new ();
+  gtk_style_context_set_screen (ctx, gdk_screen_get_default ());
+  gtk_style_context_set_path (ctx, path);
+  gtk_style_context_set_state (ctx, GTK_STATE_FLAG_NORMAL);
+  gtk_style_context_get_color (ctx, GTK_STATE_FLAG_NORMAL, fg);
+  gtk_style_context_get (ctx, GTK_STATE_FLAG_NORMAL, "background-color", &bg_color, NULL);
+  g_object_unref (ctx);
+  gtk_widget_path_unref (path);
+
+  if (bg_color == NULL) return FALSE;
+  *bg = *bg_color;
+  gdk_rgba_free (bg_color);
+  /* a transparent background means the theme says nothing */
+  if (bg->alpha == 0.0) return FALSE;
+  bg->alpha = 1.0;
+  return TRUE;
+}
+
+/* css colors of the console: the gnome-terminal theme colors when
+ * the theme gives them (as zterm), else NULL (theme colors).
+ */
+
+static gchar *nsptv_color_fg = NULL, *nsptv_color_bg = NULL;
+
 static GtkCssProvider *nsptv_font_provider = NULL;
 static gchar *nsptv_font_family = NULL;
 static double nsptv_font_default_size = 11;
@@ -1795,8 +1849,13 @@ static void nsptv_font_apply(void)
   if ( nsptv_font_provider == NULL ) return;
   /* locale independent decimal point */
   g_ascii_formatd(size,sizeof(size),"%.1f",nsptv_font_size);
-  css = g_strdup_printf("textview { font-family: \"%s\"; font-size: %spt; }",
-			nsptv_font_family,size);
+  if ( nsptv_color_bg != NULL )
+    css = g_strdup_printf("textview { font-family: \"%s\"; font-size: %spt; }\n"
+			  "textview, textview text { background-color: %s; color: %s; }",
+			  nsptv_font_family,size,nsptv_color_bg,nsptv_color_fg);
+  else
+    css = g_strdup_printf("textview { font-family: \"%s\"; font-size: %spt; }",
+			  nsptv_font_family,size);
   gtk_css_provider_load_from_data(nsptv_font_provider,css,-1,NULL);
   g_free(css);
 }
@@ -1832,6 +1891,20 @@ static void nsptv_font_init(View *view)
     }
   saved = nsptv_font_saved_size();
   nsptv_font_size = ( saved > 0 ) ? saved : nsptv_font_default_size;
+  {
+    /* terminal colors (aubergine with Yaru) only with a dark theme, i.e. a
+     * light text color for the view, as the editor does: light themes
+     * (Yaru also has an aubergine terminal) keep a light background. */
+    GdkRGBA fg, bg, tfg;
+    gtk_style_context_get_color(gtk_widget_get_style_context(view->text_view),
+				GTK_STATE_FLAG_NORMAL,&tfg);
+    if ( 0.299*tfg.red + 0.587*tfg.green + 0.114*tfg.blue >= 0.5
+	 && nsp_terminal_theme_colors(&fg,&bg) )
+      {
+	nsptv_color_fg = gdk_rgba_to_string(&fg);
+	nsptv_color_bg = gdk_rgba_to_string(&bg);
+      }
+  }
   nsptv_font_provider = gtk_css_provider_new();
   gtk_style_context_add_provider(gtk_widget_get_style_context(view->text_view),
 				 GTK_STYLE_PROVIDER(nsptv_font_provider),

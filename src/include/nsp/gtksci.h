@@ -5,6 +5,8 @@
 extern void create_nsp_about (void); 
 extern struct _GdkPixbuf *nsp_gtksci_pixbuf(const char *name);
 extern void nsp_console_zoom(int how);
+struct _GdkRGBA;
+extern int nsp_terminal_theme_colors(struct _GdkRGBA *fg, struct _GdkRGBA *bg);
 /* click.c */
 extern int scig_click_handler_none (int win, int x, int y, int ibut,int imask, int motion, int release); 
 extern int scig_click_handler_sci (int win, int x, int y, int ibut,int imask, int motion, int release); 
