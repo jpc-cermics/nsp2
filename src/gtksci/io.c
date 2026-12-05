@@ -152,9 +152,13 @@ int Xorgetchar_select(void)
   if ( first == 0) 
     {
       GdkDisplay *display = gdk_display_get_default();
-      Display *xDisplay = (Display *)gdk_x11_display_get_xdisplay(display);
       first++;
-      GtkXsocket = ConnectionNumber(xDisplay);
+      /* the X connection is only available with the X11 backend: with
+       * Wayland the gtk events are dealt with at each select timeout.
+       */
+      GtkXsocket = -1;
+      if ( GDK_IS_X11_DISPLAY (display) )
+	GtkXsocket = ConnectionNumber((Display *) gdk_x11_display_get_xdisplay(display));
       fd_in  = fileno(stdin) ;
       fd_out = fileno(stdout);
       fd_err = fileno(stderr);
@@ -181,7 +185,7 @@ int Xorgetchar_select(void)
      */
     FD_ZERO(&select_mask);
     FD_SET(fd_in , &select_mask);
-    FD_SET(GtkXsocket, &select_mask);
+    if ( GtkXsocket >= 0 ) FD_SET(GtkXsocket, &select_mask);
 #ifdef WITH_TK 
     FD_SET(XTKsocket, &select_mask);
 #endif 
@@ -257,7 +261,7 @@ int Xorgetchar_select(void)
       nsp_flush_tkevents();
     }
 #endif 
-    if ( FD_ISSET(GtkXsocket,&select_mask)) { 
+    if ( GtkXsocket >= 0 && FD_ISSET(GtkXsocket,&select_mask)) { 
       /* if there are X events in our queue, it
        * counts as being readable 
        */
