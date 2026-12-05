@@ -1,5 +1,5 @@
 about.o: about.c    ../include/nsp/config.h \
- ../include/nsp/package_undef.h nsp-logo.xpm nsp-gw.xpm
+ ../include/nsp/package_undef.h nsp-resources.h
 command.o: command.c ../include/nsp/object.h \
  ../include/nsp/math.h ../include/nsp/machine.h \
  ../include/nsp/config.h ../include/nsp/package_undef.h \

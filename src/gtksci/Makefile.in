@@ -7,7 +7,7 @@ LIBRARY = nsp.a
 
 OBJSC =	command.o  io.o  menus.o  x_main.o \
 	about.o @HELP_OBJS@ \
-	testtext1.o edit.o @RC_FILE@ threads.o
+	testtext1.o edit.o @RC_FILE@ threads.o nsp-resources.o
 
 OBJSF  = 
 
@@ -52,6 +52,19 @@ edit.o: gtksourceview.c
 
 testtext1.o : ../include/nsp/nspthreads.h
 threads.o :  ../include/nsp/nspthreads.h
+about.o : nsp-resources.h
+
+# images compiled in nsp (nsp-resources.c and nsp-resources.h are
+# committed: regenerate them with make resources after changing
+# nsp-resources.gresource.xml or the images)
+
+RESOURCES_OPTS = --manual-register --c-name nsp_gtksci
+
+resources :
+	glib-compile-resources --generate-source $(RESOURCES_OPTS) \
+		--target=nsp-resources.c nsp-resources.gresource.xml
+	glib-compile-resources --generate-header $(RESOURCES_OPTS) \
+		--target=nsp-resources.h nsp-resources.gresource.xml
 
 
 # generated with gcc -MMD 

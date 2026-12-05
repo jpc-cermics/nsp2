@@ -57,7 +57,6 @@
 #define siglongjmp(x,y) longjmp(x,y)
 #endif
 
-#include "nsp-logo.xpm"
 
 extern void controlC_handler (int sig);
 extern void controlC_handler_void (int sig);
@@ -132,7 +131,7 @@ static void nsptv_insert_logo (View *view)
 {
   GtkTextIter iter,start,end;
   GdkPixbuf *pixbuf;
-  pixbuf = gdk_pixbuf_new_from_xpm_data (nsp_logo);
+  if ((pixbuf = nsp_gtksci_pixbuf("nsp-logo.png")) == NULL) return;
   gtk_text_buffer_get_iter_at_offset (view->buffer->buffer, &iter, 0);
   gtk_text_buffer_insert_pixbuf (view->buffer->buffer, &iter, pixbuf);
   gtk_text_buffer_insert (view->buffer->buffer, &iter, "\n",-1);

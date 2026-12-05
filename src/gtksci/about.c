@@ -24,7 +24,8 @@
 #include <gtk/gtk.h>
 #define KEEP_PACKAGE
 #include <nsp/nsp.h>
-#include "nsp-tumbi.xpm" 
+#include <nsp/gtksci.h>
+#include "nsp-resources.h"
 
 void create_nsp_about(void)
 {
@@ -61,9 +62,11 @@ void create_nsp_about(void)
   
   pixbuf = NULL;
   transparent = NULL;
-  pixbuf =gdk_pixbuf_new_from_xpm_data (nsp_tumbi);
-  transparent = gdk_pixbuf_add_alpha (pixbuf, TRUE, 0xff, 0xff, 0xff);
-  g_object_unref (pixbuf);
+  if ((pixbuf = nsp_gtksci_pixbuf("nsp-tumbi.png")) != NULL)
+    {
+      transparent = gdk_pixbuf_add_alpha (pixbuf, TRUE, 0xff, 0xff, 0xff);
+      g_object_unref (pixbuf);
+    }
   /* gtk_about_dialog_set_email_hook (activate_email, NULL, NULL); */
   /* gtk_about_dialog_set_url_hook (activate_url, NULL, NULL);*/
   gtk_show_about_dialog (NULL,/*GTK_WINDOW (window),*/
@@ -79,4 +82,37 @@ void create_nsp_about(void)
 			 NULL);
 
   g_object_unref (transparent);
+}
+
+/**
+ * nsp_gtksci_pixbuf:
+ * @name: file name of an image of the gtksci resources
+ *   (see nsp-resources.gresource.xml)
+ *
+ * loads an image compiled in nsp (nsp-resources.c). The resources
+ * are registered at the first call.
+ *
+ * Returns: a new #GdkPixbuf or %NULL
+ **/
+
+GdkPixbuf *nsp_gtksci_pixbuf(const char *name)
+{
+  static gsize registered = 0;
+  GError *error = NULL;
+  GdkPixbuf *pixbuf;
+  gchar *path;
+  if ( g_once_init_enter(&registered) )
+    {
+      nsp_gtksci_register_resource();
+      g_once_init_leave(&registered,1);
+    }
+  path = g_strconcat("/org/nsp/gtksci/",name,NULL);
+  pixbuf = gdk_pixbuf_new_from_resource(path,&error);
+  if ( pixbuf == NULL )
+    {
+      g_warning("cannot load resource %s: %s",path,error->message);
+      g_error_free(error);
+    }
+  g_free(path);
+  return pixbuf;
 }

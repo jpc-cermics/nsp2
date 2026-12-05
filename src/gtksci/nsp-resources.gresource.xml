@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- images used by gtksci, compiled in nsp-resources.c by
+     make resources (glib-compile-resources) -->
+<gresources>
+  <gresource prefix="/org/nsp/gtksci">
+    <file>nsp-tumbi.png</file>
+    <file>nsp-logo.png</file>
+  </gresource>
+</gresources>
