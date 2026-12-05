@@ -111,6 +111,9 @@ struct _GTK_locator_info {
   int  lstr;
 };
 
+/* same fields as the GdkColor of gtk3 (removed in gtk4) */
+typedef struct { guint32 pixel; guint16 red; guint16 green; guint16 blue; } nsp_gdk_color;
+
 typedef struct s_menu_entry menu_entry;
 
 struct s_menu_entry
@@ -128,6 +131,8 @@ struct s_menu_entry
   menu_entry *next; /* next one .... */
   GtkWidget *widget; /* associated widget */
   void *gc ; /* associated graphic context when graphic window */
+  void *action; /* gtk4: GSimpleAction of a submenu item */
+  void *shortcut; /* gtk4: GtkShortcut of the accelerator */
 } ;
 
 
@@ -162,8 +167,8 @@ typedef struct  _gtk_data {
 #endif
 
 #endif
-  GdkColor gcol_bg;
-  GdkColor gcol_fg;
+  nsp_gdk_color gcol_bg;
+  nsp_gdk_color gcol_fg;
   GdkRectangle clip;
   GdkCursor *gcursor;                   /* xclick cursor */
   GdkCursor *ccursor;                   /* standard cursor */

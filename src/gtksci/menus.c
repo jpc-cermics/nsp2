@@ -44,7 +44,9 @@ static int nsp_menu_add(menu_entry **m,int winid,const char *name,char** entries
 			int ne,int action_type,char *fname);
 static void sci_menubar_add_menu_entry(BCG *Xgc,GtkWidget *menubar,menu_entry *m,int show_all);
 static void sci_menubar_add_last_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *m);
-static GtkWidget *sci_menu_to_gtkmenubar(BCG *Xgc,menu_entry *m,GtkAccelGroup *accel_group,int show_all);
+static GtkWidget *sci_menu_to_gtkmenubar(BCG *Xgc,menu_entry *m,GtkWidget *window,int show_all);
+static void nsp_menu_entry_set_sensitive(menu_entry *m,int status);
+static void nsp_menu_entry_unrealize(menu_entry *m);
 static int is_menu_name(const char *name,const char *name1) ;
 
 /*--------------------------------------------------------------
@@ -59,7 +61,7 @@ static GtkWidget  *main_menu_menubar = NULL;
  * used when the menu is plugged
  */
 
-#if !defined(WITH_GTKOSX) && !defined(WIN32)
+#if !defined(WITH_GTKOSX) && !defined(WIN32) && !GTK_CHECK_VERSION(4,0,0)
 static gboolean
 on_crossing (GtkWidget *plug, GdkEventCrossing *event)
 {
@@ -80,7 +82,7 @@ on_crossing (GtkWidget *plug, GdkEventCrossing *event)
 
 void create_plugged_main_menu(void)
 {
-#if !defined(WITH_GTKOSX) && !defined(WIN32) 
+#if !defined(WITH_GTKOSX) && !defined(WIN32) && !GTK_CHECK_VERSION(4,0,0)
   int crossing_mask = GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK;
   static int first = 0;
   static GtkWidget *Plug;
@@ -96,9 +98,9 @@ void create_plugged_main_menu(void)
       if ( main_menu_entries == NULL) return;
       first = 1;
     }
-  accel_group = gtk_accel_group_new ();
   /* This function generates the menu items from scilab description */
-  main_menu_menubar= sci_menu_to_gtkmenubar(NULL,main_menu_entries,accel_group,FALSE);
+  main_menu_menubar= sci_menu_to_gtkmenubar(NULL,main_menu_entries,NULL,FALSE);
+  accel_group = g_object_get_data (G_OBJECT (main_menu_menubar), "user_data");
   gtk_widget_add_events (GTK_WIDGET (main_menu_menubar), crossing_mask);
   g_signal_connect (main_menu_menubar, "enter-notify-event", G_CALLBACK (on_crossing), NULL);
   g_signal_connect (main_menu_menubar, "leave-notify-event", G_CALLBACK (on_crossing), NULL);
@@ -118,10 +120,6 @@ void create_plugged_main_menu(void)
 GtkWidget *create_main_menu( GtkWidget  *window)
 {
   static int first = 0;
-  GtkAccelGroup *accel_group = NULL ;
-
-  /* Make an accelerator group (shortcut keys) */
-  if ( window != NULL)  accel_group = gtk_accel_group_new ();
 
   if ( first == 0 ) {
     main_menu_entries = nsp_window_create_initial_menu();
@@ -129,9 +127,7 @@ GtkWidget *create_main_menu( GtkWidget  *window)
     first = 1;
   }
   /* This function generates the menu items from scilab description */
-  main_menu_menubar= sci_menu_to_gtkmenubar(NULL,main_menu_entries,accel_group,TRUE);
-  /* Finally, return the actual menu bar created by the item factory. */
-  gtk_window_add_accel_group (GTK_WINDOW (window), accel_group);
+  main_menu_menubar= sci_menu_to_gtkmenubar(NULL,main_menu_entries,window,TRUE);
   return main_menu_menubar;
 }
 
@@ -169,14 +165,11 @@ void MenuFixCurrentWin(int ivalue)
 void create_graphic_window_menu(BCG *dd)
 {
   GtkWidget *menubar;
-  GtkAccelGroup *accel_group=  gtk_accel_group_new ();
-  /* Attach the new accelerator group to the window. */
-  gtk_window_add_accel_group (GTK_WINDOW (dd->private->window), accel_group);
   /* This function generates the menu items from scilab description */
-  menubar= sci_menu_to_gtkmenubar(dd,dd->private->menu_entries,accel_group,TRUE);
+  menubar= sci_menu_to_gtkmenubar(dd,dd->private->menu_entries,dd->private->window,TRUE);
   dd->private->menubar = GTK_WIDGET(menubar);
   nsp_box_pack_start (GTK_BOX (dd->private->vbox),dd->private->menubar, FALSE, TRUE, 0);
-  gtk_widget_show (dd->private->menubar);
+  gtk_widget_set_visible (dd->private->menubar, TRUE);
   return ;
 }
 
@@ -278,8 +271,7 @@ static void nsp_menus_set_unset(int win_num,const char *name,int subid,int statu
 	{
 	  if ( subid == 0)
 	    {
-	      entries->status = status ;
-	      gtk_widget_set_sensitive (entries->widget,status);
+	      nsp_menu_entry_set_sensitive (entries,status);
 	      return;
 	    }
 	  else
@@ -290,8 +282,7 @@ static void nsp_menus_set_unset(int win_num,const char *name,int subid,int statu
 	      for ( count = 0 ; count < subid -1 ; count++)
 		entries = (entries == NULL) ? NULL : entries->next ;
 	      if ( entries == NULL) return;
-	      entries->status = status;
-	      gtk_widget_set_sensitive (entries->widget,status);
+	      nsp_menu_entry_set_sensitive (entries,status);
 	      return;
 	    }
 	}
@@ -394,6 +385,8 @@ static menu_entry *new_menu_entry(const char *name,const char *accel,const char 
   else loc->fname= NULL;
 
   loc->widget = NULL;
+  loc->action = NULL;
+  loc->shortcut = NULL;
   loc->status = status;
   loc->nsub = nsub;
   loc->subs = subs;
@@ -539,7 +532,7 @@ static void nsp_menu_delete_menuitem(menu_entry **m,const char *name)
       /*
        * if ( loc->subs != NULL) gtk_menu_item_set_submenu (GTK_MENU_ITEM(loc->widget),NULL);
        */
-      nsp_widget_destroy(loc->widget);
+      nsp_menu_entry_unrealize(loc);
       menu_entry_delete(loc);
       return ;
     }
@@ -554,7 +547,7 @@ static void nsp_menu_delete_menuitem(menu_entry **m,const char *name)
 	  /*
 	   * if ( nloc->subs != NULL) gtk_menu_item_set_submenu (GTK_MENU_ITEM(nloc->widget),NULL);
 	   */
-	  nsp_widget_destroy(nloc->widget);
+	  nsp_menu_entry_unrealize(nloc);
 	  menu_entry_delete(nloc);
 	  return ;
 	}
@@ -568,10 +561,56 @@ static void nsp_menu_delete_menuitem(menu_entry **m,const char *name)
  * fill an item factory with a menu_entry description
  *------------------------------------------------------*/
 
-static GtkWidget *sci_menu_to_gtkmenubar(BCG *Xgc,menu_entry *m,GtkAccelGroup *accel_group,int show_all)
+static void nsp_menu_activate (menu_entry *m);
+
+#if GTK_CHECK_VERSION(4,0,0)
+
+/* gtk4: the menu bar is a box of flat buttons, a GtkMenuButton with a
+ * menu model for a menu with submenus, a GtkButton otherwise. The items
+ * of the submenus are actions of the action group "nspm" of the menu bar
+ * and the accelerators are shortcuts of a controller of the toplevel window.
+ */
+
+static void nsp_menu_action_activate (GSimpleAction *action, GVariant *parameter, gpointer data)
 {
-  GtkWidget *menubar= gtk_menu_bar_new ();
-  g_object_set_data (G_OBJECT (menubar), "user_data", accel_group);
+  nsp_menu_activate ((menu_entry *) data);
+}
+
+static void nsp_menu_button_clicked (GtkButton *button, gpointer data)
+{
+  nsp_menu_activate ((menu_entry *) data);
+}
+
+static gboolean nsp_menu_shortcut_activate (GtkWidget *widget, GVariant *args, gpointer data)
+{
+  menu_entry *m = data;
+  if ( m->status == 0 ) return FALSE;
+  nsp_menu_activate (m);
+  return TRUE;
+}
+
+static void nsp_menu_entry_add_shortcut (GtkWidget *menubar, menu_entry *m)
+{
+  GtkShortcutController *controller = g_object_get_data (G_OBJECT (menubar), "nsp-shortcuts");
+  GtkShortcutTrigger *trigger;
+  GtkShortcut *shortcut;
+  if ( m->accel == NULL || controller == NULL ) return;
+  trigger = gtk_shortcut_trigger_parse_string (m->accel);
+  if ( trigger == NULL ) return;
+  shortcut = gtk_shortcut_new (trigger, gtk_callback_action_new (nsp_menu_shortcut_activate, m, NULL));
+  gtk_shortcut_controller_add_shortcut (controller, shortcut);
+  m->shortcut = shortcut;
+}
+
+static GtkWidget *sci_menu_to_gtkmenubar(BCG *Xgc,menu_entry *m,GtkWidget *window,int show_all)
+{
+  GtkWidget *menubar= gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  GSimpleActionGroup *group = g_simple_action_group_new ();
+  GtkEventController *controller = gtk_shortcut_controller_new ();
+  gtk_widget_insert_action_group (menubar, "nspm", G_ACTION_GROUP (group));
+  g_object_set_data_full (G_OBJECT (menubar), "nsp-actions", group, g_object_unref);
+  gtk_widget_add_controller ( (window != NULL) ? window : menubar, controller);
+  g_object_set_data (G_OBJECT (menubar), "nsp-shortcuts", controller);
   while ( m != NULL)
     {
       sci_menubar_add_menu_entry(Xgc,menubar,m,show_all);
@@ -580,17 +619,139 @@ static GtkWidget *sci_menu_to_gtkmenubar(BCG *Xgc,menu_entry *m,GtkAccelGroup *a
   return menubar;
 }
 
-/*-------------------------------------------------------------------
- * build items associated to the last menu_entry contained in m
- * and add them in the factory ifactory
- *-------------------------------------------------------------------*/
-
-static void sci_menubar_add_last_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *m)
+static void sci_menubar_add_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *m,int show_all)
 {
+  static int count = 0;
+  GSimpleActionGroup *group = g_object_get_data (G_OBJECT (menubar), "nsp-actions");
+  GtkWidget *button;
   if ( m == NULL ) return ;
-  while ( m->next != NULL) m = m->next ;
-  sci_menubar_add_menu_entry(Xgc,menubar,m,TRUE);
+  m->gc = Xgc ;
+  if ( m->subs != NULL)
+    {
+      GMenu *menu = g_menu_new ();
+      menu_entry *loc =  m->subs ;
+      while ( loc != NULL)
+	{
+	  char name[32], detailed[40];
+	  GSimpleAction *action;
+	  GMenuItem *item;
+	  sprintf (name, "m%d", count++);
+	  sprintf (detailed, "nspm.%s", name);
+	  action = g_simple_action_new (name, NULL);
+	  g_simple_action_set_enabled (action, loc->status);
+	  g_signal_connect (action, "activate", G_CALLBACK (nsp_menu_action_activate), loc);
+	  g_action_map_add_action (G_ACTION_MAP (group), G_ACTION (action));
+	  g_object_unref (action);
+	  item = g_menu_item_new (loc->name, detailed);
+	  if ( loc->accel != NULL )
+	    {
+	      guint keyval;
+	      GdkModifierType mods;
+	      /* the accel attribute (gtk accelerator syntax) is only displayed */
+	      if ( gtk_accelerator_parse (loc->accel, &keyval, &mods) )
+		{
+		  char *accel = gtk_accelerator_name (keyval, mods);
+		  g_menu_item_set_attribute (item, "accel", "s", accel);
+		  g_free (accel);
+		}
+	    }
+	  g_menu_append_item (menu, item);
+	  g_object_unref (item);
+	  loc->action = action;
+	  loc->widget = NULL;
+	  loc->gc = Xgc;
+	  nsp_menu_entry_add_shortcut (menubar, loc);
+	  loc = loc->next;
+	}
+      button = gtk_menu_button_new ();
+      gtk_menu_button_set_label (GTK_MENU_BUTTON (button), m->name);
+      gtk_menu_button_set_use_underline (GTK_MENU_BUTTON (button), TRUE);
+      gtk_menu_button_set_has_frame (GTK_MENU_BUTTON (button), FALSE);
+      gtk_menu_button_set_always_show_arrow (GTK_MENU_BUTTON (button), FALSE);
+      gtk_menu_button_set_menu_model (GTK_MENU_BUTTON (button), G_MENU_MODEL (menu));
+      g_object_unref (menu);
+    }
+  else
+    {
+      button = gtk_button_new_with_mnemonic (m->name);
+      gtk_button_set_has_frame (GTK_BUTTON (button), FALSE);
+      g_signal_connect (button, "clicked", G_CALLBACK (nsp_menu_button_clicked), m);
+      nsp_menu_entry_add_shortcut (menubar, m);
+    }
+  m->widget = button;
+  gtk_widget_set_sensitive (button, m->status);
+  gtk_box_append (GTK_BOX (menubar), button);
 }
+
+static void nsp_menu_entry_set_sensitive(menu_entry *m,int status)
+{
+  m->status = status;
+  if ( m->widget != NULL ) gtk_widget_set_sensitive (m->widget, status);
+  if ( m->action != NULL ) g_simple_action_set_enabled (G_SIMPLE_ACTION (m->action), status);
+}
+
+/* removes the widgets, actions and shortcuts of a toplevel entry */
+
+static void nsp_menu_entry_unrealize_shortcut(GtkWidget *menubar, menu_entry *m)
+{
+  GtkShortcutController *controller = g_object_get_data (G_OBJECT (menubar), "nsp-shortcuts");
+  if ( m->shortcut != NULL && controller != NULL )
+    gtk_shortcut_controller_remove_shortcut (controller, m->shortcut);
+  m->shortcut = NULL;
+}
+
+static void nsp_menu_entry_unrealize(menu_entry *m)
+{
+  GtkWidget *menubar;
+  GSimpleActionGroup *group;
+  menu_entry *loc;
+  if ( m->widget == NULL ) return;
+  menubar = gtk_widget_get_parent (m->widget);
+  if ( menubar != NULL )
+    {
+      group = g_object_get_data (G_OBJECT (menubar), "nsp-actions");
+      nsp_menu_entry_unrealize_shortcut (menubar, m);
+      for ( loc = m->subs ; loc != NULL ; loc = loc->next )
+	{
+	  nsp_menu_entry_unrealize_shortcut (menubar, loc);
+	  if ( loc->action != NULL && group != NULL )
+	    g_action_map_remove_action (G_ACTION_MAP (group), g_action_get_name (G_ACTION (loc->action)));
+	  loc->action = NULL;
+	}
+    }
+  nsp_widget_destroy (m->widget);
+  m->widget = NULL;
+}
+
+#else /* gtk3 */
+
+static void nsp_menu_entry_set_sensitive(menu_entry *m,int status)
+{
+  m->status = status;
+  if ( m->widget != NULL ) gtk_widget_set_sensitive (m->widget, status);
+}
+
+static void nsp_menu_entry_unrealize(menu_entry *m)
+{
+  if ( m->widget != NULL ) nsp_widget_destroy (m->widget);
+  m->widget = NULL;
+}
+
+static GtkWidget *sci_menu_to_gtkmenubar(BCG *Xgc,menu_entry *m,GtkWidget *window,int show_all)
+{
+  GtkWidget *menubar= gtk_menu_bar_new ();
+  /* accelerator group (shortcut keys) attached to the window */
+  GtkAccelGroup *accel_group = gtk_accel_group_new ();
+  if ( window != NULL ) gtk_window_add_accel_group (GTK_WINDOW (window), accel_group);
+  g_object_set_data_full (G_OBJECT (menubar), "user_data", accel_group, g_object_unref);
+  while ( m != NULL)
+    {
+      sci_menubar_add_menu_entry(Xgc,menubar,m,show_all);
+      m= m->next;
+    }
+  return menubar;
+}
+
 
 /*-------------------------------------------------------------------
  * build items associated to the first menu_entry contained in m
@@ -670,11 +831,30 @@ static void sci_menubar_add_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *
   if ( show_all ) nsp_widget_show_all(menuitem);
 }
 
-
 static void nsp_menu_default_callback (GtkWidget *widget, gpointer   func_data)
 {
+  nsp_menu_activate ((menu_entry *) func_data);
+}
+
+#endif /* gtk3 */
+
+/*-------------------------------------------------------------------
+ * build items associated to the last menu_entry contained in m
+ * and add them in the menubar
+ *-------------------------------------------------------------------*/
+
+static void sci_menubar_add_last_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *m)
+{
+  if ( m == NULL ) return ;
+  while ( m->next != NULL) m = m->next ;
+  sci_menubar_add_menu_entry(Xgc,menubar,m,TRUE);
+}
+
+/* action of a menu entry */
+
+static void nsp_menu_activate (menu_entry *m)
+{
   static char buf[256];
-  menu_entry *m = (menu_entry *) func_data;
   if ( m== NULL) return ;
 
   if ( nsp_call_predefined_callbacks(m->gc, m->fname, m->winid)==1) return ;

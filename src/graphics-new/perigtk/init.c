@@ -76,8 +76,8 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
   char *name=NULL,*driver=NULL;
   const gchar *gname = "unknown";
   int i;
-  GdkColor white={0,0,0,0};
-  GdkColor black={0,65535,65535,65535};
+  nsp_gdk_color white={0,0,0,0};
+  nsp_gdk_color black={0,65535,65535,65535};
   BCG *NewXgc ;
   /* Attention ici on peut faire deux fenetre de meme numéro à régler ? XXXXX */
   int WinNum = ( v2 != (int *) NULL && *v2 != -1 ) ? *v2 : nsp_get_win_counter();
