@@ -42,6 +42,7 @@
 #include <nsp/interf.h>
 #include <nsp/matutil.h>
 #include <nsp/seval.h>
+#include <nsp/nspthreads.h>
 
 /* class NspGObject
  * NspGObject inherits from NspObject
@@ -256,6 +257,12 @@ static NspGObject  *gobject_xdr_load(XDR  *xdrs)
  * delete
  */
 
+static gboolean gobject_unref_idle(gpointer obj)
+{
+  g_object_unref(obj);
+  return FALSE;
+}
+
 void gobject_destroy(NspGObject *self)
 {
   if (self->obj)
@@ -264,9 +271,20 @@ void gobject_destroy(NspGObject *self)
 	 fprintf(stderr,"==>gobject_destroy (call unref)\n");
 	 nsp_object_print((NspObject *)self,0);
       */
-      nspg_block_threads();
-      g_object_unref(self->obj);
-      nspg_unblock_threads();
+      if ( nsp_in_main_thread() )
+	{
+	  nspg_block_threads();
+	  g_object_unref(self->obj);
+	  nspg_unblock_threads();
+	}
+      else
+	{
+	  /* destroyed by an interpreter running in a thread (thread_eval):
+	   * the last unref (which can destroy a widget) is done by
+	   * the gtk main thread.
+	   */
+	  g_idle_add(gobject_unref_idle,self->obj);
+	}
     }
   nsp_object_destroy_name(NSP_OBJECT(self));
   FREE(self);
@@ -813,6 +831,14 @@ static int nspgobject_connect_general(NspGObject *self, Stack stack,int rhs,int 
 
   CheckRhs(2,3);
   CheckLhs(1,1);
+  if ( nsp_interp_get_id() != 0 )
+    {
+      /* the method is relayed to the main thread but the callback
+       * would be executed later by the main interpreter.
+       */
+      Scierror("Error: %s cannot be used in a thread (thread_eval)\n",NspFname(stack));
+      return RET_BUG;
+    }
   if (( name=  GetString(stack,1)) == (char*)0) return RET_BUG;
   /* Need a GetFunction here XXXXXX */
   if (( callback = GetNspPListCopy(stack,2)) == NULLP_PLIST) return RET_BUG;
@@ -1493,6 +1519,11 @@ nspg_closure_marshal(GClosure *closure,
   Stack stack = Marshal_stack;
   NspGClosure *pc = (NspGClosure *)closure;
   int nargs = 0, i, n;
+  /* callbacks are executed by the main interpreter even when the
+   * main thread is executing a call relayed from a thread
+   * (see nsp_executed_in_main_thread).
+   */
+  int old_interp = nsp_in_main_thread() ? nsp_interp_set_id(0) : nsp_interp_get_id();
   stack_count++; /* count recursive calls */
   nspg_block_threads();
   if ( pc->callback  == NULLP_PLIST)
@@ -1584,6 +1615,7 @@ nspg_closure_marshal(GClosure *closure,
     {
       stack_count--;
       nspg_unblock_threads();
+      nsp_interp_set_id(old_interp);
       return;
     }
 }

@@ -22,6 +22,7 @@ TESTS= \
 	hash.dia \
 	thread_eval.dia \
 	thread_relay.dia \
+	thread_gtk.dia \
 	insert.dia \
 	lists.dia \
 	lu.dia \

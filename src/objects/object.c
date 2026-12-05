@@ -1028,6 +1028,45 @@ int int_create_with_attributes(NspObject *ob,Stack stack, int rhs, int opt, int 
   return 1;
 }
 
+/*
+ * Attributes of gtk or graphic types (type->gtk_methods == TRUE) are
+ * accessed in the gtk main thread when the caller is an interpreter
+ * running in a secondary thread (see thread_eval).
+ */
+
+typedef enum { attr_get, attr_set, attr_get_object, attr_set_object } nsp_attr_op;
+
+typedef struct {
+  nsp_attr_op op;
+  AttrTab *attr_tab;
+  NspObject *ob;
+  const char *attr;
+  NspObject *val;
+  int *copy;
+  NspObject *ret;
+  int ans;
+} nsp_attr_call;
+
+static void nsp_attr_call_exec(void *data)
+{
+  nsp_attr_call *c = data;
+  switch ( c->op )
+    {
+    case attr_get: c->ret = c->attr_tab->get(c->ob,c->attr); break;
+    case attr_set: c->ans = c->attr_tab->set(c->ob,c->attr,c->val); break;
+    case attr_get_object: c->ret = c->attr_tab->get_object(c->ob,c->attr,c->copy); break;
+    case attr_set_object: c->ans = c->attr_tab->set_object(c->ob,c->val); break;
+    }
+}
+
+static void nsp_attr_call_do(NspTypeBase *type, nsp_attr_call *c)
+{
+  if ( type->gtk_methods == TRUE && ! nsp_in_main_thread() )
+    nsp_executed_in_main_thread(nsp_attr_call_exec,c);
+  else
+    nsp_attr_call_exec(c);
+}
+
 /**
  * nsp_set_attribute_util:
  * @ob: an object
@@ -1052,7 +1091,9 @@ int nsp_set_attribute_util(NspObject *ob, NspTypeBase *type,const char *attr,Nsp
       attrs = type->attrs ;
       if ( attrs != NULL &&  (item=attr_search(attr,attrs)) >=0 )
 	{
-	  if ( attrs[item].set(ob,attr,val) == FAIL)
+	  nsp_attr_call c = {attr_set,&attrs[item],ob,attr,val,NULL,NULL,FAIL};
+	  nsp_attr_call_do(type,&c);
+	  if ( c.ans == FAIL)
 	    {
 	      return FAIL;
 	    }
@@ -1163,7 +1204,9 @@ NspObject *nsp_get_attribute_util(NspObject *ob,NspTypeBase *type,const char *at
 	    {
 	      if (( item=attr_search(attr,attrs)) >=0 )
 		{
-		  return attrs[item].get(ob,attr);
+		  nsp_attr_call c = {attr_get,&attrs[item],ob,attr,NULL,NULL,NULL,0};
+		  nsp_attr_call_do(type,&c);
+		  return c.ret;
 		}
 	    }
 	  type = type->surtype;
@@ -1224,7 +1267,10 @@ NspObject *nsp_get_attribute_object(NspObject *ob,NspTypeBase *type,const char *
 	{
 	  if (( item=attr_search(attr,attrs)) >=0 )
 	    {
-	      return (attrs[item].get_object != NULL) ? attrs[item].get_object(ob,attr,copy): NULLOBJ;
+	      nsp_attr_call c = {attr_get_object,&attrs[item],ob,attr,NULL,copy,NULLOBJ,0};
+	      if ( attrs[item].get_object == NULL) return NULLOBJ;
+	      nsp_attr_call_do(type,&c);
+	      return c.ret;
 	    }
 	}
       type = type->surtype;
@@ -1260,7 +1306,10 @@ int nsp_set_attribute_object(NspObject *ob,NspTypeBase *type,NspObject *val)
 	{
 	  if (( item=attr_search(attr,attrs)) >=0 )
 	    {
-	      return (attrs[item].set_object != NULL) ? attrs[item].set_object(ob,val): OK;
+	      nsp_attr_call c = {attr_set_object,&attrs[item],ob,attr,val,NULL,NULL,OK};
+	      if ( attrs[item].set_object == NULL) return OK;
+	      nsp_attr_call_do(type,&c);
+	      return c.ans;
 	    }
 	}
       type = type->surtype;
@@ -1291,15 +1340,10 @@ int nsp_exec_method_util(NspObject *ob,NspTypeBase *type,char *method, Stack sta
       methods = (type->methods != NULL) ? ((f_methods) type->methods)(ob) : NULL;
       if ( methods != NULL &&  (item=method_search(method,methods)) >=0 )
 	{
-	  /* execute the method */
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-	  if ( type->gtk_methods == TRUE )
+	  /* execute the method (in the gtk main thread for gtk or graphic types) */
+	  if ( type->gtk_methods == TRUE && ! nsp_in_main_thread() )
 	    return nsp_method_executed_in_main_thread(ob,methods[item].meth,&stack,rhs,opt,lhs);
-	  else
-	    return  methods[item].meth(ob,stack,rhs,opt,lhs);
-#else
 	  return  methods[item].meth(ob,stack,rhs,opt,lhs);
-#endif
 	}
       /* explore interfaces */
       while ( interf != NULL)
@@ -1307,14 +1351,9 @@ int nsp_exec_method_util(NspObject *ob,NspTypeBase *type,char *method, Stack sta
 	  methods = (interf->methods != NULL) ? ((f_methods) interf->methods)(ob): NULL;
 	  if ( methods != NULL &&  (item=method_search(method,methods)) >=0 )
 	    {
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-	      if ( type->gtk_methods == TRUE )
+	      if ( type->gtk_methods == TRUE && ! nsp_in_main_thread() )
 		return nsp_method_executed_in_main_thread(ob,methods[item].meth,&stack,rhs,opt,lhs);
-	      else
-		return  methods[item].meth(ob,stack,rhs,opt,lhs);
-#else
 	      return  methods[item].meth(ob,stack,rhs,opt,lhs);
-#endif
 	    }
 	  interf = interf->interface;
 	}

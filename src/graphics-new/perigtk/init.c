@@ -33,6 +33,7 @@
 #include <cairo-pdf.h>
 #include <cairo-ps.h>
 #include <cairo-svg.h>
+#include <nsp/nspthreads.h>
 #endif
 
 static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *box,int *v2,
@@ -80,6 +81,10 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
   int WinNum = ( v2 != (int *) NULL && *v2 != -1 ) ? *v2 : nsp_get_win_counter();
   gui_private *private ;
 
+  /* graphic windows are created by the gtk main thread: calls from a
+   * thread (thread_eval) should have been relayed to the main thread.
+   */
+  if ( nsp_check_threads("graphic window creation") == FAIL ) return NULL;
   /* private Xgc data initialized to 0 */
   if ( ( private = calloc(1,sizeof(gui_private)))== NULL)
     {

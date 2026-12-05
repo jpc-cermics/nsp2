@@ -28,7 +28,14 @@ typedef void  (interface_info) (int num,char **fname,function **f);
 typedef  struct  {
   sci_interface *fonc;
   interface_info *info;
+  int main_thread; /* TRUE if the functions must be executed in the gtk main thread */
 } InterfTab ;
+
+/* value of the main_thread field for interfaces which use gtk or graphics:
+ * when they are called by an interpreter running in a secondary thread
+ * (thread_eval) the call is relayed to the gtk main thread.
+ */
+#define NSP_MAIN_THREAD TRUE
 
 extern InterfTab Interfaces[];
 

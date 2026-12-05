@@ -23,129 +23,207 @@
 #include <stdlib.h>
 #include <string.h>
 #include <nsp/nspthreads.h>
+#include <nsp/sciio.h>
 
-void nsp_check_threads(const char *str)
+/**
+ * nsp_in_main_thread:
+ *
+ * Returns: %TRUE if the calling thread is the gtk main thread.
+ **/
+
+int nsp_in_main_thread(void)
 {
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  if ( g_thread_self() != thmain )
-    {
-      printf("Warning: nsp_check_threads was called outside thmain thread. %s\n",str);
-    }
-#endif
+  return g_thread_self() == nsp_gtk_main_thread();
+}
+
+/**
+ * nsp_check_threads:
+ * @str: a string describing the operation
+ *
+ * safety net for gtk or graphic code which is reached from a
+ * secondary thread without being relayed to the main thread.
+ *
+ * Returns: %OK if the calling thread is the gtk main thread, else
+ * an nsp error is raised and %FAIL is returned.
+ **/
+
+int nsp_check_threads(const char *str)
+{
+  if ( nsp_in_main_thread() ) return OK;
+  Scierror("Error: %s cannot be executed in a thread (thread_eval)\n",str);
+  return FAIL;
 }
 
 /*
  * When a secondary interpreter (running in its own thread) calls an
- * interface or a method which must be executed in the gtk main thread,
- * the call is sent to the main thread through g_idle_add and the
- * calling thread waits for the result on an async queue (one queue
- * for each call). The main thread switches to the interpreter of the
- * calling thread during the call (nsp_interp_set_id) so that errors and
- * output go to the calling interpreter. This is safe since the calling
- * thread is blocked during the call.
+ * interface, a method or an attribute which must be executed in the
+ * gtk main thread, the call is sent to the main thread through
+ * g_idle_add and the calling thread waits for the result on an
+ * async queue (one queue for each call). The main thread switches
+ * to the interpreter of the calling thread during the call
+ * (nsp_interp_set_id) so that errors and output go to the calling
+ * interpreter. This is safe since the calling thread is blocked
+ * during the call.
+ *
+ * The main thread must run its main loop for the call to be executed:
+ * this is the case when the gtk main loop is running and when the
+ * main interpreter waits in thread_join.
  */
 
-/**
- * nsp_interface_idle_in_main_thread:
- * @user_data: a gpointer
- *
- * Utility function executed once by gtk main thread through
- * a idle_add.
- *
- * Returns: FALSE
- **/
+typedef struct _nsp_main_thread_call nsp_main_thread_call;
 
-static gboolean nsp_interface_idle_in_main_thread(gpointer user_data)
+struct _nsp_main_thread_call {
+  nsp_main_thread_func *f;
+  void *data;
+  GAsyncQueue *queue;
+  int interp_id; /* interpreter of the calling thread */
+};
+
+static gboolean nsp_idle_in_main_thread(gpointer user_data)
 {
-  nsp_thread_interface *data = user_data;
-  int old = nsp_interp_set_id(data->interp_id);
-  data->ans = (*(data->fun))(*(data->stack), data->rhs, data->opt, data->lhs);
+  nsp_main_thread_call *call = user_data;
+  int old = nsp_interp_set_id(call->interp_id);
+  call->f(call->data);
   nsp_interp_set_id(old);
-  g_async_queue_push(data->queue,data);
+  g_async_queue_push(call->queue,call);
   return FALSE;
 }
 
 /**
+ * nsp_executed_in_main_thread:
+ * @f: a function
+ * @data: argument of @f
+ *
+ * executes @f(@data) in the gtk main thread with the interpreter of
+ * the calling thread. The function returns when @f has been executed.
+ * If the calling thread is the main thread @f is called directly.
+ **/
+
+void nsp_executed_in_main_thread(nsp_main_thread_func *f, void *data)
+{
+  nsp_main_thread_call call = {f,data,NULL,nsp_interp_get_id()};
+  if ( nsp_in_main_thread() )
+    {
+      f(data);
+      return;
+    }
+  call.queue = g_async_queue_new ();
+  g_idle_add(nsp_idle_in_main_thread,(gpointer) &call);
+  /* block until the main thread has executed the call */
+  g_async_queue_pop(call.queue);
+  g_async_queue_unref(call.queue);
+}
+
+/* interfaces with signature function */
+
+typedef struct {
+  function *f;
+  Stack *stack;
+  int rhs, opt, lhs, ans;
+} nsp_interface_call;
+
+static void nsp_interface_call_exec(void *data)
+{
+  nsp_interface_call *c = data;
+  c->ans = (*(c->f))(*(c->stack),c->rhs,c->opt,c->lhs);
+}
+
+/**
  * nsp_interface_executed_in_main_thread:
- * @i: integer
+ * @i: integer (unused)
  * @f: interface function
  * @stack: nsp execution stack
  * @rhs: integer
  * @opt: integer
  * @lhs: integer
  *
- * call an nsp interface but the call is executed through g_idle_add
- * to force the execution in the main gtk thread.
+ * calls an nsp interface in the gtk main thread.
  *
- * Returns: an integer
+ * Returns: the value returned by the interface.
  **/
 
 int nsp_interface_executed_in_main_thread(int i, function f,Stack *stack, int rhs, int opt, int lhs)
 {
-  nsp_thread_interface data = {stack,f,i,rhs,opt,lhs,0,NULL,nsp_interp_get_id()};
-  /* checks if we are already in gtk thread */
-  if ( g_thread_self() == nsp_gtk_main_thread())
-    {
-      return (*f)(*stack,rhs,opt,lhs);
-    }
-  data.queue = g_async_queue_new ();
-  g_idle_add( nsp_interface_idle_in_main_thread,(gpointer) &data);
-  /* block until the main thread has executed the interface */
-  g_async_queue_pop(data.queue);
-  g_async_queue_unref(data.queue);
-  return data.ans;
+  nsp_interface_call c = {f,stack,rhs,opt,lhs,0};
+  if ( nsp_in_main_thread() ) return (*f)(*stack,rhs,opt,lhs);
+  nsp_executed_in_main_thread(nsp_interface_call_exec,&c);
+  return c.ans;
+}
+
+/* interfaces of the Interfaces table (with a function number) */
+
+typedef struct {
+  int (*f)(int num,Stack stack,int rhs,int opt,int lhs);
+  int num;
+  Stack *stack;
+  int rhs, opt, lhs, ans;
+} nsp_num_interface_call;
+
+static void nsp_num_interface_call_exec(void *data)
+{
+  nsp_num_interface_call *c = data;
+  c->ans = (*(c->f))(c->num,*(c->stack),c->rhs,c->opt,c->lhs);
 }
 
 /**
- * nsp_method_idle_in_main_thread:
- * @user_data: a gpointer
+ * nsp_num_interface_executed_in_main_thread:
+ * @f: interface of the Interfaces table
+ * @num: function number in the interface
+ * @stack: nsp execution stack
+ * @rhs: integer
+ * @opt: integer
+ * @lhs: integer
  *
- * Utility function executed once by gtk main thread through
- * a idle_add.
+ * calls function @num of interface @f in the gtk main thread.
  *
- * Returns: FALSE
+ * Returns: the value returned by the interface.
  **/
 
-static gboolean nsp_method_idle_in_main_thread(gpointer user_data)
+int nsp_num_interface_executed_in_main_thread(int (*f)(int num,Stack stack,int rhs,int opt,int lhs),
+					      int num, Stack *stack, int rhs, int opt, int lhs)
 {
-  nsp_thread_method *data = user_data;
-  int old = nsp_interp_set_id(data->interp_id);
-  data->ans = (*(data->fun))(data->Obj,*(data->stack), data->rhs, data->opt, data->lhs);
-  nsp_interp_set_id(old);
-  g_async_queue_push(data->queue,data);
-  return FALSE;
+  nsp_num_interface_call c = {f,num,stack,rhs,opt,lhs,0};
+  if ( nsp_in_main_thread() ) return (*f)(num,*stack,rhs,opt,lhs);
+  nsp_executed_in_main_thread(nsp_num_interface_call_exec,&c);
+  return c.ans;
+}
+
+/* methods */
+
+typedef struct {
+  nsp_method *f;
+  NspObject *Obj;
+  Stack *stack;
+  int rhs, opt, lhs, ans;
+} nsp_method_call;
+
+static void nsp_method_call_exec(void *data)
+{
+  nsp_method_call *c = data;
+  c->ans = (*(c->f))(c->Obj,*(c->stack),c->rhs,c->opt,c->lhs);
 }
 
 /**
  * nsp_method_executed_in_main_thread:
- * @i: integer
+ * @Ob: the object
  * @f: method function
  * @stack: nsp execution stack
  * @rhs: integer
  * @opt: integer
  * @lhs: integer
  *
- * call an nsp method but the call is executed through g_idle_add
- * to force the execution in the main gtk thread.
+ * calls an nsp method in the gtk main thread.
  *
- * Returns: an integer
+ * Returns: the value returned by the method.
  **/
 
 int nsp_method_executed_in_main_thread(NspObject *Ob, nsp_method f,Stack *stack,
 				       int rhs, int opt, int lhs)
 {
-  nsp_thread_method data = {stack,Ob,f,rhs,opt,lhs,0,NULL,nsp_interp_get_id()};
-  /* checks if we are already in gtk thread */
-  if ( g_thread_self() == nsp_gtk_main_thread())
-    {
-      return (*f)(Ob,*stack,rhs,opt,lhs);
-    }
-  data.queue = g_async_queue_new ();
-  g_idle_add( nsp_method_idle_in_main_thread,(gpointer) &data);
-  /* block until the main thread has executed the method */
-  g_async_queue_pop(data.queue);
-  g_async_queue_unref(data.queue);
-  return data.ans;
+  nsp_method_call c = {f,Ob,stack,rhs,opt,lhs,0};
+  if ( nsp_in_main_thread() ) return (*f)(Ob,*stack,rhs,opt,lhs);
+  nsp_executed_in_main_thread(nsp_method_call_exec,&c);
+  return c.ans;
 }
 
 /**

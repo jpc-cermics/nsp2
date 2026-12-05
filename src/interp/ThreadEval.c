@@ -31,9 +31,15 @@
  *   boolean (ok), the error message (err) and the output (out)
  *   produced by the thread.
  *
- * Restrictions (prototype): graphics and gtk functions must not be
- * used in the thread, nor functions which read on stdin (pause,
- * input, ...). quit/exit terminate the whole process.
+ * Graphics and gtk functions, methods and attributes can be used
+ * in the thread: they are executed by the gtk main thread on behalf
+ * of the thread interpreter (see src/gtksci/threads.c). The main
+ * thread must then run its main loop (gtk main loop or thread_join).
+ * Gtk signals cannot be connected from a thread.
+ *
+ * Restrictions: functions which read on stdin (pause, input, ...)
+ * must not be used in the thread. quit/exit terminate the whole
+ * process.
  *--------------------------------------------------------------------------*/
 
 #include <pthread.h>

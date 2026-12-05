@@ -5,31 +5,12 @@
 #include <nsp/nsp.h>
 #include <nsp/interf.h>
 
-/* utilities to send the interface execution to 
- * the gtk thread 
+/* utilities to send the execution of interfaces, methods and
+ * attributes to the gtk main thread when they are called by an
+ * interpreter running in a secondary thread (see thread_eval).
  */
 
-typedef struct _nsp_thread_interface nsp_thread_interface;
-
-struct _nsp_thread_interface {
-  Stack *stack;
-  function *fun;
-  int i, rhs, opt, lhs, ans;
-  GAsyncQueue *queue;
-  int interp_id; /* interpreter of the calling thread */
-};
-
-typedef struct _nsp_thread_method nsp_thread_method;
-
-struct _nsp_thread_method {
-  Stack *stack;
-  NspObject *Obj;
-  nsp_method *fun;
-  int rhs, opt, lhs, ans;
-  GAsyncQueue *queue;
-  int interp_id; /* interpreter of the calling thread */
-};
-
+typedef void (nsp_main_thread_func)(void *data);
 
 /* should be moved in config.h */
 #if 0
@@ -40,7 +21,9 @@ struct _nsp_thread_method {
 extern GThread *thread1,*thread2,*thmain;
 #endif 
 
-extern void nsp_check_threads(const char *str);
+extern int nsp_check_threads(const char *str);
+extern int nsp_in_main_thread(void);
+extern void nsp_executed_in_main_thread(nsp_main_thread_func *f, void *data);
 extern GThread *nsp_gtk_main_thread(void);
 extern int nsp_interface_executed_in_main_thread(int i, function f,Stack *stack, 
 						 int rhs, int opt, int lhs);
@@ -50,6 +33,8 @@ extern GThread *nsp_interp_main_thread(void);
 
 extern int nsp_method_executed_in_main_thread(NspObject *Ob, nsp_method f,
 					      Stack *stack, int rhs, int opt, int lhs);
+extern int nsp_num_interface_executed_in_main_thread(int (*f)(int num,Stack stack,int rhs,int opt,int lhs),
+						     int num, Stack *stack, int rhs, int opt, int lhs);
 
 #endif 
 

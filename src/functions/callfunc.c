@@ -30,6 +30,7 @@
 #include <nsp/addinter.h>
 #include <nsp/callfunc.h>
 #include <nsp/seval.h>
+#include <nsp/nspthreads.h>
 #include <gtk/gtk.h> 
 
 extern  sci_interface  Matrix_Interf   ;extern  interface_info  Matrix_Interf_Info   ;
@@ -246,9 +247,9 @@ InterfTab Interfaces[]={
   {mex_Interf,mex_Interf_Info},
   {Interf_Interf,Interf_Interf_Info},
   {Datas_Interf,Datas_Interf_Info},
-  {Graphics_Interf,Graphics_Interf_Info},
-  {GraphicsUtil_Interf,GraphicsUtil_Interf_Info},
-  {Menus_Interf,Menus_Interf_Info},
+  {Graphics_Interf,Graphics_Interf_Info,NSP_MAIN_THREAD},
+  {GraphicsUtil_Interf,GraphicsUtil_Interf_Info,NSP_MAIN_THREAD},
+  {Menus_Interf,Menus_Interf_Info,NSP_MAIN_THREAD},
   {Hobj_Interf,Hobj_Interf_Info},
   {Diagram_Interf,Diagram_Interf_Info},
   {Block_Interf,Block_Interf_Info},
@@ -259,13 +260,13 @@ InterfTab Interfaces[]={
   {ClassBRef_Interf,ClassBRef_Interf_Info},
   {ClassC_Interf,ClassC_Interf_Info},
   {GBoxed_Interf,GBoxed_Interf_Info},
-  {GObject_Interf,GObject_Interf_Info},
+  {GObject_Interf,GObject_Interf_Info,NSP_MAIN_THREAD},
   {None_Interf,None_Interf_Info},
-  {GdkAtom_Interf,GdkAtom_Interf_Info},
-  {gtk_Interf,gtk_Interf_Info},
-  {gdk_Interf,gdk_Interf_Info},
-  {atk_Interf,atk_Interf_Info},
-  {pango_Interf,pango_Interf_Info},
+  {GdkAtom_Interf,GdkAtom_Interf_Info,NSP_MAIN_THREAD},
+  {gtk_Interf,gtk_Interf_Info,NSP_MAIN_THREAD},
+  {gdk_Interf,gdk_Interf_Info,NSP_MAIN_THREAD},
+  {atk_Interf,atk_Interf_Info,NSP_MAIN_THREAD},
+  {pango_Interf,pango_Interf_Info,NSP_MAIN_THREAD},
   {Type_Interf,Type_Interf_Info},
   {Dcd_Interf , Dcd_Interf_Info },
   {Approx_Interf , Approx_Interf_Info },
@@ -324,7 +325,7 @@ InterfTab Interfaces[]={
   {Curve_Interf, Curve_Interf_Info},
   /* {Diagram_Interf, Diagram_Interf_Info}, */
   {Fec_Interf, Fec_Interf_Info},
-  {Figure_Interf, Figure_Interf_Info},
+  {Figure_Interf, Figure_Interf_Info, NSP_MAIN_THREAD},
   {GMatrix1_Interf, GMatrix1_Interf_Info},
   {GMatrix_Interf, GMatrix_Interf_Info},
   {GRoot_Interf, GRoot_Interf_Info},
@@ -378,7 +379,7 @@ InterfTab Interfaces[]={
 
 #ifdef GTKSOURCEVIEW_WIP
 #ifdef HAVE_GTKSOURCEVIEW
-  {gtksourceview_Interf, gtksourceview_Interf_Info},
+  {gtksourceview_Interf, gtksourceview_Interf_Info, NSP_MAIN_THREAD},
 #endif
 #endif 
 #ifdef WITH_QHULL
@@ -477,7 +478,10 @@ int nsp_interfaces(int i, int num, Stack stack, int rhs, int opt, int lhs)
   else
     {
       /** Standard interfaces **/
-      ret = (*(Interfaces[i].fonc))(num,stack,rhs,opt,lhs);
+      if ( Interfaces[i].main_thread == TRUE && ! nsp_in_main_thread() )
+	ret = nsp_num_interface_executed_in_main_thread(Interfaces[i].fonc,num,&stack,rhs,opt,lhs);
+      else
+	ret = (*(Interfaces[i].fonc))(num,stack,rhs,opt,lhs);
     }
 
   if ( ret == RET_BUG || ret == RET_ERROR_RAISED )
