@@ -28,6 +28,7 @@
 #include <portaudio.h>
 #include <nsp/interf.h>
 #include "pansp.h"
+#include <nsp/gtksci.h>
 
 static nsp_pa_status nsp_pa_thread_status = NSP_PA_INACTIVE ;
 
@@ -36,7 +37,7 @@ gint timeout_portaudio (void *data)
 {
   if ( nsp_pa_thread_status == NSP_PA_INACTIVE ) 
     {
-      gtk_main_quit();
+      nsp_gtk_loop_quit();
     }
   return TRUE;
 }

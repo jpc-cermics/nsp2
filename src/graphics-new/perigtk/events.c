@@ -468,7 +468,7 @@ static void nsp_event_wait(BCG *Xgc,int *ibutton,int *imask, int *x1, int *yy1,i
 	  if ( getmotion  == FALSE && ev.motion  == TRUE ) ok = FALSE;
 	  if ( getrelease == FALSE && ev.release == TRUE ) ok = FALSE;
 	  if ( ok == FALSE ) break;
-	  while ( gtk_events_pending()) gtk_main_iteration();
+	  nsp_gtk_flush_events();
 	  goto end;
 	}
     }

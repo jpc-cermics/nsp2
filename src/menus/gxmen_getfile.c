@@ -74,7 +74,7 @@ menu_answer nsp_get_file_window(const char *title,const char *dirname,int action
     }
 
   gtk_widget_show (window);
-  result = gtk_dialog_run (GTK_DIALOG (window));
+  result = nsp_gtk_dialog_run (GTK_DIALOG (window));
   switch (result)
     {
       case GTK_RESPONSE_ACCEPT:
@@ -153,7 +153,7 @@ char * nsp_get_filename_save(const char *title,const char *dirname,const char *f
       gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),filter);
     }
     
-  if (gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
+  if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
       filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
 #ifdef WIN32
@@ -204,7 +204,7 @@ char * nsp_get_filename_open(const char *title,const char *dirname,char **filter
       gtk_file_filter_add_pattern(filter,"*");
       gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),filter);
     }
-  if (gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
+  if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
 #ifdef WIN32
       int k;
@@ -243,7 +243,7 @@ char * nsp_get_filename_folder(const char *title,const char *dirname)
 					"_OPEN", GTK_RESPONSE_ACCEPT,
 					NULL);
   if ( dirname ) gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER (dialog),dirname);
-  if (gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
+  if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
 #ifdef WIN32
       int k;

@@ -107,7 +107,7 @@ menu_answer nsp_message_(const char *message,char **buttons,int n_buttons,int *r
   label = gtk_label_new (message);
   gtk_box_pack_start (GTK_BOX (hbox),label, TRUE, TRUE, 0);
   gtk_widget_show (label);
-  response = gtk_dialog_run (GTK_DIALOG (dialog));
+  response = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
   gtk_widget_destroy (dialog);
   if ( response >= 0) 
     {

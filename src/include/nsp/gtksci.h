@@ -7,6 +7,13 @@ extern struct _GdkPixbuf *nsp_gtksci_pixbuf(const char *name);
 extern void nsp_console_zoom(int how);
 struct _GdkRGBA;
 extern int nsp_terminal_theme_colors(struct _GdkRGBA *fg, struct _GdkRGBA *bg);
+/* nested loops (loops.c), used instead of gtk_main, gtk_dialog_run ... */
+struct _GtkDialog;
+extern void nsp_gtk_loop_run(void);
+extern void nsp_gtk_loop_quit(void);
+extern int nsp_gtk_loop_level(void);
+extern void nsp_gtk_flush_events(void);
+extern int nsp_gtk_dialog_run(struct _GtkDialog *dialog);
 /* click.c */
 extern int scig_click_handler_none (int win, int x, int y, int ibut,int imask, int motion, int release); 
 extern int scig_click_handler_sci (int win, int x, int y, int ibut,int imask, int motion, int release); 

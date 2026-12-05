@@ -26,6 +26,7 @@
 #include <nsp/interf.h> 
 #include <nsp/nsptcl.h>
 #include "spawn.h"
+#include <nsp/gtksci.h>
 
 #ifdef WIN32
 #include <windows.h>
@@ -464,7 +465,7 @@ static int _wrap_spawn_send(NspSpawn *self,Stack stack,int rhs,int opt,int lhs)
 	}
     }
   /* wait for answer */
-  gtk_main();
+  nsp_gtk_loop_run();
   if ( self->obj->out_smat == FALSE) goto bug;
   if ( self->obj->out == NULL)  goto bug;
   if ( self->obj->out->mn == 0 ) goto bug;
@@ -690,7 +691,7 @@ static int nsp_g_spawn_cmd(char **cmd,NspSpawn *H)
   H->obj->channel_err = channel_err;
   if ((H->obj->prog = nsp_string_copy(cmd[0])) == (nsp_string) 0) return FAIL;
   /* wait for the first prompt of child */
-  gtk_main();
+  nsp_gtk_loop_run();
   if ( H->obj->err == TRUE) 
     {
       g_source_remove(H->obj->err_id);
@@ -762,7 +763,7 @@ static gboolean stdout_read( GIOChannel *source, GIOCondition condition, gpointe
 	      /* detect the child prompt to decide when to return from here */
 	      if ( strstr(buf,S->obj->prompt_check) != NULL) 
 		{
-		  if ( gtk_main_level() != 0)  gtk_main_quit();
+		  if ( nsp_gtk_loop_level() != 0)  nsp_gtk_loop_quit();
 		}
 	    }
 	}
@@ -774,7 +775,7 @@ static gboolean stdout_read( GIOChannel *source, GIOCondition condition, gpointe
   return TRUE;
  err:
   S->obj->err = TRUE;
-  if ( gtk_main_level() != 0)  gtk_main_quit();
+  if ( nsp_gtk_loop_level() != 0)  nsp_gtk_loop_quit();
   return FALSE;
 }
 
@@ -795,7 +796,7 @@ static gboolean stderr_read( GIOChannel *source, GIOCondition condition, gpointe
   return TRUE;
  err:
   S->obj->err = TRUE;
-  if ( gtk_main_level() != 0)  gtk_main_quit();
+  if ( nsp_gtk_loop_level() != 0)  nsp_gtk_loop_quit();
   return FALSE;
 }
 

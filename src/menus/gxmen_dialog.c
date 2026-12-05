@@ -130,7 +130,7 @@ static menu_answer nsp_dialog_(const char *title,const char *init_value,char **a
 
   gtk_widget_grab_focus (text);
   gtk_widget_show_all (window);
-  rep = gtk_dialog_run(GTK_DIALOG(window));
+  rep = nsp_gtk_dialog_run (GTK_DIALOG(window));
   *answer = NULL;
   switch ( rep )
     {

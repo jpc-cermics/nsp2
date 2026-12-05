@@ -46,6 +46,7 @@
 #include "nsp/figure.h"
 #include "nsp/axes.h"
 #include <nsp/gtk/gtkwindow.h>
+#include <nsp/gtksci.h>
 
 /* #define DEBUG_GRAPHICS(x) = x */
 #define DEBUG_GRAPHICS(x) 
@@ -2313,7 +2314,7 @@ void nsp_pause(int sec_time,int events)
   if ( sec_time == 0 )
     {
       /* flush events only */
-      while ( gtk_events_pending()) gtk_main_iteration();
+      nsp_gtk_flush_events();
     }
   else
     {

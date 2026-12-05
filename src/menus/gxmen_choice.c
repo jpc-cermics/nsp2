@@ -162,7 +162,7 @@ menu_answer nsp_choices_with_combobox(char *title,NspList *L,NspList **Res,int u
 
   gtk_widget_show_all (window);
 
-  result = gtk_dialog_run(GTK_DIALOG(window));
+  result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
       case GTK_RESPONSE_ACCEPT:
@@ -407,7 +407,7 @@ static void nsp_button_filename_save(GtkWidget *widget,char *title)
 
   gtk_dialog_set_default_response (GTK_DIALOG (dialog),  GTK_RESPONSE_ACCEPT);
 
-  if (gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
+  if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
       char *filename,*base;
       filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
@@ -548,7 +548,7 @@ static void nsp_button_filename_open(GtkWidget *widget,void *args)
       gtk_file_filter_add_pattern(filter,"*");
       gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),filter);
     }
-  if (gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
+  if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
       char *filename,*base;
       filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));

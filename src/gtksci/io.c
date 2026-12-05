@@ -209,11 +209,7 @@ int Xorgetchar_select(void)
 #endif 
 
 #ifdef WITH_GTK_MAIN 
-    while ( gtk_events_pending()) 
-      {
-	SELECT_DEBUG(fprintf(stderr,"une iteration %d\n",counter++);)
-	  gtk_main_iteration(); 
-      }
+    nsp_gtk_flush_events();
 #endif
     /* maybe a new string to execute */
     if ( nsp_input_char_buffer_count > 0) 
@@ -266,11 +262,7 @@ int Xorgetchar_select(void)
        * counts as being readable 
        */
 #ifdef WITH_GTK_MAIN 
-      while ( gtk_events_pending()) 
-	{ 
-	  SELECT_DEBUG(fprintf(stderr,"une iteration after select %d\n",counter++);)
-	    gtk_main_iteration(); 
-	} 
+      nsp_gtk_flush_events(); 
 #endif 
     }
   }
@@ -292,7 +284,7 @@ void  nsp_check_gtk_events(void)
 #ifdef WITH_TK
   nsp_flush_tkevents();
 #endif
-  while ( gtk_events_pending())  gtk_main_iteration(); 
+  nsp_gtk_flush_events(); 
 }
 
 
@@ -340,7 +332,7 @@ int Xorgetchar_channel(void)
       fd_in  = fileno(stdin) ;
       nsp_create_stdin_channel(fd_in,&val);
     }
-  gtk_main();
+  nsp_gtk_loop_run();
   return val;
 }
 
@@ -386,7 +378,7 @@ static gboolean stdin_read( GIOChannel *source, GIOCondition condition, gpointer
       buf[bytes_read]='\0';
       /* Sciprintf("just seen: [%s]\n",buf); */
       *val = buf[0];
-      gtk_main_quit();
+      nsp_gtk_loop_quit();
     }
   return TRUE;
 }

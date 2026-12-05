@@ -110,7 +110,7 @@ menu_answer nsp_choose_(const char *title,char **Items,int nItems,char **but_nam
 		    G_CALLBACK (button_press_event),window);
   
   gtk_widget_show_all (window);
-  result = gtk_dialog_run(GTK_DIALOG(window));
+  result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
     case GTK_RESPONSE_ACCEPT:

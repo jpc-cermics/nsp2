@@ -28,6 +28,7 @@
 #include <nsp/interf.h>
 #include "pansp.h"
 #include <nsp/matrix.h>
+#include <nsp/gtksci.h>
 
 
 #define FRAMES_PER_BUFFER   (1024)
@@ -88,7 +89,7 @@ int nsp_play_data(NspMatrix *M,int sample_rate, int sync,int device)
       signal(SIGINT,controlC_handler_portaudio);
       while (1) 
 	{
-	  gtk_main();
+	  nsp_gtk_loop_run();
 	  /* be sure that gtk_main_quit was activated by proper event */
 	  if ( nsp_pa_thread_get_status() == NSP_PA_INACTIVE ) break;
 	}

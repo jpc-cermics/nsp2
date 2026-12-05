@@ -111,7 +111,7 @@ menu_answer nsp_matrix_dialog_i(const char *title,NspSMatrix *Labels_v,NspSMatri
       gtk_widget_show(list);
     }
   gtk_widget_show_all (window);
-  result = gtk_dialog_run(GTK_DIALOG(window));
+  result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
       case GTK_RESPONSE_ACCEPT:

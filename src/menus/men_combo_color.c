@@ -200,7 +200,7 @@ int gtkcombobox_select_color(BCG *Xgc,int init_color)
   
   gtk_widget_show_all (window);
   
-  result = gtk_dialog_run(GTK_DIALOG(window));
+  result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
       case GTK_RESPONSE_ACCEPT:
@@ -261,7 +261,7 @@ int gtkcombobox_select_color_in_table(NspMatrix *table,int init_color)
   
   gtk_widget_show_all (window);
   
-  result = gtk_dialog_run(GTK_DIALOG(window));
+  result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
       case GTK_RESPONSE_ACCEPT:

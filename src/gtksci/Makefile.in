@@ -7,7 +7,7 @@ LIBRARY = nsp.a
 
 OBJSC =	command.o  io.o  menus.o  x_main.o \
 	about.o @HELP_OBJS@ \
-	testtext1.o edit.o @RC_FILE@ threads.o nsp-resources.o
+	testtext1.o edit.o @RC_FILE@ threads.o nsp-resources.o loops.o
 
 OBJSF  = 
 

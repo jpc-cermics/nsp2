@@ -355,7 +355,7 @@ static void error_dialog (GtkWindow *parent, const gchar *msg, ...)
 				   "%s", tmp);
   g_free (tmp);
 
-  gtk_dialog_run (GTK_DIALOG (dialog));
+  nsp_gtk_dialog_run (GTK_DIALOG (dialog));
   gtk_widget_destroy (dialog);
 }
 
@@ -1021,7 +1021,7 @@ search_dialog (GtkWidget            *widget,
 
   while (TRUE)
     {
-      if (gtk_dialog_run (GTK_DIALOG (dialog)) != GTK_RESPONSE_OK)
+      if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) != GTK_RESPONSE_OK)
 	{
 	  gtk_widget_destroy (dialog);
 	  return FALSE;
@@ -1126,7 +1126,7 @@ open_file_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
     gtk_file_chooser_set_current_folder (GTK_FILE_CHOOSER (chooser),
 					 last_dir);
 
-  response = gtk_dialog_run (GTK_DIALOG (chooser));
+  response = nsp_gtk_dialog_run (GTK_DIALOG (chooser));
 
   if (response == GTK_RESPONSE_OK)
     {
@@ -1383,7 +1383,7 @@ static gboolean filechooser_save_run (GtkWindow    *parent,
 
   while (1)
     {
-      int rep = gtk_dialog_run (GTK_DIALOG (dialog));
+      int rep = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
       if ( rep ==  GTK_RESPONSE_ACCEPT )
 	{
 	  filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
@@ -1497,7 +1497,7 @@ save_as_ok_func (const char *filename, gpointer data)
 							   GTK_RESPONSE_REJECT,
 							   NULL);
 	  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
-	  result = gtk_dialog_run (GTK_DIALOG (dialog));
+	  result = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
 	  g_free (err);
 	  gtk_widget_destroy (dialog);
 	  if (result != GTK_RESPONSE_ACCEPT ) return FALSE;
@@ -1569,7 +1569,7 @@ static gboolean check_buffer_saved (gpointer user_data)
 						       GTK_RESPONSE_REJECT,
 						       NULL);
       gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
-      result = gtk_dialog_run (GTK_DIALOG (dialog));
+      result = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
       g_free (msg);
       gtk_widget_destroy (dialog);
       if (result == GTK_RESPONSE_REJECT ) return FALSE;
