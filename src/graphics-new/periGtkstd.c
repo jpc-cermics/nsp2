@@ -45,7 +45,9 @@
 #include "nsp/object.h"
 #include "nsp/figure.h"
 #include "nsp/axes.h"
+#ifdef NSP_GTK_BINDINGS
 #include <nsp/gtk/gtkwindow.h>
+#endif
 #include <nsp/gtksci.h>
 
 /* #define DEBUG_GRAPHICS(x) = x */
@@ -2188,6 +2190,9 @@ void nsp_set_cursor(BCG *Xgc,int id)
     }
 }
 
+/* the graphic window as a nsp GtkWindow object */
+
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
 NspObject *nsp_get_graphic_widget(int wid)
 {
   NspObject *Obj;
@@ -2201,6 +2206,7 @@ NspObject *nsp_get_graphic_widget(int wid)
   return Obj;
   return NULL;
 }
+#endif
 
 /**
  * nsp_set_colormap_constants:

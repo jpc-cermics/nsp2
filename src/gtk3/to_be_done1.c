@@ -36,19 +36,26 @@ void nsp_init_gtk_types(void)
 #else
   g_type_init();
 #endif
+  /* the registration order gives the type ids: keep it */
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
   nsp_initialize_atk_types();
+#endif
   nsp_initialize_cairo_types();
+#ifdef NSP_GTK_BINDINGS
   nsp_initialize_gdk_types();
+#endif
   nsp_initialize_gio_types();
   nsp_initialize_glib_types();
   nsp_initialize_gparamspec_types();
 #ifdef WITH_GI
   nsp_initialize_girepository_types();
 #endif
+#ifdef NSP_GTK_BINDINGS
   nsp_initialize_gtk_types();
+#endif
   /* nsp_initialize_gvalue_types(); */
   nsp_initialize_pango_types();
-#ifdef  HAVE_WEBKIT
+#if defined(HAVE_WEBKIT) && defined(NSP_GTK_BINDINGS) /* webkit2 bindings are gtk3 only */
   nsp_initialize_webkit_types();
 #endif
   add_constants();
@@ -90,9 +97,11 @@ static int add_constants(void)
 {
   NspObject *nsp_val;
 
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
   ADD_CONSTANTS(gtk,500,"GTK","GTK_");
   ADD_CONSTANTS(gdk,500,"GDK","GDK_");
   ADD_CONSTANTS(atk,500,"ATK", "ATK_");
+#endif
   ADD_CONSTANTS(pango,500,"PANGO","PANGO_");
   ADD_CONSTANTS(cairo,500,"CAIRO","CAIRO_");
   ADD_CONSTANTS(gio,500,"GIO","G_");

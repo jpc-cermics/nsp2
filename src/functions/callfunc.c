@@ -70,9 +70,11 @@ extern  sci_interface  ClassC_Interf ;extern  interface_info  ClassC_Interf_Info
 extern  sci_interface  GBoxed_Interf ;extern  interface_info  GBoxed_Interf_Info ;
 extern  sci_interface  GObject_Interf ;extern  interface_info  GObject_Interf_Info ;
 extern  sci_interface  GdkAtom_Interf ;extern  interface_info  GdkAtom_Interf_Info ;
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
 extern  sci_interface  gtk_Interf ;extern  interface_info  gtk_Interf_Info ;
 extern  sci_interface  gdk_Interf ;extern  interface_info  gdk_Interf_Info ;
 extern  sci_interface  atk_Interf ;extern  interface_info  atk_Interf_Info ;
+#endif
 extern  sci_interface  pango_Interf ;extern  interface_info  pango_Interf_Info ;
 extern  sci_interface  Type_Interf ;extern  interface_info  Type_Interf_Info ;
 extern  sci_interface  Dcd_Interf ;extern  interface_info  Dcd_Interf_Info ;
@@ -263,9 +265,11 @@ InterfTab Interfaces[]={
   {GObject_Interf,GObject_Interf_Info,NSP_MAIN_THREAD},
   {None_Interf,None_Interf_Info},
   {GdkAtom_Interf,GdkAtom_Interf_Info,NSP_MAIN_THREAD},
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
   {gtk_Interf,gtk_Interf_Info,NSP_MAIN_THREAD},
   {gdk_Interf,gdk_Interf_Info,NSP_MAIN_THREAD},
   {atk_Interf,atk_Interf_Info,NSP_MAIN_THREAD},
+#endif
   {pango_Interf,pango_Interf_Info,NSP_MAIN_THREAD},
   {Type_Interf,Type_Interf_Info},
   {Dcd_Interf , Dcd_Interf_Info },

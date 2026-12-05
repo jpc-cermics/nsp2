@@ -26,7 +26,10 @@
 #include <nsp/math.h>
 #include <nsp/graphics-new/Graphics.h>
 #include <nsp/objects.h>
+#include <gtk/gtk.h>
+#ifdef NSP_GTK_BINDINGS
 #include <nsp/gtk/gtkcombobox.h>
+#endif
 
 #if defined(__MWERKS__)||defined(THINK_C)
 #define Widget int

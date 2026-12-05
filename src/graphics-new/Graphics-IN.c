@@ -7010,8 +7010,10 @@ static int int_feval( Stack stack, int rhs, int opt, int lhs)
   return RET_BUG;
 }
 
+#ifdef NSP_GTK_BINDINGS
 #include "nsp/gtk/gdkimage.h"
 #include "nsp/gtk/gdkpixbuf.h"
+#endif
 
 extern GdkPixbuf* nsp_get_pixbuf(BCG *Xgc) ;
 
@@ -7050,6 +7052,7 @@ static int int_get_image( Stack stack, int rhs, int opt, int lhs)
  *
  */
 
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
 static int int_get_pixbuf( Stack stack, int rhs, int opt, int lhs)
 {
   NspObject *ret1;
@@ -7072,6 +7075,7 @@ static int int_get_pixbuf( Stack stack, int rhs, int opt, int lhs)
   MoveObj(stack,1,ret1);
   return Max(lhs,1);
 }
+#endif
 
 /* insert a pixbuf given by a file-name in a text  buffer
  * this can be used for display a pixbuf in text main interaction
@@ -7097,6 +7101,7 @@ static int int_show_pixbuf( Stack stack, int rhs, int opt, int lhs)
  * xdraw_pixbuf(gtk_logo_pixbuf,0,0,2,0,1,1)
  */
 
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
 static int int_draw_pixbuf( Stack stack, int rhs, int opt, int lhs)
 {
   NspAxes *axe;
@@ -7130,6 +7135,7 @@ static int int_draw_pixbuf( Stack stack, int rhs, int opt, int lhs)
  bug:
   return RET_BUG;
 }
+#endif
 
 /* experimental: draw a pixbuf in a region of a graphic window.
  * gtk_logo = getenv('NSP')+'/demos3/gtk3/libbase/demo_images/gtk-logo-rgb.gif";
@@ -7353,6 +7359,7 @@ static int int_switch_graphics(Stack stack, int rhs, int opt, int lhs)
   return 0;
 }
 
+#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
 extern NspObject *nsp_get_graphic_widget(int wid);
 
 static int int_nsp_graphic_widget(Stack stack, int rhs, int opt, int lhs)
@@ -7371,6 +7378,7 @@ static int int_nsp_graphic_widget(Stack stack, int rhs, int opt, int lhs)
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+#endif
 
 /* push string to the command queue for graphic window win
  * or if string is a predefined command it is executed directly
@@ -7547,7 +7555,9 @@ OpGrTab Graphics_func[]={
   {NAMES("xclick"),int_xclick},
   {NAMES("xcursor"), int_xcursor},
   {NAMES("xdel"),int_xdel_new},
+#ifdef NSP_GTK_BINDINGS
   {NAMES("xdraw_pixbuf"),int_draw_pixbuf},
+#endif
   {NAMES("xdraw_pixbuf_from_file"),int_draw_pixbuf_from_file},
   {NAMES("xend"),int_xend_new},
   {NAMES("xexport"),int_xexport_new},
@@ -7561,7 +7571,9 @@ OpGrTab Graphics_func[]={
 #ifdef KEEP_GTK2
   {NAMES("xget_image"),int_get_image},
 #endif
+#ifdef NSP_GTK_BINDINGS
   {NAMES("xget_pixbuf"),int_get_pixbuf},
+#endif
   {NAMES("xgetech"),int_xgetech_new},
   {NAMES("xgetmouse"),int_xgetmouse},
   {NAMES("xgraduate"),int_xgraduate},
@@ -7599,7 +7611,9 @@ OpGrTab Graphics_func[]={
   {NAMES("xtitle"),int_xtitle},
   {NAMES("scicos_draw3D"), int_scicos_draw3D},
   {NAMES("scicos_lock_draw"), int_lock_draw},
+#ifdef NSP_GTK_BINDINGS
   {NAMES("nsp_graphic_widget"), int_nsp_graphic_widget},
+#endif
   {NAMES("nsp_enqueue_command"), int_nsp_enqueue_command},
   {NAMES("nsp_clear_queue"), int_nsp_clear_queue},
   {(char *) 0, NULL}

@@ -6,3 +6,26 @@ GTK4 bindings of nsp (port in progress, used with ./configure --with-gtk4).
 - Only the bindings which depend on the gtk version are here (gtk, gdk,
   gsk, gtksourceview); glib, gio, cairo, pango ... are shared with gtk3
   (src/gtk3).
+
+Code disabled until the gtk4 bindings exist
+-------------------------------------------
+The code which needs the generated gtk/gdk/atk bindings is protected by
+#ifdef NSP_GTK_BINDINGS (defined by configure with gtk3 only). When
+src/gtk4 provides the bindings, define NSP_GTK_BINDINGS for gtk4 too in
+configure.ac and check each item below (grep -rn NSP_GTK_BINDINGS src):
+
+- src/gtk3/to_be_done1.c: registration of the gtk, gdk, atk (and webkit2)
+  nsp types and of the GTK, GDK, ATK constants (GTK.RESPONSE_OK, ...).
+- src/functions/callfunc.c: interfaces gtk, gdk, atk (all the gtk_*,
+  gdk_*, atk_* functions of nsp).
+- src/graphics-new/periGtkstd.c: nsp_get_graphic_widget (the graphic
+  window as a nsp GtkWindow object).
+- src/graphics-new/Graphics-IN.c: functions xget_pixbuf, xdraw_pixbuf
+  (graphic window content as a GdkPixbuf, drawing of a GdkPixbuf) and
+  nsp_graphic_widget.
+- src/include/nsp/menus.h: include of nsp/gtk/gtkcombobox.h.
+
+Note: without these bindings the gtk, gdk and atk nsp types are not
+registered, the types registered after them get other numeric ids. Saved
+files use type names for them (nsp_dynamic_id), only old files saved
+with numeric ids for these types could not be loaded by a gtk4 build.
