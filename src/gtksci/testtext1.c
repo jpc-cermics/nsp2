@@ -1737,8 +1737,9 @@ static void nsptv_stdout_drain(View *view) {}
  *   (g_get_user_config_dir()/nsp/console.ini, group console,
  *   key font-size) when it exists, else the size of NSP_CONSOLE_FONT,
  *   else the size of the gtk interface font.
- * Ctrl+plus/Ctrl+minus change the size (which is saved) and Ctrl+0
- * goes back to the default size (the saved size is removed).
+ * Ctrl+plus/Ctrl+minus (or the View menu) change the size (which is
+ * saved) and Ctrl+0 (Ctrl+agrave on azerty keyboards) goes back to the
+ * default size (the saved size is removed).
  */
 
 static GtkCssProvider *nsptv_font_provider = NULL;
@@ -1838,7 +1839,40 @@ static void nsptv_font_init(View *view)
   nsptv_font_apply();
 }
 
-/* Ctrl+plus, Ctrl+minus, Ctrl+0 */
+/**
+ * nsp_console_zoom:
+ * @how: 1 to increase the font size, -1 to decrease it, 0 to go back
+ *   to the default size.
+ *
+ * changes the font size of the textview console (keyboard shortcuts
+ * and View menu).
+ **/
+
+void nsp_console_zoom(int how)
+{
+  if ( nsptv_font_provider == NULL ) return;
+  if ( how > 0 )
+    {
+      nsptv_font_size = MIN(nsptv_font_size + 1, 72);
+      nsptv_font_save_size(nsptv_font_size);
+    }
+  else if ( how < 0 )
+    {
+      nsptv_font_size = MAX(nsptv_font_size - 1, 6);
+      nsptv_font_save_size(nsptv_font_size);
+    }
+  else
+    {
+      nsptv_font_size = nsptv_font_default_size;
+      nsptv_font_save_size(0);
+    }
+  nsptv_font_apply();
+}
+
+/* Ctrl+plus, Ctrl+minus, Ctrl+0 (the character produced by the key
+ * is used: on azerty keyboards Ctrl+= increases, Ctrl+- (key 6)
+ * decreases and Ctrl+agrave (key 0 without shift) resets).
+ */
 
 static gboolean nsptv_font_key(GdkEventKey *event)
 {
@@ -1846,21 +1880,17 @@ static gboolean nsptv_font_key(GdkEventKey *event)
   switch ( event->keyval )
     {
     case GDK_KEY(plus): case GDK_KEY(equal): case GDK_KEY(KP_Add):
-      nsptv_font_size = MIN(nsptv_font_size + 1, 72);
-      nsptv_font_save_size(nsptv_font_size);
+      nsp_console_zoom(1);
       break;
     case GDK_KEY(minus): case GDK_KEY(KP_Subtract):
-      nsptv_font_size = MAX(nsptv_font_size - 1, 6);
-      nsptv_font_save_size(nsptv_font_size);
+      nsp_console_zoom(-1);
       break;
-    case GDK_KEY(0): case GDK_KEY(KP_0):
-      nsptv_font_size = nsptv_font_default_size;
-      nsptv_font_save_size(0);
+    case GDK_KEY(0): case GDK_KEY(KP_0): case GDK_KEY(agrave):
+      nsp_console_zoom(0);
       break;
     default:
       return FALSE;
     }
-  nsptv_font_apply();
   return TRUE;
 }
 

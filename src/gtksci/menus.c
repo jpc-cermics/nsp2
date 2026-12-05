@@ -757,6 +757,11 @@ static void * nsp_window_create_initial_menu(void)
   char *help_entries[] = { "Help|F1|$help|gtk-help",
 			   "About||$about|gtk-about"};
 
+  /* font size of the textview console (zterm has its own menu) */
+  char *view_entries[] = { "Zoom In (Ctrl +)||$console_zoom_in",
+			   "Zoom Out (Ctrl -)||$console_zoom_out",
+			   "Normal Size (Ctrl 0)||$console_zoom_reset" };
+
 #ifdef WITH_PORTAUDIO
   n_control_entries=5;
 #else
@@ -767,6 +772,8 @@ static void * nsp_window_create_initial_menu(void)
   nsp_menu_add(&m,winid,"_Control",control_entries,n_control_entries,0,"$zoom");
   nsp_menu_add(&m,winid,"_Demos",NULL,0,0,"$demos");
   nsp_menu_add(&m,winid,"Graphic Window 0",graphic_entries,5,0,"$graphic_window");
+  if ( nsp_get_in_text_view() == TRUE )
+    nsp_menu_add(&m,winid,"_View",view_entries,3,0,"$view");
   nsp_menu_add(&m,winid,"_Help",help_entries,2,0,"$help");
   return m;
 }
@@ -1379,6 +1386,9 @@ int nsp_call_predefined_callbacks(BCG *Xgc, const char *name, int winid)
   else if (strcmp(name,"$scicos_stop")== 0) nsp_menu_scicos_stop ();
   else if (strcmp(name,"$editor")== 0) nsp_menu_start_editor();
   else if (strcmp(name,"$clear_history")== 0) nsp_clear_history();
+  else if (strcmp(name,"$console_zoom_in")== 0) nsp_console_zoom(1);
+  else if (strcmp(name,"$console_zoom_out")== 0) nsp_console_zoom(-1);
+  else if (strcmp(name,"$console_zoom_reset")== 0) nsp_console_zoom(0);
   else return 0;
   return 1;
 }
