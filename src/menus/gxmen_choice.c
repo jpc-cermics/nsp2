@@ -275,8 +275,10 @@ static GtkWidget *nsp_setup_choice(nsp_choice_value type,char *title,void *Obj,c
       return nsp_setup_combo_box_text(Ms,Mm,Mn, active-1);
       break;
     case choice_color:
-      Xgc=check_graphic_window();
-      return  nsp_gtkcombobox_colormap_new(Xgc,active-1);
+      /* colormap of the current graphic window, but do not create one */
+      if ((Xgc = window_list_get_first()) != NULL)
+	return  nsp_gtkcombobox_colormap_new(Xgc,active-1);
+      return nsp_gtkcombobox_default_colormap_new(active-1);
       break;
     case choice_chooser_save:
       break;

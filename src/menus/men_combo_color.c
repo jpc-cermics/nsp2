@@ -22,6 +22,7 @@
 
 #include "nsp/menus.h" 
 #include "nsp/gtksci.h"
+#include <nsp/graphics-new/color.h>
 
 static GdkPixbuf *create_color_pixbuf_from_rgb (double pcol[]);
 static GdkPixbuf *create_color_pixbuf (BCG *Xgc,int color_id);
@@ -103,6 +104,35 @@ GtkWidget *nsp_gtkcombobox_colormap_new( BCG *Xgc,int init_color)
   if (init_color == -1 ) 
     init_color=  Xgc->graphic_engine->xget_color(Xgc);
   gtk_combo_box_set_active (GTK_COMBO_BOX (combo),Min(Max(init_color,0),n_colors-1));
+  return combo;
+}
+
+/**
+ * nsp_gtkcombobox_default_colormap_new:
+ * @init_color: indice of the initial color or -1
+ *
+ * a combo box for the colors of the default colormap of a new graphic
+ * window (default colors followed by black, white, gray), used when
+ * there is no graphic window to avoid creating one.
+ *
+ * Returns: a new #GtkWidget or %NULL
+ **/
+
+extern double nsp_predef_colors[];
+GtkWidget *nsp_gtkcombobox_colormap_new_from_colormap(NspMatrix *table,int init_color);
+
+GtkWidget *nsp_gtkcombobox_default_colormap_new(int init_color)
+{
+  const int m = DEFAULTNUMCOLORS, n = DEFAULTNUMCOLORS + 3;
+  GtkWidget *combo;
+  NspMatrix *table;
+  int i,j;
+  if ((table = nsp_matrix_create(NVOID,'r',n,3))== NULLMAT) return NULL;
+  for ( i = 0 ; i < n ; i++)
+    for ( j = 0 ; j < 3 ; j++)
+      table->R[i+j*n] = ( i < m ) ? default_colors[3*i+j]/255.0 : nsp_predef_colors[3*(i-m)+j];
+  combo = nsp_gtkcombobox_colormap_new_from_colormap(table, ( init_color == -1) ? 0 : init_color);
+  nsp_matrix_destroy(table);
   return combo;
 }
 

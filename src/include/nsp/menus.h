@@ -88,6 +88,7 @@ extern int nsp_menus_add(int win_num,const char * button_name,char ** entries,in
 /* men_combo_color */
 
 extern GtkWidget *nsp_gtkcombobox_colormap_new( BCG *Xgc,int init_color);
+extern GtkWidget *nsp_gtkcombobox_default_colormap_new(int init_color);
 extern int gtkcombobox_select_color_in_table(NspMatrix *table,int init_color) ;
 extern int gtkcombobox_select_color(BCG *Xgc,int init_color) ;
 
