@@ -47,6 +47,26 @@ for k=1:4
   if ~ok || H.s <> 20 then pause;end
 end
 
+// the main loop keeps running (gtk/glib events are processed) while
+// the main interpreter waits in thread_join for a thread which is
+// busy in C code: a timeout of the main thread is called during the wait
+
+global timeout_count;
+timeout_count = 0;
+function y=count_timeout()
+  global timeout_count;
+  timeout_count = timeout_count + 1;
+  y=%t;
+endfunction
+tid = g_timeout_add(20,count_timeout);
+tic();
+[H,ok,err] = thread_join(thread_eval('c_sleep(1000);'));
+dt = toc();
+g_source_remove(tid);
+if ~ok then pause;end
+if dt < 0.9 then pause;end                    // thread_join waited for the C call
+if timeout_count < 10 then pause;end          // about 50 calls expected during the wait
+
 // unlink and clean files
 ulink(ilib)
 rep=system('../bin/nsplibtool OBJS=thread_relay.o LIBRARY=libthread_relay distclean > /dev/null');

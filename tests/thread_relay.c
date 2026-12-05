@@ -58,9 +58,24 @@ int int_interp_id(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
+/* c_sleep(ms): a C function which does not return for ms milliseconds
+ * (used to check that the main loop runs while a thread is busy in C code).
+ */
+
+int int_c_sleep(Stack stack, int rhs, int opt, int lhs)
+{
+  int ms;
+  CheckRhs(1,1);
+  CheckLhs(0,1);
+  if ( GetScalarInt(stack,1,&ms) == FAIL) return RET_BUG;
+  g_usleep(((gulong) ms)*1000);
+  return 0;
+}
+
 static OpTab libthread_relay_func[]={
   {"relay_test",int_relay_test},
   {"interp_id",int_interp_id},
+  {"c_sleep",int_c_sleep},
   {(char *) 0, NULL}
 };
 
