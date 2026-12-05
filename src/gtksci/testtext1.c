@@ -116,16 +116,8 @@ static int     nsp_print_to_textview(const char *fmt, va_list ap);
 static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list ap);
 static View *nsptv_get_view(const char *str);
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static void nsp_insert_prompt_thread(View *view,const char *prompt);
-static void nsp_textview_wait_for_text(View *view);
-static void nsp_textview_awake_for_text(View *view);
-static void nsp_textview_wait_for_end_print_text(View *view);
-static void nsp_textview_awake_for_end_print_text(View *view);
-#else
 static void    nsp_textview_gtk_main(void);
 static void    nsp_textview_gtk_main_quit(void);
-#endif
 
 /**
  * nsptv_insert_logo:
@@ -442,11 +434,7 @@ static void nsptv_key_press_return(View *view,int stop_signal)
   if ( stop_signal == TRUE )
     g_signal_stop_emission_by_name (view->text_view, "key_press_event");
   view->nsp_expr= search_string;
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  nsp_textview_awake_for_text(view);
-#else
   nsp_textview_gtk_main_quit();
-#endif
 }
 
 /* callback dealing with keypressed in text view
@@ -790,11 +778,7 @@ static int Xorgetchar_textview(void)
       return val1;
     }
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  nsp_textview_wait_for_text(view);
-#else
   nsp_textview_gtk_main();
-#endif
 
   count=1;
   g_print ("char returned '%c'\n",view->nsp_expr[0]);
@@ -1028,18 +1012,10 @@ static char *readline_textview_internal(const char *prompt)
 
   if ( use_prompt == 1)
     {
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-      nsp_insert_prompt_thread(view,prompt);
-#else
       nsp_insert_prompt(view,prompt);
-#endif
     }
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  nsp_textview_wait_for_text(view);
-#else
   nsp_textview_gtk_main();
-#endif
 
   if ( checkqueue_nsp_command() == TRUE)
     {
@@ -1483,13 +1459,8 @@ static View *nsptv_create_view (Buffer *buffer)
   /* used to store string to pass to nsp interpreter*/
   view->nsp_expr=NULL;
   /* initialize the queues */
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  view->read_queue= g_async_queue_new ();
-  view->write_queue= g_async_queue_new ();
-#else
   view->read_queue= NULL;
   view->write_queue= NULL;
-#endif
   
 
   return view;
@@ -1498,17 +1469,6 @@ static View *nsptv_create_view (Buffer *buffer)
 /* print to the textview
  *
  */
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static int nsp_tv_print(View *view,const char *fmt, ...)
-{
-  int n;
-  va_list ap;
-  va_start(ap,fmt);
-  n= nsp_print_to_textview(fmt, ap );
-  va_end(ap);
-  return n;
-}
-#endif
 
 static int  nsp_print_to_textview(const char *fmt, va_list ap)
 {
@@ -1599,41 +1559,11 @@ static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list a
  *
  */
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static gboolean nsp_insert_idle_text(gpointer user_data)
-{
-  View *view = (View *) user_data;
-  char *text = view->user_data;
-  nsp_tv_print(view,"%s",text);
-  nsp_textview_awake_for_end_print_text(view);
-  return FALSE;
-}
-#endif
 
 /* It is safe to call this function from
  * non gtk thread.
  */
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static int  nsp_print_to_textview_thread(const char *fmt, va_list ap)
-{
-  int n;
-  if (  g_thread_self() == nsp_gtk_main_thread())
-    {
-      return nsp_print_to_textview(fmt,ap);
-    }
-  else
-    {
-      char tbuf[1025];
-      View *view= nsptv_get_view("nsp_print_to_textview_thread");
-      view->user_data= (gpointer) tbuf;
-      n= vsnprintf(tbuf,1024 , fmt, ap );
-      g_idle_add(nsp_insert_idle_text,(gpointer) view);
-      nsp_textview_wait_for_end_print_text(view);
-    }
-  return n;
-}
-#endif
 
 /* write the prompt prompt in textview */
 
@@ -1661,35 +1591,11 @@ static void nsp_insert_prompt(View *view,const char *prompt)
 
 /* utility function for nsp_insert_prompt  */
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static gboolean nsp_insert_idle_prompt(gpointer user_data)
-{
-  View *view = (View *) user_data;
-  nsp_insert_prompt(view,(const char *) view->user_data);
-  nsp_textview_awake_for_end_print_text(view);
-  return FALSE;
-}
-#endif
 
 /* It is safe to call this function from
  * non gtk thread.
  */
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static void nsp_insert_prompt_thread(View *view,const char *prompt)
-{
-  if (  g_thread_self() == nsp_gtk_main_thread())
-    {
-      nsp_insert_prompt(view,prompt);
-    }
-  else
-    {
-      view->user_data= (gpointer) prompt;
-      g_idle_add(nsp_insert_idle_prompt,(gpointer) view);
-      nsp_textview_wait_for_end_print_text(view);
-    }
-}
-#endif
 
 static View *views[2]={NULL,NULL};
 
@@ -1699,46 +1605,12 @@ View *nsp_create_main_text_view_(void)
   Buffer *buffer = nsptv_create_buffer ();
   view = nsptv_create_view (buffer);
   nsptv_buffer_unref (buffer);
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  SetScilabIO(nsp_print_to_textview_thread);
-#else
   SetScilabIO(nsp_print_to_textview);
-#endif
   nsp_set_getchar_fun(Xorgetchar_textview);
   nsp_set_readline_fun(readline_textview);
   return view;
 }
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-void nsp_create_main_text_view(void)
-{
-  views[0] = nsp_create_main_text_view_();
-  views[1] = nsp_create_main_text_view_();
-}
-
-extern GThread *thread1,*thread2,*thmain;
-
-View *nsptv_get_view(const char *str)
-{
-  static int use_view= 0;
-  GThread *self= g_thread_self();
-  if ( self == thread1 )
-    {
-      printf("appel de thread1 %s\n",str);
-      use_view= 0;
-    }
-  else if ( self == thread2 )
-    {
-      printf("appel de thread2 %s\n",str);
-      use_view= 1;
-    }
-  else
-    {
-      printf("appel de main %s\n",str);
-    }
-  return views[use_view];
-}
-#else
 void nsp_create_main_text_view(void)
 {
   views[0] = nsp_create_main_text_view_();
@@ -1748,7 +1620,6 @@ View *nsptv_get_view(const char *str)
 {
   return views[0];
 }
-#endif
 
 /* insert a graphic file in the textview
  *
@@ -1914,17 +1785,6 @@ void nsp_textview_destroy_internal(void)
   view = NULL;
 }
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static gboolean nsptv_idle_destroy(gpointer user_data)
-{
-  GAsyncQueue *queue=  user_data;
-  int x=0;
-  printf("inside nsptv_idle_destroy\n");
-  nsp_textview_destroy_internal();
-  g_async_queue_push(queue,&x);
-  return FALSE;
-}
-#endif
 
 /* It is safe to call this function from non gtk thread.
  */
@@ -1934,21 +1794,7 @@ void nsp_textview_destroy(void)
   if ( nsp_get_in_text_view() == FALSE ) return;
   if ( view == NULL ) return;
   /* printf("inside nsp_textview_destroy\n"); */
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  if ( g_thread_self() == thmain )
-    {
-      nsp_textview_destroy_internal();
-    }
-  else
-    {
-      GAsyncQueue *queue= g_async_queue_new ();
-      g_idle_add(nsptv_idle_destroy,(gpointer) queue);
-      g_async_queue_pop(queue);
-      g_async_queue_unref(queue);
-    }
-#else
   nsp_textview_destroy_internal();
-#endif
 }
 
 /**
@@ -1960,7 +1806,6 @@ void nsp_textview_destroy(void)
  *
  **/
 
-#ifndef NSP_WITH_MAIN_GTK_THREAD
 static GMainLoop *nsp_textview_loop=NULL;
 
 static gboolean timeout_command (void *v);
@@ -1990,44 +1835,4 @@ static gboolean  timeout_command (void *v)
     }
   return TRUE;
 }
-#endif
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-
-static gint nsptv_timeout_command_thread(gpointer user_data)
-{
-  View *view =  user_data;
-  if ( checkqueue_nsp_command() == TRUE)
-    {
-      nsp_textview_awake_for_text(view);
-    }
-  return TRUE;
-}
-
-static void nsp_textview_wait_for_text(View *view)
-{
-  guint timer;
-  /* wait for text entered in textview or command generated by a callback */
-  timer= g_timeout_add(100,  (GtkFunction) nsptv_timeout_command_thread,view);
-  g_async_queue_pop(view->read_queue);
-  g_source_remove(timer);
-}
-
-static void nsp_textview_awake_for_text(View *view)
-{
-  int x=0;
-  g_async_queue_push(view->read_queue,&x);
-}
-
-static void nsp_textview_wait_for_end_print_text(View *view)
-{
-  g_async_queue_pop(view->write_queue);
-}
-
-static void nsp_textview_awake_for_end_print_text(View *view)
-{
-  int x=0;
-  g_async_queue_push(view->write_queue,&x);
-}
-
-#endif

@@ -446,12 +446,7 @@ let type_tmpl_4_gtk name =
    \n\
    \nint %s_Interf(int i, Stack stack, int rhs, int opt, int lhs)\
    \n{\
-   \n#ifdef NSP_WITH_MAIN_GTK_THREAD\
-   \n  return nsp_interface_executed_in_main_thread(i,%s_func[i].fonc,\
-   \n  					       &stack,rhs,opt,lhs);\
-   \n#else\
    \n  return (*(%s_func[i].fonc))(stack,rhs,opt,lhs);\
-   \n#endif\
    \n}\
    \n\
    \n/* used to walk through the interface table \
@@ -461,7 +456,7 @@ let type_tmpl_4_gtk name =
    \n{\
    \n  *fname = %s_func[i].name;\
    \n  *f = %s_func[i].fonc;\
-   \n}\n" name name name name name name name
+   \n}\n" name name name name name name
 ;;
 
 let ftable_init =

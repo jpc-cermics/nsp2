@@ -30717,12 +30717,7 @@ static OpTab gio_func[]={
 
 int gio_Interf(int i, Stack stack, int rhs, int opt, int lhs)
 {
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  return nsp_interface_executed_in_main_thread(i,gio_func[i].fonc,
-  					       &stack,rhs,opt,lhs);
-#else
   return (*(gio_func[i].fonc))(stack,rhs,opt,lhs);
-#endif
 }
 
 /* used to walk through the interface table 

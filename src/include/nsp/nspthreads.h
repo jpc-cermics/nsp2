@@ -12,15 +12,6 @@
 
 typedef void (nsp_main_thread_func)(void *data);
 
-/* should be moved in config.h */
-#if 0
-#define NSP_WITH_MAIN_GTK_THREAD 
-#endif
-
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-extern GThread *thread1,*thread2,*thmain;
-#endif 
-
 extern int nsp_check_threads(const char *str);
 extern int nsp_in_main_thread(void);
 extern void nsp_executed_in_main_thread(nsp_main_thread_func *f, void *data);

@@ -57,48 +57,25 @@ extern int nsp_open_webkit_window (const gchar *help_path,const gchar *locale,co
 static int nsp_help_topic(const char *topic,char *buf);
 static int nsp_help_browser_internal(char *mandir,char *locale,char *help_file);
 
-typedef struct _nsp_webkit_data nsp_webkit_data;
-struct _nsp_webkit_data {GAsyncQueue *queue;int ans; char *mandir,*locale,*help_file;};
-
-/* utility function for nsp_help_browser  */
-
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static gboolean nsp_help_browser_idle(gpointer user_data)
-{
-  nsp_webkit_data *data = user_data;
-  data->ans= nsp_help_browser(data->mandir,data->locale,data->help_file);
-  g_async_queue_push(data->queue,data);
-  return FALSE;
-}
-#endif
-
-/* It is safe to call this function from
- * non gtk thread.
+/* nsp_help_browser can be called by an interpreter running in a
+ * thread (help keyword in Eval.c): the browser is then opened by the
+ * gtk main thread.
  */
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
+typedef struct { char *mandir,*locale,*help_file; int ans; } nsp_help_browser_call;
+
+static void nsp_help_browser_exec(void *data)
+{
+  nsp_help_browser_call *c = data;
+  c->ans = nsp_help_browser_internal(c->mandir,c->locale,c->help_file);
+}
+
 int nsp_help_browser(char *mandir,char *locale,char *help_file)
 {
-  if (  g_thread_self() == nsp_gtk_main_thread())
-    {
-      return nsp_help_browser_internal(mandir,locale,help_file);
-    }
-  else
-    {
-      nsp_webkit_data data = {g_async_queue_new (),0,mandir,locale,help_file};
-      g_idle_add(nsp_help_browser_idle,(gpointer) &data);
-      g_async_queue_pop(data.queue);
-      g_async_queue_unref(data.queue);
-      return data.ans;
-    }
-  return 0;
+  nsp_help_browser_call c = {mandir,locale,help_file,0};
+  nsp_executed_in_main_thread(nsp_help_browser_exec,&c);
+  return c.ans;
 }
-#else
-int nsp_help_browser(char *mandir,char *locale,char *help_file)
-{
-  return nsp_help_browser_internal(mandir,locale,help_file);
-}
-#endif
 
 
 

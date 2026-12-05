@@ -237,9 +237,5 @@ int nsp_method_executed_in_main_thread(NspObject *Ob, nsp_method f,Stack *stack,
 
 GThread *nsp_gtk_main_thread(void)
 {
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  return thmain;
-#else
   return nsp_interp_main_thread();
-#endif
 }

@@ -41,14 +41,12 @@
 
 extern __thread int frames_search_inhibit;
 
-#ifndef NSP_WITH_MAIN_GTK_THREAD
 NspList   *Datas = NULLLIST; /* contains the list of frames */
 NspObject *Reserved= NULLOBJ;/* used to fill stack with non empty object */
 NspObject *Null = NULLOBJ;   /* Direct access to %null */
 NspFrame  *GlobalFrame = NULLFRAME; /* Direct access to GlobalFrame */
 NspFrame  *ConstantFrame = NULLFRAME; /* Direct access to constants */
 NspFrame  *TopFrame = NULLFRAME; /* Direct access to top */
-#endif
 
 static int nsp_constant_frame(nsp_datas *data,int argc, char **argv);
 static int nsp_frame_replace_object1(nsp_datas *data, NspObject *A,int local_id);
@@ -71,23 +69,17 @@ int nsp_init_frames(void *user_data,int argc, char **argv)
   /* A List of frames */
   if (((*data) = calloc(1, sizeof(nsp_datas)))== NULL) return FAIL;
   if (((*data)->L =nsp_list_create("datas")) ==NULLLIST ) return FAIL;
-#ifndef NSP_WITH_MAIN_GTK_THREAD
   if ( Datas == NULLLIST ) Datas = (*data)->L;
-#endif
   /* The GlobalFrame is not stored in Datas */
   if (((*data)->GlobalFrame=nsp_frame_create("global",NULL))== NULLFRAME) return FAIL;
-#ifndef NSP_WITH_MAIN_GTK_THREAD
   if ( GlobalFrame == NULLFRAME ) GlobalFrame=(*data)->GlobalFrame;
-#endif
   /* The constant frame: ConstantFramecan be used for direct access */
   if ( nsp_constant_frame(*data,argc,argv) == FAIL)  return FAIL;
   /* the top level frame */
   if (( frame=nsp_frame_create("top",NULL))== NULLFRAME) return FAIL;
   /* Direct access to toplevel frame */
   (*data)->TopFrame = frame;
-#ifndef NSP_WITH_MAIN_GTK_THREAD
   if ( TopFrame == NULLFRAME ) TopFrame = (*data)->TopFrame;
-#endif
   if ( nsp_list_store((*data)->L,(NspObject *) (*data)->TopFrame,1) == FAIL) return FAIL;
   return OK;
 }
@@ -142,9 +134,7 @@ static int nsp_constant_frame(nsp_datas *data,int argc, char **argv)
   if (( frame=nsp_frame_create("constants",NULL))== NULLFRAME) return FAIL;
   /* Direct access to constants */
   data->ConstantFrame=frame;
-#ifndef NSP_WITH_MAIN_GTK_THREAD
   if ( ConstantFrame == NULLFRAME ) ConstantFrame = data->ConstantFrame;
-#endif
   /* store the new frame in Datas */
   if ( nsp_list_store(data->L,(NspObject *)data->ConstantFrame,1) == FAIL ) return FAIL;
   /* Create first Object in the initial frame */
@@ -168,9 +158,7 @@ static int nsp_constant_frame(nsp_datas *data,int argc, char **argv)
   /* used for list element deletion */
   if ((O =nsp_create_empty_matrix_object("%null"))==NULLOBJ) return FAIL;
   data->Null = O; nsp_frame_replace_object1(data,O,-1);
-#ifndef NSP_WITH_MAIN_GTK_THREAD
   if ( Null == NULLOBJ ) Null = data->Null;
-#endif
   /* %i */
   if ((O =nsp_complexi_object_("%i"))==NULLOBJ) return FAIL;
   nsp_frame_replace_object1(data,O,-1);
@@ -180,9 +168,7 @@ static int nsp_constant_frame(nsp_datas *data,int argc, char **argv)
   nsp_frame_replace_object1(data,O,-1);
   /* reserved */
   if ((data->Reserved =nsp_create_empty_matrix_object("@keep@"))==NULLOBJ) return FAIL;
-#ifndef NSP_WITH_MAIN_GTK_THREAD
   if ( Reserved == NULLOBJ ) Reserved = data->Reserved;
-#endif
   /* flag to know that we are using nsp !! */
   if ((O =nsp_create_true_object("%nsp"))==NULLOBJ) return FAIL;
   nsp_frame_replace_object1(data,O,-1);

@@ -60,25 +60,8 @@ static void nsp_syntax (char *badOption) ;
 static void set_nsp_home_env(char *nsp_abs_path);
 static int nsp_execute_command_for_extension(const char *command_fmt,const char *fname,const char *error_fmt,int *ret);
 
-/* this is for a threaded main in nsp: still experimental */
-
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static void *nsp_top_level_loop_thread(void *args);
-GThread *thread1=NULL,*thread2= NULL,*thmain=NULL;
-#endif
-
-typedef struct _nsp_thread_data nsp_thread_data;
-struct _nsp_thread_data {
-  int argc;
-  char **argv;
-};
-
 int nsp_init_and_loop(int argc, char **argv,int loop)
 {
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  GError *error = NULL;
-  nsp_thread_data data={argc,argv};
-#endif
   int use_stdlib = TRUE;
   char *initial_script = NULL;
   char *initial_code = NULL;
@@ -104,12 +87,7 @@ int nsp_init_and_loop(int argc, char **argv,int loop)
   /* Initialize macro hash table */
   nsp_init_macro_table();
   /* Initialize evaluation stack */
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-  thmain = g_thread_self();
-  nsp_new_interp(thmain,argc,argv);
-#else
   nsp_new_interp(NULL,argc,argv);
-#endif
   /* set default error function */
   SetScilabErrorIO(NULL);
   /* MPI */
@@ -366,60 +344,13 @@ int nsp_init_and_loop(int argc, char **argv,int loop)
    * i.e RET_ABORT should not stop.
    */
 
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-#if GLIB_CHECK_VERSION (2,32,0)
-  if (! (thread1= g_thread_try_new("thread1",nsp_top_level_loop_thread,&data, &error)))
-    {
-      g_printerr ("Failed to create thread: %s\n", error->message);
-      return 1;
-    }
-  if (!(thread2=g_thread_try_new("thread2",nsp_top_level_loop_thread,&data, &error)))
-    {
-      g_printerr ("Failed to create thread: %s\n", error->message);
-      return 1;
-    }
-#else
-  if (! (thread1= g_thread_create(nsp_top_level_loop_thread,&data, FALSE, &error)))
-    {
-      g_printerr ("Failed to create thread: %s\n", error->message);
-      return 1;
-    }
-  if (!(thread2=g_thread_create(nsp_top_level_loop_thread,&data, FALSE, &error)))
-    {
-      g_printerr ("Failed to create thread: %s\n", error->message);
-      return 1;
-    }
-#endif
-  /* enter the GTK main loop */
-  gtk_main();
-#else
   while (1)
     {
       if (  nsp_parse_eval_from_std(TRUE) == 0) break;
     }
-#endif
   sci_clear_and_exit(0);
   return 0;
 }
-
-#ifdef NSP_WITH_MAIN_GTK_THREAD
-static void *nsp_top_level_loop_thread(void *args)
-{
-  nsp_thread_data *data= args;
-  int rep;
-  nsp_new_interp(g_thread_self(),data->argc,data->argv);
-  while (1)
-    {
-      /* FIXME : this is too much but we have to protect gtk_calls
-       * gdk_threads_enter() etc.... should be moved in other places
-       */
-      rep = nsp_parse_eval_from_std(TRUE);
-      if (  rep == 0) break;
-    }
-  sci_clear_and_exit(0);
-  return NULL;
-}
-#endif
 
 /*
  * nsp is called from texmacs ?
