@@ -11,6 +11,10 @@
   - Bruno Pinçon 
   - François Delebecque 
   - many others for used libraries
+
+Since November 2026, the current updates of nsp (Windows cross-compilation,
+GTK3 cleanup and preparation for GTK4, threads, console) are made with the
+help of Claude, the AI assistant of Anthropic (through Claude Code).
   
 
 
