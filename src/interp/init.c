@@ -57,7 +57,7 @@ static char *ProgramName = NULL;
 
 static void set_nsp_env (void);
 static void nsp_syntax (char *badOption) ;
-static void set_nsp_home_env(char *nsp_abs_path);
+static void set_nsp_home_env(const char *nsp_abs_path);
 static int nsp_execute_command_for_extension(const char *command_fmt,const char *fname,const char *error_fmt,int *ret);
 
 int nsp_init_and_loop(int argc, char **argv,int loop)
@@ -511,7 +511,13 @@ static void set_nsp_env (void)
   /* SCI  */
   if ((p1 = nsp_getenv ("SCI")) != (char *) 0)
     {
-      nsp_setenv("NSP",p1);
+      /* copy: p1 points to the environment which nsp_setenv can change */
+      char *sci = strdup(p1);
+      if ( sci == NULL ) return;
+      nsp_setenv("NSP",sci);
+      /* be sure that home exists (SCI is set by the nsp script) */
+      set_nsp_home_env(sci);
+      free(sci);
       return;
     }
   /* we should check here if path is absolute or not
@@ -549,7 +555,7 @@ static void set_nsp_env (void)
 
 /* this is for WIN32 */
 
-static void set_nsp_home_env(char *nsp_abs_path)
+static void set_nsp_home_env(const char *nsp_abs_path)
 {
 #ifdef WIN32
   int k;

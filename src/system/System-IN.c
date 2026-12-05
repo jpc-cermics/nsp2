@@ -648,6 +648,7 @@ static int int_get_current_exec_file(Stack stack,int rhs,int opt,int lhs)
 #ifdef WIN32 
 extern function  int_nsp_query_registry;
 extern function  int_nsp_iswow64;
+extern function  int_nsp_iswine;
 #else 
 
 int int_nsp_query_registry(Stack stack,int rhs,int opt,int lhs)
@@ -662,6 +663,18 @@ int int_nsp_iswow64(Stack stack,int rhs,int opt,int lhs)
   CheckLhs(0,0);
   if ( nsp_move_boolean(stack,1,FALSE) ==FAIL) return RET_BUG;
   return 1;
+}
+
+int int_nsp_iswine(Stack stack,int rhs,int opt,int lhs)
+{
+  CheckStdRhs(0,0);
+  CheckLhs(0,2);
+  if ( nsp_move_boolean(stack,1,FALSE) ==FAIL) return RET_BUG;
+  if ( lhs == 2 )
+    {
+      if ( nsp_move_string(stack,2,"",-1) ==FAIL) return RET_BUG;
+    }
+  return Max(lhs,1);
 }
 
 #endif 
@@ -728,6 +741,7 @@ static int int_write_history(Stack stack,int rhs,int opt,int lhs)
 static OpTab System_func[]={
   {"registry", int_nsp_query_registry },
   {"iswow64", int_nsp_iswow64 },
+  {"iswine", int_nsp_iswine },
   {"localtime", int_localtime},
   {"chdir", int_syscd},
   {"getcwd", int_pwd},

@@ -16,7 +16,12 @@ endif
 
 .PHONY : scilex-lib 
 
-all:: scilex-lib bin/scilex @CROSS_POPULATE@
+# the populate step (cross compilation) is redone only when the executables
+# or bin/libnsp.dll changed, through a stamp file; "make cross-populate"
+# forces it (for example after an update of the msys2 packages).
+CROSS_POPULATE_STAMP=$(if $(strip @CROSS_POPULATE@),bin/.cross-populate)
+
+all:: scilex-lib bin/scilex $(CROSS_POPULATE_STAMP)
 
 # can be used to recreate all the .a 
 # 
@@ -225,8 +230,17 @@ shared:
 # libraries, etc, share etc....
 # Only usefull for 
 
+.PHONY: cross-populate
+
 cross-populate:
 	@./config/@CROSS_COPIER@ @NSP_HOST_TYPE@ @CROSS_VERSION@
+	@touch bin/.cross-populate
+
+bin/.cross-populate: bin/scilex bin/libnsp.dll config/@CROSS_COPIER@
+	@$(MAKE) --no-print-directory cross-populate
+
+distclean::
+	@$(RM) bin/.cross-populate
 
 # tag the repository
 
