@@ -23,6 +23,7 @@
 #include <stdlib.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
@@ -166,15 +167,25 @@ delete_event(GtkWidget *window, GdkEvent *event, gpointer terminal)
   /* printf("quit delete_event\n"); */
 }
 
-/* called when calling quit or exit in nsp 
- * take care : no int status as second argument 
+/* exit status of the child (nsp), returned by zterm */
+
+static int child_exit_status = 0;
+
+/* called when calling quit or exit in nsp
+ * status is the wait status of the child: it was previously
+ * received as the window argument which crashed zterm
+ * when nsp exited with a non zero status.
  */
 
 static void
-child_exited(GtkWidget *terminal, gpointer window)
+child_exited(VteTerminal *terminal, int status, gpointer window)
 {
   const int tag =GPOINTER_TO_INT( g_object_get_data (G_OBJECT (terminal), "info"));
   /* printf("Inside child_exited\n"); */
+  if (WIFEXITED(status))
+    child_exit_status = WEXITSTATUS(status);
+  else if (WIFSIGNALED(status))
+    child_exit_status = 128 + WTERMSIG(status);
   g_object_set_data (G_OBJECT (terminal), "info",GINT_TO_POINTER (FALSE));
   destroy_and_quit(VTE_TERMINAL (terminal), window, tag);
   /* printf("quit child_exited\n"); */
@@ -1537,7 +1548,7 @@ main(int argc, char **argv)
       sleep(60);
     }
   }
-  return 0;
+  return child_exit_status;
 }
 
 #if VTE_CHECK_VERSION(0,38,0)
