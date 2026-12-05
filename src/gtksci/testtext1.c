@@ -35,6 +35,10 @@
 #include <setjmp.h>
 #include <signal.h>
 #include <unistd.h> /* for isatty */
+#ifndef _WIN32
+#include <fcntl.h>
+#include <poll.h>
+#endif
 #include <readline/readline.h>
 #include <readline/history.h>
 
@@ -113,6 +117,9 @@ static void    readline_textview(Tokenizer *T,char *prompt, char *buffer,
 				 int *buf_size, int *len_line, int *eof);
 static int     nsp_print_to_textview(const char *fmt, va_list ap);
 static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list ap);
+static void nsptv_insert_text(View *view,const char *text);
+static void nsptv_stdout_drain(View *view);
+static void nsptv_stdout_redirect(void);
 static View *nsptv_get_view(const char *str);
 
 static void    nsp_textview_gtk_main(void);
@@ -1477,14 +1484,27 @@ static int  nsp_print_to_textview(const char *fmt, va_list ap)
 
 static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list ap)
 {
-  char buf[1025];
+  gchar *str = g_strdup_vprintf(fmt,ap);
+  int n = strlen(str);
+  /* output written on stdout/stderr (C code, shell commands) before */
+  nsptv_stdout_drain(view);
+  nsptv_insert_text(view,str);
+  g_free(str);
+  return n;
+}
+
+/* insert text at the end of the textview, color escape codes
+ * "\033[3%dm" ... "\033[0m" are converted to tags.
+ */
+
+static void nsptv_insert_text(View *view,const char *text)
+{
   const int ncolor=5;
   static int xtag = FALSE;
   static GtkTextTag *color_tags[5], *tag = NULL;
   GtkTextIter start, end;
-  int n;
-  char *lbuf = buf ;
-  /*fprintf(stderr," nsp_print_to_textview\n");*/
+  gchar *valid = g_utf8_make_valid(text,-1);
+  char *lbuf = valid ;
   if ( xtag == FALSE )
     {
       int i;/* {8,{9,{7,{6,{7,{2,8}}}}}} */
@@ -1494,15 +1514,15 @@ static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list a
 						    "foreground", cnames[i] , NULL);
       xtag = TRUE;
     }
-  n= vsnprintf(buf,1024 , fmt, ap );
   gtk_text_buffer_get_bounds (view->buffer->buffer, &start, &end);
-#if 1
   while (1)
     {
       if ( *lbuf == '\0') break;
       if ( *lbuf == '\033')
 	{
 	  /* ignore colors code : "\033[%dm(%d,%d)\033[0m",col,i+1,j+1); */
+	  if ( lbuf[1] == '\0' || lbuf[2] == '\0' || lbuf[3] == '\0'
+	       || ( lbuf[3] != 'm' && lbuf[4] == '\0')) break;
 	  lbuf = lbuf + 3;
 	  if (*lbuf != 'm')
 	    {
@@ -1536,9 +1556,7 @@ static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list a
 	  lbuf += count;
 	}
     }
-#else
-  gtk_text_buffer_insert (view->buffer->buffer, &end,buf,-1);
-#endif
+  g_free(valid);
 
   if ( view->buffer->mark == NULL)
     view->buffer->mark = gtk_text_buffer_create_mark (view->buffer->buffer, NULL, &end, TRUE);
@@ -1551,7 +1569,6 @@ static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list a
   gtk_text_buffer_apply_tag (view->buffer->buffer,
 			     view->buffer->not_editable_tag,
 			     &start, &end);
-  return n;
 }
 
 /* should be used in the threaded version
@@ -1564,12 +1581,155 @@ static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list a
  */
 
 
+/*
+ * Output written directly on stdout/stderr (printf in C or Fortran
+ * code, solvers, shell commands started by system(), gtk warnings)
+ * is redirected to the textview: file descriptors 1 and 2 are
+ * redirected to a pipe which is emptied by a reader thread in a
+ * buffer (the thread never uses gtk, and writers are never blocked
+ * by a full pipe while the main thread is busy). The buffer is
+ * inserted in the textview by the main thread before each nsp output
+ * and before each prompt (to keep the order) and by an idle function
+ * for output produced while nsp is waiting.
+ * Set the environment variable NSP_NO_STDOUT_REDIRECT to disable it.
+ */
+
+#ifndef _WIN32
+
+static int nsptv_out_fd = -1;          /* read end of the pipe */
+static GString *nsptv_out_buf = NULL;  /* data read and not yet inserted */
+static GMutex nsptv_out_lock;
+static gint nsptv_out_idle = 0;        /* TRUE when an idle is scheduled */
+
+/* read what is available in the pipe (non blocking), lock held */
+
+static void nsptv_stdout_read_locked(void)
+{
+  char buf[4096];
+  ssize_t n;
+  while ((n = read(nsptv_out_fd,buf,sizeof(buf))) > 0)
+    g_string_append_len(nsptv_out_buf,buf,n);
+}
+
+static gboolean nsptv_stdout_idle(gpointer data)
+{
+  View *view = nsptv_get_view("nsptv_stdout_idle");
+  g_atomic_int_set(&nsptv_out_idle,0);
+  if ( view != NULL) nsptv_stdout_drain(view);
+  return FALSE;
+}
+
+static gpointer nsptv_stdout_reader(gpointer data)
+{
+  struct pollfd pfd = { nsptv_out_fd, POLLIN, 0};
+  while (1)
+    {
+      if ( poll(&pfd,1,-1) < 0 )
+	{
+	  if ( errno == EINTR ) continue;
+	  break;
+	}
+      if ( !(pfd.revents & POLLIN) ) break; /* POLLHUP, POLLERR */
+      g_mutex_lock(&nsptv_out_lock);
+      nsptv_stdout_read_locked();
+      g_mutex_unlock(&nsptv_out_lock);
+      if ( g_atomic_int_compare_and_exchange(&nsptv_out_idle,0,1) )
+	g_idle_add(nsptv_stdout_idle,NULL);
+    }
+  return NULL;
+}
+
+static void nsptv_stdout_redirect(void)
+{
+  int fds[2];
+  if ( nsptv_out_fd >= 0 || g_getenv("NSP_NO_STDOUT_REDIRECT") != NULL) return;
+  fflush(stdout);
+  fflush(stderr);
+  if ( pipe(fds) != 0 ) return;
+  if ( dup2(fds[1],1) < 0 || dup2(fds[1],2) < 0 )
+    {
+      close(fds[0]);
+      close(fds[1]);
+      return;
+    }
+  close(fds[1]);
+  /* the read end is not inherited by commands started by nsp */
+  fcntl(fds[0],F_SETFD,FD_CLOEXEC);
+  fcntl(fds[0],F_SETFL,O_NONBLOCK);
+  /* stdout is no more a terminal: keep it line buffered */
+  setvbuf(stdout,NULL,_IOLBF,0);
+  nsptv_out_buf = g_string_new(NULL);
+  nsptv_out_fd = fds[0];
+  g_thread_unref(g_thread_new("nsp-stdout",nsptv_stdout_reader,NULL));
+}
+
+/* remove ANSI escape sequences (ESC [ parameters final-byte) */
+
+static void nsptv_strip_ansi(gchar *str)
+{
+  gchar *r = str, *w = str;
+  while ( *r != '\0' )
+    {
+      if ( r[0] == '\033' && r[1] == '[' )
+	{
+	  r += 2;
+	  while ( *r != '\0' && !( *r >= 0x40 && *r <= 0x7e)) r++;
+	  if ( *r != '\0') r++;
+	}
+      else
+	*w++ = *r++;
+    }
+  *w = '\0';
+}
+
+/* insert in the textview what was written on stdout/stderr
+ * (main thread).
+ */
+
+static void nsptv_stdout_drain(View *view)
+{
+  const gchar *end;
+  gchar *text;
+  gsize len;
+  if ( nsptv_out_fd < 0 ) return;
+  fflush(stdout);
+  fflush(stderr);
+  g_mutex_lock(&nsptv_out_lock);
+  nsptv_stdout_read_locked();
+  /* keep an incomplete utf8 sequence at the end for the next call */
+  len = nsptv_out_buf->len;
+  if ( ! g_utf8_validate(nsptv_out_buf->str,len,&end)
+       && len - (end - nsptv_out_buf->str) < 4
+       && g_utf8_get_char_validated(end,len - (end - nsptv_out_buf->str)) == (gunichar) -2 )
+    len = end - nsptv_out_buf->str;
+  if ( len == 0 )
+    {
+      g_mutex_unlock(&nsptv_out_lock);
+      return;
+    }
+  text = g_strndup(nsptv_out_buf->str,len);
+  g_string_erase(nsptv_out_buf,0,len);
+  g_mutex_unlock(&nsptv_out_lock);
+  nsptv_strip_ansi(text);
+  if ( text[0] != '\0') nsptv_insert_text(view,text);
+  g_free(text);
+}
+
+#else
+
+static void nsptv_stdout_redirect(void) {}
+static void nsptv_stdout_drain(View *view) {}
+
+#endif
+
 /* write the prompt prompt in textview */
 
 static void nsp_insert_prompt(View *view,const char *prompt)
 {
   GtkTextBuffer *buffer;
   GtkTextIter start, end;
+  /* output of the last command written on stdout/stderr */
+  nsptv_stdout_drain(view);
   buffer = view->buffer->buffer;
   gtk_text_buffer_get_bounds (buffer, &start, &end);
   /* scroll to be sure that the prompt will be visible */
@@ -1607,6 +1767,7 @@ View *nsp_create_main_text_view_(void)
   SetScilabIO(nsp_print_to_textview);
   nsp_set_getchar_fun(Xorgetchar_textview);
   nsp_set_readline_fun(readline_textview);
+  nsptv_stdout_redirect();
   return view;
 }
 
