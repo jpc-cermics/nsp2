@@ -120,6 +120,8 @@ static int  nsp_print_to_textview_internal(View *view,const char *fmt, va_list a
 static void nsptv_insert_text(View *view,const char *text);
 static void nsptv_stdout_drain(View *view);
 static void nsptv_stdout_redirect(void);
+static void nsptv_font_init(View *view);
+static gboolean nsptv_font_key(GdkEventKey *event);
 static View *nsptv_get_view(const char *str);
 
 static void    nsp_textview_gtk_main(void);
@@ -455,6 +457,9 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
   View *view= xdata;
   char *str;
   view_history *data  = view->view_history;
+
+  /* Ctrl+plus, Ctrl+minus, Ctrl+0: font size */
+  if ( nsptv_font_key(event) ) return TRUE;
 
   /* delete extra info added by completion  */
   nsptv_delete_completion_infos(view);
@@ -1417,6 +1422,7 @@ static View *nsptv_create_view (Buffer *buffer)
                                GTK_WRAP_CHAR); /* GTK_WRAP_WORD */
 
   gtk_text_view_set_monospace (GTK_TEXT_VIEW (view->text_view), TRUE);
+  nsptv_font_init(view);
   gtk_container_set_border_width (GTK_CONTAINER (view->text_view), 5);
 
   g_signal_connect (view->text_view,
@@ -1721,6 +1727,142 @@ static void nsptv_stdout_redirect(void) {}
 static void nsptv_stdout_drain(View *view) {}
 
 #endif
+
+/*
+ * Font of the textview console.
+ * - family: given by the environment variable NSP_CONSOLE_FONT
+ *   (a pango font description, e.g. "Monospace 12", set by
+ *   bin/nsp -font), default "Monospace";
+ * - size: the size saved in the user configuration file
+ *   (g_get_user_config_dir()/nsp/console.ini, group console,
+ *   key font-size) when it exists, else the size of NSP_CONSOLE_FONT,
+ *   else the size of the gtk interface font.
+ * Ctrl+plus/Ctrl+minus change the size (which is saved) and Ctrl+0
+ * goes back to the default size (the saved size is removed).
+ */
+
+static GtkCssProvider *nsptv_font_provider = NULL;
+static gchar *nsptv_font_family = NULL;
+static double nsptv_font_default_size = 11;
+static double nsptv_font_size = 11;
+
+static gchar *nsptv_font_config_file(void)
+{
+  return g_build_filename(g_get_user_config_dir(),"nsp","console.ini",NULL);
+}
+
+/* saves size (or removes the saved size when size <= 0) */
+
+static void nsptv_font_save_size(double size)
+{
+  gchar *file = nsptv_font_config_file(), *dir, *data;
+  GKeyFile *kf = g_key_file_new();
+  g_key_file_load_from_file(kf,file,G_KEY_FILE_KEEP_COMMENTS,NULL);
+  if ( size > 0 )
+    g_key_file_set_double(kf,"console","font-size",size);
+  else
+    g_key_file_remove_key(kf,"console","font-size",NULL);
+  dir = g_path_get_dirname(file);
+  g_mkdir_with_parents(dir,0700);
+  data = g_key_file_to_data(kf,NULL,NULL);
+  g_file_set_contents(file,data,-1,NULL);
+  g_free(data);
+  g_free(dir);
+  g_key_file_free(kf);
+  g_free(file);
+}
+
+static double nsptv_font_saved_size(void)
+{
+  gchar *file = nsptv_font_config_file();
+  GKeyFile *kf = g_key_file_new();
+  double size = 0;
+  GError *error = NULL;
+  if ( g_key_file_load_from_file(kf,file,G_KEY_FILE_NONE,NULL) )
+    {
+      size = g_key_file_get_double(kf,"console","font-size",&error);
+      if ( error != NULL ) { g_error_free(error); size = 0;}
+    }
+  g_key_file_free(kf);
+  g_free(file);
+  return size;
+}
+
+static void nsptv_font_apply(void)
+{
+  gchar *css, size[G_ASCII_DTOSTR_BUF_SIZE];
+  if ( nsptv_font_provider == NULL ) return;
+  /* locale independent decimal point */
+  g_ascii_formatd(size,sizeof(size),"%.1f",nsptv_font_size);
+  css = g_strdup_printf("textview { font-family: \"%s\"; font-size: %spt; }",
+			nsptv_font_family,size);
+  gtk_css_provider_load_from_data(nsptv_font_provider,css,-1,NULL);
+  g_free(css);
+}
+
+static void nsptv_font_init(View *view)
+{
+  const char *env = g_getenv("NSP_CONSOLE_FONT");
+  PangoFontDescription *desc;
+  gchar *gtk_font = NULL;
+  double saved;
+  /* default size: size of the gtk interface font */
+  g_object_get(gtk_settings_get_default(),"gtk-font-name",&gtk_font,NULL);
+  if ( gtk_font != NULL )
+    {
+      desc = pango_font_description_from_string(gtk_font);
+      if ( pango_font_description_get_size(desc) > 0 )
+	nsptv_font_default_size = (double) pango_font_description_get_size(desc)/PANGO_SCALE;
+      pango_font_description_free(desc);
+      g_free(gtk_font);
+    }
+  nsptv_font_family = g_strdup("Monospace");
+  if ( env != NULL && env[0] != '\0' )
+    {
+      desc = pango_font_description_from_string(env);
+      if ( pango_font_description_get_family(desc) != NULL )
+	{
+	  g_free(nsptv_font_family);
+	  nsptv_font_family = g_strdup(pango_font_description_get_family(desc));
+	}
+      if ( pango_font_description_get_size(desc) > 0 )
+	nsptv_font_default_size = (double) pango_font_description_get_size(desc)/PANGO_SCALE;
+      pango_font_description_free(desc);
+    }
+  saved = nsptv_font_saved_size();
+  nsptv_font_size = ( saved > 0 ) ? saved : nsptv_font_default_size;
+  nsptv_font_provider = gtk_css_provider_new();
+  gtk_style_context_add_provider(gtk_widget_get_style_context(view->text_view),
+				 GTK_STYLE_PROVIDER(nsptv_font_provider),
+				 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  nsptv_font_apply();
+}
+
+/* Ctrl+plus, Ctrl+minus, Ctrl+0 */
+
+static gboolean nsptv_font_key(GdkEventKey *event)
+{
+  if ( !(event->state & GDK_CONTROL_MASK) || nsptv_font_provider == NULL ) return FALSE;
+  switch ( event->keyval )
+    {
+    case GDK_KEY(plus): case GDK_KEY(equal): case GDK_KEY(KP_Add):
+      nsptv_font_size = MIN(nsptv_font_size + 1, 72);
+      nsptv_font_save_size(nsptv_font_size);
+      break;
+    case GDK_KEY(minus): case GDK_KEY(KP_Subtract):
+      nsptv_font_size = MAX(nsptv_font_size - 1, 6);
+      nsptv_font_save_size(nsptv_font_size);
+      break;
+    case GDK_KEY(0): case GDK_KEY(KP_0):
+      nsptv_font_size = nsptv_font_default_size;
+      nsptv_font_save_size(0);
+      break;
+    default:
+      return FALSE;
+    }
+  nsptv_font_apply();
+  return TRUE;
+}
 
 /* write the prompt prompt in textview */
 

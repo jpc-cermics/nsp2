@@ -221,6 +221,9 @@ fi
 
 if test -n "$fontname"; then
     zterm_args="$zterm_args -f $fontname"
+    # font of the textview console (-tv)
+    NSP_CONSOLE_FONT="$fontname"
+    export NSP_CONSOLE_FONT
 fi
 
 if test -n "$history"; then
