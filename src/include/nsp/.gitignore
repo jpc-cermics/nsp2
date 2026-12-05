@@ -3,3 +3,4 @@ config.h.in
 shext.h
 version.h
 stamp-h1
+machine.h

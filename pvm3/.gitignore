@@ -2,3 +2,4 @@ LINUX
 LINUXX86_64
 Makefile
 Makefile.aimk
+conf/LINUXX86_64.def
