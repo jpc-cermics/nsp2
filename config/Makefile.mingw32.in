@@ -54,6 +54,9 @@ bin/scilex-static : scilex-lib
 	@$(FC)  $(FFLAGS) -o $@ src/interp/lsci.o \
 		$(LIBS) $(EXTERNLIBS) $(FC_LDFLAGS) $(WIN32LIBS)
 
+distclean::
+	@$(RM) bin/*.dll bin/*.exe bin/libnsp.def bin/libnsp.dll.a bin/libnsp.lib
+
 
 
 
