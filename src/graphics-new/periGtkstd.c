@@ -1831,131 +1831,6 @@ static void nsp_configure_wait(BCG *dd)
   DEBUG_GRAPHICS(Sciprintf("quit: nsp_configure_wait\n"));
 }
 
-/**
- * expose_event_new:
- * @widget:
- * @event:
- * @data:
- *
- * used with Gtk+2 
- *
- * Returns:
- **/
-
-#if defined(PERICAIRO)
-
-static gint expose_event_new(GtkWidget *widget, GdkEventExpose *event, gpointer data)
-{
-  GdkRectangle *rect;
-  BCG *dd = (BCG *) data;
-  g_return_val_if_fail(dd != NULL, FALSE);
-  g_return_val_if_fail(dd->private->drawing != NULL, FALSE);
-  g_return_val_if_fail(GTK_IS_DRAWING_AREA(dd->private->drawing), FALSE);
-
-  DEBUG_GRAPHICS(Sciprintf("Expose event\n"));
-  /*
-   * redraw rectangle:
-   * here we use dd->private->invalidated and not
-   * event because event is clipped to the visible
-   * part of the drawing area and we want to keep
-   * also correct drawing in hidden part of the
-   * drawing area since we use a backing store pixbuf.
-   */
-  rect = ( event != NULL) ? &dd->private->invalidated : NULL;
-
-  if( dd->private->resize != 0)
-    {
-      /* we need to resize the pixmap used for drawing
-       */
-      dd->private->resize = 0;
-      if ( dd->private->pixmap) cairo_surface_destroy(dd->private->pixmap);
-      
-      dd->private->pixmap = gdk_window_create_similar_surface (gtk_widget_get_window(dd->private->drawing),
-							       CAIRO_CONTENT_COLOR,
-							       dd->CWindowWidth, dd->CWindowHeight);
-      /* update drawable */
-      if ( dd->CurPixmapStatus == 0 ) dd->private->drawable = dd->private->pixmap;
-      if ( dd->private->cairo_pixmap_cr != NULL) cairo_destroy (dd->private->cairo_pixmap_cr);
-      dd->private->cairo_pixmap_cr = cairo_create (dd->private->pixmap);
-      dd->private->cairo_drawable_cr = dd->private->cairo_pixmap_cr;
-      /* if we have an extra pixmap we must resize */
-      dd->graphic_engine->pixmap_resize(dd);
-      /* we want to redraw all the window */
-      dd->private->draw = TRUE;
-      rect = NULL;
-    }
-
-  if ( dd->private->draw == TRUE )
-    {
-      dd->private->draw = FALSE;
-      if (dd->figure == NULL)
-	{
-	  dd->graphic_engine->cleararea(dd,rect);
-	}
-      else
-	{
-	  /* call a new draw when necessary here */
-	  NspGraphic *G = (NspGraphic *) dd->figure ;
-	  G->type->draw(dd,G,rect,NULL);
-	}
-    }
-
-  if (event  != NULL)
-    {
-      /*
-      gdk_draw_drawable(gtk_widget_get_window(dd->private->drawing), dd->private->stdgc,
-			dd->private->pixmap,
-			event->area.x, event->area.y, event->area.x, event->area.y,
-			event->area.width, event->area.height);
-      */
-      /* uncomment to debug the drawing rectangle which is updated
-      gdk_draw_rectangle(gtk_widget_get_window(dd->private->drawing),dd->private->wgc,FALSE,
-			 event->area.x, event->area.y,
-			 event->area.width, event->area.height);
-      */
-      /*
-      cairo_set_source_surface (cr, src_surface, x_dest - x_src, y_dest - y_src);
-      cairo_rectangle (cr, x_dest, y_dest, width, height);
-      */
-      cairo_t *cr = gdk_cairo_create (gtk_widget_get_window(dd->private->drawing));
-      cairo_set_source_surface(cr,dd->private->pixmap,0,0);
-      cairo_pattern_set_extend (cairo_get_source (cr), CAIRO_EXTEND_REPEAT);
-      cairo_rectangle (cr, event->area.x, event->area.y, event->area.width, event->area.height);
-      cairo_fill (cr);
-      cairo_destroy (cr);
-    }
-  else
-    {
-      /*
-      gdk_draw_drawable(gtk_widget_get_window(dd->private->drawing), dd->private->stdgc,
-			dd->private->pixmap,
-			0,0,0,0,
-			dd->CWindowWidth, dd->CWindowHeight);
-      */
-      cairo_t *cr = gdk_cairo_create (gtk_widget_get_window(dd->private->drawing));
-      cairo_set_source_surface(cr,dd->private->pixmap,0,0);
-      cairo_pattern_set_extend (cairo_get_source (cr), CAIRO_EXTEND_REPEAT);
-      cairo_fill (cr);
-      cairo_destroy (cr);
-    }
-  /* if a zrect exists then add it on graphics  */
-  if ( dd->zrect[2] != 0 && dd->zrect[3] != 0)
-    {
-      cairo_t *cr = gdk_cairo_create (gtk_widget_get_window(dd->private->drawing));
-      cairo_rectangle (cr,dd->zrect[0],dd->zrect[1],dd->zrect[2],dd->zrect[3]);
-      cairo_stroke (cr);
-    }
-
-  dd->private->invalidated.x = 0;
-  dd->private->invalidated.y = 0;
-  dd->private->invalidated.width = 0;
-  dd->private->invalidated.height = 0;
-
-  gdk_display_sync(gdk_display_get_default());
-  return FALSE;
-}
-#endif
-
 #if defined(PERICAIRO)
 
 /* resize/create surfaces associated to the drawing widget */
@@ -2006,7 +1881,6 @@ static void nsp_drawing_invalidate_handler(GdkWindow *window, cairo_region_t *re
   if ( dd != NULL) 
     {
       dd->private->invalidated_r = r;
-      dd->private->region = region ;
     }
   else
     Sciprintf("Inside the nsp_drawing_invalidate_handler dd is null [%d,%d,%d,%d]\n",r.x,r.y,r.width,r.height);
@@ -2101,13 +1975,10 @@ static gint draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data)
 	}
     }
   
-  /* draws dd->private->pixmap to physical window 
-   * cr is dealing with clip not to draw everything.
-   * is this true when we do not use double buffering ? 
+  /* draws dd->private->pixmap to physical window: cr is clipped by
+   * gtk to the region to be repainted and the pixmap is copied in one
+   * operation (no need for gdk_window_begin_paint_region).
    */
-  if ( dd->private->region != NULL) 
-    gdk_window_begin_paint_region (gtk_widget_get_window(dd->private->drawing),
-				   dd->private->region);
   cairo_set_source_rgb(cr,
 		       dd->private->gcol_bg.red/65535.0,
 		       dd->private->gcol_bg.green/65535.0,
@@ -2115,11 +1986,6 @@ static gint draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data)
   cairo_set_source_surface(cr,dd->private->pixmap,0,0);
   cairo_rectangle (cr, 0,0, width, height);
   cairo_fill (cr);
-  if ( dd->private->region != NULL) 
-    {
-      gdk_window_end_paint(gtk_widget_get_window(dd->private->drawing));
-      dd->private->region = NULL;
-    }
   
   
 

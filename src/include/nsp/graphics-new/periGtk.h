@@ -202,7 +202,6 @@ typedef struct  _gtk_data {
   GdkRectangle invalidated;             /* used for expose_event */
   int          configured;              /* used to wait for configure event */
   cairo_rectangle_int_t invalidated_r;  /* filled in the nsp_drawing_invalidate_handler */
-  cairo_region_t *region;
 } gui_private ;
 
 
@@ -352,7 +351,6 @@ extern Gengine Gtk_gengine ;
 extern void nsp_ogl_set_view(BCG *Xgc);
 extern void create_graphic_window_menu( BCG *dd);
 extern void start_sci_gtk();
-extern void change_camera(BCG *Xgc,const double *val);
 
 #endif /* __NSP_PERIGTK */
 
@@ -362,7 +360,6 @@ extern void change_camera(BCG *Xgc,const double *val);
 
 #ifdef  PERI_PRIVATE
 
-static gint expose_event_new(GtkWidget *widget, GdkEventExpose *event, gpointer data);
 static void nsp_fonts_finalize(BCG *Xgc);
 static void nsp_fonts_initialize(BCG *Xgc);
 static void draw_mark(BCG *Xgc,double *x, double *y);

@@ -1271,28 +1271,6 @@ int use_camera(BCG *Xgc)
   return 0;
 }
 
-void change_camera(BCG *Xgc,const double *val)
-{
-#if 1
-  Xgc->private->camera.position.x=*val;val++;
-  Xgc->private->camera.position.y=*val;val++;
-  Xgc->private->camera.position.z=*val;val++;
-  Xgc->private->camera.cible.x=*val;val++;
-  Xgc->private->camera.cible.y=*val;val++;
-  Xgc->private->camera.cible.z=*val;val++;
-  Xgc->private->camera.orientation.x=*val;val++;
-  Xgc->private->camera.orientation.y=*val;val++;
-  Xgc->private->camera.orientation.z=*val;val++;
-  Xgc->private->camera.pt_near=*val;val++;
-  Xgc->private->camera.pt_far=*val;val++;
-  Xgc->private->camera.xmin=*val;val++;
-  Xgc->private->camera.xmax=*val;val++;
-  Xgc->private->camera.ymin=*val;val++;
-  Xgc->private->camera.ymax=*val;val++;
-#endif
-  expose_event_new( Xgc->private->drawing,NULL, Xgc);
-}
-
 /* select the view mode from 2d view to
  * 3d view.
  */
