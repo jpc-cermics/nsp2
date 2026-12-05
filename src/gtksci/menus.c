@@ -21,7 +21,10 @@
  *--------------------------------------------------------------------------*/
 
 #include <gtk/gtk.h>
-#include <gtk/gtkx.h> 
+#include <nsp/gtkcompat.h>
+#if !GTK_CHECK_VERSION(4,0,0)
+#include <gtk/gtkx.h>
+#endif
 #include <nsp/nsp.h>
 #include <nsp/command.h>
 #include <nsp/graphics-new/periGtk.h>
@@ -102,9 +105,9 @@ void create_plugged_main_menu(void)
   
   /* Attach the new accelerator group to the window. */
   /* gtk_window_add_accel_group (GTK_WINDOW (window), accel_group); */
-  gtk_container_add(GTK_CONTAINER(Plug),main_menu_menubar);
+  nsp_container_add (Plug,main_menu_menubar);
   gtk_window_add_accel_group (GTK_WINDOW (Plug), accel_group);
-  gtk_widget_show_all(Plug);
+  nsp_widget_show_all(Plug);
 #endif
 }
 
@@ -172,7 +175,7 @@ void create_graphic_window_menu(BCG *dd)
   /* This function generates the menu items from scilab description */
   menubar= sci_menu_to_gtkmenubar(dd,dd->private->menu_entries,accel_group,TRUE);
   dd->private->menubar = GTK_WIDGET(menubar);
-  gtk_box_pack_start (GTK_BOX (dd->private->vbox),dd->private->menubar, FALSE, TRUE, 0);
+  nsp_box_pack_start (GTK_BOX (dd->private->vbox),dd->private->menubar, FALSE, TRUE, 0);
   gtk_widget_show (dd->private->menubar);
   return ;
 }
@@ -536,7 +539,7 @@ static void nsp_menu_delete_menuitem(menu_entry **m,const char *name)
       /*
        * if ( loc->subs != NULL) gtk_menu_item_set_submenu (GTK_MENU_ITEM(loc->widget),NULL);
        */
-      gtk_widget_destroy(loc->widget);
+      nsp_widget_destroy(loc->widget);
       menu_entry_delete(loc);
       return ;
     }
@@ -551,7 +554,7 @@ static void nsp_menu_delete_menuitem(menu_entry **m,const char *name)
 	  /*
 	   * if ( nloc->subs != NULL) gtk_menu_item_set_submenu (GTK_MENU_ITEM(nloc->widget),NULL);
 	   */
-	  gtk_widget_destroy(nloc->widget);
+	  nsp_widget_destroy(nloc->widget);
 	  menu_entry_delete(nloc);
 	  return ;
 	}
@@ -664,7 +667,7 @@ static void sci_menubar_add_menu_entry(BCG *Xgc, GtkWidget *menubar,menu_entry *
       */
     }
   gtk_menu_shell_append (GTK_MENU_SHELL (menubar), menuitem);
-  if ( show_all ) gtk_widget_show_all(menuitem);
+  if ( show_all ) nsp_widget_show_all(menuitem);
 }
 
 

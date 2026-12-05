@@ -28,6 +28,7 @@
 #include <nsp/nsp.h>
 #include <locale.h>
 #include <gtk/gtk.h>
+#include <nsp/gtkcompat.h>
 
 #include <nsp/sciio.h>
 #include <nsp/system.h>
@@ -35,7 +36,7 @@
 #include <nsp/nsptcl.h>
 #include <nsp/config.h>
 
-#if !defined(WITH_GTKOSX) && !defined(WIN32) 
+#if !defined(WITH_GTKOSX) && !defined(WIN32) && !GTK_CHECK_VERSION(4,0,0)
 #define WITH_GTKXH
 #include <gtk/gtkx.h>
 #endif
@@ -87,7 +88,7 @@ void nsp_gtk_init(int argc, char **argv,int no_window,int use_textview)
       setlocale(LC_ALL,"");
 #endif
       nsp_wine_font_backend();
-      gtk_init(&argc,&argv);
+      nsp_gtk_lib_init (&argc, &argv);
       /* TRUE: means no log, this is for production */
       nsp_unset_gtk_error(TRUE);
       /*
@@ -167,7 +168,7 @@ void start_sci_gtk(void)
   setlocale(LC_ALL,"");
 #endif
   nsp_wine_font_backend();
-  gtk_init(&argc,&argv);
+  nsp_gtk_lib_init (&argc, &argv);
   nsp_activate_gtk_events_check();
   nsp_set_emacs_key_theme();
   /* locale for LC_NUMERIC must be english type
@@ -210,8 +211,8 @@ static void create_nsp_status()
 
   Plug = gtk_plug_new(atoi(nsp_getenv("SCIINFO")));
   status  = gtk_statusbar_new ();
-  gtk_container_add(GTK_CONTAINER(Plug), status);
-  gtk_widget_show_all(Plug);
+  nsp_container_add (Plug, status);
+  nsp_widget_show_all(Plug);
 }
 
 void nsp_status_show(char * message)
@@ -226,7 +227,7 @@ void nsp_status_show(char * message)
  * nsp toplevel widget when zterm widget is plugged
  */
 
-#if !defined(__MSC__) && ! defined(__MINGW32__) && !defined(WITH_GTKOSX)
+#if !defined(__MSC__) && ! defined(__MINGW32__) && !defined(WITH_GTKOSX) && !GTK_CHECK_VERSION(4,0,0)
 #include <gdk/gdkx.h>
 #include <gdk/gdkprivate.h>
 #include <gdk/gdkkeysyms.h>
@@ -292,31 +293,31 @@ static void nsp_create_gtk_toplevel(gint argc, gchar *argv[])
 #endif
 
   nsp_wine_font_backend();
-  gtk_init(&argc, &argv);
+  nsp_gtk_lib_init (&argc, &argv);
   /*
    */
-  window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+  window = nsp_window_new ();
   gtk_window_set_title (GTK_WINDOW (window), "Nsp");
   gtk_widget_set_size_request (window,600,400);
   /* create vbox */
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_set_spacing (GTK_BOX (vbox), 2);
-  gtk_container_set_border_width (GTK_CONTAINER (vbox), 0);
-  gtk_container_add (GTK_CONTAINER (window), vbox);
+  nsp_container_set_border_width (vbox, 0);
+  nsp_container_add (window, vbox);
 
   /* create the menu bar */
   menubar= create_main_menu( window);
-  gtk_box_pack_start(GTK_BOX(vbox),menubar,FALSE,TRUE,0);
+  nsp_box_pack_start(GTK_BOX(vbox),menubar,FALSE,TRUE,0);
 
 #ifdef WITH_GTKXH
   /* a socket in which I will redirect interaction */
   socket_button = gtk_socket_new();
   /*   gtk_widget_set_usize(socket_button,300,100); */
-  gtk_box_pack_start(GTK_BOX(vbox), socket_button,TRUE,TRUE,0);
+  nsp_box_pack_start(GTK_BOX(vbox), socket_button,TRUE,TRUE,0);
 #endif
   
   /* show them all! */
-  gtk_widget_show_all(window);
+  nsp_widget_show_all(window);
 
 #ifdef WITH_GTKXH
   gtk_widget_grab_focus(socket_button);

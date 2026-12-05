@@ -41,7 +41,9 @@
 
 #if defined(WITH_GTKOSX) || defined(WIN32) 
 /* do not use X-related stuffs */
-#else 
+#elif GTK_CHECK_VERSION(4,0,0)
+#include <gdk/x11/gdkx.h>
+#else
 #include <gdk/gdkx.h>
 #endif
 

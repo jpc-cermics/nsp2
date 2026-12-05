@@ -28,6 +28,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <gtk/gtk.h>
+#include <nsp/gtkcompat.h>
 
 #include "nsp/version.h"
 #include "../sun/h_help.h"
@@ -194,7 +195,7 @@ static void create_notebook (char *pathname,char *name)
 
   /* toplevel window */ 
 
-  notebook_window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+  notebook_window = nsp_window_new ();
   gtk_widget_set_name (notebook_window, "ScilabHelp");
   gtk_window_set_title (GTK_WINDOW (notebook_window), "Scilab Help");
   gtk_container_set_border_width (GTK_CONTAINER (notebook_window), 0);

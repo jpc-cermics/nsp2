@@ -20,6 +20,7 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 
 menu_answer nsp_multi_dialog(NspSMatrix *Title,NspSMatrix *Labels,NspSMatrix *Init_values)
@@ -73,11 +74,11 @@ menu_answer nsp_multi_dialog_(const char *title,char **pszTitle, char **pszName,
 
   if ( use_scrolled == 1)
     {
-      scrolled_win = gtk_scrolled_window_new (NULL, NULL);
-      gtk_container_set_border_width (GTK_CONTAINER (scrolled_win), 1);
+      scrolled_win = nsp_scrolled_window_new ();
+      nsp_container_set_border_width (scrolled_win, 1);
       /* gtk_widget_set_usize (scrolled_win,300,300); */
       gtk_widget_set_size_request (scrolled_win,300,300);
-      gtk_box_pack_start (GTK_BOX (vbox), scrolled_win, TRUE, TRUE, 0);
+      nsp_box_pack_start (GTK_BOX (vbox), scrolled_win, TRUE, TRUE, 0);
       gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled_win),
 				      GTK_POLICY_AUTOMATIC,
 				      GTK_POLICY_AUTOMATIC);
@@ -89,13 +90,13 @@ menu_answer nsp_multi_dialog_(const char *title,char **pszTitle, char **pszName,
   if ( use_scrolled == 1)
     {
       /* gtk_scrolled_window_add_with_viewport(GTK_SCROLLED_WINDOW (scrolled_win), table); */
-      gtk_container_add(GTK_CONTAINER(scrolled_win),table);
+      nsp_container_add (scrolled_win,table);
       gtk_widget_show(scrolled_win);
     }
   else
-    gtk_box_pack_start (GTK_BOX (vbox), table , TRUE, TRUE , 0);
+    nsp_box_pack_start (GTK_BOX (vbox), table , TRUE, TRUE , 0);
 
-  gtk_container_set_border_width (GTK_CONTAINER (table), 5);
+  nsp_container_set_border_width (table, 5);
 
   for ( i = 0 ; i < nv ; i++)
     {
@@ -103,12 +104,12 @@ menu_answer nsp_multi_dialog_(const char *title,char **pszTitle, char **pszName,
       gtk_widget_show (label);
       gtk_grid_attach(GTK_GRID(table),label,0,i,1,1);
       entries[i] = gtk_entry_new() ;
-      gtk_entry_set_text (GTK_ENTRY(entries[i]),  pszName[i]);
+      nsp_entry_set_text (entries[i],  pszName[i]);
       gtk_widget_show (entries[i]);
       gtk_grid_attach (GTK_GRID (table), entries[i],1,i,1,1);
     }
 
-  gtk_widget_show_all (window);
+  nsp_widget_show_all (window);
   result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
@@ -130,6 +131,6 @@ menu_answer nsp_multi_dialog_(const char *title,char **pszTitle, char **pszName,
 	break;
     }
   FREE(entries);
-  gtk_widget_destroy(window);
+  nsp_widget_destroy(window);
   return answer;
 }

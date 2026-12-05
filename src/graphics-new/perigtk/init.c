@@ -29,6 +29,8 @@
  * EntryCounter is used to check for first Entry + to know the next
  * available window number
  */
+#include <nsp/gtkcompat.h>
+
 #ifdef PERICAIRO
 #include <cairo-pdf.h>
 #include <cairo-ps.h>
@@ -286,7 +288,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 
   if ( is_top == TRUE )
     {
-      dd->private->window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+      dd->private->window = nsp_window_new ();
       sprintf( gwin_name, "Graphic Window %d", dd->CurWindow );
       gtk_window_set_title (GTK_WINDOW (dd->private->window),  gwin_name);
       gtk_window_set_resizable(GTK_WINDOW(dd->private->window), TRUE);

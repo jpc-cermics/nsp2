@@ -2161,10 +2161,14 @@ static gint scrolled_draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data
 
 #ifdef PERI_COMMON
 
-void nsp_set_cursor(BCG *Xgc,int id)
+/* sets the cursor of the graphic window given by a css cursor name
+ * or the default cursor when name is NULL.
+ */
+
+void nsp_set_cursor(BCG *Xgc,const char *name)
 {
   GdkCursor *cursor;
-  if ( id == -1 )
+  if ( name == NULL )
     {
       gdk_window_set_cursor (gtk_widget_get_window(Xgc->private->drawing),
 			     Xgc->private->ccursor);
@@ -2176,7 +2180,7 @@ void nsp_set_cursor(BCG *Xgc,int id)
     }
   else
     {
-      cursor = gdk_cursor_new_for_display(gtk_widget_get_display(Xgc->private->drawing),id);
+      cursor = gdk_cursor_new_from_name(gtk_widget_get_display(Xgc->private->drawing),name);
       if ( cursor != NULL)
 	{
 	  gdk_window_set_cursor (gtk_widget_get_window(Xgc->private->drawing),

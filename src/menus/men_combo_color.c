@@ -21,6 +21,7 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h" 
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 #include <nsp/graphics-new/color.h>
 
@@ -84,8 +85,10 @@ GtkWidget *nsp_gtkcombobox_colormap_new( BCG *Xgc,int init_color)
 			      cell, TRUE);
   gtk_cell_layout_set_attributes (GTK_CELL_LAYOUT (combo),
 				  cell, "pixbuf", 0, NULL);
+#if ! GTK_CHECK_VERSION(4,0,0)
   gtk_combo_box_set_wrap_width (GTK_COMBO_BOX (combo),
 				10);
+#endif
   /* get number of colors */
   Xgc->graphic_engine->xget_colormap(Xgc,&n_colors,NULL,0);
   /* remember that colormaps are always terminated by 
@@ -167,8 +170,10 @@ GtkWidget *nsp_gtkcombobox_colormap_new_from_colormap(NspMatrix *table,int init_
 			      cell, TRUE);
   gtk_cell_layout_set_attributes (GTK_CELL_LAYOUT (combo),
 				  cell, "pixbuf", 0, NULL);
+#if ! GTK_CHECK_VERSION(4,0,0)
   gtk_combo_box_set_wrap_width (GTK_COMBO_BOX (combo),
 				10);
+#endif
   
   for ( i = 0 ; i < table->m ; i++) 
     {
@@ -221,14 +226,14 @@ int gtkcombobox_select_color(BCG *Xgc,int init_color)
   dvbox = gtk_dialog_get_content_area (GTK_DIALOG(window));
 
   frame = gtk_frame_new ("Choose a color");
-  gtk_box_pack_start (GTK_BOX(dvbox),frame, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX(dvbox),frame, FALSE, FALSE, 0);
   vbox =  gtk_box_new(GTK_ORIENTATION_VERTICAL,0); 
-  gtk_container_set_border_width (GTK_CONTAINER (vbox), 5);
-  gtk_container_add (GTK_CONTAINER (frame), vbox);
+  nsp_container_set_border_width (vbox, 5);
+  nsp_container_add (frame, vbox);
   comboboxgrid = nsp_gtkcombobox_colormap_new(Xgc,init_color);
-  gtk_box_pack_start (GTK_BOX (vbox), comboboxgrid, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (vbox), comboboxgrid, FALSE, FALSE, 0);
   
-  gtk_widget_show_all (window);
+  nsp_widget_show_all (window);
   
   result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
@@ -241,7 +246,7 @@ int gtkcombobox_select_color(BCG *Xgc,int init_color)
 	answer = 0;
 	break;
     }
-  gtk_widget_destroy (window);
+  nsp_widget_destroy (window);
   return answer;
 }
 
@@ -282,14 +287,14 @@ int gtkcombobox_select_color_in_table(NspMatrix *table,int init_color)
   dvbox = gtk_dialog_get_content_area (GTK_DIALOG(window)); 
 
   frame = gtk_frame_new ("Choose a color");
-  gtk_box_pack_start (GTK_BOX(dvbox),frame, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX(dvbox),frame, FALSE, FALSE, 0);
   vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-  gtk_container_set_border_width (GTK_CONTAINER (vbox), 5);
-  gtk_container_add (GTK_CONTAINER (frame), vbox);
+  nsp_container_set_border_width (vbox, 5);
+  nsp_container_add (frame, vbox);
   comboboxgrid = nsp_gtkcombobox_colormap_new_from_colormap(table,init_color);
-  gtk_box_pack_start (GTK_BOX (vbox), comboboxgrid, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (vbox), comboboxgrid, FALSE, FALSE, 0);
   
-  gtk_widget_show_all (window);
+  nsp_widget_show_all (window);
   
   result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
@@ -302,7 +307,7 @@ int gtkcombobox_select_color_in_table(NspMatrix *table,int init_color)
 	answer = 0;
 	break;
     }
-  gtk_widget_destroy (window);
+  nsp_widget_destroy (window);
   return answer;
 }
 

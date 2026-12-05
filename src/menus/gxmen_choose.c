@@ -20,10 +20,11 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 
 static GtkWidget * nsp_choose_create_tree_view(char **Items,int nItems);
-static gboolean button_press_event (GtkWidget *widget, GdkEventButton *event,GtkWidget *dialog);
+static void row_activated (GtkTreeView *view, GtkTreePath *path, GtkTreeViewColumn *col, GtkWidget *dialog);
 
 menu_answer nsp_choose(NspSMatrix *Items,NspSMatrix *Title,NspSMatrix *button,int *nrep)
 {
@@ -74,42 +75,42 @@ menu_answer nsp_choose_(const char *title,char **Items,int nItems,char **but_nam
   if ( maxl > 50 || nItems > 30) 
     {
       /* here we need a scrolled window */ 
-      scrolled_win = gtk_scrolled_window_new (NULL, NULL);
-      gtk_container_set_border_width (GTK_CONTAINER (scrolled_win), 1);
+      scrolled_win = nsp_scrolled_window_new ();
+      nsp_container_set_border_width (scrolled_win, 1);
       /* gtk_widget_set_usize (scrolled_win,200,300); */
       gtk_widget_set_size_request (scrolled_win,200,300); 
-      gtk_box_pack_start (GTK_BOX (vbox), scrolled_win, TRUE, TRUE, 0);
+      nsp_box_pack_start (GTK_BOX (vbox), scrolled_win, TRUE, TRUE, 0);
       gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled_win),
 				      GTK_POLICY_AUTOMATIC,
 				      GTK_POLICY_AUTOMATIC);
       list = nsp_choose_create_tree_view(Items,nItems);
       /* gtk_scrolled_window_add_with_viewport(GTK_SCROLLED_WINDOW (scrolled_win), list);*/
-      gtk_container_add(GTK_CONTAINER(scrolled_win),list);
+      nsp_container_add (scrolled_win,list);
     }
   else 
     { 
       /* no need to add a viewport */
       GtkWidget *frame = gtk_frame_new(NULL);
       GtkWidget *fvbox  = gtk_box_new(GTK_ORIENTATION_VERTICAL,0); 
-      gtk_box_pack_start (GTK_BOX (vbox),frame, TRUE, TRUE, 0);
-      gtk_container_set_border_width (GTK_CONTAINER (frame),2);
+      nsp_box_pack_start (GTK_BOX (vbox),frame, TRUE, TRUE, 0);
+      nsp_container_set_border_width (frame,2);
       gtk_widget_show(frame);
-      gtk_container_set_border_width (GTK_CONTAINER(fvbox),2);
-      gtk_container_add (GTK_CONTAINER (frame),fvbox);
+      nsp_container_set_border_width (fvbox,2);
+      nsp_container_add (frame,fvbox);
       gtk_widget_show(fvbox);
       list = nsp_choose_create_tree_view(Items,nItems);
-      gtk_container_add (GTK_CONTAINER (fvbox),list);
+      nsp_container_add (fvbox,list);
       gtk_widget_show(list);
     }
   *choice = -1;
-  /* choice is set up in button_press_event through the 
-   * "chooose" field of G_OBJECT(window)
+  /* choice is set up in row_activated (a single click on a row)
+   * through the "choose" field of G_OBJECT(window)
    */
   g_object_set_data(G_OBJECT(window),"choose",choice);
-  g_signal_connect (list, "button_press_event", 
-		    G_CALLBACK (button_press_event),window);
+  gtk_tree_view_set_activate_on_single_click (GTK_TREE_VIEW (list), TRUE);
+  g_signal_connect (list, "row-activated", G_CALLBACK (row_activated),window);
   
-  gtk_widget_show_all (window);
+  nsp_widget_show_all (window);
   result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
@@ -120,7 +121,7 @@ menu_answer nsp_choose_(const char *title,char **Items,int nItems,char **but_nam
       rep =  menu_cancel;
       break;
     }
-  gtk_widget_destroy(window);
+  nsp_widget_destroy(window);
   return rep  ;
 }
 
@@ -138,27 +139,12 @@ static GtkTreeModel*create_list_model (char **Items,int nItems)
   return GTK_TREE_MODEL (store);
 }
 
-static gboolean
-button_press_event (GtkWidget *widget, GdkEventButton *event,GtkWidget *dialog)
+static void row_activated (GtkTreeView *view, GtkTreePath *path, GtkTreeViewColumn *col, GtkWidget *dialog)
 {
   int *data  = g_object_get_data(G_OBJECT(dialog),"choose");
-  /* Deselect if people click outside any row. */
-  if (event->window == gtk_tree_view_get_bin_window (GTK_TREE_VIEW (widget)))
-    {
-      GtkTreePath *path;
-      int rep =gtk_tree_view_get_path_at_pos (GTK_TREE_VIEW (widget),
-					      event->x, event->y,&path,NULL,
-					      NULL, NULL);
-      if ( rep == TRUE )
-	{
-	  gint*indi= gtk_tree_path_get_indices(path);
-	  *data=*indi;
-	  gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
-	  gtk_tree_path_free(path);
-	}
-    }
-  /* Let the default code run in any case; it won't reselect anything. */
-  return FALSE;
+  gint *indi = gtk_tree_path_get_indices(path);
+  *data = *indi;
+  gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
 }
 
 static GtkWidget * nsp_choose_create_tree_view(char **Items,int nItems)

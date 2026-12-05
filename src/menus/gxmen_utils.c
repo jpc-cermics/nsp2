@@ -21,19 +21,19 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 
 void nsp_dialogs_insert_title(const char *title,GtkWidget *vbox)
 {
   if ( title[0] != '\0' )
     {
       GtkWidget *hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL,0);
-      GtkWidget *image= gtk_image_new_from_icon_name ("dialog-question",
-						      GTK_ICON_SIZE_DIALOG);
-      gtk_box_pack_start (GTK_BOX (vbox),hbox, FALSE, FALSE, 5);
-      gtk_box_pack_start (GTK_BOX (hbox),image,FALSE, FALSE, 5);
+      GtkWidget *image= nsp_image_new_from_icon_name ("dialog-question", 48);
+      nsp_box_pack_start (GTK_BOX (vbox),hbox, FALSE, FALSE, 5);
+      nsp_box_pack_start (GTK_BOX (hbox),image,FALSE, FALSE, 5);
       gtk_widget_set_halign (image, GTK_ALIGN_CENTER);
       gtk_widget_set_valign (image, GTK_ALIGN_START);
-      gtk_box_pack_start (GTK_BOX (hbox), gtk_label_new (title), FALSE, FALSE,5);
+      nsp_box_pack_start (GTK_BOX (hbox), gtk_label_new (title), FALSE, FALSE,5);
     }
 }
 

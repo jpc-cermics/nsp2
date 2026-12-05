@@ -1901,7 +1901,7 @@ void nsp_3d_rotation(BCG *Xgc)
   double x0,y0,x,y;
   Xgc->graphic_engine->xset_win_protect(Xgc,TRUE); /* protect against window kill */
   /* pixmode = Xgc->graphic_engine->xget_pixmapOn(Xgc); */
-  nsp_set_cursor(Xgc,GDK_EXCHANGE);
+  nsp_set_cursor(Xgc,"all-scroll");
   Xgc->graphic_engine->xclick(Xgc,"one",&ibutton,&imask,&xc,&yc,iwait,FALSE,FALSE,FALSE,istr);
   pt[0]=x0 = x = xc;
   pt[1]=y0 = y = yc;
@@ -1930,7 +1930,7 @@ void nsp_3d_rotation(BCG *Xgc)
   Xgc->scales->theta = theta;
   Xgc->scales->alpha = alpha;
   Xgc->graphic_engine->xinfo(Xgc," ");
-  nsp_set_cursor(Xgc,-1);
+  nsp_set_cursor(Xgc,NULL);
   Xgc->scales->scale_3drot_flag = FALSE;
   Xgc->graphic_engine->xset_win_protect(Xgc,FALSE); /* protect against window kill */
   nsp_figure_change3d_orientation(Xgc,theta,alpha,pt);

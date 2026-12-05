@@ -20,6 +20,7 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 
 static GtkWidget *nsp_matrix_table(NspSMatrix *Labels_v,NspSMatrix *Labels_h, NspSMatrix *M,int entry_size);
@@ -77,10 +78,10 @@ menu_answer nsp_matrix_dialog_i(const char *title,NspSMatrix *Labels_v,NspSMatri
   if ( maxl > 40 || M->n > 10 || M->m > 10 )
     {
       /* here we need a scrolled window */
-      scrolled_win = gtk_scrolled_window_new (NULL, NULL);
-      gtk_container_set_border_width (GTK_CONTAINER (scrolled_win), 1);
+      scrolled_win = nsp_scrolled_window_new ();
+      nsp_container_set_border_width (scrolled_win, 1);
       gtk_widget_set_size_request (scrolled_win,400,300);
-      gtk_box_pack_start (GTK_BOX (vbox), scrolled_win, TRUE, TRUE, 0);
+      nsp_box_pack_start (GTK_BOX (vbox), scrolled_win, TRUE, TRUE, 0);
       gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled_win),
 				      GTK_POLICY_AUTOMATIC,
 				      GTK_POLICY_AUTOMATIC);
@@ -89,7 +90,7 @@ menu_answer nsp_matrix_dialog_i(const char *title,NspSMatrix *Labels_v,NspSMatri
       else
 	list = nsp_matrix_create_tree_view(Labels_v,Labels_h,M);
       /* gtk_scrolled_window_add_with_viewport(GTK_SCROLLED_WINDOW (scrolled_win), list); */
-      gtk_container_add(GTK_CONTAINER(scrolled_win),list);
+      nsp_container_add (scrolled_win,list);
     }
   else
     {
@@ -97,20 +98,20 @@ menu_answer nsp_matrix_dialog_i(const char *title,NspSMatrix *Labels_v,NspSMatri
       GtkWidget *frame = gtk_frame_new(NULL);
       GtkWidget *fvbox  = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
 
-      gtk_box_pack_start (GTK_BOX (vbox),frame, TRUE, TRUE, 0);
-      gtk_container_set_border_width (GTK_CONTAINER (frame),2);
+      nsp_box_pack_start (GTK_BOX (vbox),frame, TRUE, TRUE, 0);
+      nsp_container_set_border_width (frame,2);
       gtk_widget_show(frame);
-      gtk_container_set_border_width (GTK_CONTAINER(fvbox),2);
-      gtk_container_add (GTK_CONTAINER (frame),fvbox);
+      nsp_container_set_border_width (fvbox,2);
+      nsp_container_add (frame,fvbox);
       gtk_widget_show(fvbox);
       if ( entry_style == TRUE)
 	list = nsp_matrix_table(Labels_v,Labels_h,M,entry_size);
       else
 	list = nsp_matrix_create_tree_view(Labels_v,Labels_h,M);
-      gtk_container_add (GTK_CONTAINER (fvbox),list);
+      nsp_container_add (fvbox,list);
       gtk_widget_show(list);
     }
-  gtk_widget_show_all (window);
+  nsp_widget_show_all (window);
   result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
     {
@@ -131,7 +132,7 @@ menu_answer nsp_matrix_dialog_i(const char *title,NspSMatrix *Labels_v,NspSMatri
 	answer = menu_cancel;
 	break;
     }
-  gtk_widget_destroy(window);
+  nsp_widget_destroy(window);
   return answer;
 }
 
@@ -283,7 +284,7 @@ GtkWidget *nsp_matrix_table(NspSMatrix *Labels_v,NspSMatrix *Labels_h, NspSMatri
 
   /* gtk_table_set_homogeneous(GTK_TABLE(table),FALSE); */
   gtk_widget_show(table);
-  gtk_container_set_border_width (GTK_CONTAINER (table), 5);
+  nsp_container_set_border_width (table, 5);
 
   if ( Labels_v != NULL)
     {
@@ -316,7 +317,7 @@ GtkWidget *nsp_matrix_table(NspSMatrix *Labels_v,NspSMatrix *Labels_h, NspSMatri
 	  /* could be passed as parameter 0 for no restriction;*/
 	  gtk_entry_set_max_length(GTK_ENTRY(entry),0);
 	  gtk_widget_set_size_request (entry,entry_size,-1);
-	  gtk_entry_set_text (GTK_ENTRY(entry),M->S[j+i*M->m]);
+	  nsp_entry_set_text (entry,M->S[j+i*M->m]);
 	  gtk_widget_show (entry);
 	  gtk_grid_attach (GTK_GRID (table),entry,i+1,j+1,1,1);
 	}

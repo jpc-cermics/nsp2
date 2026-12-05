@@ -32,6 +32,7 @@
 #include <string.h>
 #include <nsp/nsp.h>
 #include <gtk/gtk.h>
+#include <nsp/gtkcompat.h>
 #include <gdk/gdkkeysyms.h>
 #include <gio/gio.h>
 #include <glib/gstdio.h>
@@ -1930,7 +1931,7 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
   g_return_val_if_fail (from == NULL || GTK_IS_TEXT_VIEW (from), NULL);
 
   /* window */
-  window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+  window = nsp_window_new ();
   gtk_container_set_border_width (GTK_CONTAINER (window), 0);
   gtk_window_set_title (GTK_WINDOW (window), "GtkSourceView Demo");
   windows = g_list_append (windows, window);

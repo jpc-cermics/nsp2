@@ -31,6 +31,7 @@
 
 #include <string.h>
 #include <gtk/gtk.h>
+#include <nsp/gtkcompat.h>
 #include <gdk/gdkkeysyms.h>
 #include <webkit2/webkit2.h>
 
@@ -214,7 +215,7 @@ static nsp_help_window *help_window_new (const gchar *home)
   GtkWidget *vbox, *bar, *nav;
 
   hw->home = (home != NULL) ? g_strdup (home) : NULL;
-  hw->window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+  hw->window = nsp_window_new ();
   gtk_window_set_title (GTK_WINDOW (hw->window), "Nsp help");
   gtk_window_set_default_size (GTK_WINDOW (hw->window), 900, 700);
 

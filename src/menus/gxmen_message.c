@@ -26,6 +26,7 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 
 menu_answer nsp_message(NspSMatrix *Message,NspSMatrix *Buttons,int *rep)
@@ -70,7 +71,7 @@ menu_answer nsp_message_modeless_(const char *message)
 				   GTK_MESSAGE_INFO,
 				   GTK_BUTTONS_CLOSE,
 				   "%s",message);
-  g_signal_connect (dialog, "response",  G_CALLBACK (gtk_widget_destroy),  NULL);
+  g_signal_connect (dialog, "response",  G_CALLBACK (nsp_widget_destroy),  NULL);
   gtk_widget_show (dialog);
   return menu_ok;
 }
@@ -93,22 +94,22 @@ menu_answer nsp_message_(const char *message,char **buttons,int n_buttons,int *r
   for ( i= 0 ; i <  n_buttons ; i++) 
     gtk_dialog_add_button(GTK_DIALOG (dialog),buttons[i],i);
   hbox =gtk_box_new(GTK_ORIENTATION_HORIZONTAL,8);
-  gtk_container_set_border_width (GTK_CONTAINER (hbox), 8);
-  gtk_box_pack_start (GTK_BOX(gtk_dialog_get_content_area (GTK_DIALOG(dialog))),
+  nsp_container_set_border_width (hbox, 8);
+  nsp_box_pack_start (GTK_BOX(gtk_dialog_get_content_area (GTK_DIALOG(dialog))),
 		      hbox, FALSE, FALSE, 0);
   gtk_widget_show (hbox);
 
   if ( n_buttons >= 2) 
-    stock = gtk_image_new_from_icon_name ("dialog-question", GTK_ICON_SIZE_DIALOG);
+    stock = nsp_image_new_from_icon_name ("dialog-question", 48);
   else
-    stock = gtk_image_new_from_icon_name ("dialog-information", GTK_ICON_SIZE_DIALOG);
-  gtk_box_pack_start (GTK_BOX (hbox), stock, FALSE, FALSE, 0);
+    stock = nsp_image_new_from_icon_name ("dialog-information", 48);
+  nsp_box_pack_start (GTK_BOX (hbox), stock, FALSE, FALSE, 0);
   gtk_widget_show (stock);
   label = gtk_label_new (message);
-  gtk_box_pack_start (GTK_BOX (hbox),label, TRUE, TRUE, 0);
+  nsp_box_pack_start (GTK_BOX (hbox),label, TRUE, TRUE, 0);
   gtk_widget_show (label);
   response = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
   if ( response >= 0) 
     {
       *rep = response +1 ;

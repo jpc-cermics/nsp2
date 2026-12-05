@@ -21,6 +21,7 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 
 static menu_answer nsp_dialog_(const char *title,const char *init_value,char **answer);
@@ -115,8 +116,8 @@ static menu_answer nsp_dialog_(const char *title,const char *init_value,char **a
   nsp_dialogs_insert_title(title,vbox);
 
   /* A scrolled window which will contain the dialog text to be edited */
-  scrolled_window = gtk_scrolled_window_new (NULL, NULL);
-  gtk_box_pack_start (GTK_BOX (vbox), scrolled_window, TRUE, TRUE, 0);
+  scrolled_window = nsp_scrolled_window_new ();
+  nsp_box_pack_start (GTK_BOX (vbox), scrolled_window, TRUE, TRUE, 0);
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled_window),
 				  GTK_POLICY_AUTOMATIC,
 				  GTK_POLICY_AUTOMATIC);
@@ -126,10 +127,10 @@ static menu_answer nsp_dialog_(const char *title,const char *init_value,char **a
   gtk_text_buffer_get_iter_at_offset (buffer, &iter, 0);
   gtk_text_buffer_insert (buffer, &iter,init_value, -1);
   text = gtk_text_view_new_with_buffer (buffer);
-  gtk_container_add (GTK_CONTAINER (scrolled_window), text);
+  nsp_container_add (scrolled_window, text);
 
   gtk_widget_grab_focus (text);
-  gtk_widget_show_all (window);
+  nsp_widget_show_all (window);
   rep = nsp_gtk_dialog_run (GTK_DIALOG(window));
   *answer = NULL;
   switch ( rep )
@@ -152,7 +153,7 @@ static menu_answer nsp_dialog_(const char *title,const char *init_value,char **a
       result = menu_cancel;
       break;
     }
-  gtk_widget_destroy(window);
+  nsp_widget_destroy(window);
   return result;
 }
 

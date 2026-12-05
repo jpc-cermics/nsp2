@@ -558,7 +558,7 @@ static void zoom_get_rectangle(BCG *Xgc,double *bbox, int *ibbox)
   Xgc->graphic_engine->xset_thickness(Xgc,1);
   Xgc->graphic_engine->xset_dash(Xgc,1);
   Xgc->graphic_engine->xset_color(Xgc,fg);
-  nsp_set_cursor(Xgc,GDK_TOP_LEFT_CORNER );
+  nsp_set_cursor(Xgc,"nw-resize");
   Xgc->graphic_engine->xclick(Xgc,"one",&ibutton,&imask,&ix0,&iy0,iwait,FALSE,FALSE,FALSE,istr);
   scale_i2f(Xgc->scales,&x0,&y0,&ix0,&iy0,1);
   x=x0;y=y0;
@@ -570,13 +570,13 @@ static void zoom_get_rectangle(BCG *Xgc,double *bbox, int *ibbox)
       Xgc->graphic_engine->clearwindow(Xgc);
       rect2d_f2i(Xgc->scales,rect,Xgc->zrect,1);
       Xgc->graphic_engine->invalidate(Xgc,NULL);
-      nsp_set_cursor(Xgc,GDK_BOTTOM_RIGHT_CORNER);
+      nsp_set_cursor(Xgc,"se-resize");
       Xgc->graphic_engine->xgetmouse(Xgc,"one",&ibutton,&imask,&ixl, &iyl,iwait,TRUE,TRUE,FALSE);
       scale_i2f(Xgc->scales,&xl,&yl,&ixl,&iyl,1);
       x=xl;y=yl;
       ix=ixl;iy=iyl;
     }
-  nsp_set_cursor(Xgc,-1);
+  nsp_set_cursor(Xgc,NULL);
   /* Back to the default driver which must be Rec and redraw the recorded
    * graphics with the new scales
    */

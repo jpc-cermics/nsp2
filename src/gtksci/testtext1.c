@@ -54,6 +54,7 @@
 #include <nsp/system.h>
 
 #include <gtk/gtk.h>
+#include <nsp/gtkcompat.h>
 #include <gdk/gdkkeysyms.h>
 
 #ifdef WIN32
@@ -1408,7 +1409,7 @@ static View *nsptv_create_view (Buffer *buffer)
   view->buffer = buffer;
   nsptv_buffer_ref (buffer);
 
-  view->window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+  view->window = nsp_window_new ();
   gtk_window_set_title(GTK_WINDOW(view->window),"Nsp");
     
   g_object_set_data (G_OBJECT (view->window), "view", view);

@@ -20,6 +20,7 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 
 /**
@@ -68,7 +69,7 @@ menu_answer nsp_get_file_window(const char *title,const char *dirname,int action
       for (i = 0 ; i < n_actions ; i++) 
 	gtk_combo_box_append_text (GTK_COMBO_BOX (combo),actions[i]);
       gtk_combo_box_set_active (GTK_COMBO_BOX(combo),0);
-      gtk_box_pack_start (GTK_BOX(GTK_FILE_SELECTION(window)->action_area), 
+      nsp_box_pack_start (GTK_BOX(GTK_FILE_SELECTION(window)->action_area), 
 			  combo, FALSE, FALSE, 0);
       gtk_widget_show (combo);
     }
@@ -100,7 +101,7 @@ menu_answer nsp_get_file_window(const char *title,const char *dirname,int action
 	rep = menu_cancel;
 	break;
     }
-  gtk_widget_destroy (window);
+  nsp_widget_destroy (window);
   return rep;
 }
 #endif 
@@ -133,7 +134,7 @@ char * nsp_get_filename_save(const char *title,const char *dirname,const char *f
 					"_CANCEL", GTK_RESPONSE_CANCEL,
 					"_OK", GTK_RESPONSE_ACCEPT,
 					NULL);
-  if ( dirname ) gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER (dialog),dirname);
+  if ( dirname ) nsp_file_chooser_set_current_folder(GTK_FILE_CHOOSER (dialog),dirname);
   
   if ( filename_in ) gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER (dialog),filename_in);
 
@@ -155,12 +156,12 @@ char * nsp_get_filename_save(const char *title,const char *dirname,const char *f
     
   if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
-      filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
+      filename = nsp_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
 #ifdef WIN32
       for (k=0 ; k < strlen(filename) ;k++) if ( filename[k]=='\\') filename[k]='/';
 #endif 
     }
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
   return filename ;
 }
 
@@ -188,7 +189,7 @@ char * nsp_get_filename_open(const char *title,const char *dirname,char **filter
 					"_CANCEL", GTK_RESPONSE_CANCEL,
 					"_OPEN", GTK_RESPONSE_ACCEPT,
 					NULL);
-  if ( dirname ) gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER (dialog),dirname);
+  if ( dirname ) nsp_file_chooser_set_current_folder(GTK_FILE_CHOOSER (dialog),dirname);
   if ( filters != NULL  ) 
     {
       GtkFileFilter* filter ;
@@ -209,12 +210,12 @@ char * nsp_get_filename_open(const char *title,const char *dirname,char **filter
 #ifdef WIN32
       int k;
 #endif 
-      filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
+      filename = nsp_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
 #ifdef WIN32
       for (k=0 ; k < strlen(filename) ;k++) if ( filename[k]=='\\') filename[k]='/';
 #endif 
     }
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
   return filename;
 }
 
@@ -242,18 +243,18 @@ char * nsp_get_filename_folder(const char *title,const char *dirname)
 					"_CANCEL", GTK_RESPONSE_CANCEL,
 					"_OPEN", GTK_RESPONSE_ACCEPT,
 					NULL);
-  if ( dirname ) gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER (dialog),dirname);
+  if ( dirname ) nsp_file_chooser_set_current_folder(GTK_FILE_CHOOSER (dialog),dirname);
   if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
 #ifdef WIN32
       int k;
 #endif 
-      filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
+      filename = nsp_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
 #ifdef WIN32
       for (k=0 ; k < strlen(filename) ;k++) if ( filename[k]=='\\') filename[k]='/';
 #endif 
     }
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
   return filename;
 }
 

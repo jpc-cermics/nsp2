@@ -82,7 +82,7 @@ extern int setscale2d(BCG *Xgc,double WRect[4],double FRect[4],char *logscale);
 /* periXXX */
 
 extern void nsp_gr_set_graphic_eventhandler(int *win_num,char *name,int *ierr);
-extern void nsp_set_cursor(BCG *Xgc,int id);
+extern void nsp_set_cursor(BCG *Xgc,const char *name);
 extern void getcolordef  (int *);
 extern int nsp_new_graphics(void);
 extern void clip_line(double x1, double yy1, double x2, double y2,

@@ -109,7 +109,11 @@ static void nsp_dialog_run_response (GtkDialog *dialog, gint response_id, gpoint
   nsp_dialog_run_shutdown (ri);
 }
 
+#if GTK_CHECK_VERSION(4,0,0)
+static gboolean nsp_dialog_run_delete (GtkDialog *dialog, gpointer data)
+#else
 static gboolean nsp_dialog_run_delete (GtkDialog *dialog, GdkEventAny *event, gpointer data)
+#endif
 {
   nsp_dialog_run_shutdown (data);
   return TRUE; /* do not destroy */
@@ -144,11 +148,15 @@ int nsp_gtk_dialog_run(GtkDialog *dialog)
   was_modal = gtk_window_get_modal (GTK_WINDOW (dialog));
   if ( ! was_modal ) gtk_window_set_modal (GTK_WINDOW (dialog), TRUE);
   if ( ! gtk_widget_get_visible (GTK_WIDGET (dialog)) )
-    gtk_widget_show (GTK_WIDGET (dialog));
+    gtk_widget_set_visible (GTK_WIDGET (dialog), TRUE);
 
   response_handler = g_signal_connect (dialog, "response", G_CALLBACK (nsp_dialog_run_response), &ri);
   unmap_handler = g_signal_connect (dialog, "unmap", G_CALLBACK (nsp_dialog_run_unmap), &ri);
+#if GTK_CHECK_VERSION(4,0,0)
+  delete_handler = g_signal_connect (dialog, "close-request", G_CALLBACK (nsp_dialog_run_delete), &ri);
+#else
   delete_handler = g_signal_connect (dialog, "delete-event", G_CALLBACK (nsp_dialog_run_delete), &ri);
+#endif
   destroy_handler = g_signal_connect (dialog, "destroy", G_CALLBACK (nsp_dialog_run_destroy), &ri);
 
   ri.loop = g_main_loop_new (NULL, FALSE);

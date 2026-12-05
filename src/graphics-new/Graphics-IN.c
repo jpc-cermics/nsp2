@@ -7333,19 +7333,22 @@ static int int_new_graphics(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-extern void nsp_set_cursor(  BCG *Xgc,int id);
+/* xcursor(name): sets the cursor of the current graphic window
+ * (css cursor names: "move", "crosshair", "se-resize", ...),
+ * xcursor(): back to the default cursor.
+ */
 
 static int int_xcursor(Stack stack, int rhs, int opt, int lhs)
 {
   BCG *Xgc;
-  int id=-1;
+  char *name=NULL;
   CheckStdRhs(0,1);
   if ( rhs == 1 )
     {
-      if (GetScalarInt(stack,1,&id) == FAIL) return RET_BUG;
+      if ((name = GetString(stack,1)) == (char*)0) return RET_BUG;
     }
   Xgc=nsp_check_graphic_context();
-  nsp_set_cursor(Xgc,id);
+  nsp_set_cursor(Xgc,name);
   return 0;
 }
 

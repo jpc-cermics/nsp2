@@ -20,6 +20,7 @@
  *--------------------------------------------------------------------------*/
 
 #include "nsp/menus.h"
+#include <nsp/gtkcompat.h>
 #include "nsp/gtksci.h"
 
 
@@ -116,7 +117,7 @@ menu_answer nsp_choices_with_combobox(char *title,NspList *L,NspList **Res,int u
     {
       table = gtk_grid_new();
       gtk_widget_set_hexpand (table, TRUE);
-      gtk_container_set_border_width (GTK_CONTAINER (table),5);
+      nsp_container_set_border_width (table,5);
       for ( i = 0 ; i < n ; i++)
 	{
 	  if ( 	  nsp_setup_combo_from_list(&combo_entry_array[i],table,(NspList *) Loc->O,i)==
@@ -128,15 +129,15 @@ menu_answer nsp_choices_with_combobox(char *title,NspList *L,NspList **Res,int u
 	  Loc = Loc->next;
 	}
       /*
-	 gtk_container_add (GTK_CONTAINER (labelw), table);
+	 nsp_container_add (labelw, table);
       */
-      gtk_container_add (GTK_CONTAINER(mainbox), table);
+      nsp_container_add (mainbox, table);
     }
   else
     {
       /* label widget description of the choices
       labelw = gtk_label_new (title);
-      gtk_box_pack_start (GTK_BOX (mainbox), labelw, FALSE, FALSE, 0);
+      nsp_box_pack_start (GTK_BOX (mainbox), labelw, FALSE, FALSE, 0);
       gtk_widget_show (labelw);
       */
       for ( i = 0 ; i < n ; i++)
@@ -160,7 +161,7 @@ menu_answer nsp_choices_with_combobox(char *title,NspList *L,NspList **Res,int u
      GDK_HINT_MAX_SIZE );
   */
 
-  gtk_widget_show_all (window);
+  nsp_widget_show_all (window);
 
   result = nsp_gtk_dialog_run (GTK_DIALOG(window));
   switch (result)
@@ -183,7 +184,7 @@ menu_answer nsp_choices_with_combobox(char *title,NspList *L,NspList **Res,int u
 	break;
     }
   FREE(combo_entry_array);
-  gtk_widget_destroy(window);
+  nsp_widget_destroy(window);
   return answer;
 }
 
@@ -235,11 +236,11 @@ static void nsp_setup_framed_combo(nsp_choice_array *ca,GtkWidget *box,char *tit
   GtkWidget *tmp,*boom;
   ca->widget = nsp_setup_choice(ca->type,title,Obj,Ms,Mm,Mn,active);
   tmp = gtk_frame_new (title);
-  gtk_box_pack_start (GTK_BOX (box), tmp, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (box), tmp, FALSE, FALSE, 0);
   boom = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-  gtk_container_set_border_width (GTK_CONTAINER (boom), 5);
-  gtk_container_add (GTK_CONTAINER (tmp), boom);
-  gtk_container_add (GTK_CONTAINER (boom),ca->widget);
+  nsp_container_set_border_width (boom, 5);
+  nsp_container_add (tmp, boom);
+  nsp_container_add (boom,ca->widget);
 }
 
 /* the same but we store in a table */
@@ -306,7 +307,7 @@ static GtkWidget *nsp_setup_choice(nsp_choice_value type,char *title,void *Obj,c
       break;
     case choice_entry:
       w = gtk_entry_new() ;
-      if ( Mm*Mn >= 1 ) gtk_entry_set_text (GTK_ENTRY(w),Ms[0]);
+      if ( Mm*Mn >= 1 ) nsp_entry_set_text (w,Ms[0]);
       return w;
       break;
     case choice_unknown:
@@ -412,13 +413,13 @@ static void nsp_button_filename_save(GtkWidget *widget,char *title)
   if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
       char *filename,*base;
-      filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
+      filename = nsp_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
       base = g_path_get_basename(filename);
       gtk_button_set_label(GTK_BUTTON(widget),base);
       g_object_set_data_full (G_OBJECT(widget),"filename",filename, g_free);
       g_free (base);
     }
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
 }
 
 
@@ -464,7 +465,7 @@ static GtkWidget * nsp_file_chooser_button_open_2_6(char *title,char **Ms,int Mm
 	   * Ms[0] must be a name in current folder
 	   * or a fullpathnanme
 	   */
-	  gtk_file_chooser_set_filename(GTK_FILE_CHOOSER(cbox),Ms[0]);
+	  nsp_file_chooser_set_filename(GTK_FILE_CHOOSER(cbox),Ms[0]);
 	}
     }
   return cbox;
@@ -553,13 +554,13 @@ static void nsp_button_filename_open(GtkWidget *widget,void *args)
   if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_ACCEPT)
     {
       char *filename,*base;
-      filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
+      filename = nsp_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
       base = g_path_get_basename(filename);
       gtk_button_set_label(GTK_BUTTON(widget),base);
       g_object_set_data_full (G_OBJECT(widget),"filename",filename, g_free);
       g_free (base);
     }
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
 }
 
 #endif /* OPEN26*/
@@ -646,7 +647,7 @@ static int nsp_combo_update_choices(NspList *L,nsp_choice_array *array)
 	case choice_chooser_open_file:
 	case choice_chooser_open_folder:
 	  /* fname is to be freed Free with g_free().*/
-	  fname = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(array[i].widget));
+	  fname = nsp_file_chooser_get_filename(GTK_FILE_CHOOSER(array[i].widget));
 	  if ( fname != NULL)
 	    {
 	      int rep= nsp_smatrix_set_first(Ms,fname);
@@ -840,13 +841,13 @@ static GtkWidget * nsp_setup_matrix_entry(GtkWidget *w,char **Ms,int m,int n,int
     g_object_set_data_full(G_OBJECT(table),"entries",data, g_free);
   else
     g_object_set_data_full(G_OBJECT(w),"entries",data, g_free);
-  gtk_container_set_border_width (GTK_CONTAINER (table), 5);
+  nsp_container_set_border_width (table, 5);
   /*  gtk_widget_set_size_request (table,entry_size*n,-1);
    *  gtk_window_set_default_size(GTK_WINDOW(table), entry_size*n,-1);
    */
   gtk_widget_show(table);
   /* box= gtk_vbox_new (FALSE, 0); */
-  /* gtk_container_add (GTK_CONTAINER (box),table); */
+  /* nsp_container_add (box,table); */
   /* gtk_table_set_homogeneous(GTK_TABLE(table),FALSE); */
   for (i= 0 ; i < n ; i++)
     for ( j = 0 ; j < m ; j++)
@@ -856,7 +857,7 @@ static GtkWidget * nsp_setup_matrix_entry(GtkWidget *w,char **Ms,int m,int n,int
 	gtk_entry_set_max_length(GTK_ENTRY(entry),0);
 	gtk_widget_set_size_request (entry,entry_size,-1);
 	gtk_grid_attach (GTK_GRID (table),entry,i,j,1,1);
-	gtk_entry_set_text (GTK_ENTRY(entry),Ms[j+m*i]);
+	nsp_entry_set_text (entry,Ms[j+m*i]);
 	/* gtk_entry_set_max_length (GTK_ENTRY(entry),entry_size);*/
       }
   return table;
@@ -885,15 +886,15 @@ static GtkWidget *nsp_setup_matrix_wraper(char **Ms,int m,int n,int entry_size)
     {
       GtkWidget *scrolled_win,*table;
       /* here we need a scrolled window */
-      res = scrolled_win= gtk_scrolled_window_new (NULL, NULL);
-      gtk_container_set_border_width (GTK_CONTAINER (scrolled_win), 1);
+      res = scrolled_win= nsp_scrolled_window_new ();
+      nsp_container_set_border_width (scrolled_win, 1);
       gtk_widget_set_size_request (scrolled_win,Min(400,40*n),Min(300,30*(m+1)));
       gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled_win),
 				      GTK_POLICY_AUTOMATIC,
 				      GTK_POLICY_AUTOMATIC);
       table = nsp_setup_matrix_entry(scrolled_win,Ms,m,n,entry_size);
       /* gtk_scrolled_window_add_with_viewport(GTK_SCROLLED_WINDOW (scrolled_win),table); */
-      gtk_container_add(GTK_CONTAINER(scrolled_win),table);
+      nsp_container_add (scrolled_win,table);
     }
   else
     {
@@ -901,11 +902,11 @@ static GtkWidget *nsp_setup_matrix_wraper(char **Ms,int m,int n,int entry_size)
       GtkWidget *frame,*fvbox,*table;
       res = frame = gtk_frame_new(NULL);
       fvbox  = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-      gtk_container_set_border_width (GTK_CONTAINER (frame),2);
-      gtk_container_set_border_width (GTK_CONTAINER(fvbox),2);
-      gtk_container_add (GTK_CONTAINER (frame),fvbox);
+      nsp_container_set_border_width (frame,2);
+      nsp_container_set_border_width (fvbox,2);
+      nsp_container_add (frame,fvbox);
       table = nsp_setup_matrix_entry(frame,Ms,m,n,entry_size);
-      gtk_container_add (GTK_CONTAINER (fvbox),table);
+      nsp_container_add (fvbox,table);
     }
   return res;
 }

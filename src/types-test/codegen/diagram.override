@@ -1165,7 +1165,7 @@ static void nsp_diagram_rectangle_select_objs(NspDiagram *R,const double pt[2],d
       rect2d_f2i(&axe->scale,rect,Xgc->zrect,1);
       for ( i = 0 ; i < 4 ; i++) zrect1[i] = xof[i]+ Xgc->zrect[i];
       Xgc->graphic_engine->invalidate(Xgc,zrect1);
-      nsp_set_cursor(Xgc,GDK_BOTTOM_RIGHT_CORNER);
+      nsp_set_cursor(Xgc,"se-resize");
       Xgc->graphic_engine->xgetmouse(Xgc,"one",&ibutton,&imask,&ix, &iy,iwait,TRUE,TRUE,FALSE);
       nsp_axes_i2f(axe,ix,iy,mpt);
       x=mpt[0];y=mpt[1];
@@ -1194,7 +1194,7 @@ static void nsp_diagram_rectangle_select_objs(NspDiagram *R,const double pt[2],d
 	  C = C->next ;
 	}
     }
-  nsp_set_cursor(Xgc,-1);
+  nsp_set_cursor(Xgc,NULL);
   for ( i = 0 ; i < 4 ; i++) zrect1[i] = xof[i]+ Xgc->zrect[i];
   /* disable zrect */
   Xgc->zrect[2]=   Xgc->zrect[3]=0;
@@ -1707,13 +1707,13 @@ int nsp_diagram_move_obj(NspDiagram *D,NspObject *O,const double pt[2],int stop,
   switch ( action ) 
     {
     case MOVE : 
-      nsp_set_cursor(Xgc,GDK_FLEUR);
+      nsp_set_cursor(Xgc,"move");
       break;
     case MOVE_CONTROL :
       if ( IsBlock(O) )
-	nsp_set_cursor(Xgc,GDK_BOTTOM_RIGHT_CORNER);
+	nsp_set_cursor(Xgc,"se-resize");
       else 
-	nsp_set_cursor(Xgc,GDK_FLEUR);
+	nsp_set_cursor(Xgc,"move");
       bf->move_control_init(O,cp,ptwork);
       break;
     }
@@ -1760,7 +1760,7 @@ int nsp_diagram_move_obj(NspDiagram *D,NspObject *O,const double pt[2],int stop,
       pt1[0] = mpt[0];
       pt1[1] = mpt[1];
     }
-  nsp_set_cursor(Xgc,-1);
+  nsp_set_cursor(Xgc,NULL);
   if ( IsLink(O)) link_check(D,(NspLink *)O);
 
   return ibutton;
@@ -1832,7 +1832,7 @@ int nsp_diagram_move_list_obj(NspDiagram *F,NspList *L,const double pt[2],int st
   int wstop = 0, ibutton,imask, iwait=FALSE;
   double mpt[2],pt1[2]= {pt[0],pt[1]};
 
-  nsp_set_cursor(Xgc,GDK_FLEUR);
+  nsp_set_cursor(Xgc,"move");
 
   if ( action == MOVE_CONTROL) 
     {
@@ -1884,7 +1884,7 @@ int nsp_diagram_move_list_obj(NspDiagram *F,NspList *L,const double pt[2],int st
   *click =  ( pt1[0]== pt[0] && pt1[1] == pt[1] ) ? TRUE : FALSE;
   /* we return the last activated button code */
 
-  nsp_set_cursor(Xgc,-1);
+  nsp_set_cursor(Xgc,NULL);
 
   return ibutton;
 }
