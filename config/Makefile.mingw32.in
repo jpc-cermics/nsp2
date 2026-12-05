@@ -14,44 +14,50 @@ export WINEDEBUG ?= fixme-all
 unexport GTK_MODULES
 
 # bin/scilex is still used on scripts 
+# The executables and bin/libnsp.dll are real file targets: they are only
+# relinked when an nsp library (or lsci.o) changed. scilex-lib (which
+# updates the libraries) is an order-only prerequisite.
 
 bin/scilex: bin/nsp-win.exe bin/nsp-nowin.exe 
 	@cp bin/nsp-win.exe bin/scilex
 
-bin/nsp-win.exe : scilex-lib @SHAREDWIN32@
+bin/nsp-win.exe : bin/libnsp.dll.a src/interp/lsci.o $(RES) | scilex-lib
 	@$(RM) $@;
 	@echo "linking bin/nsp-win"; 
 	@$(FC) -mwindows  $(FFLAGS) -o $@ src/interp/lsci.o $(RES) \
 		bin/libnsp.dll.a $(EXTERNLIBS) $(FC_LDFLAGS) $(WIN32LIBS)
 
-bin/nsp-nowin.exe : scilex-lib @SHAREDWIN32@
+bin/nsp-nowin.exe : bin/libnsp.dll.a src/interp/lsci.o $(RES) | scilex-lib
 	@$(RM) $@;
-	@echo "linking bin/scilex"; 
+	@echo "linking bin/nsp-nowin"; 
 	@$(FC)  $(FFLAGS) -o $@ src/interp/lsci.o $(RES)  \
 		bin/libnsp.dll.a $(EXTERNLIBS) $(FC_LDFLAGS) $(WIN32LIBS)
 
-# create a shared library 
+# create the shared library bin/libnsp.dll, its import library and,
+# when a lib.exe like tool was found by configure (SHAREDWIN32 is then
+# shared-win32-and-lib), the visual import library bin/libnsp.lib
 
-shared-win32 : 
+SHAREDWIN32=@SHAREDWIN32@
+
+ifeq ($(SHAREDWIN32),shared-win32-and-lib)
+NSP_LIB_CMD=echo "creation of bin/libnsp.lib"; \
+	cd bin && @LIBEXE@ /machine:@TARGET_MACHINE@ /def:libnsp.def /out:libnsp.lib
+else
+NSP_LIB_CMD=echo "Warning: creation of bin/libnsp.lib cannot be done lib.exe is missing"
+endif
+
+bin/libnsp.dll bin/libnsp.dll.a bin/libnsp.def &: src/interp/lsci.o $(NSPLIBS) | scilex-lib
 	@echo "creation of bin/libnsp.dll" 
 	@$(CC) -shared -o bin/libnsp.dll src/interp/lsci.o \
 		-Wl,--output-def,bin/libnsp.def \
 		-Wl,--export-all-symbols -Wl,--allow-multiple-definition \
 		-Wl,--enable-auto-import $(LIBS) -Xlinker --out-implib -Xlinker bin/libnsp.dll.a \
 		-lgfortran $(EXTERNLIBS) $(FC_LDFLAGS) $(WIN32LIBS)
-	@echo "Warning: creation of bin/libnsp.lib cannot be done lib.exe is missing"
+	@$(NSP_LIB_CMD)
 
-# create a shared library and a lib file when visual linker is available 
+.PHONY: shared-win32 shared-win32-and-lib
 
-shared-win32-and-lib:
-	@echo "creation of bin/libnsp.dll" 
-	@$(CC) -shared -o bin/libnsp.dll src/interp/lsci.o \
-		-Wl,--output-def,bin/libnsp.def \
-		-Wl,--export-all-symbols -Wl,--allow-multiple-definition \
-		-Wl,--enable-auto-import $(LIBS) -Xlinker --out-implib -Xlinker bin/libnsp.dll.a \
-		-lgfortran $(EXTERNLIBS) $(FC_LDFLAGS) $(WIN32LIBS)
-	@echo "creation of bin/libnsp.lib"
-	@cd bin; @LIBEXE@ /machine:@TARGET_MACHINE@ /def:libnsp.def /out:libnsp.lib
+shared-win32 shared-win32-and-lib: bin/libnsp.dll.a
 
 #unused 
 

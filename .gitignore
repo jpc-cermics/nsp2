@@ -12,6 +12,7 @@ nsp.iss
 bin/XML2Modelica.exe
 bin/modelicac.exe
 bin/nsp
+bin/.cross-populate
 bin/nsplibtool
 bin/paksazi.exe
 bin/scilex
