@@ -421,3 +421,37 @@ int int_nsp_iswow64(Stack stack,int rhs,int opt,int lhs)
   if ( nsp_move_boolean(stack,1,IsWow64()) ==FAIL) return RET_BUG;
   return 1;
 }
+
+/**
+ * int_nsp_iswine:
+ *
+ * [b,version]=iswine(): b is %t when the windows version of nsp
+ * runs under wine and version is then the wine version
+ * (an empty string on native windows).
+ * The test uses wine_get_version which is only exported
+ * by the ntdll of wine.
+ **/
+
+typedef const char * (CDECL *LPFN_WINE_GET_VERSION) (void);
+
+int int_nsp_iswine(Stack stack,int rhs,int opt,int lhs)
+{
+  const char *version = "";
+  HMODULE ntdll = GetModuleHandleA("ntdll.dll");
+  LPFN_WINE_GET_VERSION fn = NULL;
+  CheckStdRhs(0,0);
+  CheckLhs(0,2);
+  if ( ntdll != NULL )
+    fn = (LPFN_WINE_GET_VERSION) GetProcAddress(ntdll, "wine_get_version");
+  if ( fn != NULL )
+    {
+      const char *v = fn();
+      if ( v != NULL ) version = v;
+    }
+  if ( nsp_move_boolean(stack,1,fn != NULL) ==FAIL) return RET_BUG;
+  if ( lhs == 2 )
+    {
+      if ( nsp_move_string(stack,2,version,-1) ==FAIL) return RET_BUG;
+    }
+  return Max(lhs,1);
+}

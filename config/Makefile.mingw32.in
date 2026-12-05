@@ -6,6 +6,13 @@ RES = src/gtksci/nsp_ico.o
 
 LIBS=-Wl,--whole-archive $(NSPLIBS) -Wl,--no-whole-archive 
 
+# nsp (bin/scilex) is run with wine during the build (macros, ...):
+# hide the wine fixme messages (unless WINEDEBUG is set by the user)
+# and do not pass the gtk modules of the Linux session (GTK_MODULES)
+# which cannot be loaded by the windows gtk.
+export WINEDEBUG ?= fixme-all
+unexport GTK_MODULES
+
 # bin/scilex is still used on scripts 
 
 bin/scilex: bin/nsp-win.exe bin/nsp-nowin.exe 

@@ -11,6 +11,16 @@ if test "$SCI" = ""; then
 fi
 export SCI
 export UBUNTU_MENUPROXY=0
+# Windows build of nsp run with wine (cross compilation): the gtk modules
+# of the Linux session (GTK_MODULES) cannot be loaded by the windows gtk
+# and the wine fixme messages are just noise.
+if test -f "$SCI/bin/nsp-win.exe"; then
+    unset GTK_MODULES
+    if test -z "$WINEDEBUG"; then
+	WINEDEBUG=fixme-all
+	export WINEDEBUG
+    fi
+fi
 # Wayland session: if XWayland is available (DISPLAY is set) force
 # the gtk x11 backend unless GDK_BACKEND is already set by the user.
 # Without XWayland we will fall back to nsp own gtk window (-tv).
