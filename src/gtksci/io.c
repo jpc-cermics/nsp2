@@ -428,13 +428,6 @@ SciReadFunction nsp_set_readline_fun(SciReadFunction F)
 
 
 
-/* test version with vte as output and an entry as input 
- * for windows native port.
- */
-
-#ifdef NSP_ENTRY_INPUT_TEST 
-#include "term.c"
-#endif
 
 typedef int (pipo) (void);
 pipo FF;

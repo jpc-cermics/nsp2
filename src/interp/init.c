@@ -179,12 +179,6 @@ int nsp_init_and_loop(int argc, char **argv,int loop)
   /* FIXME: should be moved here  */
   nsp_gtk_init(argc,argv,no_window,use_textview);
 
-  /* #define NSP_ENTRY_INPUT_TEST   */
-#ifdef NSP_ENTRY_INPUT_TEST
-  if ( no_window == FALSE )
-    term_output(argc, argv);
-#endif
-
   /* Load initial macros */
   if ( use_stdlib == TRUE ) nsp_enter_macros("SCI/macros",TRUE,FALSE);
 
