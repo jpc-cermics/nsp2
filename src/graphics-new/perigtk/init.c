@@ -397,26 +397,11 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 			 G_CALLBACK(realize_event), (gpointer) dd);
 #endif
   
-  g_signal_connect((dd->private->drawing), "motion-notify-event",
-		   G_CALLBACK(locator_button_motion), (gpointer) dd);
-  g_signal_connect((dd->private->drawing), "button-press-event",
-		   G_CALLBACK(locator_button_press), (gpointer) dd);
-  g_signal_connect((dd->private->drawing), "button-release-event",
-		   G_CALLBACK(locator_button_release), (gpointer) dd);
-
-
-  /* GDK_POINTER_MOTION_HINT_MASK is a special mask which is used
-   * to reduce the number of GDK_MOTION_NOTIFY events received.
-   */
-
-  gtk_widget_set_events(dd->private->drawing, GDK_EXPOSURE_MASK
-			| GDK_BUTTON_PRESS_MASK
+  /* mouse and keyboard: event controllers (see events.c) */
+  nsp_graphic_controllers_new(dd);
+  gtk_widget_add_events(dd->private->drawing, GDK_BUTTON_PRESS_MASK
 			| GDK_BUTTON_RELEASE_MASK
-			| GDK_POINTER_MOTION_HINT_MASK
-			/* get all motions */
 			| GDK_POINTER_MOTION_MASK
-			/* get motion when pressed buttons move*/
-			/* | GDK_BUTTON_MOTION_MASK */
 			| GDK_LEAVE_NOTIFY_MASK );
 
   /* private->drawingarea properties */
@@ -470,8 +455,6 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   g_signal_connect((dd->private->window), "delete_event",
 		   G_CALLBACK(sci_delete_window), (gpointer) dd);
 
-  g_signal_connect ((dd->private->window), "key_press_event",
-		    G_CALLBACK(key_press_event_new), (gpointer) dd);
 
   /* show everything */
 

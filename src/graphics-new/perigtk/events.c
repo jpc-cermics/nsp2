@@ -85,79 +85,99 @@ static void nsp_gtk_main_quit(void)
   g_main_loop_quit (nsp_loop);
 }
 
-/**
- * locator_button_press:
- * @widget:
- * @event:
- * @gc:
- *
- * event handler for "button-press-event".
- *
- * Returns: %TRUE
- **/
+/* Mouse and keyboard input of graphic windows through event controllers
+ * (GtkGestureMultiPress, GtkEventControllerMotion, GtkEventControllerKey of
+ * GTK 3.24, which have GTK4 counterparts) instead of the event signals.
+ * The modifier state is the one of the event being dispatched.
+ */
 
-static gboolean locator_button_press(GtkWidget *widget,
-				     GdkEventButton *event,
-				     BCG *gc)
+static GdkModifierType nsp_current_state(void)
 {
-  int id=0;
-  switch (event->type)
-    {
-    case GDK_BUTTON_PRESS : id= event->button-1 ;break;
-    case GDK_2BUTTON_PRESS : id= event->button-1 +3;break;
-    case GDK_3BUTTON_PRESS : id= event->button-1 +6;break;
-    default:
-      break;
-    }
+  GdkModifierType state = 0;
+  gtk_get_current_event_state (&state);
+  return state;
+}
 
-  if ( event->state & GDK_SHIFT_MASK )
+/* a button press: id is the button number - 1, +3 for a double click
+ * +6 for a triple click, +1000 with control, +2000 with shift, +3000
+ * with both.
+ */
+
+static void nsp_locator_press(BCG *gc, double x, double y, int id, guint state)
+{
+  if ( state & GDK_SHIFT_MASK )
     {
-      if ( event->state & GDK_CONTROL_MASK )
+      if ( state & GDK_CONTROL_MASK )
 	id +=3000;
       else
 	id +=2000;
     }
-  else if ( event->state & GDK_CONTROL_MASK ) id +=1000;
+  else if ( state & GDK_CONTROL_MASK ) id +=1000;
 
   if ( nsp_event_info.sci_click_activated == FALSE )
     {
-      nsp_gwin_event ev={ gc->CurWindow,event->x, event->y,id,event->state,0,0};
+      nsp_gwin_event ev={ gc->CurWindow,x,y,id,state,0,0};
       nsp_enqueue(&gc->queue,&ev);
     }
   else
     {
       nsp_event_info.ok = 1;
       nsp_event_info.win=  gc->CurWindow;
-      nsp_event_info.x = event->x;
-      nsp_event_info.y = event->y;
+      nsp_event_info.x = x;
+      nsp_event_info.y = y;
       nsp_event_info.button = id;
-      nsp_event_info.mask = event->state ;
+      nsp_event_info.mask = state ;
       nsp_gtk_main_quit();
     }
-  return TRUE;
+}
+
+/**
+ * locator_button_press:
+ * @gesture: a #GtkGestureMultiPress
+ * @n_press: number of the press in a multiple click
+ * @x:
+ * @y:
+ * @gc:
+ *
+ * handler for the "pressed" signal: as with the former button-press-event
+ * a double (resp. triple) click gives a simple press followed by
+ * a double (resp. triple) press.
+ **/
+
+static void locator_button_press(GtkGestureMultiPress *gesture, gint n_press,
+				 gdouble x, gdouble y, BCG *gc)
+{
+  int id = gtk_gesture_single_get_current_button (GTK_GESTURE_SINGLE (gesture)) -1;
+  int n = (n_press - 1) % 3;
+  guint state = nsp_current_state();
+  /* the event is not propagated to the parents (drag source) */
+  gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+  nsp_locator_press(gc, x, y, id, state);
+  if ( n > 0 ) nsp_locator_press(gc, x, y, id + 3*n, state);
 }
 
 /**
  * locator_button_release:
- * @widget:
- * @event:
+ * @gesture: a #GtkGestureMultiPress
+ * @n_press:
+ * @x:
+ * @y:
  * @gc:
  *
- * event handler for "button-release-event",
- *
- * Returns: %TRUE
+ * handler for the "released" signal.
  **/
 
-static gboolean locator_button_release(GtkWidget *widget,
-				       GdkEventButton *event,
-				       BCG *gc)
+static void locator_button_release(GtkGestureMultiPress *gesture, gint n_press,
+				   gdouble x, gdouble y, BCG *gc)
 {
+  int button = gtk_gesture_single_get_current_button (GTK_GESTURE_SINGLE (gesture));
+  guint state = nsp_current_state();
   if ( nsp_event_info.sci_click_activated == FALSE )
     {
       /* here we are not in an xclick or xgetmouse
        * thus we have to store events in queue.
        */
-      nsp_gwin_event ev={ gc->CurWindow,event->x, event->y,event->button-6 ,event->state,0,1};
+      nsp_gwin_event ev={ gc->CurWindow,x,y,button-6 ,state,0,1};
       nsp_enqueue(&gc->queue,&ev);
     }
   else
@@ -166,53 +186,34 @@ static gboolean locator_button_release(GtkWidget *widget,
 	{
 	  nsp_event_info.ok =1 ;
 	  nsp_event_info.win=  gc->CurWindow;
-	  nsp_event_info.x = event->x;  nsp_event_info.y = event->y;
-	  nsp_event_info.button = event->button -6;
-	  nsp_event_info.mask = event->state;
+	  nsp_event_info.x = x;  nsp_event_info.y = y;
+	  nsp_event_info.button = button -6;
+	  nsp_event_info.mask = state;
 	  nsp_gtk_main_quit();
 	}
     }
-  return TRUE;
 }
 
 /**
  * locator_button_motion:
- * @widget:
- * @event:
+ * @controller: a #GtkEventControllerMotion
+ * @x:
+ * @y:
  * @gc:
  *
- * event handler for "motion-notify-event",
- *
- * Returns: %TRUE
+ * handler for the "motion" signal.
  **/
 
-static gboolean locator_button_motion(GtkWidget *widget,
-				      GdkEventMotion *event,
-				      BCG *gc)
+static void locator_button_motion(GtkEventControllerMotion *controller,
+				  gdouble x, gdouble y, BCG *gc)
 {
-  gint x,y;
-  if (event->is_hint)
-    {
-#ifdef XXX
-      /* should check the gdk version to use this */
-      x= event->x;y=event->y;
-      gdk_event_request_motions(event);
-#else
-      GdkModifierType state;
-      gdk_window_get_device_position(event->window,event->device, &x, &y, &state);
-
-#endif
-    }
-  else
-    {
-      x= event->x; y = event->y;
-    }
+  guint state = nsp_current_state();
   if ( nsp_event_info.sci_click_activated == FALSE )
     {
       /* here we are not in an xclick or xgetmouse
        * thus we have to store events in queue.
        */
-      nsp_gwin_event ev={ gc->CurWindow,x, y,-1 ,event->state,1,0},evlast;
+      nsp_gwin_event ev={ gc->CurWindow,x, y,-1 ,state,1,0},evlast;
       if ( nsp_queue_empty(&gc->queue)== FALSE )
 	{
 	  /* to not keep multi motion events */
@@ -233,60 +234,98 @@ static gboolean locator_button_motion(GtkWidget *widget,
 	  nsp_event_info.win=  gc->CurWindow;
 	  nsp_event_info.x = x;  nsp_event_info.y = y;
 	  nsp_event_info.button = -1;
-	  nsp_event_info.mask = event->state;
+	  nsp_event_info.mask = state;
 	  nsp_gtk_main_quit();
 	}
     }
-  return TRUE;
 }
 
 /**
  * key_press_event_new:
- * @widget:
- * @event:
+ * @controller: a #GtkEventControllerKey
+ * @keyval:
+ * @keycode:
+ * @state:
  * @gc:
  *
- * event handler for "key_press_event"
+ * handler for the "key-pressed" signal (capture phase on the window).
  *
- * Returns: %TRUE or %FALSE
+ * Returns: %FALSE (other handlers are also to be activated)
  **/
 
-static gint key_press_event_new (GtkWidget *widget, GdkEventKey *event, BCG *gc)
+static gboolean key_press_event_new (GtkEventControllerKey *controller, guint keyval,
+				     guint keycode, GdkModifierType state, BCG *gc)
 {
   gint x,y;
-  GdkModifierType state;
+  GdkModifierType pstate;
   static GdkDevice *device= NULL;
-  if ( device == NULL ) 
+  if ( device == NULL )
     {
       GdkDisplay *display=gdk_display_get_default ();
       device = gdk_seat_get_pointer(gdk_display_get_default_seat(display));
     }
-  if (nsp_event_info.getkey == TRUE && (event->keyval >= 0x20) && (event->keyval <= 0xFF))
+  if (nsp_event_info.getkey == TRUE && (keyval >= 0x20) && (keyval <= 0xFF))
     {
       /* since Alt-keys and Ctrl-keys are stored in menus I want to ignore them here */
-      if ( (event->state & GDK_CONTROL_MASK) || (event->state & GDK_MOD1_MASK ))
+      if ( (state & GDK_CONTROL_MASK) || (state & GDK_MOD1_MASK ))
 	return FALSE;
-
+      gdk_window_get_device_position(gtk_widget_get_window(gc->private->drawing), device, &x, &y, &pstate);
       if ( nsp_event_info.sci_click_activated == FALSE )
 	{
 	  /* here we are not in an xclick or xgetmouse
 	   * thus we have to store events in queue.
 	   */
-	  gdk_window_get_device_position(gtk_widget_get_window(gc->private->drawing), device, &x, &y, &state);
-	  nsp_gwin_event ev={ gc->CurWindow,x, y,event->keyval ,event->state,0,1};
+	  nsp_gwin_event ev={ gc->CurWindow,x, y,keyval ,state,0,1};
 	  nsp_enqueue(&gc->queue,&ev);
 	}
       else
 	{
-	  gdk_window_get_device_position(gtk_widget_get_window(gc->private->drawing), device, &x, &y, &state);
 	  nsp_event_info.x=x ; nsp_event_info.y=y;
 	  nsp_event_info.ok =1 ;  nsp_event_info.win=  gc->CurWindow;
-	  nsp_event_info.button = event->keyval;
-	  nsp_event_info.mask = event->state;
+	  nsp_event_info.button = keyval;
+	  nsp_event_info.mask = state;
 	  nsp_gtk_main_quit();
 	}
     }
   return FALSE; /* also want other handlers to be activated */
+}
+
+/* creates the input controllers of a graphic window, they are kept
+ * as data of the widgets (GTK3 widgets do not own their controllers).
+ */
+
+static void nsp_graphic_controllers_new(BCG *dd)
+{
+  GtkGesture *press;
+  GtkEventController *motion, *key;
+
+  press = gtk_gesture_multi_press_new (dd->private->drawing);
+  gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (press), 0); /* all buttons */
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (press), GTK_PHASE_BUBBLE);
+  g_signal_connect (press, "pressed", G_CALLBACK (locator_button_press), dd);
+  g_signal_connect (press, "released", G_CALLBACK (locator_button_release), dd);
+  g_object_set_data_full (G_OBJECT (dd->private->drawing), "nsp-press", press, g_object_unref);
+
+  motion = gtk_event_controller_motion_new (dd->private->drawing);
+  g_signal_connect (motion, "motion", G_CALLBACK (locator_button_motion), dd);
+  g_object_set_data_full (G_OBJECT (dd->private->drawing), "nsp-motion", motion, g_object_unref);
+
+  key = gtk_event_controller_key_new (dd->private->window);
+  gtk_event_controller_set_propagation_phase (key, GTK_PHASE_CAPTURE);
+  g_signal_connect (key, "key-pressed", G_CALLBACK (key_press_event_new), dd);
+  g_object_set_data_full (G_OBJECT (dd->private->window), "nsp-key", key, g_object_unref);
+}
+
+static int nsp_graphic_controllers_disconnect(BCG *dd)
+{
+  int n=0;
+  GObject *press = g_object_get_data (G_OBJECT (dd->private->drawing), "nsp-press");
+  GObject *motion = g_object_get_data (G_OBJECT (dd->private->drawing), "nsp-motion");
+  GObject *key = g_object_get_data (G_OBJECT (dd->private->window), "nsp-key");
+  if ( press != NULL ) n+= g_signal_handlers_disconnect_by_data (press, dd);
+  if ( motion != NULL ) n+= g_signal_handlers_disconnect_by_data (motion, dd);
+  if ( key != NULL ) n+= g_signal_handlers_disconnect_by_data (key, dd);
+  return n;
 }
 
 #if 0
@@ -790,14 +829,7 @@ static void scig_deconnect_handlers(BCG *winxgc)
 					  G_CALLBACK(  sci_destroy_window ), (gpointer) winxgc);
   n+=g_signal_handlers_disconnect_by_func((winxgc->private->window),
 					  G_CALLBACK(sci_delete_window), (gpointer) winxgc);
-  n+=g_signal_handlers_disconnect_by_func ((winxgc->private->window),
-					   G_CALLBACK( key_press_event_new), (gpointer) winxgc);
-  n+=g_signal_handlers_disconnect_by_func((winxgc->private->drawing),
-					  G_CALLBACK( locator_button_press), (gpointer) winxgc);
-  n+=g_signal_handlers_disconnect_by_func((winxgc->private->drawing),
-					  G_CALLBACK( locator_button_release), (gpointer) winxgc);
-  n+=g_signal_handlers_disconnect_by_func((winxgc->private->drawing),
-					  G_CALLBACK( locator_button_motion), (gpointer) winxgc);
+  n+=nsp_graphic_controllers_disconnect(winxgc);
   n+=g_signal_handlers_disconnect_by_func((winxgc->private->drawing),
 					  G_CALLBACK( realize_event), (gpointer) winxgc);
 }
