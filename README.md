@@ -69,6 +69,22 @@ The script bin/nsp will detect how to launch nsp
 - Wayland without XWayland: nsp will use nsp -tv
 - else: nsp -nw 
 
+## Incompatible changes (scripts and toolboxes)
+
+Changes made for the GTK4 port which may concern scripts or toolboxes:
+
+- `xcursor` (December 2026) takes a cursor name instead of a GDK cursor
+  number: `xcursor("move")`, `xcursor("crosshair")`, `xcursor("se-resize")`,
+  `xcursor("pointer")`, ... (the CSS cursor names, see the documentation of
+  `gdk_cursor_new_from_name`); `xcursor()` restores the default cursor.
+  The `GDK.*` cursor constants will not exist with GTK4.
+  Old calls such as `xcursor(52)` or `xcursor(GDK.CROSSHAIR)` now raise
+  the error "First argument ... of function xcursor should be a string".
+  Usual replacements: `GDK.FLEUR` (52) -> `"move"`, `GDK.CROSSHAIR` ->
+  `"crosshair"`, `GDK.TOP_LEFT_CORNER` -> `"nw-resize"`,
+  `GDK.BOTTOM_RIGHT_CORNER` -> `"se-resize"`, `GDK.PENCIL` -> `"pointer"`.
+  The scicos toolbox is already updated.
+
 ## Cross-compiling for Windows from Linux
 
 Nsp for Windows (64 bits) is cross-compiled on Linux: no Windows machine is
