@@ -926,75 +926,63 @@ void nsp_eval_str_in_terminal(const gchar *str, int execute_silently)
     }
 }
 
-/**
- * nsp_eval_drag_drop_info_text:
- * @nsp_expr: a string to be evaluated
- * @view: the view object.
- *
- * used for evaluation of sequence obtained
- * by drag-drop (drag/drop of a file).
- *
- **/
+/* drop of files (file manager, desktop) in the console */
 
-static void nsp_eval_drag_drop_info_text(const gchar *nsp_expr,View *view, int position, GtkTextIter iter)
+#define NSPTV_TARGET_INFO_URI 1
+
+/* nsp command for a dropped file: depends on the file extension,
+ * the quotes in the name are doubled (nsp string syntax).
+ */
+
+static gchar *nsptv_file_command(const char *fname)
 {
-  gchar *fname;
-  GError *error = NULL;
-  GtkTextIter start, pos=iter;
-  if ( strlen(nsp_expr) == 0 ) return;
-  if ( ! gtk_text_iter_can_insert (&iter,gtk_text_view_get_editable(GTK_TEXT_VIEW(view->text_view))))
+  const char *ext = nsp_get_extension(fname);
+  const char *fmt = "'%s'";
+  gchar **parts, *q, *cmd;
+  if ( ext != NULL )
     {
-      gtk_text_buffer_get_bounds (view->buffer->buffer, &start, &pos);
+      if ( strcmp(ext,".cos")== 0 || strcmp(ext,".cosf")== 0 )
+	fmt = "scicos('%s');";
+      else if (strcmp(ext,".sce")== 0 || strcmp(ext,".sci")== 0 || strcmp(ext,".m")== 0)
+	fmt = "exec('%s');";
+      else if (strcmp(ext,".bin")== 0)
+	fmt = "load('%s');";
     }
-  /* filename from uri */
-  fname =g_filename_from_uri(nsp_expr,NULL,&error);
-  if ( error != NULL ) 
-    {
-      /* assuming code to be executed */
-      gtk_text_buffer_insert (view->buffer->buffer, &pos, nsp_expr,-1);
-      g_error_free (error);
-    }
-  else
-    {
-      /* assuming a filename */
-      /* detect suffix*/ 
-      const char *ext = nsp_get_extension(fname);
-      fprintf(stderr,"extension \"%s\"\n",ext);
-      if ( ext != NULL) 
-	{
-	  if ( strcmp(ext,".cos")== 0 || strcmp(ext,".cosf")== 0 )
-	    {
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "scicos('",-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, fname,-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "');",-1);
-	    }
-	  else  if (strcmp(ext,".sce")== 0 || strcmp(ext,".sci")== 0 || strcmp(ext,".m")== 0)
-	    {
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "exec('",-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, fname,-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "');",-1);
-	    }
-	  else if (strcmp(ext,".bin")== 0)
-	    {
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "load('",-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, fname,-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "');",-1);
-	    }
-	  else
-	    {
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "'",-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, fname,-1);
-	      gtk_text_buffer_insert (view->buffer->buffer, &pos, "'",-1);
-	    }
-	}
-      else
-	{
-	  gtk_text_buffer_insert (view->buffer->buffer, &pos, "'",-1);
-	  gtk_text_buffer_insert (view->buffer->buffer, &pos, fname,-1);
-	  gtk_text_buffer_insert (view->buffer->buffer, &pos, "'",-1);
-	}
-      g_free(fname);
-    }
+  parts = g_strsplit(fname,"'",-1);
+  q = g_strjoinv("''",parts);
+  g_strfreev(parts);
+  parts = g_strsplit(q,"\"",-1);
+  g_free(q);
+  q = g_strjoinv("\"\"",parts);
+  g_strfreev(parts);
+  cmd = g_strdup_printf(fmt,q);
+  g_free(q);
+  return cmd;
+}
+
+/* returns a filename (to be freed) if str is a file uri or
+ * an absolute path of an existing file, NULL otherwise.
+ */
+
+static gchar *nsptv_dropped_filename(const char *str)
+{
+  if ( g_str_has_prefix(str,"file:") )
+    return g_filename_from_uri(str,NULL,NULL);
+  if ( g_path_is_absolute(str) && g_file_test(str,G_FILE_TEST_EXISTS) )
+    return g_strdup(str);
+  return NULL;
+}
+
+/* insert text at the end of the edited line, then evaluate it
+ * if nsp is waiting for a command.
+ */
+
+static void nsptv_insert_dropped(View *view, const gchar *text)
+{
+  GtkTextIter start, pos;
+  if ( text == NULL || text[0] == '\0' ) return;
+  gtk_text_buffer_get_bounds (view->buffer->buffer, &start, &pos);
+  gtk_text_buffer_insert (view->buffer->buffer, &pos, text,-1);
   if ( get_is_reading() == TRUE )
     {
       /* force a key_press_return, to scroll to end
@@ -1002,6 +990,37 @@ static void nsp_eval_drag_drop_info_text(const gchar *nsp_expr,View *view, int p
        */
       nsptv_key_press_return(view,FALSE);
     }
+}
+
+/* a list of uris (text/uri-list) or a text: when each line of the text
+ * is a file (uri or absolute path) the files are converted to commands,
+ * else the text is inserted as is (drag of code e.g from help).
+ */
+
+static void nsptv_drop_lines(View *view, gchar **lines, int is_uri_list, const gchar *text)
+{
+  GString *cmds = g_string_new(NULL);
+  int i, nfiles = 0, others = 0;
+  for ( i = 0 ; lines[i] != NULL ; i++)
+    {
+      gchar *line = g_strstrip(lines[i]), *fname;
+      if ( line[0] == '\0' || line[0] == '#' ) continue;
+      fname = nsptv_dropped_filename(line);
+      if ( fname == NULL ) { others++; continue;}
+      {
+	gchar *cmd = nsptv_file_command(fname);
+	if ( nfiles > 0 ) g_string_append_c(cmds,' ');
+	g_string_append(cmds,cmd);
+	g_free(cmd);
+      }
+      g_free(fname);
+      nfiles++;
+    }
+  if ( nfiles > 0 && ( others == 0 || is_uri_list ) )
+    nsptv_insert_dropped(view,cmds->str);
+  else if ( text != NULL )
+    nsptv_insert_dropped(view,text);
+  g_string_free(cmds,TRUE);
 }
 
 /**
@@ -1099,6 +1118,29 @@ static void paste_clipboard_callback(GtkTextView *text_view, gpointer  user_data
       nsp_eval_pasted_from_clipboard(str,view,0,iter);
       g_free(str);
     }
+}
+
+/* accept lists of files (text/uri-list) before the text targets of
+ * the text view: the first matching target of the list is used.
+ */
+
+static void nsptv_set_drop_targets(GtkWidget *widget)
+{
+  GtkTargetList *old = gtk_drag_dest_get_target_list (widget);
+  GtkTargetList *uris = gtk_target_list_new (NULL, 0), *list;
+  GtkTargetEntry *table = NULL, *utable;
+  gint n = 0, nu;
+  gtk_target_list_add_uri_targets (uris, NSPTV_TARGET_INFO_URI);
+  utable = gtk_target_table_new_from_list (uris, &nu);
+  if ( old != NULL ) table = gtk_target_table_new_from_list (old, &n);
+  list = gtk_target_list_new (table, n);
+  /* add_table prepends */
+  gtk_target_list_add_table (list, utable, nu);
+  gtk_drag_dest_set_target_list (widget, list);
+  if ( table != NULL ) gtk_target_table_free (table, n);
+  gtk_target_table_free (utable, nu);
+  gtk_target_list_unref (uris);
+  gtk_target_list_unref (list);
 }
 
 /* change drag and drop behaviour because we want to
@@ -1247,7 +1289,6 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
     }
     break;
   case GTK_TEXT_BUFFER_TARGET_INFO_RICH_TEXT:
-    fprintf(stderr, "Selection contains rich text \n");
     /*
       gboolean retval;
       GError *error = NULL;
@@ -1264,48 +1305,26 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
       }
     */
     break;
- case GTK_TEXT_BUFFER_TARGET_INFO_TEXT: 
+ case NSPTV_TARGET_INFO_URI:
    {
-     guchar *str;
-     gint n_atoms=0;
-     GdkAtom *targets;
-     if ( gtk_selection_data_get_targets (selection_data,&targets,&n_atoms))
+     gchar **uris = gtk_selection_data_get_uris (selection_data);
+     if ( uris != NULL )
        {
-	 if ( gtk_selection_data_targets_include_text (selection_data))
-	   {
-	     fprintf(stderr, "Selection contains text \n");
-	   }
-	 if ( gtk_selection_data_targets_include_uri (selection_data))
-	   {
-	     fprintf(stderr, "Selection contains uri \n");
-	   }
-	 if ( gtk_selection_data_targets_include_rich_text (selection_data,buffer))
-	   {
-	     fprintf(stderr, "Selection contains rich-text \n");
-	   }
-	 if ( gtk_selection_data_targets_include_image (selection_data,TRUE))
-	   {
-	     fprintf(stderr, "Selection contains image \n");
-	   }
+	 nsptv_drop_lines(view,uris,TRUE,NULL);
+	 g_strfreev(uris);
        }
-     else
+     break;
+   }
+ case GTK_TEXT_BUFFER_TARGET_INFO_TEXT:
+   {
+     /* text from help or from a file manager which gives paths as text */
+     gchar *str = (gchar *) gtk_selection_data_get_text (selection_data);
+     if ( str != NULL )
        {
-	 /* fprintf(stderr, "Selection contains no targets\n"); */
-       }
-     str = gtk_selection_data_get_text (selection_data);
-     if (str)
-       {
-	 int n = strlen((char *) str);
-	 GtkTextIter iter;
-	 gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter,
-					   gtk_text_buffer_get_insert (view->buffer->buffer));
-	 /* we get here after a drag/drop from help or a drag/drop from desktop
-	  * we should find how to better detect each case
-	  */
-	 /* remove trailing \r\n */
-	 if ( str[n-2] == '\r' ) str[n-2]='\0';
-	 if ( str[n-1] == '\n' ) str[n-2]='\0';
-	 nsp_eval_drag_drop_info_text((gchar *) str,view,1,iter);
+	 gchar **lines = g_strsplit_set(str,"\r\n",-1);
+	 g_strchomp(str);
+	 nsptv_drop_lines(view,lines,FALSE,str);
+	 g_strfreev(lines);
 	 g_free (str);
        }
      break;
@@ -1436,6 +1455,10 @@ static View *nsptv_create_view (Buffer *buffer)
 		   view);
 
   g_signal_connect(view->text_view,"drag_data_received",G_CALLBACK (gtk_text_view_drag_data_received),view);
+  nsptv_set_drop_targets(view->text_view);
+  /* the text view resets its targets when the buffer ones change */
+  g_signal_connect_swapped(view->buffer->buffer,"notify::paste-target-list",
+			   G_CALLBACK (nsptv_set_drop_targets),view->text_view);
 
   g_signal_connect(view->text_view,"drag_end",G_CALLBACK (gtk_text_view_drag_end),view);
   g_signal_connect(view->text_view,"drag_motion",G_CALLBACK (gtk_text_view_drag_motion),view);
