@@ -7,7 +7,10 @@ LIBRARY = nsp.a
 
 # gobject.o
 
-OBJSC = gtk.o gdk.o gboxed.o gobject.o  gdkatom.o  atk.o \
+# GTK3_BINDINGS (gtk.o gdk.o gdkatom.o atk.o) depend on the gtk version, it is
+# empty with gtk4, the src/gtk4 versions are used.
+
+OBJSC = @GTK3_BINDINGS@ gboxed.o gobject.o \
 	pango.o pangoattribute.o to_be_done.o \
 	to_be_done1.o gpointer.o strings.o \
 	gmarkup.o gdate.o gdatetime.o gparamspec.o \

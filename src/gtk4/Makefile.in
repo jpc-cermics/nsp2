@@ -1,0 +1,24 @@
+SHELL = /bin/sh
+
+SCIDIR=../..
+SCIDIR1=..\..
+
+LIBRARY = nsp.a
+
+# gtk4 versions of the generated bindings which depend on the gtk
+# version (gtk, gdk, gsk, gtksourceview), the other bindings (glib, gio,
+# cairo, pango, ...) are shared with gtk3 in src/gtk3.
+# Generated headers go in include/nsp/gtk, which comes before
+# src/include in the include path (GTK_INCLUDES in configure.ac).
+# Only built with ./configure --with-gtk4 (port in progress).
+
+OBJSC =
+
+OBJSF =
+
+include ../../Makefile.incl
+SCIDIR=../..
+
+CFLAGS = $(CC_OPTIONS)
+
+include ../Make.lib

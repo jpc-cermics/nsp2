@@ -124,6 +124,9 @@ AC_ARG_WITH(packages,
 AC_ARG_WITH(gtk,
     [  --without-gtk	       do not compile with graphics/gtk support ])
 
+AC_ARG_WITH(gtk4,
+    [  --with-gtk4             use gtk4 instead of gtk3 (work in progress) ])
+
 # deprecated
 
 GRAPHICS_LIB_OLD=
@@ -136,8 +139,14 @@ else
    with_gtk=yes
 fi
 
-# gtk3 is the only supported gtk version
-AC_DEFINE(WITH_GTK3,[],[using gtk3])
+# gtk version: gtk3 (default) or gtk4 with --with-gtk4 (port in progress)
+if test "$with_gtk" = yes && test "x$with_gtk4" = xyes; then
+   with_gtk4=yes
+   AC_DEFINE(NSP_GTK4,[],[using gtk4])
+else
+   with_gtk4=no
+   AC_DEFINE(WITH_GTK3,[],[using gtk3])
+fi
 
 if test xx"$with_packages" = xx"no"; then
 # do not use the optional packages 
@@ -801,8 +810,13 @@ if test "$enable_fpic" = yes; then
    FPIC=WITH_FPIC
 fi
 
-NSP_ISS_GTK=gtk3
-GTK_PKG='gtk+-3.0'
+if test "$with_gtk4" = yes; then
+  NSP_ISS_GTK=gtk4
+  GTK_PKG='gtk4'
+else
+  NSP_ISS_GTK=gtk3
+  GTK_PKG='gtk+-3.0'
+fi
 
 # to be improved
 
@@ -1221,16 +1235,38 @@ HAVE_EPOXY=no
 HAVE_OPENGL="no"
 PERIGLEXT=
 
-if test "$with_gtk" = yes; then 
+# GTK3_BINDINGS: objects of src/gtk3 which depend on the gtk version,
+# with gtk4 they are replaced by the ones of src/gtk4, the other objects
+# of src/gtk3 (glib, gio, cairo, pango, ...) are shared.
+# GTK_INCLUDES: with gtk4, src/gtk4/include comes first to get the gtk4
+# version of the generated headers nsp/gtk/*.h
+
+GTK3_BINDINGS=
+GTK_INCLUDES=
+
+if test "$with_gtk" = yes && test "$with_gtk4" = yes; then
+    GTKDIR="gtk3 gtk4"
+    ZZLEDT="reader"
+    GTK_REQUIRED_VERSION=4.10.0
+    GTK_PKGS_CFLAGS='gtk4'
+    GTK_PKGS_LIBS='gtk4'
+    GTK_INCLUDES='-I$(SCIDIR)/src/gtk4/include'
+    PKG_CHECK_MODULES(GTK4,[$GTK_PKGS_CFLAGS >= $GTK_REQUIRED_VERSION], [],
+       [AC_MSG_ERROR([$GTK4_PKG_ERRORS
+gtk4 >= $GTK_REQUIRED_VERSION not found: install libgtk-4-dev (Debian/Ubuntu)])])
+elif test "$with_gtk" = yes; then 
     GTKDIR=gtk3
     ZZLEDT="reader"
     GTK_REQUIRED_VERSION=3.22.0
     GTK_PKGS_CFLAGS='gtk+-3.0'
     GTK_PKGS_LIBS='gtk+-3.0'
-    
+    GTK3_BINDINGS="gtk.o gdk.o gdkatom.o atk.o"
     PKG_CHECK_MODULES(GTK3,[$GTK_PKGS_CFLAGS >= $GTK_REQUIRED_VERSION], [],
        [AC_MSG_ERROR([$GTK3_PKG_ERRORS
 gtk+-3.0 >= $GTK_REQUIRED_VERSION not found: install libgtk-3-dev (Debian/Ubuntu)])])
+fi
+
+if test "$with_gtk" = yes; then 
     
     AC_MSG_CHECKING([gtk version ])
     GTK_VER=`$PKG_CONFIG --modversion $GTK_PKGS_CFLAGS`
@@ -1248,8 +1284,15 @@ gtk+-3.0 >= $GTK_REQUIRED_VERSION not found: install libgtk-3-dev (Debian/Ubuntu
     NSP_SCRIPT=nsp-gtk3.g
     MENUSOBJS=GOBJS
     PERICAIRO=
+    # no terminal (vte) with gtk4: the console is the textview
+    if test "$with_gtk4" = yes; then
+      GZVT=
+    fi
     # detect if a quartz version is used 
-    PKG_CHECK_MODULES(gtk3quartz, gtk+-quartz-3.0 , have_gtk_quartz=yes, have_gtk_quartz=no)
+    have_gtk_quartz=no
+    if test "$with_gtk4" = no; then
+      PKG_CHECK_MODULES(gtk3quartz, gtk+-quartz-3.0 , have_gtk_quartz=yes, have_gtk_quartz=no)
+    fi
     if test "$have_gtk_quartz" = "yes"; then
       AC_DEFINE(WITH_GTKOSX,[],[Gtk version with native OsX graphics])
       GTK_OSX="yes"
@@ -1257,7 +1300,11 @@ gtk+-3.0 >= $GTK_REQUIRED_VERSION not found: install libgtk-3-dev (Debian/Ubuntu
     fi
     # we need epoxy library for opengl and gtk3
     if test "$with_opengl" != no; then
-      PKG_CHECK_MODULES(GTK3GL,[$GTK_PKGS_CFLAGS >= 3.16.0], HAVE_GTK3GL=yes, HAVE_GTK3GL=no)
+      if test "$with_gtk4" = yes; then
+        HAVE_GTK3GL=yes
+      else
+        PKG_CHECK_MODULES(GTK3GL,[$GTK_PKGS_CFLAGS >= 3.16.0], HAVE_GTK3GL=yes, HAVE_GTK3GL=no)
+      fi
       PKG_CHECK_MODULES(epoxy, epoxy, HAVE_EPOXY=yes, HAVE_EPOXY=no)
       if test "$HAVE_GTK3GL" = "yes"; then 
         if test "$HAVE_EPOXY" = "yes"; then
@@ -1337,7 +1384,9 @@ AC_ARG_WITH(system-help-browser,
        esac])
 
 if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
-  for WEBKIT in webkit2gtk-4.1 webkit2gtk-4.0; do
+  WEBKITS="webkit2gtk-4.1 webkit2gtk-4.0"
+  if test "$with_gtk4" = yes; then WEBKITS="webkitgtk-6.0"; fi
+  for WEBKIT in $WEBKITS; do
     PKG_CHECK_EXISTS([$WEBKIT], [help_browser=webkit; break])
   done
   if test "$help_browser" = webkit; then
@@ -1345,7 +1394,8 @@ if test "$with_gtk" = yes && test "$with_system_help_browser" != yes; then
     GTK_PKGS_LIBS="$GTK_PKGS_LIBS $WEBKIT"
     GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
     GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
-    WEBKIT_GEN="webkit2.o"
+    # nsp bindings of webkit2 (src/gtk3) exist for gtk3 only
+    if test "$with_gtk4" = no; then WEBKIT_GEN="webkit2.o"; fi
     HELP_OBJS="helpwebkit.o helpwindow.o helpsystem.o"
     AC_DEFINE(HAVE_WEBKIT,[] , [Whether WebKit is available])
     AC_MSG_NOTICE([help will be displayed in a $WEBKIT window])
@@ -1375,25 +1425,27 @@ if test "$with_gtk" = no ; then
   have_gtksourceview=no
 else
   # check only if gtk is active 
-    # GTK3 with  gtksourceview-4
-    PKG_CHECK_MODULES(gtksourceview, gtksourceview-4 , have_gtksourceview=yes, have_gtksourceview=no)
+    # gtksourceview-4 for gtk3, gtksourceview-5 for gtk4
+    GSV_PKG=gtksourceview-4
+    if test "$with_gtk4" = yes; then GSV_PKG=gtksourceview-5; fi
+    PKG_CHECK_MODULES(gtksourceview, $GSV_PKG , have_gtksourceview=yes, have_gtksourceview=no)
     if test "x${have_gtksourceview}" = "xyes" ; then
-       GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS gtksourceview-4"
-       GTK_PKGS_LIBS="$GTK_PKGS_LIBS gtksourceview-4"
+       GTK_PKGS_CFLAGS="$GTK_PKGS_CFLAGS $GSV_PKG"
+       GTK_PKGS_LIBS="$GTK_PKGS_LIBS $GSV_PKG"
        GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
        GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
        GTKSOURCEVIEW_OBJS="gtksourceview.o"
        AC_DEFINE(HAVE_GTKSOURCEVIEW,[] , [Whether gtksourceview-4 is available])
-       PKG_CHECK_MODULES(gtk_source_gutter_insert,  gtksourceview-4 , have_gutter=yes, have_gutter=no)
+       PKG_CHECK_MODULES(gtk_source_gutter_insert,  $GSV_PKG , have_gutter=yes, have_gutter=no)
        if test "x${have_gutter}" = "xyes" ; then
        	AC_DEFINE(HAVE_GTKSOURCEVIEW_GUTTER,[] , [Whether gtksourceview-4 has gutter API])
        fi
-       PKG_CHECK_MODULES(gtk_source_buffer_get_context_classes_at_iter,  gtksourceview-4 , have_context_class=yes, have_context_class=no)
+       PKG_CHECK_MODULES(gtk_source_buffer_get_context_classes_at_iter,  $GSV_PKG , have_context_class=yes, have_context_class=no)
        if test "x${have_context_class}" = "xyes" ; then
        	AC_DEFINE(HAVE_GTKSOURCEVIEW_CONTEXT_CLASS,[] , [Whether gtksourceview-4 has context_class API])
        fi
     else
-       AC_MSG_ERROR([gtksourceview-4 not found: install libgtksourceview-4-dev (Debian/Ubuntu)])
+       AC_MSG_ERROR([$GSV_PKG not found: install lib$GSV_PKG-dev (Debian/Ubuntu)])
     fi
 fi
 
@@ -1430,8 +1482,8 @@ if test "$MINGW32" = "yes" ; then
   check_vte=no
 fi
 
-# vte is only used by the gtk terminal (gzvt2)
-if test "$with_gtk" = no ; then
+# vte is only used by the gtk terminal (gzvt2), not built with gtk4
+if test "$with_gtk" = no || test "$with_gtk4" = yes ; then
   check_vte=no
 fi
 
@@ -1489,7 +1541,7 @@ fi
 
 if test "$with_cairo" != no; then
   ac_save_LIBS="$LIBS"
-  LIBS=`$PKG_CONFIG gtk+-3.0  --cflags --libs`
+  LIBS=`$PKG_CONFIG $GTK_PKG --cflags --libs`
 		    
   AC_CHECK_LIB(cairo, cairo_pdf_surface_create, enable_cairo_pdf=yes, :)
   AC_CHECK_LIB(cairo, cairo_ps_surface_create, enable_cairo_ps=yes, :)
@@ -2359,6 +2411,8 @@ AC_SUBST(AMOS_CEPHES_LIB)
 AC_SUBST(STDCPP_LIBS)
 AC_SUBST(MONGODB_C_FILE)
 AC_SUBST(VTE_FILE)
+AC_SUBST(GTK3_BINDINGS)
+AC_SUBST(GTK_INCLUDES)
 AC_SUBST(VTE_PKG)
 
 # for summary file
@@ -2379,6 +2433,7 @@ AC_SUBST(HAVE_EPOXY)
 AC_SUBST(have_gtksourceview)
 AC_SUBST(MAN_VIZUALIZATION)
 AC_SUBST(GTK_PKG)
+AC_SUBST(GTK_VER)
 AC_SUBST(GTK_PKGS_CFLAGS)
 AC_SUBST(LAPACK_LIBS) AC_SUBST(BLAS_LIBS)
 AC_SUBST(CC)
@@ -2402,7 +2457,7 @@ AC_SUBST(CROSS_COPIER)
 
 AC_SUBST(FPIC)
 
-AC_CONFIG_FILES([Makefile.incl Makefile nsp.iss scripts/Makefile src/Makefile src/graphics-new/Makefile src/menus/Makefile config/Makemex config/Makeso.incl scripts/nsp.g scripts/nsp-gtk3.g src/include/nsp/version.h src/gtksci/Makefile pvm3/Makefile pvm3/hoster/Makefile.aimk pvm3/lib/pvmarch src/gzvt2/Makefile src/interp/Makefile config/Makefile.linux src/liblapack/Makefile src/libfft/Makefile src/include/nsp/shext.h src/system/Makefile config/Version.incl config/summary.txt src/types-test/Makefile config/Makefile.incl.mak src/gtk3/Makefile config/Makefile.mingw32 toolboxes/Makefile $CAML_OUTPUTS config/Make.ocaml pvm3/conf/LINUXX86_64.def src/include/nsp/machine.h])
+AC_CONFIG_FILES([Makefile.incl Makefile nsp.iss scripts/Makefile src/Makefile src/graphics-new/Makefile src/menus/Makefile config/Makemex config/Makeso.incl scripts/nsp.g scripts/nsp-gtk3.g src/include/nsp/version.h src/gtksci/Makefile pvm3/Makefile pvm3/hoster/Makefile.aimk pvm3/lib/pvmarch src/gzvt2/Makefile src/interp/Makefile config/Makefile.linux src/liblapack/Makefile src/libfft/Makefile src/include/nsp/shext.h src/system/Makefile config/Version.incl config/summary.txt src/types-test/Makefile config/Makefile.incl.mak src/gtk3/Makefile src/gtk4/Makefile config/Makefile.mingw32 toolboxes/Makefile $CAML_OUTPUTS config/Make.ocaml pvm3/conf/LINUXX86_64.def src/include/nsp/machine.h])
 AC_OUTPUT
 
 # should be executable

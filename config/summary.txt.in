@@ -2,6 +2,7 @@
 *     Summary     *
 *******************
 
+Gtk version............:@GTK_PKG@ @GTK_VER@
 FFTW3 support..........:@HAVE_FFTW3@
 OpenGl support.........:@HAVE_OPENGL@
 Sndfile support........:@HAVE_SNDFILE@

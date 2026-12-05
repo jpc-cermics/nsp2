@@ -56,6 +56,10 @@ sudo apt install \
 | MongoDB | `libmongoc-dev`, `libbson-dev` |
 | HTML help browser | `libwebkit2gtk-4.1-dev`.
 
+GTK4 (port in progress, not usable yet): `./configure --with-gtk4`, with
+`libgtk-4-dev`, `libgtksourceview-5-dev` and optionally `libwebkitgtk-6.0-dev`.
+GTK3 stays the default.
+
 ## running nsp 
 
 The script bin/nsp will detect how to launch nsp 

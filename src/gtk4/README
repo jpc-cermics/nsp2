@@ -1,0 +1,8 @@
+GTK4 bindings of nsp (port in progress, used with ./configure --with-gtk4).
+
+- codegen-4.0/: .defs (from the gtk4 headers with h2def.py) and .override
+  files, nspbind generates the C files here and the headers in
+  include/nsp/gtk/ (they hide the gtk3 ones of src/include/nsp/gtk).
+- Only the bindings which depend on the gtk version are here (gtk, gdk,
+  gsk, gtksourceview); glib, gio, cairo, pango ... are shared with gtk3
+  (src/gtk3).

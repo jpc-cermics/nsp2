@@ -35,7 +35,7 @@ TARGET_MACHINE=@TARGET_MACHINE@
 #   link    $(CC) -o $(PROGRAM) $(OBJS) $(CC_LDFLAGS)
 #
 CC = @CC@
-CC_OPTIONS = @CC_OPTIONS@ @GTKCFLAGS@ -I$(SCIDIR)/src/include
+CC_OPTIONS = @CC_OPTIONS@ @GTKCFLAGS@ @GTK_INCLUDES@ -I$(SCIDIR)/src/include
 CC_LDFLAGS = @CC_LDFLAGS@ 
 CC_PICFLAGS = @CC_PICFLAGS@
 
@@ -44,7 +44,7 @@ CXX = @CXX@
 CXX_OPTIONS = @CXX_OPTIONS@
 
 # CC_OPTIONS with optimize removed if CC=gcc
-CC_OPTIONS1 = @CC_OPTIONS1@ @GTKCFLAGS@ -I$(SCIDIR)/src/include
+CC_OPTIONS1 = @CC_OPTIONS1@ @GTKCFLAGS@ @GTK_INCLUDES@ -I$(SCIDIR)/src/include
 #
 # Fortran compiler
 #   compile $(FC) -c $(FC_OPTIONS) -c file.f 

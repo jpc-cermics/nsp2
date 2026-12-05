@@ -1,0 +1,4 @@
+.archive_target
+*.o
+*.d
+Makefile
