@@ -39,11 +39,6 @@ FFLAGS = $(FC_OPTIONS)
 
 include ../Make.lib
 
-all:: Makefile.mak
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
-
 #=====================================================
 #dependencies generated with make depend 
 #=====================================================

@@ -26,13 +26,10 @@ FFLAGS = $(FC_OPTIONS)
 
 include ../Make.lib
 
-all:: Makefile.mak Makefile.amk
+all:: Makefile.amk
 
 
-all:: Makefile.mak Makefile.amk
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
+all:: Makefile.amk
 
 Makefile.amk	: Makefile
 	$(SCIDIR)/scripts/Mak2ABSMak Makefile

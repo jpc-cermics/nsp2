@@ -1,5 +1,4 @@
 *.d
 .archive_target 
 Makefile.amk   
-Makefile.mak
 *.o

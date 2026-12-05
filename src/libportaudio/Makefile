@@ -14,11 +14,6 @@ OBJSF =
 
 include ../Make.lib
 
-all:: Makefile.mak
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
-
 # no optimization for this one 
 
 play_util.o: play_util.c

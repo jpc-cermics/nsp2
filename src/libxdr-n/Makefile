@@ -17,11 +17,6 @@ FFLAGS = $(FC_OPTIONS)
 
 include ../Make.lib
 
-all:: Makefile.mak
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
-
 xdr.o: ../include/nsp/rpc/types.h ../include/nsp/rpc/xdr.h
 xdr_array.o: ../include/nsp/rpc/types.h ../include/nsp/rpc/xdr.h
 xdr_float.o: ../include/nsp/rpc/types.h ../include/nsp/rpc/xdr.h

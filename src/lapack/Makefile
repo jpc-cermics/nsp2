@@ -17,11 +17,6 @@ OBJSF = dspadm.o dgpadm.o zhpadm.o zgpadm.o dhgeqz.o
 
 include ../Make.lib
 
-all:: Makefile.mak
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
-
 # a special rule for dlamch which must be compiler 
 # without optimization 
 

@@ -12,10 +12,5 @@ OBJSC  = linprog-IN.o
 
 include ../Make.lib
 
-all:: Makefile.mak
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
-
 #--------------dependencies
 linprog-IN.o: linprog-IN.c

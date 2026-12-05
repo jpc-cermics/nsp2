@@ -63,15 +63,10 @@ OBJSF=
 
 include ../Make.lib
 
-all:: Makefile.mak
-
 SRC = $(patsubst %.o,%.c,$(PLUS))
 
 job	:
 	mv $(SRC) src/
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
 
 # according to compiler, do not optimize the following files
 

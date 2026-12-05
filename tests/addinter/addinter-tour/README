@@ -36,7 +36,6 @@ To run a test just exec the corresponding .sce file
 
 You can also build and run all the tests with 
 	make tests (Unix) 
-	nmake /f Makefile.mak tests (visual C++) 
 -------------------------------------------------------
 
 ex01*: An interface with the function ex1* . Shows how to pass

@@ -20,10 +20,5 @@ OBJSF=$(@IN_FFTPACK@)
 
 include ../Make.lib
 
-all:: Makefile.mak
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
-
 #--------------dependencies
 fft-IN.o: fft-IN.c ../include/nsp/config.h

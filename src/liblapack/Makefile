@@ -92,10 +92,5 @@ OBJSF = dbdsdc.o dbdsqr.o ddisna.o dgbbrd.o dgbcon.o dgbequ.o dgbrfs.o dgbsv.o \
 
 include ../Make.lib
 
-all:: Makefile.mak
-
 dlamch.o: dlamch.f
 	$(FC) -c dlamch.f -o dlamch.o
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile

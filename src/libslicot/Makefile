@@ -190,11 +190,6 @@ OBJSF =
 
 include ../Make.lib
 
-all:: Makefile.mak
-
-Makefile.mak	: Makefile
-	$(SCIDIR)/scripts/Mak2VCMak Makefile
-
 SRC = $(patsubst %.o,%.c,$(OBJSC))
 
 job	:
