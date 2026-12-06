@@ -54,6 +54,7 @@ extern GtkWidget *nsp_gtk_widget_get_toplevel(GtkWidget *w);
 #define nsp_gtk_widget_set_events(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
 #define nsp_gtk_application_set_app_menu(a,m) nsp_gtk_widget_noop_obj(NULL,(GObject *) m)
 #define nsp_gtk_label_set_line_wrap gtk_label_set_wrap
+#define nsp_gtk_header_bar_set_has_subtitle(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
 #define nsp_gtk_widget_get_screen(w) gtk_widget_get_display(GTK_WIDGET(w))
 #define nsp_gtk_css_section_get_start_line(s) gtk_css_section_get_start_location(s)->lines
 #define nsp_gtk_css_section_get_start_position(s) gtk_css_section_get_start_location(s)->line_bytes

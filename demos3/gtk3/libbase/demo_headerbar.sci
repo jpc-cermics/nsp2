@@ -11,7 +11,7 @@
 
 function window= demo_headerbar (do_widget)
   window = gtk_window_new (type=GTK.WINDOW_TOPLEVEL);
-  window.set_screen [ do_widget.get_screen []];
+  if nargin >= 1 then window.set_screen[do_widget.get_screen[]]; end
   //window.connect [ "destroy", gtk_widget_destroyed, &window];
   window.set_default_size[600, 400];
   

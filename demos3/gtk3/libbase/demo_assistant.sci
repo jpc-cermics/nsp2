@@ -6,22 +6,23 @@
 
 function assistant = demo_assistant(do_widget)
 
-  function y=apply_changes_gradually (data)
-  //  Work, work, work...
-    progress_bar=data(1)
-    fraction = progress_bar.get_fraction [];
-    fraction = fraction+ 0.05;
-    if (fraction < 1.0) then
-      progress_bar.set_fraction[fraction];
-      y= %t;// G.SOURCE_CONTINUE;
-    else
-      //  Close automatically once changes are fully applied.
-      data(2).destroy[];
-      y= %f;// G.SOURCE_REMOVE;
-    end
-  endfunction
-
   function on_assistant_apply (widget, data)
+  // the timeout function is defined here to be visible in this function
+    function y=apply_changes_gradually (data)
+    //  Work, work, work...
+      progress_bar=data(1)
+      fraction = progress_bar.get_fraction [];
+      fraction = fraction+ 0.05;
+      if (fraction < 1.0) then
+        progress_bar.set_fraction[fraction];
+        y= %t;// G.SOURCE_CONTINUE;
+      else
+        //  Close automatically once changes are fully applied.
+        data(2).destroy[];
+        y= %f;// G.SOURCE_REMOVE;
+      end
+    endfunction
+
   //  Start a timer to simulate changes taking a few seconds to apply.
     g_timeout_add (100, apply_changes_gradually,data)
   endfunction
@@ -111,7 +112,7 @@ function assistant = demo_assistant(do_widget)
   
   assistant = gtk_assistant_new ();
   assistant.set_default_size [ -1, 300];
-  assistant.set_screen[ do_widget.get_screen []];
+  if nargin >= 1 then assistant.set_screen[do_widget.get_screen[]]; end
   create_page1 (assistant);
   create_page2 (assistant);
   create_page3 (assistant);

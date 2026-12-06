@@ -192,7 +192,10 @@ function [app]=demo_application(do_widget)
     window.set_data[message=message];
     window.set_data[infobar=infobar];
     window.add[grid];
-    menutool.set_menu[ gtk_menu_new_from_model(toolmenu)];
+    if gtk_get_major_version() < 4 then
+      // gtk4: the menu model is given in the .ui file (GtkMenuButton)
+      menutool.set_menu[ gtk_menu_new_from_model(toolmenu)];
+    end
 
     contents.grab_focus[];
     button.connect[ "clicked", clicked_cb, infobar];

@@ -351,6 +351,15 @@
   (return-type "GtkWidget*")
 )
 
+(define-method set_has_subtitle
+  (of-object "GtkHeaderBar")
+  (c-name "nsp_gtk_header_bar_set_has_subtitle")
+  (return-type "none")
+  (parameters
+    '("gboolean" "setting")
+  )
+)
+
 ;; GdkScreen does not exist in gtk4: the gtk3 screen functions use the
 ;; display (get_screen returns the display of the widget)
 

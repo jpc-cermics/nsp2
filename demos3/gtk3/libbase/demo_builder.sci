@@ -30,7 +30,7 @@ function window= demo_builder(do_widget)
   builder = gtk_builder_new_from_file(ui_demo);
   // builder.connect_signals[table,extra_args]
   window = builder.get_object [ "window1"];
-  window.set_screen [do_widget.get_screen []];
+  if nargin >= 1 then window.set_screen[do_widget.get_screen[]]; end
   // window.connect [ "destroy", gtk_widget_destroyed, &window];
   toolbar = builder.get_object [ "toolbar1"];
   //gtk_style_context_add_class (toolbar.get_style_context [], "primary-toolbar");
