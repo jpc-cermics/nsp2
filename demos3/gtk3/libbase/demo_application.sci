@@ -7,6 +7,16 @@
 // it is run as a separate process.
 
 function [app]=demo_application(do_widget)
+  if nargin >= 1 then
+    // called from the demo launcher which is itself a GtkApplication:
+    // a second application cannot run in the same process (glib crash)
+    // thus, as in gtk3-demo, the demo is run in a separate process.
+    app = [];
+    cmd = sprintf("""%s/bin/nsp"" -nw -ns -e ""add_lib(''NSP/demos3/gtk3/libbase'');demo_application();quit"" </dev/null",...
+		  getenv('NSP'));
+    spawn_async(["/bin/sh","-c",cmd]);
+    return;
+  end
   
   function show_action_dialog (action,user_data)
     name = action.get_name[];
