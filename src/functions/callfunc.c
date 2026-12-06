@@ -69,12 +69,14 @@ extern  sci_interface  ClassBRef_Interf ;extern  interface_info  ClassBRef_Inter
 extern  sci_interface  ClassC_Interf ;extern  interface_info  ClassC_Interf_Info ;
 extern  sci_interface  GBoxed_Interf ;extern  interface_info  GBoxed_Interf_Info ;
 extern  sci_interface  GObject_Interf ;extern  interface_info  GObject_Interf_Info ;
-#ifdef NSP_GTK_BINDINGS /* gdkatom.c is a gtk3 binding */
+#ifdef WITH_GTK3 /* gdkatom.c is a gtk3 binding */
 extern  sci_interface  GdkAtom_Interf ;extern  interface_info  GdkAtom_Interf_Info ;
 #endif
-#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
+#ifdef NSP_GTK_BINDINGS /* generated gtk/gdk bindings (src/gtk3 or src/gtk4) */
 extern  sci_interface  gtk_Interf ;extern  interface_info  gtk_Interf_Info ;
 extern  sci_interface  gdk_Interf ;extern  interface_info  gdk_Interf_Info ;
+#endif
+#ifdef WITH_GTK3 /* no atk with gtk4 */
 extern  sci_interface  atk_Interf ;extern  interface_info  atk_Interf_Info ;
 #endif
 extern  sci_interface  pango_Interf ;extern  interface_info  pango_Interf_Info ;
@@ -266,12 +268,14 @@ InterfTab Interfaces[]={
   {GBoxed_Interf,GBoxed_Interf_Info},
   {GObject_Interf,GObject_Interf_Info,NSP_MAIN_THREAD},
   {None_Interf,None_Interf_Info},
-#ifdef NSP_GTK_BINDINGS /* gdkatom.c is a gtk3 binding */
+#ifdef WITH_GTK3 /* gdkatom.c is a gtk3 binding */
   {GdkAtom_Interf,GdkAtom_Interf_Info,NSP_MAIN_THREAD},
 #endif
-#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
+#ifdef NSP_GTK_BINDINGS /* generated gtk/gdk bindings (src/gtk3 or src/gtk4) */
   {gtk_Interf,gtk_Interf_Info,NSP_MAIN_THREAD},
   {gdk_Interf,gdk_Interf_Info,NSP_MAIN_THREAD},
+#endif
+#ifdef WITH_GTK3 /* no atk with gtk4 */
   {atk_Interf,atk_Interf_Info,NSP_MAIN_THREAD},
 #endif
   {pango_Interf,pango_Interf_Info,NSP_MAIN_THREAD},

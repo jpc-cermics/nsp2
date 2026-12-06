@@ -148,12 +148,12 @@ else
    AC_DEFINE(WITH_GTK3,[],[using gtk3])
 fi
 
-# NSP_GTK_BINDINGS: the generated bindings which depend on the gtk version
-# (gtk, gdk, atk) are available. Always true with gtk3; with gtk4 to be
-# defined when src/gtk4 provides them: the code which needs them is
-# protected by #ifdef NSP_GTK_BINDINGS (list in src/gtk4/README).
-if test "$with_gtk" = yes && test "$with_gtk4" = no; then
-   AC_DEFINE(NSP_GTK_BINDINGS,[],[generated gtk/gdk/atk bindings available])
+# NSP_GTK_BINDINGS: the generated gtk and gdk bindings are available
+# (src/gtk3 or src/gtk4), the code which needs them is protected by
+# #ifdef NSP_GTK_BINDINGS (list in src/gtk4/README). The atk, GdkAtom
+# and webkit2 bindings are gtk3 only (WITH_GTK3).
+if test "$with_gtk" = yes; then
+   AC_DEFINE(NSP_GTK_BINDINGS,[],[generated gtk/gdk bindings available])
 fi
 
 if test xx"$with_packages" = xx"no"; then

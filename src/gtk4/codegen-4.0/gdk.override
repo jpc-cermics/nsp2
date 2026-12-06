@@ -1,0 +1,313 @@
+/* -*- Mode: C -*- */
+%%
+headers
+
+#include <gtk/gtk.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
+#include <cairo/cairo.h>
+#include <cairo/cairo-gobject.h>
+#include <nsp/nsp.h>
+#include <nsp/none.h>
+#include <nsp/gtk/gboxed.h>
+#include <nsp/gtk/gobject.h>
+#include <nsp/gtk/gobject-util.h>
+#include <nsp/gtk/cairo_t.h>
+
+#include <nsp/gtk/cairo_surface_t.h>
+#include <nsp/gtk/cairo_region_t.h>
+#include <nsp/gtk/cairo_pattern_t.h>
+#include <nsp/gtk/gasyncresult.h>
+#include <nsp/gtk/gcancellable.h>
+#include <nsp/gtk/ginputstream.h>
+#include <nsp/gtk/goutputstream.h>
+#include <nsp/gtk/gicon.h>
+#include <nsp/gtk/gloadableicon.h>
+#include <nsp/gtk/gfile.h>
+#include <nsp/gtk/gapplaunchcontext.h>
+#include <nsp/gtk/glistmodel.h>
+
+%%
+modulename gtk.gdk
+%%
+import gobject.GObject as GObject
+import pango.Context as PangoContext
+import pango.Font as  PangoFont
+import pango.Layout as PangoLayout
+import gtk.Widget as GtkWidget
+%%
+init
+
+%%
+ignore-glob
+*_get_type
+_*
+*_ref
+*_unref
+%%
+override-attr GdkPixbuf.pixel_array
+static NspObject *
+_wrap_gdk_pixbuf__get_pixel_array(NspGObject *self, char *attr)
+{
+  GdkPixbuf *pixbuf = GDK_PIXBUF(self->obj);
+  NspMatrix  *array;
+  char *data = (char *)gdk_pixbuf_get_pixels(pixbuf);
+  int m,n,i;
+  n = gdk_pixbuf_get_width(pixbuf)* gdk_pixbuf_get_height(pixbuf);
+  if (gdk_pixbuf_get_has_alpha(pixbuf))
+    m = 4;
+  else
+    m = 3;
+  if ((array = nsp_matrix_create(NVOID,'r',m,n)) == NULLMAT) return  NULL;
+  for ( i = 0 ; i < m*n ; i++)  array->R[i] = data[i];
+
+  /* array->strides[0] = gdk_pixbuf_get_rowstride(pixbuf);*/
+  return (NspObject *)array;
+}
+%%
+override gdk_pixbuf_get_pixels noargs
+static int
+_wrap_gdk_pixbuf_get_pixels(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
+{
+  GdkPixbuf *pixbuf;
+  guchar *pixels;
+  gint rowstride, height;
+  NspObject *ret;
+
+  pixbuf = GDK_PIXBUF(self->obj);
+  pixels = gdk_pixbuf_get_pixels(pixbuf);
+  rowstride = gdk_pixbuf_get_rowstride(pixbuf);
+  height = gdk_pixbuf_get_height(pixbuf);
+
+  if (pixels == NULL) {
+    Scierror("could not get pixel data\n");
+    return RET_BUG;
+  }
+  if ((ret = nsp_new_string_obj(NVOID,(const char *) pixels, rowstride*height)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+%%
+override gdk_pixbuf_save kwargs
+
+static NspSMatrix *writable_formats() ;
+
+static int
+_wrap_gdk_pixbuf_save(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
+
+{
+  const char *opt_key;
+  char *filename,*type,*opt_value;
+  int i,len;
+  char **option_keys,**option_values;
+  GError *error = NULL;
+  /* static char *kwlist[] = {"filename", "type", "options", NULL};*/
+  /* GdkPixbuf *pixbuf = GDK_PIXBUF(self->obj); */
+  CheckStdRhs(2,2);
+  CheckLhs(0,1);
+  if ((filename = GetString(stack,1)) == (char*)0) return RET_BUG;
+  if ((type = GetString(stack,2)) == (char*)0) return RET_BUG;
+  len = opt;
+  option_keys = g_new(gchar *, len + 1);
+  option_values = g_new(gchar *, len + 1);
+  for ( i = 3 ; i <= rhs ; i++)
+    {
+      NspObject * option;
+      if ((option =nsp_get_object(stack,i)) == NULLOBJ ) return RET_BUG;
+      opt_key = nsp_object_get_name(option);
+      if ( IsString(option))
+	{
+	  opt_value = ((NspSMatrix *) option)->S[0];
+	}
+      else
+	{
+	  Scierror("%s option value is not a string !\n",opt_key);
+	  g_free(option_keys);
+	  g_free(option_values);
+	  return RET_BUG;
+	}
+      if ((option_keys[i] = new_nsp_string(opt_key)) == NULLSTRING)
+	{
+	  g_free(option_keys);
+	  g_free(option_values);
+	  return RET_BUG;
+	}
+      if ((option_values[i] = new_nsp_string(opt_value)) == NULLSTRING)
+	{
+	  g_free(option_keys);
+	  g_free(option_values);
+	  return RET_BUG;
+	}
+    }
+  option_keys[len] = NULL;
+  option_values[len] = NULL;
+  gdk_pixbuf_savev(GDK_PIXBUF(self->obj), filename, type,
+		   option_keys, option_values, &error);
+  /*
+  if (nspg_error_check(&error)) return RET_BUG;
+  */
+  if ( error != NULL ) {
+    Scierror("%s: gtk error\n",NspFname(stack));
+    return RET_BUG;
+  }
+  g_free(option_keys);
+  g_free(option_values);
+  if ( lhs == 1 )
+    {
+      NspSMatrix *S = writable_formats();
+      if ( S == NULL) return RET_BUG;
+      MoveObj(stack,1,NSP_OBJECT(S));
+      return 1;
+    }
+  return 0;
+}
+
+
+static void add_if_writable  (gpointer data, gpointer user_data)
+{
+  GdkPixbufFormat *pdata=data;
+  NspSMatrix *S=user_data;
+  if (gdk_pixbuf_format_is_writable (pdata))
+    {
+      nsp_row_smatrix_append_string(S, gdk_pixbuf_format_get_name(pdata));
+    }
+}
+
+static NspSMatrix *writable_formats()
+{
+  GSList *formats = gdk_pixbuf_get_formats ();
+  NspSMatrix *S;
+  if (( S = nsp_smatrix_create(NVOID,0,0,NULL,0)) == NULLSMAT ) return NULL;
+  g_slist_foreach (formats, add_if_writable,S);
+  g_slist_free (formats);
+  return S;
+}
+
+%%
+override gdk_pixbuf_new_from_xpm_data kwargs
+static int
+_wrap_gdk_pixbuf_new_from_xpm_data(Stack stack,int rhs,int opt,int lhs)
+{
+  NspSMatrix *data;
+  NspObject *ret;
+  GdkPixbuf *pixbuf;
+
+  CheckRhs(1,1);
+  if (( data = GetSMat(stack,1)) == NULLSMAT) return RET_BUG;
+  if (( pixbuf = gdk_pixbuf_new_from_xpm_data((const char**)data->S)) == NULL)
+    {
+      Scierror("%s:can't load pixbuf\n",NspFname(stack));
+      return RET_BUG;
+    }
+
+  if(( ret = (NspObject *) gobject_create(NVOID,(GObject *)pixbuf, (NspTypeBase *) nsp_type_gdkpixbuf)) == NULL) return RET_BUG;
+  /* g_object_unref(pixbuf); XXXX */
+  MoveObj(stack,1,ret);
+  return 1;
+}
+
+%%
+override-slot GdkRectangle.tp_as_sequence
+%%
+override gdk_rectangle_new
+static int
+_wrap_gdk_rectangle_new(Stack stack,int rhs,int opt,int lhs)
+{
+  GdkRectangle re;
+  NspGBoxed *H;
+  if (rhs == 1 )
+    {
+      NspMatrix *r;
+      if (( r = GetRealMat(stack,1))== NULLMAT) return RET_BUG;
+      CheckLength(NspFname(stack),1,r,4);
+      re.x = r->R[0];
+      re.y = r->R[1];
+      re.width = r->R[2];
+      re.height  = r->R[3];
+    }
+  else if ( rhs == 4)
+    {
+      int val;
+      if (GetScalarInt(stack,1,&val) == FAIL) return RET_BUG;
+      re.x = val;
+      if (GetScalarInt(stack,2,&val) == FAIL) return RET_BUG;
+      re.y = val;
+      if (GetScalarInt(stack,3,&val) == FAIL) return RET_BUG;
+      re.width = val;
+      if (GetScalarInt(stack,4,&val) == FAIL) return RET_BUG;
+      re.height = val;
+    }
+  else
+    {
+      Scierror("%s: rhs should be 1 or 4 \n",NspFname(stack));
+      return RET_BUG;
+    }
+  if(( H = gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &re, TRUE, TRUE,
+			 nsp_type_gdkrectangle)) == NULLGBOXED)
+    return RET_BUG;
+  MoveObj(stack,1,(NspObject  *) H);
+  return 1;
+}
+%%
+override gdk_rectangle_intersect args
+static int
+_wrap_gdk_rectangle_intersect(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
+{
+  gboolean ret;
+  GdkRectangle intersect ={0,0,0,0};
+  NspObject *nsp_src;
+  int_types T[] = { obj_check ,t_end};
+  CheckLhs(0,2);
+  GdkRectangle *r = nspg_boxed_get(self, GdkRectangle);
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gdkrectangle,&nsp_src) == FAIL )
+    return RET_BUG;
+  ret = gdk_rectangle_intersect(r, nspg_boxed_get(nsp_src, GdkRectangle), &intersect);
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  if ( lhs == 2 )
+    {
+      NspObject *nsp_intersect = NULL;
+      if (( nsp_intersect = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &intersect, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle)) == NULL)
+	return RET_BUG;
+      MoveObj(stack,2, nsp_intersect);
+    }
+  return Max(lhs,1);
+}
+
+%%
+override gdk_rectangle_union args
+static int
+_wrap_gdk_rectangle_union(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *nsp_src;
+  int_types T[] = { obj_check ,t_end};
+  GdkRectangle *r = nspg_boxed_get(self, GdkRectangle);
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gdkrectangle,&nsp_src) == FAIL )
+    return RET_BUG;
+
+  gdk_rectangle_union(r,nspg_boxed_get(nsp_src, GdkRectangle),r);
+  NthObj(1)->ret_pos = 1;
+  return 1;
+}
+%%
+override gdk_rgba_new
+
+int _wrap_gdk_rgba_new(Stack stack, int rhs, int opt, int lhs) /* gdk_rgba_new */
+{
+  GdkRGBA ret={0,0,0,0};
+  int_types T[] = {string, t_end};
+  char *spec;
+  NspObject *nsp_ret;
+  CheckLhs(0,1);
+  if ( rhs != 0)
+    {
+      if ( GetArgs(stack,rhs,opt,T,&spec) == FAIL) return RET_BUG;
+      if ( gdk_rgba_parse (&ret,spec) == FALSE) return RET_BUG;
+    }
+  /* create a boxed with a copy of ret */
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RGBA, &ret, TRUE, TRUE,
+                                             (NspTypeBase *) nsp_type_gdkrgba))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+%%

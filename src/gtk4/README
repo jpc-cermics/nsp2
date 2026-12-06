@@ -1,23 +1,38 @@
 GTK4 bindings of nsp (port in progress, used with ./configure --with-gtk4).
 
-- codegen-4.0/: .defs (from the gtk4 headers with h2def.py) and .override
-  files, nspbind generates the C files here and the headers in
-  include/nsp/gtk/ (they hide the gtk3 ones of src/include/nsp/gtk).
-- Only the bindings which depend on the gtk version are here (gtk, gdk,
-  gsk, gtksourceview); glib, gio, cairo, pango ... are shared with gtk3
-  (src/gtk3).
+- codegen-4.0/: nspbind generates gtk.c, gdk.c here and their headers in
+  include/nsp/gtk/ (they hide the gtk3 ones of src/include/nsp/gtk):
+  cd codegen-4.0; make (bin/nspbind comes from src/nspbind: make install).
+- The .defs come from the gobject introspection files: make defs runs
+  gir2defs.py on Gdk-4.0.gir and Gtk-4.0.gir and writes
+  {gdk,gtk}-types.defs, -enums.defs, -funcs.defs (and -skipped.txt, the
+  functions left out and why). The (default ...) of the gtk3 defs are
+  kept so that optional arguments stay optional. gdk.defs and gtk.defs
+  (register/include lines) and the .override files are written by hand.
+- Only the bindings which depend on the gtk version are here (gtk, gdk;
+  later gsk, gtksourceview); glib, gio, cairo, pango, gdkpixbuf are shared
+  with gtk3 (src/gtk3, the codegen-4.0/*-types.defs links).
+- With gtk4 there are no atk, GdkAtom and webkit2 bindings (WITH_GTK3).
 
-Code disabled until the gtk4 bindings exist
--------------------------------------------
-The code which needs the generated gtk/gdk/atk bindings is protected by
-#ifdef NSP_GTK_BINDINGS (defined by configure with gtk3 only). When
-src/gtk4 provides the bindings, define NSP_GTK_BINDINGS for gtk4 too in
-configure.ac and check each item below (grep -rn NSP_GTK_BINDINGS src):
+Left out by gir2defs.py for now (see codegen-4.0/*-skipped.txt):
+- functions with out parameters (nspbind passes pointers as inputs) and
+  varargs functions: they need an override, as in gtk3 (most of the gtk3
+  overrides are for such functions and are still to be ported);
+- the fundamental types which are not GObjects (GdkEvent and its
+  subclasses, GtkExpression, GskRenderNode): nspbind wraps classes as
+  GObjects;
+- the unix print classes (gtkunixprint.h, separate pkg-config package).
+Nullable parameters of the gir are not marked (null-ok): for nspbind it
+means an optional named argument and would change the calling convention.
 
-- src/gtk3/to_be_done1.c: registration of the gtk, gdk, atk (and webkit2)
-  nsp types and of the GTK, GDK, ATK constants (GTK.RESPONSE_OK, ...).
-- src/functions/callfunc.c: interfaces gtk, gdk, atk (all the gtk_*,
-  gdk_*, atk_* functions of nsp) and GdkAtom (src/gtk3/gdkatom.c).
+Code which needs the generated gtk/gdk bindings
+-----------------------------------------------
+It is protected by #ifdef NSP_GTK_BINDINGS (defined by configure with
+gtk3 and gtk4; grep -rn NSP_GTK_BINDINGS src):
+
+- src/gtk3/to_be_done1.c: registration of the gtk and gdk nsp types and
+  of the GTK, GDK constants (GTK.RESPONSE_OK, ...).
+- src/functions/callfunc.c: interfaces gtk, gdk.
 - src/graphics-new/periGtkstd.c: nsp_get_graphic_widget (the graphic
   window as a nsp GtkWindow object).
 - src/graphics-new/Graphics-IN.c: functions xget_pixbuf, xdraw_pixbuf
@@ -25,7 +40,11 @@ configure.ac and check each item below (grep -rn NSP_GTK_BINDINGS src):
   nsp_graphic_widget.
 - src/include/nsp/menus.h: include of nsp/gtk/gtkcombobox.h.
 
-Note: without these bindings the gtk, gdk and atk nsp types are not
-registered, the types registered after them get other numeric ids. Saved
-files use type names for them (nsp_dynamic_id), only old files saved
-with numeric ids for these types could not be loaded by a gtk4 build.
+Note: the types registered with gtk4 are not the same as with gtk3 (no
+atk types, other gtk/gdk types), the nsp types get other numeric ids.
+Saved files use type names for them (nsp_dynamic_id), only old files
+saved with numeric ids for these types could not be loaded by a gtk4
+build.
+
+Note: toolboxes with C code linked with gtk3 (scicos-4.4: libscicos.so)
+must be rebuilt for gtk4, gtk aborts when gtk3 and gtk4 are both loaded.

@@ -27,6 +27,7 @@
 #include <nsp/none.h>
 #include <nsp/mpmatrix.h>
 #include <nsp/matrix.h>
+#include <nsp/imatrix.h>
 #include <nsp/file.h>
 #include <nsp/type.h>
 #include <nsp/hobj.h>
@@ -1942,6 +1943,30 @@ gint nspg_enum_get_value(GType enum_type, NspObject *obj, void *val)
     }
   Scierror("enum values must be strings or ints\n");
   return FAIL;
+}
+
+/**
+ * nsp_int_to_uint64:
+ * @obj: a Nsp object (an int matrix or a scalar)
+ *
+ * used by the bindings for guint64 arguments.
+ *
+ * Returns: the first value of @obj as a guint64 (0 if @obj is not a number)
+ */
+
+guint64 nsp_int_to_uint64(NspObject *obj)
+{
+  double d;
+  if ( obj == NULL ) return 0;
+  if ( IsIMat(obj) && ((NspIMatrix *) obj)->mn >= 1 )
+    {
+      NspIMatrix *A = (NspIMatrix *) obj;
+#define NSP_IMAT_FIRST(name,type,arg) return (guint64) A->name[0];
+      NSP_ITYPE_SWITCH(A->itype,NSP_IMAT_FIRST,"");
+#undef NSP_IMAT_FIRST
+    }
+  if ( DoubleScalar(obj,&d) == OK ) return (guint64) d;
+  return 0;
 }
 
 /**

@@ -1,0 +1,19 @@
+;; -*- scheme -*-
+;; gdk 4 bindings: gdk-types, gdk-enums and gdk-funcs are generated
+;; by gir2defs.py (make defs)
+
+(register "pango-types.defs")
+(register "gtk-types.defs")
+(register "cairo-types.defs")
+(register "gio-types.defs")
+(register "glib-types.defs")
+
+(include "gdk-types.defs")
+(include "gdk-enums.defs")
+(include "gdkpixbuf-types.defs")
+
+;; pixbuf
+
+(include "gdkpixbuf.defs")
+
+(include "gdk-funcs.defs")

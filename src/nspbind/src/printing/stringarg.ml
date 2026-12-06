@@ -1798,7 +1798,7 @@ let uint64_arg_attr_write_set oname params info byref=
 
 let uint64_arg_write_return _ptype _ownsreturn info =
   let varlist = varlist_add  info.varlist "guint64"  "ret" in
-  let codeafter = "  return nsp_int_from_uint64(ret);" in
+  let codeafter = "  if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;\n" ^  "  return 1;"  in
   { info with varlist = varlist ; codeafter = codeafter :: info.codeafter ;}
 ;;
 
@@ -3285,21 +3285,23 @@ let cast_name object_data =
   | "GtkWindow" -> "GTK_WINDOW"
   | "GdkCursor" -> "GDK_CURSOR" (* XXXX just for gtk3 not to be done for gtk2 *)
   | "GCancellable" -> "G_CANCELLABLE"
-  | _ -> object_data.od_cast;
+  | _ -> "(" ^ object_data.od_cast ^ " *)";
 ;;
 
 let object_arg_write_param object_data _oname params info _byref=
   let od_cast = cast_name object_data in
+  (* the generated code uses nsp_xxx->obj *)
+  let nsp_obj = if object_data.od_cast = "GObject" then "NspGObject" else "NspObject" in
   if params.pnull then
     let ( varlist, code) =
     match params.pdflt with
     | None ->
 	let varlist1 =varlist_add info.varlist object_data.od_objname ("*" ^ params.pname ^ " = NULL") in
-	let varlist1 = varlist_add varlist1 "NspObject" ("*nsp_" ^ params.pname ^ " = NULL") in
+	let varlist1 = varlist_add varlist1 nsp_obj ("*nsp_" ^ params.pname ^ " = NULL") in
 	(varlist1, null params.pname object_data.od_objname od_cast)
     | Some x ->
 	let varlist1 = varlist_add info.varlist object_data.od_objname  ("*" ^ params.pname ^ " = " ^ x) in
-	let varlist1 = varlist_add varlist1 "NspObject"  ("*nsp_" ^ params.pname ^ " = NULL") in
+	let varlist1 = varlist_add varlist1 nsp_obj  ("*nsp_" ^ params.pname ^ " = NULL") in
 	(varlist1, nulldflt params.pname object_data.od_objname  od_cast) in
     let info = add_parselist info params.pvarargs "obj"  ["&nsp_" ^ params.pname]  [params.pname] in
     { info with
@@ -4199,28 +4201,33 @@ let string_array_arg_attr_write_set cast oname params info byref=
   { info with attrcodebefore = (Printf.sprintf "  /* %s= %s;*/\n" pset_name params.pname) :: info.attrcodebefore;}
 ;;
 
-(* returning a gchar**: we assume that we can free the gchar** 
- * except if ownsreturn is not true.
+(* returning a gchar**: freed with g_strfreev when the caller owns it,
+ * a const-gchar** (const gchar * const * in C) is never freed.
  *)
 
-let string_array_arg_write_return _ptype ownsreturn info =
-  let varlist = 
-    if ownsreturn then
-       varlist_add  info.varlist  "const gchar * const *" "ret" 
+let string_array_arg_write_return ptype ownsreturn info =
+  let is_const = String.length ptype >= 6 && String.sub ptype 0 6 = "const-" in
+  let varlist =
+    if is_const then
+       varlist_add  info.varlist  "const gchar * const *" "ret"
     else
-       varlist_add  info.varlist  "gchar" "**ret" 
+       varlist_add  info.varlist  "gchar" "**ret"
   in
   let varlist = varlist_add varlist "NspObject" "*nsp_ret" in
   let codeafter =
-    if ownsreturn then
+    if is_const then
       "  nsp_ret = (NspObject *) nsp_smatrix_create_from_const_table(ret);\n" ^
       "  if ( nsp_ret == NULL) return RET_BUG;\n" ^
+      "  MoveObj(stack,1,nsp_ret);\n  return 1;"
+    else if ownsreturn then
+      "  nsp_ret = (NspObject *) nsp_smatrix_create_from_table(ret);\n" ^
       "  g_strfreev(ret);\n" ^
-      "  MoveObj(stack,1,nsp_ret);\n  return 1;" 
+      "  if ( nsp_ret == NULL) return RET_BUG;\n" ^
+      "  MoveObj(stack,1,nsp_ret);\n  return 1;"
     else
       "  nsp_ret = (NspObject *) nsp_smatrix_create_from_table(ret);\n" ^
       "  if ( nsp_ret == NULL) return RET_BUG;\n" ^
-      "  MoveObj(stack,1,nsp_ret);\n  return 1;" 
+      "  MoveObj(stack,1,nsp_ret);\n  return 1;"
   in
   { info with varlist = varlist ; codeafter = codeafter :: info.codeafter ;}
 ;;

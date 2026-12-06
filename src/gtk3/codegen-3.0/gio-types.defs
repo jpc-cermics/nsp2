@@ -171,6 +171,20 @@
   (gtype-id "G_TYPE_ICON")
 )
 
+(define-object GListModel
+  (in-module "Gio")
+  (c-name "GListModel")
+  (gtype-id "G_TYPE_LIST_MODEL")
+)
+
+(define-object GListStore
+  (in-module "Gio")
+  (parent "GObject")
+  (c-name "GListStore")
+  (gtype-id "G_TYPE_LIST_STORE")
+  (implements "GListModel")
+)
+
 (define-object GInetAddress
   (in-module "Gio")
   (parent "GObject")

@@ -37,7 +37,7 @@ void nsp_init_gtk_types(void)
   g_type_init();
 #endif
   /* the registration order gives the type ids: keep it */
-#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
+#ifdef WITH_GTK3 /* no atk with gtk4 */
   nsp_initialize_atk_types();
 #endif
   nsp_initialize_cairo_types();
@@ -55,7 +55,7 @@ void nsp_init_gtk_types(void)
 #endif
   /* nsp_initialize_gvalue_types(); */
   nsp_initialize_pango_types();
-#if defined(HAVE_WEBKIT) && defined(NSP_GTK_BINDINGS) /* webkit2 bindings are gtk3 only */
+#if defined(HAVE_WEBKIT) && defined(WITH_GTK3) /* webkit2 bindings are gtk3 only */
   nsp_initialize_webkit_types();
 #endif
   add_constants();
@@ -97,9 +97,11 @@ static int add_constants(void)
 {
   NspObject *nsp_val;
 
-#ifdef NSP_GTK_BINDINGS /* needs the generated gtk/gdk bindings (src/gtk4 for gtk4), see src/gtk4/README */
+#ifdef NSP_GTK_BINDINGS /* generated gtk/gdk bindings (src/gtk3 or src/gtk4) */
   ADD_CONSTANTS(gtk,500,"GTK","GTK_");
   ADD_CONSTANTS(gdk,500,"GDK","GDK_");
+#endif
+#ifdef WITH_GTK3 /* no atk with gtk4 */
   ADD_CONSTANTS(atk,500,"ATK", "ATK_");
 #endif
   ADD_CONSTANTS(pango,500,"PANGO","PANGO_");

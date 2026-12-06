@@ -1,0 +1,97 @@
+/* -*- Mode: C -*- */
+%%
+headers
+#include <gdk/gdk.h>
+#include <gtk/gtk.h>
+
+#include <cairo/cairo.h>
+#include <cairo/cairo-gobject.h>
+
+#include <nsp/nsp.h>
+#include <nsp/objects.h>
+#include <nsp/smatrix.h>
+#include <nsp/cells.h>
+#include <nsp/plist.h>
+#include <nsp/none.h>
+#include <nsp/file.h>
+#include <nsp/type.h>
+#include <nsp/hobj.h>
+#include <nsp/interf.h>
+#include <nsp/eval.h>
+#include <nsp/gtk/gboxed.h>
+#include <nsp/gtk/gobject.h>
+#include <nsp/gtk/gobject-util.h>
+#include <nsp/gtk/gerror.h>
+#define  GtkCellEditable_Private
+#include <nsp/gtk/gtkcelleditable.h>
+
+#include <nsp/all-glib.h>
+#include <nsp/gvariant.h>
+#include <nsp/gvarianttype.h>
+
+#include <nsp/gtk/cairo_t.h>
+#include <nsp/gtk/cairo_surface_t.h>
+#include <nsp/gtk/cairo_region_t.h>
+
+#include <nsp/gtk/pangofontmap.h>
+/* XXXX */
+extern int nsp_graphic_new(GtkWidget *win,GtkWidget *box, int v2,int *wdim,int *wpdim,double *viewport_pos,int *wpos);
+extern int nsp_graphic_new_gl(GtkWidget *win,GtkWidget *box, int v2,int *wdim,int *wpdim,double *viewport_pos,int *wpos);
+
+%%
+init
+%%
+modulename gtk
+%%
+import gio.GActionGroup as GActionGroup
+import gio.GActionMap as GActionMap
+import gio.GAppInfo as GAppInfo
+import gio.GApplication as GApplication
+import gio.GAsyncResult as GAsyncResult
+import gio.GCancellable as GCancellable
+import gio.GFile as GFile
+import gio.GIcon as GIcon
+import gio.GInputStream as GInputStream
+import gio.GListModel as GListModel
+import gio.GMenu as GMenu
+import gio.GMenuModel as GMenuModel
+import gio.GMountOperation as GMountOperation
+import gio.GOutputStream as GOutputStream
+import gio.GPermission as GPermission
+import gdk.GdkClipboard as GdkClipboard
+import gdk.GdkContentFormats as GdkContentFormats
+import gdk.GdkContentProvider as GdkContentProvider
+import gdk.GdkCursor as GdkCursor
+import gdk.GdkDevice as GdkDevice
+import gdk.GdkDeviceTool as GdkDeviceTool
+import gdk.GdkDisplay as GdkDisplay
+import gdk.GdkDrag as GdkDrag
+import gdk.GdkDrop as GdkDrop
+import gdk.GdkEventSequence as GdkEventSequence
+import gdk.GdkFrameClock as GdkFrameClock
+import gdk.GdkGLContext as GdkGLContext
+import gdk.GdkMonitor as GdkMonitor
+import gdk.GdkPaintable as GdkPaintable
+import gdk.GdkPixbuf as GdkPixbuf
+import gdk.GdkRGBA as GdkRGBA
+import gdk.GdkRectangle as GdkRectangle
+import gdk.GdkSnapshot as GdkSnapshot
+import gdk.GdkSurface as GdkSurface
+import gdk.GdkTexture as GdkTexture
+import pango.PangoAttrList as PangoAttrList
+import pango.PangoContext as PangoContext
+import pango.PangoFontDescription as PangoFontDescription
+import pango.PangoFontFace as PangoFontFace
+import pango.PangoFontFamily as PangoFontFamily
+import pango.PangoFontMap as PangoFontMap
+import pango.PangoLanguage as PangoLanguage
+import pango.PangoLayout as PangoLayout
+import pango.PangoTabArray as PangoTabArray
+import cairo.cairo_t as cairo_t
+%%
+ignore-glob
+*_get_type
+_*
+*_ref
+*_unref
+%%

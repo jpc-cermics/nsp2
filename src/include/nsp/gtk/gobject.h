@@ -132,6 +132,7 @@ extern void nspg_block_threads(void);
 
 gint nspg_enum_get_value(GType enum_type, NspObject *obj, void *val);
 gint nspg_flags_get_value(GType flag_type, NspObject *obj, void *val);
+guint64 nsp_int_to_uint64(NspObject *obj);
 int nspg_value_from_nspobject(GValue *value, NspObject *obj);
 NspObject * nspg_value_as_nspobject(const GValue *value, gboolean copy_boxed);
 

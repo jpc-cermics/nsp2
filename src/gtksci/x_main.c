@@ -344,6 +344,12 @@ static void nsp_create_gtk_toplevel(gint argc, gchar *argv[])
  *
  */
 
+#if GTK_CHECK_VERSION(4,0,0)
+/* gtk4 has no key themes (gtk-key-theme-name) */
+void nsp_set_emacs_key_theme(void)
+{
+}
+#else
 void nsp_set_emacs_key_theme(void)
 {
   GtkSettings *settings;
@@ -358,6 +364,7 @@ void nsp_set_emacs_key_theme(void)
     g_object_set (settings, "gtk-key-theme-name", "Emacs", NULL);
   if ( default_key_theme != NULL)  free(default_key_theme);
 }
+#endif
 
 /* gtk warnings:
  *

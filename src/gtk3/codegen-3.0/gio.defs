@@ -15475,3 +15475,84 @@
   (c-name "g_zlib_decompressor_get_file_info")
   (return-type "GFileInfo*")
 )
+
+
+;; From glistmodel.h (used by gtk4)
+
+(define-method get_item_type
+  (of-object "GListModel")
+  (c-name "g_list_model_get_item_type")
+  (return-type "GType")
+)
+
+(define-method get_n_items
+  (of-object "GListModel")
+  (c-name "g_list_model_get_n_items")
+  (return-type "guint")
+)
+
+(define-method get_object
+  (of-object "GListModel")
+  (c-name "g_list_model_get_object")
+  (return-type "GObject*")
+  (caller-owns-return #t)
+  (parameters
+    '("guint" "position")
+  )
+)
+
+(define-method items_changed
+  (of-object "GListModel")
+  (c-name "g_list_model_items_changed")
+  (return-type "none")
+  (parameters
+    '("guint" "position")
+    '("guint" "removed")
+    '("guint" "added")
+  )
+)
+
+;; From gliststore.h
+
+(define-function g_list_store_new
+  (c-name "g_list_store_new")
+  (is-constructor-of "GListStore")
+  (return-type "GListStore*")
+  (parameters
+    '("GType" "item_type")
+  )
+)
+
+(define-method insert
+  (of-object "GListStore")
+  (c-name "g_list_store_insert")
+  (return-type "none")
+  (parameters
+    '("guint" "position")
+    '("GObject*" "item")
+  )
+)
+
+(define-method append
+  (of-object "GListStore")
+  (c-name "g_list_store_append")
+  (return-type "none")
+  (parameters
+    '("GObject*" "item")
+  )
+)
+
+(define-method remove
+  (of-object "GListStore")
+  (c-name "g_list_store_remove")
+  (return-type "none")
+  (parameters
+    '("guint" "position")
+  )
+)
+
+(define-method remove_all
+  (of-object "GListStore")
+  (c-name "g_list_store_remove_all")
+  (return-type "none")
+)

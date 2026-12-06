@@ -74,6 +74,8 @@
 #include <nsp/gtk/giostream.h>
 #include <nsp/gtk/gfileiostream.h>
 #include <nsp/gtk/gicon.h>
+#include <nsp/gtk/glistmodel.h>
+#include <nsp/gtk/gliststore.h>
 #include <nsp/gtk/ginetaddress.h>
 #include <nsp/gtk/ginetaddressmask.h>
 #include <nsp/gtk/ginitable.h>
@@ -2322,7 +2324,7 @@ int _wrap_g_action_map_lookup_action(Stack stack, int rhs, int opt, int lhs) /* 
 }
 #endif
 
-#line 2326 "gio.c"
+#line 2328 "gio.c"
 
 
 #if GLIB_CHECK_VERSION(2,32,0)
@@ -2384,7 +2386,7 @@ static int _wrap_g_action_map_add_action_entries(NspGActionMap *self,Stack stack
   return 0;
 }
 
-#line 2388 "gio.c"
+#line 2390 "gio.c"
 
 
 static NspMethods gactionmap_methods[] = {
@@ -10504,6 +10506,516 @@ static NspMethods *gicon_get_methods(void) { return gicon_methods;};
 static AttrTab gicon_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
 
 
+/* -----------NspGListModel ----------- */
+
+
+#define  NspGListModel_Private 
+#include <nsp/objects.h>
+#include <nsp/gtk/glistmodel.h>
+#include <nsp/interf.h>
+#include <nsp/nspthreads.h>
+
+/* 
+ * NspGListModel inherits from GObject 
+ */
+
+int nsp_type_glistmodel_id=0;
+NspTypeGListModel *nsp_type_glistmodel=NULL;
+
+/*
+ * Type object for NspGListModel 
+ * all the instance of NspTypeGListModel share the same id. 
+ * nsp_type_glistmodel: is an instance of NspTypeGListModel 
+ *    used for objects of NspGListModel type (i.e built with new_glistmodel) 
+ * other instances are used for derived classes 
+ */
+NspTypeGListModel *new_type_glistmodel(type_mode mode)
+{
+  NspTypeGListModel *type= NULL;
+  NspTypeObject *top;
+  if (  nsp_type_glistmodel != 0 && mode == T_BASE )
+    {
+      /* initialization performed and T_BASE requested */
+      return nsp_type_glistmodel;
+    }
+  if (( type =  malloc(sizeof(NspTypeGObject))) == NULL) return NULL;
+  type->interface = NULL;
+  type->surtype = (NspTypeBase *) new_type_gobject(T_DERIVED);
+  if ( type->surtype == NULL) return NULL;
+  type->attrs = glistmodel_attrs;
+  type->get_attrs = (attrs_func *) int_get_attribute;
+  type->set_attrs = (attrs_func *) int_set_attribute;
+  type->methods = glistmodel_get_methods;
+  type->gtk_methods = TRUE;
+  type->new = (new_func *) new_glistmodel;
+
+
+  top = NSP_TYPE_OBJECT(type->surtype);
+  while ( top->surtype != NULL ) top= NSP_TYPE_OBJECT(top->surtype);
+
+  /* object methods redefined for glistmodel */ 
+
+  top->s_type =  (s_type_func *) nsp_glistmodel_type_as_string;
+  top->sh_type = (sh_type_func *) nsp_glistmodel_type_short_string;
+  /* top->create = (create_func*) int_glistmodel_create;*/
+
+  /* specific methods for glistmodel */
+
+  type->init = (init_func *) init_glistmodel;
+
+  /* 
+   * NspGListModel interfaces can be added here 
+   * type->interface = (NspTypeBase *) new_type_b();
+   * type->interface->interface = (NspTypeBase *) new_type_C()
+   * ....
+   */
+  if ( nsp_type_glistmodel_id == 0 ) 
+    {
+      /* 
+       * the first time we get here we initialize the type id and
+       * an instance of NspTypeGListModel called nsp_type_glistmodel
+       */
+      type->id =  nsp_type_glistmodel_id = nsp_new_type_id();
+      nsp_type_glistmodel = type;
+      if ( nsp_register_type(nsp_type_glistmodel) == FALSE) return NULL;
+      /* add a ref to nsp_type in the gtype */
+      register_nsp_type_in_gtype((NspTypeBase *)nsp_type_glistmodel, G_TYPE_LIST_MODEL);
+      return ( mode == T_BASE ) ? type : new_type_glistmodel(mode);
+    }
+  else 
+    {
+      type->id = nsp_type_glistmodel_id;
+      return type;
+    }
+}
+
+/*
+ * initialize NspGListModel instances 
+ * locally and by calling initializer on parent class 
+ */
+
+static int init_glistmodel(NspGListModel *Obj,NspTypeGListModel *type)
+{
+  /* initialize the surtype */ 
+  if ( type->surtype->init(&Obj->father,type->surtype) == FAIL) return FAIL;
+  Obj->type = type;
+  NSP_OBJECT(Obj)->basetype = (NspTypeBase *)type;
+  /* specific */
+ return OK;
+}
+
+/*
+ * new instance of NspGListModel 
+ */
+
+NspGListModel *new_glistmodel() 
+{
+  NspGListModel *loc;
+  /* type must exists */
+  nsp_type_glistmodel = new_type_glistmodel(T_BASE);
+  if ( (loc = malloc(sizeof(NspGListModel)))== NULLGLISTMODEL) return loc;
+  /* initialize object */
+  if ( init_glistmodel(loc,nsp_type_glistmodel) == FAIL) return NULLGLISTMODEL;
+  return loc;
+}
+
+/*----------------------------------------------
+ * Object method redefined for NspGListModel 
+ *-----------------------------------------------*/
+/*
+ * type as string 
+ */
+
+static char glistmodel_type_name[]="GListModel";
+static char glistmodel_short_type_name[]="GListModel";
+
+static char *nsp_glistmodel_type_as_string(void)
+{
+  return(glistmodel_type_name);
+}
+
+static char *nsp_glistmodel_type_short_string(NspObject *v)
+{
+  return(glistmodel_short_type_name);
+}
+
+/*-----------------------------------------------------
+ * a set of functions used when writing interfaces 
+ * for NspGListModel objects 
+ * Note that some of these functions could become MACROS
+ *-----------------------------------------------------*/
+
+NspGListModel   *nsp_glistmodel_object(NspObject *O)
+{
+  /* Follow pointer */
+  HOBJ_GET_OBJECT(O,NULL);
+  /* Check type */
+  if ( check_cast (O,nsp_type_glistmodel_id)  == TRUE  ) return ((NspGListModel *) O);
+  else 
+    Scierror("Error:	Argument should be a %s\n",type_get_name(nsp_type_glistmodel));
+  return NULL;
+}
+
+int IsGListModelObj(Stack stack, int i)
+{
+  return nsp_object_type(NthObj(i),nsp_type_glistmodel_id);
+}
+
+int IsGListModel(NspObject *O)
+{
+  return nsp_object_type(O,nsp_type_glistmodel_id);
+}
+
+NspGListModel  *GetGListModelCopy(Stack stack, int i)
+{
+  if (  GetGListModel(stack,i) == NULL ) return NULL;
+  return MaybeObjCopy(&NthObj(i));
+}
+
+NspGListModel  *GetGListModel(Stack stack, int i)
+{
+  NspGListModel *M;
+  if (( M = nsp_glistmodel_object(NthObj(i))) == NULLGLISTMODEL)
+     ArgMessage(stack,i);
+  return M;
+}
+
+/*
+ * copy for gobject derived class  
+ */
+
+NspGListModel *glistmodel_copy(NspGListModel *self)
+{
+  /* return gobject_create(NVOID,((NspGObject *) self)->obj,(NspTypeBase *) nsp_type_glistmodel);*/
+  return gobject_create(NVOID,((NspGObject *) self)->obj,(NspTypeBase *) nsp_type_glistmodel);
+}
+
+/*-------------------------------------------------------------------
+ * wrappers for the GListModel
+ * i.e functions at Nsp level 
+ *-------------------------------------------------------------------*/
+/*-------------------------------------------
+ * Methods
+ *-------------------------------------------*/
+static int _wrap_g_list_model_get_item_type(NspGListModel *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GType ret;
+  CheckRhs(0,0);
+    ret =g_list_model_get_item_type(G_LIST_MODEL(self->obj));
+  return nspg_type_wrapper_new(ret);
+}
+
+static int _wrap_g_list_model_get_n_items(NspGListModel *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int ret;
+  CheckRhs(0,0);
+    ret =g_list_model_get_n_items(G_LIST_MODEL(self->obj));
+  if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
+  return 1;
+}
+
+static int _wrap_g_list_model_get_object(NspGListModel *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int, t_end};
+  int position;
+  GObject *ret;
+  if ( GetArgs(stack,rhs,opt,T,&position) == FAIL) return RET_BUG;
+    ret =g_list_model_get_object(G_LIST_MODEL(self->obj),position);
+  if (ret == NULL ) return RET_BUG;
+  MoveObj(stack,1,NSP_OBJECT(ret));
+  return 1;
+}
+
+static int _wrap_g_list_model_items_changed(NspGListModel *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int,s_int,s_int, t_end};
+  int position, removed, added;
+  if ( GetArgs(stack,rhs,opt,T,&position, &removed, &added) == FAIL) return RET_BUG;
+    g_list_model_items_changed(G_LIST_MODEL(self->obj),position,removed,added);
+  return 0;
+}
+
+static NspMethods glistmodel_methods[] = {
+  {"get_item_type",(nsp_method *) _wrap_g_list_model_get_item_type},
+  {"get_n_items",(nsp_method *) _wrap_g_list_model_get_n_items},
+  {"get_object",(nsp_method *) _wrap_g_list_model_get_object},
+  {"items_changed",(nsp_method *) _wrap_g_list_model_items_changed},
+  { NULL, NULL}
+};
+
+static NspMethods *glistmodel_get_methods(void) { return glistmodel_methods;};
+/*-------------------------------------------
+ * Attributes
+ *-------------------------------------------*/
+
+static AttrTab glistmodel_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
+
+
+/* -----------NspGListStore ----------- */
+
+
+#define  NspGListStore_Private 
+#include <nsp/objects.h>
+#include <nsp/gtk/gliststore.h>
+#include <nsp/interf.h>
+#include <nsp/nspthreads.h>
+
+/* 
+ * NspGListStore inherits from GObject 
+ * and implements GListModel
+ */
+
+int nsp_type_gliststore_id=0;
+NspTypeGListStore *nsp_type_gliststore=NULL;
+
+/*
+ * Type object for NspGListStore 
+ * all the instance of NspTypeGListStore share the same id. 
+ * nsp_type_gliststore: is an instance of NspTypeGListStore 
+ *    used for objects of NspGListStore type (i.e built with new_gliststore) 
+ * other instances are used for derived classes 
+ */
+NspTypeGListStore *new_type_gliststore(type_mode mode)
+{
+  NspTypeGListModel *t_glistmodel;
+  NspTypeGListStore *type= NULL;
+  NspTypeObject *top;
+  if (  nsp_type_gliststore != 0 && mode == T_BASE )
+    {
+      /* initialization performed and T_BASE requested */
+      return nsp_type_gliststore;
+    }
+  if (( type =  malloc(sizeof(NspTypeGObject))) == NULL) return NULL;
+  type->interface = NULL;
+  type->surtype = (NspTypeBase *) new_type_gobject(T_DERIVED);
+  if ( type->surtype == NULL) return NULL;
+  type->attrs = gliststore_attrs;
+  type->get_attrs = (attrs_func *) int_get_attribute;
+  type->set_attrs = (attrs_func *) int_set_attribute;
+  type->methods = gliststore_get_methods;
+  type->gtk_methods = TRUE;
+  type->new = (new_func *) new_gliststore;
+
+
+  top = NSP_TYPE_OBJECT(type->surtype);
+  while ( top->surtype != NULL ) top= NSP_TYPE_OBJECT(top->surtype);
+
+  /* object methods redefined for gliststore */ 
+
+  top->s_type =  (s_type_func *) nsp_gliststore_type_as_string;
+  top->sh_type = (sh_type_func *) nsp_gliststore_type_short_string;
+  /* top->create = (create_func*) int_gliststore_create;*/
+
+  /* specific methods for gliststore */
+
+  type->init = (init_func *) init_gliststore;
+
+  /* 
+   * NspGListStore interfaces can be added here 
+   * type->interface = (NspTypeBase *) new_type_b();
+   * type->interface->interface = (NspTypeBase *) new_type_C()
+   * ....
+   */
+  t_glistmodel = new_type_glistmodel(T_DERIVED);
+  type->interface = (NspTypeBase * ) t_glistmodel;
+  if ( nsp_type_gliststore_id == 0 ) 
+    {
+      /* 
+       * the first time we get here we initialize the type id and
+       * an instance of NspTypeGListStore called nsp_type_gliststore
+       */
+      type->id =  nsp_type_gliststore_id = nsp_new_type_id();
+      nsp_type_gliststore = type;
+      if ( nsp_register_type(nsp_type_gliststore) == FALSE) return NULL;
+      /* add a ref to nsp_type in the gtype */
+      register_nsp_type_in_gtype((NspTypeBase *)nsp_type_gliststore, G_TYPE_LIST_STORE);
+      return ( mode == T_BASE ) ? type : new_type_gliststore(mode);
+    }
+  else 
+    {
+      type->id = nsp_type_gliststore_id;
+      return type;
+    }
+}
+
+/*
+ * initialize NspGListStore instances 
+ * locally and by calling initializer on parent class 
+ */
+
+static int init_gliststore(NspGListStore *Obj,NspTypeGListStore *type)
+{
+  /* initialize the surtype */ 
+  if ( type->surtype->init(&Obj->father,type->surtype) == FAIL) return FAIL;
+  Obj->type = type;
+  NSP_OBJECT(Obj)->basetype = (NspTypeBase *)type;
+  /* specific */
+ return OK;
+}
+
+/*
+ * new instance of NspGListStore 
+ */
+
+NspGListStore *new_gliststore() 
+{
+  NspGListStore *loc;
+  /* type must exists */
+  nsp_type_gliststore = new_type_gliststore(T_BASE);
+  if ( (loc = malloc(sizeof(NspGListStore)))== NULLGLISTSTORE) return loc;
+  /* initialize object */
+  if ( init_gliststore(loc,nsp_type_gliststore) == FAIL) return NULLGLISTSTORE;
+  return loc;
+}
+
+/*----------------------------------------------
+ * Object method redefined for NspGListStore 
+ *-----------------------------------------------*/
+/*
+ * type as string 
+ */
+
+static char gliststore_type_name[]="GListStore";
+static char gliststore_short_type_name[]="GListStore";
+
+static char *nsp_gliststore_type_as_string(void)
+{
+  return(gliststore_type_name);
+}
+
+static char *nsp_gliststore_type_short_string(NspObject *v)
+{
+  return(gliststore_short_type_name);
+}
+
+/*-----------------------------------------------------
+ * a set of functions used when writing interfaces 
+ * for NspGListStore objects 
+ * Note that some of these functions could become MACROS
+ *-----------------------------------------------------*/
+
+NspGListStore   *nsp_gliststore_object(NspObject *O)
+{
+  /* Follow pointer */
+  HOBJ_GET_OBJECT(O,NULL);
+  /* Check type */
+  if ( check_cast (O,nsp_type_gliststore_id)  == TRUE  ) return ((NspGListStore *) O);
+  else 
+    Scierror("Error:	Argument should be a %s\n",type_get_name(nsp_type_gliststore));
+  return NULL;
+}
+
+int IsGListStoreObj(Stack stack, int i)
+{
+  return nsp_object_type(NthObj(i),nsp_type_gliststore_id);
+}
+
+int IsGListStore(NspObject *O)
+{
+  return nsp_object_type(O,nsp_type_gliststore_id);
+}
+
+NspGListStore  *GetGListStoreCopy(Stack stack, int i)
+{
+  if (  GetGListStore(stack,i) == NULL ) return NULL;
+  return MaybeObjCopy(&NthObj(i));
+}
+
+NspGListStore  *GetGListStore(Stack stack, int i)
+{
+  NspGListStore *M;
+  if (( M = nsp_gliststore_object(NthObj(i))) == NULLGLISTSTORE)
+     ArgMessage(stack,i);
+  return M;
+}
+
+/*
+ * copy for gobject derived class  
+ */
+
+NspGListStore *gliststore_copy(NspGListStore *self)
+{
+  /* return gobject_create(NVOID,((NspGObject *) self)->obj,(NspTypeBase *) nsp_type_gliststore);*/
+  return gobject_create(NVOID,((NspGObject *) self)->obj,(NspTypeBase *) nsp_type_gliststore);
+}
+
+/*-------------------------------------------------------------------
+ * wrappers for the GListStore
+ * i.e functions at Nsp level 
+ *-------------------------------------------------------------------*/
+/*-------------------------------------------
+ * Methods
+ *-------------------------------------------*/
+static int
+_wrap_g_list_store_new (Stack stack, int rhs, int opt, int lhs)
+{
+  int_types T[] = {obj, t_end};
+  GType item_type;
+  NspObject *nsp_item_type = NULL;
+  GObject *ret; NspObject *nsp_ret;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_item_type) == FAIL) return RET_BUG;
+  if ((item_type = nspg_type_from_object(nsp_item_type)) == FAIL)
+      return RET_BUG;
+  if ((ret = (GObject *)g_list_store_new(item_type))== NULL) return RET_BUG;
+
+  nsp_type_gliststore = new_type_gliststore(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gliststore);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+static int _wrap_g_list_store_insert(NspGListStore *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int,obj_check, t_end};
+  int position;
+  NspGObject *item = NULL;
+  if ( GetArgs(stack,rhs,opt,T,&position, &nsp_type_gobject, &item) == FAIL) return RET_BUG;
+    g_list_store_insert(G_LIST_STORE(self->obj),position,G_OBJECT(item->obj));
+  return 0;
+}
+
+static int _wrap_g_list_store_append(NspGListStore *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj_check, t_end};
+  NspGObject *item = NULL;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gobject, &item) == FAIL) return RET_BUG;
+    g_list_store_append(G_LIST_STORE(self->obj),G_OBJECT(item->obj));
+  return 0;
+}
+
+static int _wrap_g_list_store_remove(NspGListStore *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int, t_end};
+  int position;
+  if ( GetArgs(stack,rhs,opt,T,&position) == FAIL) return RET_BUG;
+    g_list_store_remove(G_LIST_STORE(self->obj),position);
+  return 0;
+}
+
+static int _wrap_g_list_store_remove_all(NspGListStore *self,Stack stack,int rhs,int opt,int lhs)
+{
+  CheckRhs(0,0);
+    g_list_store_remove_all(G_LIST_STORE(self->obj));
+  return 0;
+}
+
+static NspMethods gliststore_methods[] = {
+  {"insert",(nsp_method *) _wrap_g_list_store_insert},
+  {"append",(nsp_method *) _wrap_g_list_store_append},
+  {"remove",(nsp_method *) _wrap_g_list_store_remove},
+  {"remove_all",(nsp_method *) _wrap_g_list_store_remove_all},
+  { NULL, NULL}
+};
+
+static NspMethods *gliststore_get_methods(void) { return gliststore_methods;};
+/*-------------------------------------------
+ * Attributes
+ *-------------------------------------------*/
+
+static AttrTab gliststore_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
+
+
 /* -----------NspGInetAddress ----------- */
 
 
@@ -11733,7 +12245,7 @@ static int _wrap_g_input_stream_read(NspGInputStream *self,Stack stack,int rhs,i
   return 1;
 }
 
-#line 11737 "gio.c"
+#line 12249 "gio.c"
 
 
 static int _wrap_g_input_stream_skip(NspGInputStream *self,Stack stack,int rhs,int opt,int lhs)
@@ -14652,7 +15164,7 @@ int _wrap_g_menu_model_get_item_attribute(Stack stack, int rhs, int opt, int lhs
 }
 #endif
 
-#line 14656 "gio.c"
+#line 15168 "gio.c"
 
 
 #if GLIB_CHECK_VERSION(2,32,0)
@@ -14708,7 +15220,7 @@ int _wrap_g_menu_model_get_item_link(Stack stack, int rhs, int opt, int lhs) /* 
 }
 #endif
 
-#line 14712 "gio.c"
+#line 15224 "gio.c"
 
 
 #if GLIB_CHECK_VERSION(2,32,0)
@@ -17363,7 +17875,7 @@ static int _wrap_g_output_stream_write(NspGOutputStream *self,Stack stack,int rh
   return 1;
 }
 
-#line 17367 "gio.c"
+#line 17879 "gio.c"
 
 
 static int _wrap_g_output_stream_splice(NspGOutputStream *self,Stack stack,int rhs,int opt,int lhs)
@@ -29675,7 +30187,7 @@ int _wrap_g_application_get_default(Stack stack, int rhs, int opt, int lhs) /* g
   return 1;
 }
 
-#line 29679 "gio.c"
+#line 30191 "gio.c"
 
 
 int _wrap_g_cancellable_get_current(Stack stack, int rhs, int opt, int lhs) /* g_cancellable_get_current */
@@ -30337,7 +30849,7 @@ int _wrap_g_resource_from_int(Stack stack, int rhs, int opt, int lhs) /* g_resou
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 30341 "gio.c"
+#line 30853 "gio.c"
 
 
 #line 228 "codegen-3.0/gio.override"
@@ -30365,7 +30877,7 @@ int _wrap_g_resource_new_from_data(Stack stack, int rhs, int opt, int lhs) /* g_
   return 1;
 }
 
-#line 30369 "gio.c"
+#line 30881 "gio.c"
 
 
 #line 205 "codegen-3.0/gio.override"
@@ -30390,7 +30902,7 @@ int _wrap_g_resource_load(Stack stack, int rhs, int opt, int lhs) /* g_resource_
   return 1;
 }
 
-#line 30394 "gio.c"
+#line 30906 "gio.c"
 
 
 int _wrap_g_settings_sync(Stack stack, int rhs, int opt, int lhs) /* g_settings_sync */
@@ -30506,7 +31018,7 @@ int _wrap_g_themed_icon_new_from_names(Stack stack, int rhs, int opt, int lhs) /
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 30510 "gio.c"
+#line 31022 "gio.c"
 
 
 int _wrap_g_vfs_get_default(Stack stack, int rhs, int opt, int lhs) /* g_vfs_get_default */
@@ -30565,6 +31077,8 @@ static OpTab gio_func[]={
   { "g_file_new_for_commandline_arg_and_cwd", _wrap_g_file_new_for_commandline_arg_and_cwd},
  /* gfile_new g_file_new_tmp */
   { "g_icon_new_for_string", _wrap_g_icon_new_for_string},
+  { "g_list_store_new", _wrap_g_list_store_new},
+  { "gliststore_new", _wrap_g_list_store_new},
   { "g_inet_address_new_from_string", _wrap_g_inet_address_new_from_string},
  /* ginetaddress_new g_inet_address_new_from_bytes */
   { "g_inet_address_new_loopback", _wrap_g_inet_address_new_loopback},
@@ -30831,6 +31345,8 @@ void nsp_initialize_gio_types(void)
   new_type_giostream(T_BASE);
   new_type_gfileiostream(T_BASE);
   new_type_gicon(T_BASE);
+  new_type_glistmodel(T_BASE);
+  new_type_gliststore(T_BASE);
   new_type_ginetaddress(T_BASE);
   new_type_ginetaddressmask(T_BASE);
   new_type_ginitable(T_BASE);
@@ -30891,4 +31407,4 @@ void nsp_initialize_gio_types(void)
   new_type_gnativevolumemonitor(T_BASE);
 }
 
-#line 30900 "gio.c"
+#line 31411 "gio.c"
