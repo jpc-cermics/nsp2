@@ -398,6 +398,61 @@ _wrap_nsp_gtk_widget_set_focus_chain(NspGObject *self,Stack stack,int rhs,int op
   return 0;
 }
 %%
+override nsp_gtk_window_set_geometry_hints kwargs
+static int
+_wrap_nsp_gtk_window_set_geometry_hints(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* gtk3 geometry hints (named arguments): ignored with gtk4 */
+  return 0;
+}
+%%
+override nsp_graphic_new
+
+#include <nsp/opengl.h>
+extern int nsp_graphic_new(GtkWidget *win,GtkWidget *box, int v2,int *wdim,int *wpdim,double *viewport_pos,int *wpos);
+extern int nsp_graphic_new_gl(GtkWidget *win,GtkWidget *box, int v2,int *wdim,int *wpdim,double *viewport_pos,int *wpos);
+
+int _wrap_nsp_graphic_new(Stack stack, int rhs, int opt, int lhs)
+{
+  int win_id,open_gl=FALSE;
+  int_types T[] = {obj_check, obj_check,new_opts,t_end};
+
+  nsp_option opts[] ={{ "dim",mat_int,NULLOBJ,-1},
+		      { "opengl", s_bool, NULLOBJ,-1},
+		      { "popup_dim",mat_int,NULLOBJ,-1},
+		      { "popup_pos",mat_int,NULLOBJ,-1},
+		      { "viewport_pos",realmat,NULLOBJ,-1},
+		      { "winnum",s_int,NULLOBJ,-1},
+		      { NULL,t_end,NULLOBJ,-1}};
+  int winnum = -1;
+  NspMatrix *wdim = NULL, *wpdim = NULL,*viewport = NULL, *wpos = NULL;
+  NspGObject *window, *vbox;
+
+  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtkwidget, &window, &nsp_type_gtkwidget, &vbox,
+	       opts,  &wdim,&open_gl, &wpdim, &wpos, &viewport,&winnum) == FAIL) return RET_BUG;
+  if (wdim != NULL) { CheckDims(NspFname(stack),3,wdim,1,2);}
+  if (wpdim != NULL){ CheckDims(NspFname(stack),3,wpdim,1,2);}
+  if (viewport != NULL) {CheckDims(NspFname(stack),3,viewport,1,2);}
+  if (wpos != NULL) {CheckDims(NspFname(stack),3,wpos,1,2);}
+#ifdef WITH_OPENGL
+  if ( open_gl == TRUE )
+    win_id= nsp_graphic_new_gl(GTK_WIDGET(window->obj), GTK_WIDGET(vbox->obj), winnum,
+			    (wdim) ? (int*) wdim->R: NULL ,
+			    (wpdim) ? (int*)wpdim->R: NULL,
+			    (viewport) ? viewport->R : NULL,
+			    (wpos) ? (int*)wpos->R : NULL);
+  else
+#endif
+    win_id= nsp_graphic_new(GTK_WIDGET(window->obj), GTK_WIDGET(vbox->obj), winnum,
+			    (wdim) ? (int*) wdim->R: NULL ,
+			    (wpdim) ? (int*)wpdim->R: NULL,
+			    (viewport) ? viewport->R : NULL,
+			    (wpos) ? (int*)wpos->R : NULL);
+  if ( nsp_move_doubles(stack,1,1,1,(double) win_id) == FAIL) return RET_BUG;
+  return 1;
+}
+
+%%
 override nsp_gtk_child_set kwargs
 static int
 _wrap_nsp_gtk_child_set(NspGObject *self,Stack stack,int rhs,int opt,int lhs)

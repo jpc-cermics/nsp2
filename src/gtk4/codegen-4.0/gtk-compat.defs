@@ -315,3 +315,27 @@
   (c-name "gtk_icon_theme_get_default")
   (return-type "GtkIconTheme*")
 )
+
+;; geometry hints: override in gtk.override (ignored, no hints in gtk4)
+
+(define-method set_geometry_hints
+  (of-object "GtkWindow")
+  (c-name "nsp_gtk_window_set_geometry_hints")
+  (return-type "none")
+)
+
+;; graphic window inside a gtk widget (override in gtk.override)
+
+(define-function nsp_graphic_new
+  (c-name "nsp_graphic_new")
+  (return-type "none")
+  (parameters
+    '("GtkWidget" "window")
+    '("GtkWidget" "vbox")
+    '("int" "winnum" (default "-1"))
+    '("int*" "wdim" (default "NULL"))
+    '("int*" "wpdim" (default "NULL"))
+    '("int*" "viewport" (default "NULL"))
+    '("int*" "wpos" (default "NULL"))
+    )
+)
