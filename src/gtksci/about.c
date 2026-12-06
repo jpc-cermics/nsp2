@@ -67,6 +67,15 @@ void create_nsp_about(void)
       transparent = gdk_pixbuf_add_alpha (pixbuf, TRUE, 0xff, 0xff, 0xff);
       g_object_unref (pixbuf);
     }
+  /* the logo property is a GdkPixbuf in gtk3 and a GdkPaintable in gtk4 */
+  gpointer logo = transparent;
+#if GTK_CHECK_VERSION(4,0,0)
+  if ( transparent != NULL )
+    {
+      logo = gdk_texture_new_for_pixbuf(transparent);
+      g_object_unref (transparent);
+    }
+#endif
   /* gtk_about_dialog_set_email_hook (activate_email, NULL, NULL); */
   /* gtk_about_dialog_set_url_hook (activate_url, NULL, NULL);*/
   gtk_show_about_dialog (NULL,/*GTK_WINDOW (window),*/
@@ -77,11 +86,11 @@ void create_nsp_about(void)
 			 "website", "http://cermics.enpc.fr/~jpc/nsp-tiddly/",
 			 "authors", authors,
 			 "documenters", documentors,
-			 "logo", transparent,
+			 "logo", logo,
                          "title", "About Nsp",
 			 NULL);
 
-  g_object_unref (transparent);
+  if ( logo != NULL) g_object_unref (logo);
 }
 
 /**
