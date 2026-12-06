@@ -15,15 +15,20 @@ function button=create_sensitivity_control (widget)
 endfunction 
 
 function set_selectable_recursive(widget, setting)
-  if is(widget, %types.GtkContainer) 
-    children = widget.get_children[];
+  if is(widget,%types.GtkLabel) then
+    widget.set_selectable[setting]
+  else
+    // gtk3 containers or gtk4 widgets with children
+    if gtk_get_major_version() >= 4 then
+      children = widget.get_children[];
+    elseif is(widget, %types.GtkContainer) then
+      children = widget.get_children[];
+    else
+      children = list();
+    end
     for ch=children 
       set_selectable_recursive(ch, setting);
     end
-  elseif is(widget,%types.GtkLabel) 
-    widget.set_selectable[setting]
-  else 
-    printf("Not a label or a container ");
   end
 endfunction
 
