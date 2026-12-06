@@ -528,3 +528,29 @@
     '("int*" "wpos" (default "NULL"))
     )
 )
+
+;; nsp methods of the gtk3 bindings (gobject.c): contents of a list or
+;; tree store as a nsp matrix or list
+(define-method get_matrix
+  (of-object "GtkListStore")
+  (c-name "nsp_get_matrix_from_list_store")
+  (return-type "NspObject*")
+  )
+
+(define-method get_list
+  (of-object "GtkListStore")
+  (c-name "nsp_get_list_from_list_store")
+  (return-type "NspObject*")
+  )
+
+(define-method get_matrix
+  (of-object "GtkTreeStore")
+  (c-name "nsp_get_matrix_from_tree_store")
+  (return-type "NspObject*")
+  )
+
+(define-method get_list
+  (of-object "GtkTreeStore")
+  (c-name "nsp_get_list_from_tree_store")
+  (return-type "NspObject*")
+  )
