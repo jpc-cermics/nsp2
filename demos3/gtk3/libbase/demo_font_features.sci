@@ -36,7 +36,11 @@ function window = demo_font_features (do_widget)
     label = data(4);
     font = data(9);
     text = entry.get_text [];
-    font_desc = font.get_font[];
+    if gtk_get_major_version() >= 4 then
+      font_desc = font.get_font[];
+    else
+      font_desc = font.get_font_name[];
+    end
     s="";
     has_feature = %f;
     for i =1:size(toggles,'*')
