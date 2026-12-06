@@ -34,7 +34,7 @@ function demo_file_chooser()
   function print_selected (chooser)
     uris = file_chooser_get_uris(chooser);
     printf ("Selection changed :\n");
-    for i=1:length(uris)
+    for i=1:size(uris,'*')
       printf("  %s\n",uris(i));
     end
   endfunction
@@ -118,13 +118,13 @@ function demo_file_chooser()
   endfunction
 
   function get_selection_cb (button, chooser)
-    selection = chooser.get_uris [];
-    if length(selection)== 0 then 
+    selection = file_chooser_get_uris(chooser);
+    if size(selection,'*')== 0 then 
       printf("Selection: empty\n");
       return;
     else
       printf("Selection: \n");
-      for i=1:length(selection) do printf('  %s\n',selection(i));end
+      for i=1:size(selection,'*') do printf('  %s\n',selection(i));end
     end
   endfunction
 
