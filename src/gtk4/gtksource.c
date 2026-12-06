@@ -873,7 +873,7 @@ static int _wrap_gtk_source_completion_provider_populate_finish(NspGtkSourceComp
   }
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -3998,7 +3998,7 @@ static int _wrap_gtk_source_completion_context_list_providers(NspGtkSourceComple
     ret =gtk_source_completion_context_list_providers(GTK_SOURCE_COMPLETION_CONTEXT(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10436,7 +10436,7 @@ static int _wrap_gtk_source_region_intersect_region(NspGtkSourceRegion *self,Sta
     ret =gtk_source_region_intersect_region(GTK_SOURCE_REGION(self->obj),GTK_SOURCE_REGION(region2->obj));
   nsp_type_gtksourceregion = new_type_gtksourceregion(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourceregion))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10463,7 +10463,7 @@ static int _wrap_gtk_source_region_intersect_subregion(NspGtkSourceRegion *self,
     ret =gtk_source_region_intersect_subregion(GTK_SOURCE_REGION(self->obj),_start,_end);
   nsp_type_gtksourceregion = new_type_gtksourceregion(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourceregion))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -11681,7 +11681,7 @@ static int _wrap_gtk_source_snippet_copy(NspGtkSourceSnippet *self,Stack stack,i
     ret =gtk_source_snippet_copy(GTK_SOURCE_SNIPPET(self->obj));
   nsp_type_gtksourcesnippet = new_type_gtksourcesnippet(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcesnippet))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -12041,7 +12041,7 @@ static int _wrap_gtk_source_snippet_chunk_copy(NspGtkSourceSnippetChunk *self,St
     ret =gtk_source_snippet_chunk_copy(GTK_SOURCE_SNIPPET_CHUNK(self->obj));
   nsp_type_gtksourcesnippetchunk = new_type_gtksourcesnippetchunk(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcesnippetchunk))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -12695,7 +12695,7 @@ static int _wrap_gtk_source_snippet_manager_get_snippet(NspGtkSourceSnippetManag
     ret =gtk_source_snippet_manager_get_snippet(GTK_SOURCE_SNIPPET_MANAGER(self->obj),group,language_id,trigger);
   nsp_type_gtksourcesnippet = new_type_gtksourcesnippet(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcesnippet))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -12734,7 +12734,7 @@ static int _wrap_gtk_source_snippet_manager_list_matching(NspGtkSourceSnippetMan
     ret =gtk_source_snippet_manager_list_matching(GTK_SOURCE_SNIPPET_MANAGER(self->obj),group,language_id,trigger_prefix);
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -13300,7 +13300,7 @@ static int _wrap_gtk_source_style_copy(NspGtkSourceStyle *self,Stack stack,int r
     ret =gtk_source_style_copy(GTK_SOURCE_STYLE(self->obj));
   nsp_type_gtksourcestyle = new_type_gtksourcestyle(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksourcestyle))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }

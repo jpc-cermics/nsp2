@@ -311,7 +311,7 @@ static int _wrap_gdk_color_state_create_cicp_params(NspGdkColorState *self,Stack
   ret =gdk_color_state_create_cicp_params(NSP_GBOXED_GET(self, GdkColorState));
   nsp_type_gdkcicpparams = new_type_gdkcicpparams(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkcicpparams))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -5019,7 +5019,7 @@ static int _wrap_gdk_paintable_get_current_image(NspGdkPaintable *self,Stack sta
     ret =gdk_paintable_get_current_image(GDK_PAINTABLE(self->obj));
   nsp_type_gdkpaintable = new_type_gdkpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -6917,7 +6917,7 @@ static int _wrap_gdk_clipboard_read_texture_finish(NspGdkClipboard *self,Stack s
   }
   nsp_type_gdktexture = new_type_gdktexture(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdktexture))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -9015,7 +9015,7 @@ static int _wrap_gdk_display_create_gl_context(NspGdkDisplay *self,Stack stack,i
   }
   nsp_type_gdkglcontext = new_type_gdkglcontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkglcontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -9046,7 +9046,7 @@ static int _wrap_gdk_display_get_app_launch_context(NspGdkDisplay *self,Stack st
     ret =gdk_display_get_app_launch_context(GDK_DISPLAY(self->obj));
   nsp_type_gdkapplaunchcontext = new_type_gdkapplaunchcontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkapplaunchcontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -13058,7 +13058,7 @@ static int _wrap_gdk_memory_texture_builder_build(NspGdkMemoryTextureBuilder *se
     ret =gdk_memory_texture_builder_build(GDK_MEMORY_TEXTURE_BUILDER(self->obj));
   nsp_type_gdktexture = new_type_gdktexture(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdktexture))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -14350,7 +14350,7 @@ static int _wrap_gdk_surface_create_cairo_context(NspGdkSurface *self,Stack stac
     ret =gdk_surface_create_cairo_context(GDK_SURFACE(self->obj));
   nsp_type_gdkcairocontext = new_type_gdkcairocontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkcairocontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -14368,7 +14368,7 @@ static int _wrap_gdk_surface_create_gl_context(NspGdkSurface *self,Stack stack,i
   }
   nsp_type_gdkglcontext = new_type_gdkglcontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkglcontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -14404,7 +14404,7 @@ static int _wrap_gdk_surface_create_vulkan_context(NspGdkSurface *self,Stack sta
   }
   nsp_type_gdkvulkancontext = new_type_gdkvulkancontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkvulkancontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -17154,7 +17154,7 @@ int _wrap_gdk_drag_begin(Stack stack, int rhs, int opt, int lhs) /* gdk_drag_beg
     ret =gdk_drag_begin(GDK_SURFACE(surface->obj),GDK_DEVICE(device->obj),GDK_CONTENT_PROVIDER(content->obj),actions,dx,dy);
   nsp_type_gdkdrag = new_type_gdkdrag(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkdrag))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -17188,7 +17188,7 @@ int _wrap_gdk_paintable_new_empty(Stack stack, int rhs, int opt, int lhs) /* gdk
     ret =gdk_paintable_new_empty(intrinsic_width,intrinsic_height);
   nsp_type_gdkpaintable = new_type_gdkpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -17530,7 +17530,7 @@ int _wrap_gdk_pixbuf_get_from_surface(Stack stack, int rhs, int opt, int lhs) /*
     ret =gdk_pixbuf_get_from_surface(surface,src_x,src_y,width,height);
   nsp_type_gdkpixbuf = new_type_gdkpixbuf(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpixbuf))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -17545,7 +17545,7 @@ int _wrap_gdk_pixbuf_get_from_texture(Stack stack, int rhs, int opt, int lhs) /*
     ret =gdk_pixbuf_get_from_texture(GDK_TEXTURE(texture->obj));
   nsp_type_gdkpixbuf = new_type_gdkpixbuf(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpixbuf))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }

@@ -2303,7 +2303,7 @@ static int _wrap_gsk_render_replay_filter_font(NspGskRenderReplay *self,Stack st
   ret =gsk_render_replay_filter_font(NSP_GBOXED_GET(self, GskRenderReplay),PANGO_FONT(font->obj));
   nsp_type_pangofont = new_type_pangofont(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangofont))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -2318,7 +2318,7 @@ static int _wrap_gsk_render_replay_filter_texture(NspGskRenderReplay *self,Stack
   ret =gsk_render_replay_filter_texture(NSP_GBOXED_GET(self, GskRenderReplay),GDK_TEXTURE(texture->obj));
   nsp_type_gdktexture = new_type_gdktexture(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdktexture))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }

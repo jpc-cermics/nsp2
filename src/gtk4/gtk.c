@@ -3211,7 +3211,7 @@ static int _wrap_gtk_recent_info_create_app_info(NspGtkRecentInfo *self,Stack st
   }
   nsp_type_gappinfo = new_type_gappinfo(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gappinfo))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -3260,7 +3260,7 @@ static int _wrap_gtk_recent_info_get_gicon(NspGtkRecentInfo *self,Stack stack,in
   ret =gtk_recent_info_get_gicon(NSP_GBOXED_GET(self, GtkRecentInfo));
   nsp_type_gicon = new_type_gicon(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gicon))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -6465,7 +6465,7 @@ static int _wrap_gtk_accessible_get_accessible_parent(NspGtkAccessible *self,Sta
     ret =gtk_accessible_get_accessible_parent(GTK_ACCESSIBLE(self->obj));
   nsp_type_gtkaccessible = new_type_gtkaccessible(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkaccessible))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -6487,7 +6487,7 @@ static int _wrap_gtk_accessible_get_at_context(NspGtkAccessible *self,Stack stac
     ret =gtk_accessible_get_at_context(GTK_ACCESSIBLE(self->obj));
   nsp_type_gtkatcontext = new_type_gtkatcontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkatcontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -6537,7 +6537,7 @@ static int _wrap_gtk_accessible_get_first_accessible_child(NspGtkAccessible *sel
     ret =gtk_accessible_get_first_accessible_child(GTK_ACCESSIBLE(self->obj));
   nsp_type_gtkaccessible = new_type_gtkaccessible(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkaccessible))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -6550,7 +6550,7 @@ static int _wrap_gtk_accessible_get_next_accessible_sibling(NspGtkAccessible *se
     ret =gtk_accessible_get_next_accessible_sibling(GTK_ACCESSIBLE(self->obj));
   nsp_type_gtkaccessible = new_type_gtkaccessible(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkaccessible))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -7760,7 +7760,7 @@ static int _wrap_gtk_app_chooser_get_app_info(NspGtkAppChooser *self,Stack stack
     ret =gtk_app_chooser_get_app_info(GTK_APP_CHOOSER(self->obj));
   nsp_type_gappinfo = new_type_gappinfo(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gappinfo))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10063,7 +10063,7 @@ static int _wrap_gtk_file_chooser_get_current_folder(NspGtkFileChooser *self,Sta
     ret =gtk_file_chooser_get_current_folder(GTK_FILE_CHOOSER(self->obj));
   nsp_type_gfile = new_type_gfile(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gfile))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10086,7 +10086,7 @@ static int _wrap_gtk_file_chooser_get_file(NspGtkFileChooser *self,Stack stack,i
     ret =gtk_file_chooser_get_file(GTK_FILE_CHOOSER(self->obj));
   nsp_type_gfile = new_type_gfile(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gfile))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10099,7 +10099,7 @@ static int _wrap_gtk_file_chooser_get_files(NspGtkFileChooser *self,Stack stack,
     ret =gtk_file_chooser_get_files(GTK_FILE_CHOOSER(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10124,7 +10124,7 @@ static int _wrap_gtk_file_chooser_get_filters(NspGtkFileChooser *self,Stack stac
     ret =gtk_file_chooser_get_filters(GTK_FILE_CHOOSER(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10146,7 +10146,7 @@ static int _wrap_gtk_file_chooser_get_shortcut_folders(NspGtkFileChooser *self,S
     ret =gtk_file_chooser_get_shortcut_folders(GTK_FILE_CHOOSER(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -10577,7 +10577,7 @@ static int _wrap_gtk_font_chooser_get_font_map(NspGtkFontChooser *self,Stack sta
     ret =gtk_font_chooser_get_font_map(GTK_FONT_CHOOSER(self->obj));
   nsp_type_pangofontmap = new_type_pangofontmap(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangofontmap))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -13664,7 +13664,7 @@ static int _wrap_gtk_tree_drag_source_drag_data_get(NspGtkTreeDragSource *self,S
     ret =gtk_tree_drag_source_drag_data_get(GTK_TREE_DRAG_SOURCE(self->obj),path);
   nsp_type_gdkcontentprovider = new_type_gdkcontentprovider(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkcontentprovider))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -13914,7 +13914,7 @@ static int _wrap_gtk_tree_model_filter_new(NspGtkTreeModel *self,Stack stack,int
     ret =gtk_tree_model_filter_new(GTK_TREE_MODEL(self->obj),root);
   nsp_type_gtktreemodel = new_type_gtktreemodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreemodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -19849,7 +19849,7 @@ static int _wrap_gtk_assistant_get_pages(NspGtkAssistant *self,Stack stack,int r
     ret =gtk_assistant_get_pages(GTK_ASSISTANT(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -24016,7 +24016,7 @@ static int _wrap_gtk_cell_area_copy_context(NspGtkCellArea *self,Stack stack,int
     ret =gtk_cell_area_copy_context(GTK_CELL_AREA(self->obj),GTK_CELL_AREA_CONTEXT(context->obj));
   nsp_type_gtkcellareacontext = new_type_gtkcellareacontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcellareacontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -24029,7 +24029,7 @@ static int _wrap_gtk_cell_area_create_context(NspGtkCellArea *self,Stack stack,i
     ret =gtk_cell_area_create_context(GTK_CELL_AREA(self->obj));
   nsp_type_gtkcellareacontext = new_type_gtkcellareacontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcellareacontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -33904,7 +33904,7 @@ static int _wrap_gtk_constraint_layout_observe_constraints(NspGtkConstraintLayou
     ret =gtk_constraint_layout_observe_constraints(GTK_CONSTRAINT_LAYOUT(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -33917,7 +33917,7 @@ static int _wrap_gtk_constraint_layout_observe_guides(NspGtkConstraintLayout *se
     ret =gtk_constraint_layout_observe_guides(GTK_CONSTRAINT_LAYOUT(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -43365,7 +43365,7 @@ static int _wrap_gtk_file_dialog_open_finish(NspGtkFileDialog *self,Stack stack,
   }
   nsp_type_gfile = new_type_gfile(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gfile))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -43385,7 +43385,7 @@ static int _wrap_gtk_file_dialog_open_multiple_finish(NspGtkFileDialog *self,Sta
   }
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -43479,7 +43479,7 @@ static int _wrap_gtk_file_dialog_save_finish(NspGtkFileDialog *self,Stack stack,
   }
   nsp_type_gfile = new_type_gfile(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gfile))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -43541,7 +43541,7 @@ static int _wrap_gtk_file_dialog_select_folder_finish(NspGtkFileDialog *self,Sta
   }
   nsp_type_gfile = new_type_gfile(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gfile))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -43561,7 +43561,7 @@ static int _wrap_gtk_file_dialog_select_multiple_folders_finish(NspGtkFileDialog
   }
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -47741,7 +47741,7 @@ static int _wrap_gtk_font_dialog_choose_face_finish(NspGtkFontDialog *self,Stack
   }
   nsp_type_pangofontface = new_type_pangofontface(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangofontface))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -47761,7 +47761,7 @@ static int _wrap_gtk_font_dialog_choose_family_finish(NspGtkFontDialog *self,Sta
   }
   nsp_type_pangofontfamily = new_type_pangofontfamily(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangofontfamily))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -55036,7 +55036,7 @@ static int _wrap_gtk_icon_paintable_get_file(NspGtkIconPaintable *self,Stack sta
     ret =gtk_icon_paintable_get_file(GTK_ICON_PAINTABLE(self->obj));
   nsp_type_gfile = new_type_gfile(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gfile))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -55408,7 +55408,7 @@ static int _wrap_gtk_icon_theme_lookup_by_gicon(NspGtkIconTheme *self,Stack stac
     ret =gtk_icon_theme_lookup_by_gicon(GTK_ICON_THEME(self->obj),G_ICON(icon->obj),size,scale,direction,flags);
   nsp_type_gtkiconpaintable = new_type_gtkiconpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkiconpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -55438,7 +55438,7 @@ static int _wrap_gtk_icon_theme_lookup_icon(NspGtkIconTheme *self,Stack stack,in
     ret =gtk_icon_theme_lookup_icon(GTK_ICON_THEME(self->obj),icon_name,fallbacks,size,scale,direction,flags);
   nsp_type_gtkiconpaintable = new_type_gtkiconpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkiconpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -55782,7 +55782,7 @@ static int _wrap_gtk_icon_view_create_drag_icon(NspGtkIconView *self,Stack stack
     ret =gtk_icon_view_create_drag_icon(GTK_ICON_VIEW(self->obj),path);
   nsp_type_gdkpaintable = new_type_gdkpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -68668,7 +68668,7 @@ static int _wrap_gtk_notebook_get_pages(NspGtkNotebook *self,Stack stack,int rhs
     ret =gtk_notebook_get_pages(GTK_NOTEBOOK(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -70960,7 +70960,7 @@ static int _wrap_gtk_page_setup_copy(NspGtkPageSetup *self,Stack stack,int rhs,i
     ret =gtk_page_setup_copy(GTK_PAGE_SETUP(self->obj));
   nsp_type_gtkpagesetup = new_type_gtkpagesetup(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkpagesetup))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -74307,7 +74307,7 @@ static int _wrap_gtk_print_context_create_pango_context(NspGtkPrintContext *self
     ret =gtk_print_context_create_pango_context(GTK_PRINT_CONTEXT(self->obj));
   nsp_type_pangocontext = new_type_pangocontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangocontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -74320,7 +74320,7 @@ static int _wrap_gtk_print_context_create_pango_layout(NspGtkPrintContext *self,
     ret =gtk_print_context_create_pango_layout(GTK_PRINT_CONTEXT(self->obj));
   nsp_type_pangolayout = new_type_pangolayout(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangolayout))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -74762,7 +74762,7 @@ static int _wrap_gtk_print_dialog_print_finish(NspGtkPrintDialog *self,Stack sta
   }
   nsp_type_goutputstream = new_type_goutputstream(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_goutputstream))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -75645,7 +75645,7 @@ static int _wrap_gtk_print_settings_copy(NspGtkPrintSettings *self,Stack stack,i
     ret =gtk_print_settings_copy(GTK_PRINT_SETTINGS(self->obj));
   nsp_type_gtkprintsettings = new_type_gtkprintsettings(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkprintsettings))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -84833,7 +84833,7 @@ static int _wrap_gtk_snapshot_free_to_paintable(NspGtkSnapshot *self,Stack stack
     ret =gtk_snapshot_free_to_paintable(GTK_SNAPSHOT(self->obj),size);
   nsp_type_gdkpaintable = new_type_gdkpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -85209,7 +85209,7 @@ static int _wrap_gtk_snapshot_to_paintable(NspGtkSnapshot *self,Stack stack,int 
     ret =gtk_snapshot_to_paintable(GTK_SNAPSHOT(self->obj),size);
   nsp_type_gdkpaintable = new_type_gdkpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -87029,7 +87029,7 @@ static int _wrap_gtk_stack_get_pages(NspGtkStack *self,Stack stack,int rhs,int o
     ret =gtk_stack_get_pages(GTK_STACK(self->obj));
   nsp_type_gtkselectionmodel = new_type_gtkselectionmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkselectionmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -91945,7 +91945,7 @@ static int _wrap_gtk_text_buffer_get_selection_content(NspGtkTextBuffer *self,St
     ret =gtk_text_buffer_get_selection_content(GTK_TEXT_BUFFER(self->obj));
   nsp_type_gdkcontentprovider = new_type_gdkcontentprovider(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkcontentprovider))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -95990,7 +95990,7 @@ static int _wrap_gtk_tree_list_model_get_child_row(NspGtkTreeListModel *self,Sta
     ret =gtk_tree_list_model_get_child_row(GTK_TREE_LIST_MODEL(self->obj),position);
   nsp_type_gtktreelistrow = new_type_gtktreelistrow(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreelistrow))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -96026,7 +96026,7 @@ static int _wrap_gtk_tree_list_model_get_row(NspGtkTreeListModel *self,Stack sta
     ret =gtk_tree_list_model_get_row(GTK_TREE_LIST_MODEL(self->obj),position);
   nsp_type_gtktreelistrow = new_type_gtktreelistrow(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreelistrow))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -96259,7 +96259,7 @@ static int _wrap_gtk_tree_list_row_get_child_row(NspGtkTreeListRow *self,Stack s
     ret =gtk_tree_list_row_get_child_row(GTK_TREE_LIST_ROW(self->obj),position);
   nsp_type_gtktreelistrow = new_type_gtktreelistrow(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreelistrow))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -96302,7 +96302,7 @@ static int _wrap_gtk_tree_list_row_get_parent(NspGtkTreeListRow *self,Stack stac
     ret =gtk_tree_list_row_get_parent(GTK_TREE_LIST_ROW(self->obj));
   nsp_type_gtktreelistrow = new_type_gtktreelistrow(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreelistrow))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -99123,7 +99123,7 @@ static int _wrap_gtk_tree_view_create_row_drag_icon(NspGtkTreeView *self,Stack s
     ret =gtk_tree_view_create_row_drag_icon(GTK_TREE_VIEW(self->obj),path);
   nsp_type_gdkpaintable = new_type_gdkpaintable(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkpaintable))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -103089,7 +103089,7 @@ static int _wrap_gtk_widget_create_pango_context(NspGtkWidget *self,Stack stack,
     ret =gtk_widget_create_pango_context(GTK_WIDGET(self->obj));
   nsp_type_pangocontext = new_type_pangocontext(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangocontext))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -103104,7 +103104,7 @@ static int _wrap_gtk_widget_create_pango_layout(NspGtkWidget *self,Stack stack,i
     ret =gtk_widget_create_pango_layout(GTK_WIDGET(self->obj),text);
   nsp_type_pangolayout = new_type_pangolayout(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_pangolayout))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -104076,7 +104076,7 @@ static int _wrap_gtk_widget_observe_children(NspGtkWidget *self,Stack stack,int 
     ret =gtk_widget_observe_children(GTK_WIDGET(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -104089,7 +104089,7 @@ static int _wrap_gtk_widget_observe_controllers(NspGtkWidget *self,Stack stack,i
     ret =gtk_widget_observe_controllers(GTK_WIDGET(self->obj));
   nsp_type_glistmodel = new_type_glistmodel(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_glistmodel))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -107614,7 +107614,7 @@ int _wrap_gtk_print_run_page_setup_dialog(Stack stack, int rhs, int opt, int lhs
     ret =gtk_print_run_page_setup_dialog(GTK_WINDOW(parent->obj),GTK_PAGE_SETUP(page_setup->obj),GTK_PRINT_SETTINGS(settings->obj));
   nsp_type_gtkpagesetup = new_type_gtkpagesetup(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkpagesetup))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
@@ -108014,7 +108014,7 @@ int _wrap_gtk_tree_create_row_drag_content(Stack stack, int rhs, int opt, int lh
     ret =gtk_tree_create_row_drag_content(GTK_TREE_MODEL(tree_model->obj),path);
   nsp_type_gdkcontentprovider = new_type_gdkcontentprovider(T_BASE);
   if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkcontentprovider))== NULL) return RET_BUG;
-  g_object_unref(ret);
+  if (ret != NULL) g_object_unref(ret);
   MoveObj(stack,1,nsp_ret);
   return 1;
 }

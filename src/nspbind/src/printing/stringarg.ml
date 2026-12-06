@@ -3528,7 +3528,7 @@ let gtk_object_arg_write_return object_data ptype ownsreturn info =
  let varlist = varlist_add  info.varlist  ptype "*ret" in
  let varlist = varlist_add  varlist "NspObject" "*nsp_ret" in
  let name = String.lowercase_ascii object_data.od_objname in
- let unref_code = if ownsreturn then "\n  g_object_unref(ret);" else "" in 									
+ let unref_code = if ownsreturn then "\n  if (ret != NULL) g_object_unref(ret);" else "" in 									
  let codeafter =
    (* See genmethods.ml to see the difference between 
     *   nspgobject_new_with_possible_type 
@@ -3562,7 +3562,7 @@ let gtk_object_arg_attr_write_return object_data _objinfo ownsreturn params info
        Printf.sprintf
 	 "  nsp_type_%s = new_type_%s(T_BASE);\
 	 \n  if ((nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *)ret, (NspTypeBase *) nsp_type_%s))== NULL) return NULL;\
-         \n  g_object_unref(ret);\
+         \n  if (ret != NULL) g_object_unref(ret);\
          \n  return nsp_ret;" name name name;
       )
     else
@@ -3581,7 +3581,7 @@ let gtk_object_arg_attr_write_return object_data _objinfo ownsreturn params info
        Printf.sprintf
 	 "  nsp_type_%s = new_type_%s(T_BASE);\
 	 \n  if ((nsp_ret = (NspObject *) nspgobject_new(NVOID,(GObject *)ret))== NULL) return NULL;\
-         \n  g_object_unref(ret);\
+         \n  if (ret != NULL) g_object_unref(ret);\
          \n  return nsp_ret;" name name ;
       )
     else

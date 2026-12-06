@@ -22,12 +22,17 @@ function demo_file_chooser()
   local_only = %f;
     
   function print_current_folder (chooser)
-    uri = chooser.get_current_folder_uri [];
+    if gtk_get_major_version() >= 4 then
+      folder = chooser.get_current_folder [];
+      uri = folder.get_uri[];
+    else
+      uri = chooser.get_current_folder_uri [];
+    end
     printf("Current folder changed: ""%s""\n", uri);
   endfunction
 
   function print_selected (chooser)
-    uris = chooser.get_uris [];
+    uris = file_chooser_get_uris(chooser);
     printf ("Selection changed :\n");
     for i=1:length(uris)
       printf("  %s\n",uris(i));
@@ -36,7 +41,7 @@ function demo_file_chooser()
 
   function response_cb (dialog, response_id)
     if response_id == GTK.RESPONSE_OK then 
-      list = dialog.get_uris [];
+      uris = file_chooser_get_uris(dialog);
     else
       printf ("Dialog was closed\n");
     end
@@ -59,7 +64,14 @@ function demo_file_chooser()
   endfunction
 
   function set_current_folder (chooser, name)
-    if chooser.set_current_folder[name] then return;end 
+    if gtk_get_major_version() >= 4 then
+      // gtk4: the folder is a GFile, an error is raised if it does not exist
+      ok = execstr('chooser.set_current_folder[g_file_new_for_path(name)];',errcatch=%t);
+      if ok then return;end
+      lasterror();
+    elseif chooser.set_current_folder[name] then
+      return;
+    end 
     return;
     // buttons=[ GTK.MESSAGE_ERROR, GTK.BUTTONS_CLOSE],...
     dialog = gtk_message_dialog_new (parent=chooser,...
@@ -79,7 +91,14 @@ function demo_file_chooser()
   endfunction
 
   function set_filename (chooser, name)
-    if chooser.set_filename[name] then return;end
+    if gtk_get_major_version() >= 4 then
+      // gtk4: set_file with a GFile
+      ok = execstr('chooser.set_file[g_file_new_for_path(name)];',errcatch=%t);
+      if ok then return;end
+      lasterror();
+    elseif chooser.set_filename[name] then
+      return;
+    end
     return;
     // buttons=[ GTK.MESSAGE_ERROR, GTK.BUTTONS_CLOSE],...
     dialog = gtk_message_dialog_new (parent=chooser,...
@@ -282,11 +301,19 @@ function demo_file_chooser()
   control_window.add[vbbox];
 
   function f_gtk_file_chooser_select_all(button,dialog)
-    dialog.select_all[];    
+    if gtk_get_major_version() >= 4 then
+      printf("select_all is not available with gtk4\n");
+    else
+      dialog.select_all[];
+    end
   endfunction
 
   function f_gtk_file_chooser_unselect_all(button,dialog)
-    dialog.unselect_all[];    
+    if gtk_get_major_version() >= 4 then
+      printf("unselect_all is not available with gtk4\n");
+    else
+      dialog.unselect_all[];
+    end
   endfunction
   
   button = gtk_button_new(mnemonic="_Select all");
@@ -338,3 +365,17 @@ function demo_file_chooser()
   dialog.unref[];
 endfunction
 
+
+function uris=file_chooser_get_uris(chooser)
+// the selected uris (gtk4: a list model of GFile)
+  if gtk_get_major_version() >= 4 then
+    files = chooser.get_files[];
+    uris = m2s([]);
+    for i=0:files.get_n_items[]-1
+      f = files.get_object[i];
+      uris.concatd[f.get_uri[]];
+    end
+  else
+    uris = chooser.get_uris [];
+  end
+endfunction
