@@ -8,8 +8,14 @@ function css_show_parsing_error (provider, section, error, buffer)
   bend = buffer.get_iter_at_line_index [ section.get_end_line [], ...
 		    section.get_end_position []];
   
-  if error.matches["gtk-css-provider-error-quark", ...
-		   GTK.CSS_PROVIDER_ERROR_DEPRECATED] then
+  if gtk_get_major_version() >= 4 then
+    // GTK_CSS_PARSER_WARNING_DEPRECATED = 0 (enum without GType)
+    deprecated = error.matches["gtk-css-parser-warning-quark", 0];
+  else
+    deprecated = error.matches["gtk-css-provider-error-quark", ...
+			       GTK.CSS_PROVIDER_ERROR_DEPRECATED];
+  end
+  if deprecated then
     tag_name = "warning";
   else
     tag_name = "error";

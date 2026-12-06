@@ -298,11 +298,14 @@ int nsp_gtk_dialog_run_compat(GtkDialog *dialog)
  * style provider priorities (macros, not enums in gtk4).
  */
 
+#include <math.h>
 #include <nsp/object.h>
 #include <nsp/hash.h>
 #include <nsp/matrix.h>
 
-static const struct { const char *name; double value; } nsp_gtk4_compat_constants[] = {
+typedef struct { const char *name; double value; } nsp_gtk4_constant;
+
+static const nsp_gtk4_constant nsp_gtk4_compat_constants[] = {
   {"WINDOW_TOPLEVEL", 0}, {"WINDOW_POPUP", 1},
   {"SHADOW_NONE", 0}, {"SHADOW_IN", 1}, {"SHADOW_OUT", 2},
   {"SHADOW_ETCHED_IN", 3}, {"SHADOW_ETCHED_OUT", 4},
@@ -323,20 +326,49 @@ static const struct { const char *name; double value; } nsp_gtk4_compat_constant
   {NULL, 0}
 };
 
-int nsp_gtk4_compat_add_constants(void *t)
+static int nsp_gtk4_add_constants(NspHash *table, const nsp_gtk4_constant *tab)
 {
-  NspHash *table = t;
   int i;
-  for ( i = 0 ; nsp_gtk4_compat_constants[i].name != NULL ; i++)
+  for ( i = 0 ; tab[i].name != NULL ; i++)
     {
       NspObject *obj;
-      if ( nsp_hash_find(table, nsp_gtk4_compat_constants[i].name, &obj) == OK ) continue;
-      obj = (NspObject *) nsp_matrix_create_from_doubles(nsp_gtk4_compat_constants[i].name, 1, 1,
-							 nsp_gtk4_compat_constants[i].value);
+      if ( nsp_hash_find(table, tab[i].name, &obj) == OK ) continue;
+      obj = (NspObject *) nsp_matrix_create_from_doubles(tab[i].name, 1, 1, tab[i].value);
       if ( obj == NULL ) return FAIL;
       if ( nsp_hash_enter(table, obj) == FAIL ) return FAIL;
     }
   return OK;
+}
+
+int nsp_gtk4_compat_add_constants(void *t)
+{
+  return nsp_gtk4_add_constants(t, nsp_gtk4_compat_constants);
+}
+
+/* gtk3 GDK constants: event masks (gtk_widget_add_events has no effect)
+ * and the type of the emulated configure event.
+ */
+
+static const nsp_gtk4_constant nsp_gtk4_compat_gdk_constants[] = {
+  {"EXPOSURE_MASK", 1 << 1}, {"POINTER_MOTION_MASK", 1 << 2},
+  {"POINTER_MOTION_HINT_MASK", 1 << 3}, {"BUTTON_MOTION_MASK", 1 << 4},
+  {"BUTTON1_MOTION_MASK", 1 << 5}, {"BUTTON2_MOTION_MASK", 1 << 6},
+  {"BUTTON3_MOTION_MASK", 1 << 7}, {"BUTTON_PRESS_MASK", 1 << 8},
+  {"BUTTON_RELEASE_MASK", 1 << 9}, {"KEY_PRESS_MASK", 1 << 10},
+  {"KEY_RELEASE_MASK", 1 << 11}, {"ENTER_NOTIFY_MASK", 1 << 12},
+  {"LEAVE_NOTIFY_MASK", 1 << 13}, {"FOCUS_CHANGE_MASK", 1 << 14},
+  {"STRUCTURE_MASK", 1 << 15}, {"PROPERTY_CHANGE_MASK", 1 << 16},
+  {"VISIBILITY_NOTIFY_MASK", 1 << 17}, {"PROXIMITY_IN_MASK", 1 << 18},
+  {"PROXIMITY_OUT_MASK", 1 << 19}, {"SUBSTRUCTURE_MASK", 1 << 20},
+  {"SCROLL_MASK", 1 << 21}, {"TOUCH_MASK", 1 << 22},
+  {"SMOOTH_SCROLL_MASK", 1 << 23}, {"ALL_EVENTS_MASK", 0x3FFFFFE},
+  {"CONFIGURE", 22},
+  {NULL, 0}
+};
+
+int nsp_gtk4_compat_add_gdk_constants(void *t)
+{
+  return nsp_gtk4_add_constants(t, nsp_gtk4_compat_gdk_constants);
 }
 
 /* gtk3 signals used by the scripts (connect in src/gtk3/gobject.c):
@@ -345,9 +377,17 @@ int nsp_gtk4_compat_add_constants(void *t)
  *   gets the window only, it returns TRUE to keep the window);
  * - draw of a drawing area: the draw function of the area, the callback
  *   gets the area and the cairo context (as the gtk3 signal).
+ * - the event signals (button-press-event, key-press-event, ...):
+ *   an event controller is added to the widget and the callback gets
+ *   the widget and the event given as a hash table with the gtk3 event
+ *   fields (type, x, y, button, state, time, keyval, ...). A callback
+ *   which returns %t stops the event (claims the click or the key).
+ *   Names with '_' are accepted (button_press_event).
  */
 
 #include <cairo-gobject.h>
+
+extern GType nsp_object_boxed_get_type(void);
 
 const char *nsp_gtk4_signal_alias(GObject *obj, const char *name)
 {
@@ -358,10 +398,42 @@ const char *nsp_gtk4_signal_alias(GObject *obj, const char *name)
   return name;
 }
 
+typedef enum {
+  NSP_EV_NONE, NSP_EV_DRAW, NSP_EV_BUTTON_PRESS, NSP_EV_BUTTON_RELEASE,
+  NSP_EV_MOTION, NSP_EV_ENTER, NSP_EV_LEAVE, NSP_EV_KEY_PRESS,
+  NSP_EV_KEY_RELEASE, NSP_EV_SCROLL, NSP_EV_CONFIGURE, NSP_EV_WINDOW_CONFIGURE
+} nsp_gtk4_ev;
+
+static nsp_gtk4_ev nsp_gtk4_signal_kind(GObject *obj, const char *name)
+{
+  static const struct { const char *name; nsp_gtk4_ev kind; } tab[] = {
+    {"button-press-event", NSP_EV_BUTTON_PRESS},
+    {"button-release-event", NSP_EV_BUTTON_RELEASE},
+    {"event-after", NSP_EV_BUTTON_RELEASE},
+    {"motion-notify-event", NSP_EV_MOTION},
+    {"enter-notify-event", NSP_EV_ENTER},
+    {"leave-notify-event", NSP_EV_LEAVE},
+    {"key-press-event", NSP_EV_KEY_PRESS},
+    {"key-release-event", NSP_EV_KEY_RELEASE},
+    {"scroll-event", NSP_EV_SCROLL},
+    {NULL, NSP_EV_NONE}
+  };
+  char buf[64];
+  int i;
+  if ( ! GTK_IS_WIDGET(obj) || strlen(name) >= sizeof(buf)) return NSP_EV_NONE;
+  for ( i = 0 ; name[i] != '\0' ; i++) buf[i] = (name[i] == '_') ? '-' : name[i];
+  buf[i] = '\0';
+  if ( GTK_IS_DRAWING_AREA(obj) && strcmp(buf, "draw") == 0 ) return NSP_EV_DRAW;
+  if ( GTK_IS_DRAWING_AREA(obj) && strcmp(buf, "configure-event") == 0 ) return NSP_EV_CONFIGURE;
+  if ( GTK_IS_WINDOW(obj) && strcmp(buf, "configure-event") == 0 ) return NSP_EV_WINDOW_CONFIGURE;
+  for ( i = 0 ; tab[i].name != NULL ; i++)
+    if ( strcmp(buf, tab[i].name) == 0 ) return tab[i].kind;
+  return NSP_EV_NONE;
+}
+
 int nsp_gtk4_signal_is_emulated(GObject *obj, const char *name)
 {
-  if ( GTK_IS_DRAWING_AREA(obj) && strcmp(name, "draw") == 0 ) return TRUE;
-  return FALSE;
+  return nsp_gtk4_signal_kind(obj, name) != NSP_EV_NONE;
 }
 
 static void nsp_gtk4_draw_func(GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data)
@@ -385,17 +457,233 @@ static void nsp_gtk4_closure_unref(gpointer data)
   g_closure_unref((GClosure *) data);
 }
 
+static void nsp_gtk4_closure_notify(gpointer data, GClosure *unused)
+{
+  g_closure_unref((GClosure *) data);
+}
+
+/* the gtk3 event given to the callbacks */
+
+static NspHash *nsp_gtk4_event_new(int type, GtkEventController *ctrl)
+{
+  NspHash *ev = nsp_hash_create(NVOID, 16);
+  NspObject *obj;
+  if ( ev == NULL ) return NULL;
+  if ((obj = (NspObject *) nsp_matrix_create_from_doubles("type", 1, 1, (double) type)) != NULL)
+    nsp_hash_enter(ev, obj);
+  if ( ctrl != NULL )
+    {
+      double state = gtk_event_controller_get_current_event_state(ctrl);
+      double time = gtk_event_controller_get_current_event_time(ctrl);
+      if ((obj = (NspObject *) nsp_matrix_create_from_doubles("state", 1, 1, state)) != NULL)
+	nsp_hash_enter(ev, obj);
+      if ((obj = (NspObject *) nsp_matrix_create_from_doubles("time", 1, 1, time)) != NULL)
+	nsp_hash_enter(ev, obj);
+    }
+  return ev;
+}
+
+static void nsp_gtk4_event_set(NspHash *ev, const char *name, double val)
+{
+  NspObject *obj;
+  if ( ev == NULL ) return;
+  if ((obj = (NspObject *) nsp_matrix_create_from_doubles(name, 1, 1, val)) != NULL)
+    nsp_hash_enter(ev, obj);
+}
+
+/* calls the nsp callback with (widget, event): returns the value
+ * returned by the callback (FALSE if none). The event is freed.
+ */
+
+static gboolean nsp_gtk4_event_invoke(GClosure *closure, GtkWidget *widget, NspHash *ev)
+{
+  GValue params[2] = { G_VALUE_INIT, G_VALUE_INIT };
+  GValue ret = G_VALUE_INIT;
+  gboolean val;
+  if ( ev == NULL ) return FALSE;
+  g_value_init(&params[0], G_OBJECT_TYPE(widget));
+  g_value_set_object(&params[0], widget);
+  g_value_init(&params[1], nsp_object_boxed_get_type());
+  g_value_take_boxed(&params[1], ev);
+  g_value_init(&ret, G_TYPE_BOOLEAN);
+  g_closure_invoke(closure, &ret, 2, params, NULL);
+  val = g_value_get_boolean(&ret);
+  g_value_unset(&params[0]);
+  g_value_unset(&params[1]);
+  g_value_unset(&ret);
+  return val;
+}
+
+#define NSP_CTRL_WIDGET(c) gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(c))
+
+static void nsp_gtk4_click(GtkGestureClick *g, int n_press, double x, double y,
+			   GClosure *closure, int type)
+{
+  NspHash *ev = nsp_gtk4_event_new(type, GTK_EVENT_CONTROLLER(g));
+  nsp_gtk4_event_set(ev, "x", x);
+  nsp_gtk4_event_set(ev, "y", y);
+  nsp_gtk4_event_set(ev, "button", gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(g)));
+  nsp_gtk4_event_set(ev, "n_press", n_press);
+  if ( nsp_gtk4_event_invoke(closure, NSP_CTRL_WIDGET(g), ev) )
+    gtk_gesture_set_state(GTK_GESTURE(g), GTK_EVENT_SEQUENCE_CLAIMED);
+}
+
+static void nsp_gtk4_pressed(GtkGestureClick *g, int n_press, double x, double y, gpointer data)
+{
+  nsp_gtk4_click(g, n_press, x, y, data, GDK_BUTTON_PRESS);
+}
+
+static void nsp_gtk4_released(GtkGestureClick *g, int n_press, double x, double y, gpointer data)
+{
+  nsp_gtk4_click(g, n_press, x, y, data, GDK_BUTTON_RELEASE);
+}
+
+static void nsp_gtk4_motion_ev(GtkEventControllerMotion *c, double x, double y,
+			       GClosure *closure, int type)
+{
+  NspHash *ev = nsp_gtk4_event_new(type, GTK_EVENT_CONTROLLER(c));
+  nsp_gtk4_event_set(ev, "x", x);
+  nsp_gtk4_event_set(ev, "y", y);
+  nsp_gtk4_event_invoke(closure, NSP_CTRL_WIDGET(c), ev);
+}
+
+static void nsp_gtk4_motion(GtkEventControllerMotion *c, double x, double y, gpointer data)
+{
+  nsp_gtk4_motion_ev(c, x, y, data, GDK_MOTION_NOTIFY);
+}
+
+static void nsp_gtk4_enter(GtkEventControllerMotion *c, double x, double y, gpointer data)
+{
+  nsp_gtk4_motion_ev(c, x, y, data, GDK_ENTER_NOTIFY);
+}
+
+static void nsp_gtk4_leave(GtkEventControllerMotion *c, gpointer data)
+{
+  NspHash *ev = nsp_gtk4_event_new(GDK_LEAVE_NOTIFY, GTK_EVENT_CONTROLLER(c));
+  nsp_gtk4_event_invoke(data, NSP_CTRL_WIDGET(c), ev);
+}
+
+static gboolean nsp_gtk4_key(GtkEventControllerKey *c, guint keyval, guint keycode,
+			     GdkModifierType state, GClosure *closure, int type)
+{
+  NspHash *ev = nsp_gtk4_event_new(type, GTK_EVENT_CONTROLLER(c));
+  nsp_gtk4_event_set(ev, "keyval", keyval);
+  nsp_gtk4_event_set(ev, "hardware_keycode", keycode);
+  nsp_gtk4_event_set(ev, "state", state);
+  return nsp_gtk4_event_invoke(closure, NSP_CTRL_WIDGET(c), ev);
+}
+
+static gboolean nsp_gtk4_key_pressed(GtkEventControllerKey *c, guint keyval, guint keycode,
+				     GdkModifierType state, gpointer data)
+{
+  return nsp_gtk4_key(c, keyval, keycode, state, data, GDK_KEY_PRESS);
+}
+
+static void nsp_gtk4_key_released(GtkEventControllerKey *c, guint keyval, guint keycode,
+				  GdkModifierType state, gpointer data)
+{
+  nsp_gtk4_key(c, keyval, keycode, state, data, GDK_KEY_RELEASE);
+}
+
+static gboolean nsp_gtk4_scroll(GtkEventControllerScroll *c, double dx, double dy, gpointer data)
+{
+  NspHash *ev = nsp_gtk4_event_new(GDK_SCROLL, GTK_EVENT_CONTROLLER(c));
+  int direction;
+  if ( fabs(dy) >= fabs(dx) )
+    direction = (dy < 0) ? GDK_SCROLL_UP : GDK_SCROLL_DOWN;
+  else
+    direction = (dx < 0) ? GDK_SCROLL_LEFT : GDK_SCROLL_RIGHT;
+  nsp_gtk4_event_set(ev, "direction", direction);
+  nsp_gtk4_event_set(ev, "delta_x", dx);
+  nsp_gtk4_event_set(ev, "delta_y", dy);
+  return nsp_gtk4_event_invoke(data, NSP_CTRL_WIDGET(c), ev);
+}
+
+static void nsp_gtk4_resize(GtkDrawingArea *area, int width, int height, gpointer data)
+{
+  NspHash *ev = nsp_gtk4_event_new(22, NULL); /* GDK.CONFIGURE in gtk3 */
+  nsp_gtk4_event_set(ev, "x", 0);
+  nsp_gtk4_event_set(ev, "y", 0);
+  nsp_gtk4_event_set(ev, "width", width);
+  nsp_gtk4_event_set(ev, "height", height);
+  nsp_gtk4_event_invoke(data, GTK_WIDGET(area), ev);
+}
+
+/* configure-event of a window: the default size of a gtk4 window
+ * follows its size */
+
+static void nsp_gtk4_window_size(GObject *win, GParamSpec *pspec, gpointer data)
+{
+  NspHash *ev = nsp_gtk4_event_new(22, NULL); /* GDK.CONFIGURE in gtk3 */
+  int width, height;
+  gtk_window_get_default_size(GTK_WINDOW(win), &width, &height);
+  nsp_gtk4_event_set(ev, "x", 0);
+  nsp_gtk4_event_set(ev, "y", 0);
+  nsp_gtk4_event_set(ev, "width", width);
+  nsp_gtk4_event_set(ev, "height", height);
+  nsp_gtk4_event_invoke(data, GTK_WIDGET(win), ev);
+}
+
 guint nsp_gtk4_signal_connect(GObject *obj, const char *name, GClosure *closure)
 {
-  if ( GTK_IS_DRAWING_AREA(obj) && strcmp(name, "draw") == 0 )
+  nsp_gtk4_ev kind = nsp_gtk4_signal_kind(obj, name);
+  GtkEventController *ctrl = NULL;
+  const char *signal = NULL;
+  GCallback cb = NULL;
+  gulong id;
+  g_closure_ref(closure);
+  g_closure_sink(closure);
+  switch ( kind )
     {
-      g_closure_ref(closure);
-      g_closure_sink(closure);
+    case NSP_EV_NONE:
+      g_closure_unref(closure);
+      return 0;
+    case NSP_EV_DRAW:
       gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(obj), nsp_gtk4_draw_func,
 				     closure, nsp_gtk4_closure_unref);
       gtk_widget_queue_draw(GTK_WIDGET(obj));
+      return 0;
+    case NSP_EV_CONFIGURE:
+      return g_signal_connect_data(obj, "resize", G_CALLBACK(nsp_gtk4_resize),
+				   closure, nsp_gtk4_closure_notify, 0);
+    case NSP_EV_WINDOW_CONFIGURE:
+      g_closure_ref(closure);
+      g_signal_connect_data(obj, "notify::default-height", G_CALLBACK(nsp_gtk4_window_size),
+			    closure, nsp_gtk4_closure_notify, 0);
+      return g_signal_connect_data(obj, "notify::default-width", G_CALLBACK(nsp_gtk4_window_size),
+				   closure, nsp_gtk4_closure_notify, 0);
+    case NSP_EV_BUTTON_PRESS:
+    case NSP_EV_BUTTON_RELEASE:
+      ctrl = GTK_EVENT_CONTROLLER(gtk_gesture_click_new());
+      gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(ctrl), 0);
+      gtk_event_controller_set_propagation_phase(ctrl, GTK_PHASE_CAPTURE);
+      signal = (kind == NSP_EV_BUTTON_PRESS) ? "pressed" : "released";
+      cb = (kind == NSP_EV_BUTTON_PRESS) ? G_CALLBACK(nsp_gtk4_pressed) : G_CALLBACK(nsp_gtk4_released);
+      break;
+    case NSP_EV_MOTION:
+    case NSP_EV_ENTER:
+    case NSP_EV_LEAVE:
+      ctrl = gtk_event_controller_motion_new();
+      signal = (kind == NSP_EV_MOTION) ? "motion" : (kind == NSP_EV_ENTER) ? "enter" : "leave";
+      cb = (kind == NSP_EV_MOTION) ? G_CALLBACK(nsp_gtk4_motion)
+	: (kind == NSP_EV_ENTER) ? G_CALLBACK(nsp_gtk4_enter) : G_CALLBACK(nsp_gtk4_leave);
+      break;
+    case NSP_EV_KEY_PRESS:
+    case NSP_EV_KEY_RELEASE:
+      ctrl = gtk_event_controller_key_new();
+      gtk_event_controller_set_propagation_phase(ctrl, GTK_PHASE_CAPTURE);
+      signal = (kind == NSP_EV_KEY_PRESS) ? "key-pressed" : "key-released";
+      cb = (kind == NSP_EV_KEY_PRESS) ? G_CALLBACK(nsp_gtk4_key_pressed) : G_CALLBACK(nsp_gtk4_key_released);
+      break;
+    case NSP_EV_SCROLL:
+      ctrl = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_BOTH_AXES);
+      signal = "scroll";
+      cb = G_CALLBACK(nsp_gtk4_scroll);
+      break;
     }
-  return 0;
+  id = g_signal_connect_data(ctrl, signal, cb, closure, nsp_gtk4_closure_notify, 0);
+  gtk_widget_add_controller(GTK_WIDGET(obj), ctrl);
+  return id;
 }
 
 /* GtkPaned pack1, pack2 */
@@ -483,4 +771,122 @@ GList *nsp_gtk_widget_get_children(GtkWidget *w)
   for ( c = gtk_widget_get_last_child(w) ; c != NULL ; c = gtk_widget_get_prev_sibling(c))
     l = g_list_prepend(l, c);
   return l;
+}
+
+/* GtkBuilder: gtk3 builder.connect_signals[H,args]
+ *
+ * In gtk4 the signals of a .ui file are connected while the file is
+ * read, with the closures given by the scope of the builder. The
+ * builders created by nsp (gtk_builder_new*, gtk.override) get a
+ * NspBuilderScope (a GtkBuilderCScope for the types) which returns
+ * nsp closures without callback, recorded in the builder; they do
+ * nothing until connect_signals sets their callback (H(handler)),
+ * their extra arguments and the object of the signal.
+ */
+
+#include <nsp/plist.h>
+#include <nsp/gtk/gobject.h>
+
+typedef struct { GtkBuilderCScope parent; } NspBuilderScope;
+typedef struct { GtkBuilderCScopeClass parent_class; } NspBuilderScopeClass;
+
+typedef struct {
+  GClosure *closure;
+  char *handler;
+  GObject *object;
+} nsp_builder_closure;
+
+static GtkBuilderScopeInterface *nsp_builder_scope_parent_iface = NULL;
+static void nsp_builder_scope_iface_init(GtkBuilderScopeInterface *iface);
+
+G_DEFINE_TYPE_WITH_CODE(NspBuilderScope, nsp_builder_scope, GTK_TYPE_BUILDER_CSCOPE,
+			G_IMPLEMENT_INTERFACE(GTK_TYPE_BUILDER_SCOPE, nsp_builder_scope_iface_init))
+
+static void nsp_builder_closure_free(gpointer data)
+{
+  nsp_builder_closure *bc = data;
+  g_closure_unref(bc->closure);
+  g_free(bc->handler);
+  if ( bc->object != NULL) g_object_unref(bc->object);
+  g_free(bc);
+}
+
+static GClosure *nsp_builder_scope_create_closure(GtkBuilderScope *self, GtkBuilder *builder,
+						  const char *function_name,
+						  GtkBuilderClosureFlags flags,
+						  GObject *object, GError **error)
+{
+  GPtrArray *tab = g_object_get_data(G_OBJECT(builder), "nsp-builder-closures");
+  nsp_builder_closure *bc;
+  if ( tab == NULL )
+    {
+      tab = g_ptr_array_new_with_free_func(nsp_builder_closure_free);
+      g_object_set_data_full(G_OBJECT(builder), "nsp-builder-closures", tab,
+			     (GDestroyNotify) g_ptr_array_unref);
+    }
+  bc = g_new0(nsp_builder_closure, 1);
+  bc->closure = nspg_closure_new(NULL, NULL, NULL);
+  g_closure_ref(bc->closure);
+  bc->handler = g_strdup(function_name);
+  bc->object = (object != NULL) ? g_object_ref(object) : NULL;
+  g_ptr_array_add(tab, bc);
+  return bc->closure;
+}
+
+static void nsp_builder_scope_iface_init(GtkBuilderScopeInterface *iface)
+{
+  nsp_builder_scope_parent_iface = g_type_interface_peek_parent(iface);
+  iface->create_closure = nsp_builder_scope_create_closure;
+}
+
+static void nsp_builder_scope_class_init(NspBuilderScopeClass *klass) {}
+static void nsp_builder_scope_init(NspBuilderScope *self) {}
+
+GtkBuilder *nsp_gtk_builder_new(void)
+{
+  GtkBuilder *builder = gtk_builder_new();
+  GtkBuilderScope *scope = g_object_new(nsp_builder_scope_get_type(), NULL);
+  gtk_builder_set_scope(builder, scope);
+  g_object_unref(scope);
+  return builder;
+}
+
+int nsp_gtk_builder_connect_signals(GtkBuilder *builder, NspHash *H, NspObject *args)
+{
+  GPtrArray *tab = g_object_get_data(G_OBJECT(builder), "nsp-builder-closures");
+  guint i;
+  if ( tab == NULL ) return OK;
+  for ( i = 0 ; i < tab->len ; i++)
+    {
+      nsp_builder_closure *bc = g_ptr_array_index(tab, i);
+      NspGClosure *pc = (NspGClosure *) bc->closure;
+      NspObject *handler, *extra_args = NULL;
+      if ( pc->callback != NULL ) continue; /* already connected */
+      if ( nsp_hash_find_and_copy(H, bc->handler, &handler) == FAIL)
+	{
+	  Sciprintf("Error: in connect_signals, failed to find handler %s\n", bc->handler);
+	  continue;
+	}
+      if ( IsNspPList(handler) == FALSE )
+	{
+	  Sciprintf("Error: in connect_signals, handler %s should be a function\n", bc->handler);
+	  nsp_object_destroy(&handler);
+	  continue;
+	}
+      if ( args != NULL && (extra_args = nsp_object_copy_and_name("data", args)) == NULL)
+	{
+	  nsp_object_destroy(&handler);
+	  return FAIL;
+	}
+      if ( bc->object != NULL )
+	{
+	  NspObject *swap = (NspObject *) nspgobject_new("co_obj", bc->object);
+	  if ( swap == NULL ) return FAIL;
+	  pc->swap_data = swap;
+	  bc->closure->derivative_flag = TRUE;
+	}
+      pc->callback = (NspPList *) handler;
+      pc->extra_args = (NspList *) extra_args;
+    }
+  return OK;
 }

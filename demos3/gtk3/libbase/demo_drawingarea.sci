@@ -22,9 +22,8 @@ function demo_drawingarea_draw_brush (widget,x, y)
   cairo_rectangle (cr, rect.x,rect.y,rect.width, rect.height);
   cairo_fill (cr);
   cairo_destroy (cr);
-  /// Now invalidate the affected region of the drawing area. */
-  window = widget.get_window[];
-  window.invalidate_rect[rect=rect, invalidate_children=%f];
+  /// Now redraw the drawing area. */
+  widget.queue_draw[];
 endfunction
 
 
@@ -126,11 +125,7 @@ function window = demo_drawingarea(do_widget)
   // Create a new surface of the appropriate size to store our scribbles
   function y=scribble_configure_event (widget,event, data)
   // if (surface)  cairo_surface_destroy (surface);
-    allocation= widget.get_allocation[];
-    window = widget.get_window[];
-    surface = window.create_similar_surface[CAIRO.CONTENT_COLOR,...
-		    allocation.width,...
-		    allocation.height];
+    surface = cairo_image_surface_create(CAIRO.FORMAT_RGB24, event.width, event.height);
     widget.set_data[surface=surface];
     // Initialize the surface to white */
     cr = cairo_create (surface);
@@ -152,25 +147,9 @@ function window = demo_drawingarea(do_widget)
   function y=scribble_motion_notify_event (widget, event, data)
   // paranoia check, in case we haven't gotten a configure event
     surface = widget.get_data['surface'];
-    /// This call is very important; it requests the next motion event.
-    // If you don't call gdk_window_get_pointer() you'll only get
-    // a single motion event. The reason is that we specified
-    // GDK_POINTER_MOTION_HINT_MASK to gtk_widget_set_events().
-    // If we hadn't specified that, we could just use event->x, event->y
-    // as the pointer location. But we'd also get deluged in events.
-    // By requesting the next event as we handle the current one,
-    // we avoid getting a huge number of events faster than we
-    // can cope.
-    //
-    // there's a pb here we obtain for event->window a GdkX11Window
-    // type in gtype failed for gtype GdkX11Window
-    // Maybe in that case we can check if the parent can give a proper nsp
-    // type ?
-    device=event.device;
-    window=event.window;
-    rep=window.get_device_position[device];
-    if iand(rep(3), GDK.BUTTON1_MASK) then
-      demo_drawingarea_draw_brush (widget, rep(1), rep(2));
+    if isempty(surface) then y=%t; return; end
+    if iand(event.state, GDK.BUTTON1_MASK) then
+      demo_drawingarea_draw_brush (widget, event.x, event.y);
     end
     /// We've handled it, stop processing */
     y=%t ;
@@ -185,8 +164,7 @@ function window = demo_drawingarea(do_widget)
   ///
   masks= [GDK.LEAVE_NOTIFY_MASK;
 	  GDK.BUTTON_PRESS_MASK;
-	  GDK.POINTER_MOTION_MASK;
-	  GDK.POINTER_MOTION_HINT_MASK];
+	  GDK.POINTER_MOTION_MASK];
   da.set_events[ior(masks)];
   window.show_all[];
 endfunction

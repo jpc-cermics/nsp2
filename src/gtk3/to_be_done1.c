@@ -32,6 +32,7 @@ extern void gsk_add_constants(NspObject *module, const gchar *strip_prefix);
 extern void graphene_add_constants(NspObject *module, const gchar *strip_prefix);
 extern void gtksource_add_constants(NspObject *module, const gchar *strip_prefix);
 extern int nsp_gtk4_compat_add_constants(void *table);
+extern int nsp_gtk4_compat_add_gdk_constants(void *table);
 
 
 /* init nsp gtk object types */
@@ -129,6 +130,7 @@ static int add_constants(void)
   ADD_CONSTANTS(gtksource,200,"GTKSOURCE","GTK_SOURCE_");
   /* gtk3 constants used by the scripts (src/gtk4/gtk4compat.c) */
   if ( nsp_gtk4_compat_add_constants(nsp_gtk_hash_table) == FAIL) return FALSE;
+  if ( nsp_gtk4_compat_add_gdk_constants(nsp_gdk_hash_table) == FAIL) return FALSE;
 #endif
 
   PANGO_ENTER( "SCALE_XX_SMALL",PANGO_SCALE_XX_SMALL);

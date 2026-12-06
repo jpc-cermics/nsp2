@@ -1,0 +1,11 @@
+;; -*- scheme -*-
+;; hand-written: optional arguments of the gdk bindings which are
+;; not in the gtk3 defs (read by gir2defs.py -m, make defs)
+
+(define-function gdk_cursor_new_from_name
+  (c-name "gdk_cursor_new_from_name")
+  (parameters
+    '("const-char*" "name")
+    '("GdkCursor*" "fallback" (null-ok) (default "NULL"))
+  )
+)

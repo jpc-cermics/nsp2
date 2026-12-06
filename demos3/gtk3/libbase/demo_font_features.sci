@@ -36,12 +36,12 @@ function window = demo_font_features (do_widget)
     label = data(4);
     font = data(9);
     text = entry.get_text [];
-    font_desc = font.get_font_name[];
+    font_desc = font.get_font[];
     s="";
     has_feature = %f;
     for i =1:size(toggles,'*')
       if ~ toggles{i}.is_sensitive[] then continue;end
-      if is(toggles{i},%types.GtkRadioButton) then 
+      if demo_is_radio(toggles{i}) then 
 	if toggles{i}.get_active[] then 
 	  if has_feature then 
 	    s = s +  ", ";
@@ -83,7 +83,7 @@ function window = demo_font_features (do_widget)
     fractiondefault.set_active[%t];
     for i = 1:size(toggles,'*')
       toggle = toggles{i}
-      if is(toggle,%types.GtkRadioButton) then 
+      if demo_is_radio(toggle) then 
 	toggle.set_active[%f];
 	toggle.set_sensitive[%f];
       end
@@ -143,6 +143,11 @@ function window = demo_font_features (do_widget)
 	  fractiondefault,font,update);
   
   builder.connect_signals[H,L];
+  if gtk_get_major_version() >= 4 then
+    // event signals cannot be given in a gtk4 .ui file
+    label.connect["button-press-event", switch_to_entry, L];
+    entry.connect["key-press-event", entry_key_press, L];
+  end
   
   update ("","",L);
   

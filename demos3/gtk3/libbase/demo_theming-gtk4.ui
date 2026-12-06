@@ -9,47 +9,36 @@
       <object class="GtkBox">
         <property name="css-classes">toolbar</property>
         <property name="hexpand">1</property>
-        <property name="show-arrow">0</property>
         <style>
           <class name="primary-toolbar"/>
         </style>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Normal</property>
             <property name="use_underline">1</property>
-            <property name="is_important">1</property>
             <property name="icon_name">edit-find</property>
           </object>
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Active</property>
             <property name="use_underline">1</property>
-            <property name="is_important">1</property>
             <property name="icon_name">edit-find</property>
             <property name="active">1</property>
           </object>
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
             <property name="sensitive">0</property>
             <property name="label" translatable="1">Insensitive</property>
             <property name="use_underline">1</property>
-            <property name="is_important">1</property>
             <property name="icon_name">edit-find</property>
           </object>
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Raised</property>
             <property name="use_underline">1</property>
-            <property name="is_important">1</property>
             <property name="icon_name">edit-find-symbolic</property>
             <style>
               <class name="raised"/>
@@ -58,10 +47,8 @@
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Raised Active</property>
             <property name="use_underline">1</property>
-            <property name="is_important">1</property>
             <property name="icon_name">edit-find-symbolic</property>
             <property name="active">1</property>
             <style>
@@ -71,12 +58,10 @@
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
             <property name="sensitive">0</property>
             <property name="label" translatable="1">Insensitive Active</property>
             <property name="use_underline">1</property>
             <property name="icon_name">edit-find</property>
-            <property name="is_important">1</property>
             <property name="active">1</property>
           </object>
         </child>

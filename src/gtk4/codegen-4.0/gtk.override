@@ -4175,6 +4175,115 @@ static int _wrap_gtk_builder_get_object(NspGtkBuilder *self,Stack stack,int rhs,
 }
 
 %%
+override gtk_builder_new
+/* the builders get a nsp scope for gtk3 connect_signals (gtk4compat.c) */
+static int
+_wrap_gtk_builder_new (Stack stack, int rhs, int opt, int lhs)
+{
+  GObject *ret; NspObject *nsp_ret;
+  CheckRhs(0,0);
+  if ((ret = (GObject *) nsp_gtk_builder_new())== NULL) return RET_BUG;
+  nsp_type_gtkbuilder = new_type_gtkbuilder(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbuilder);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override gtk_builder_new_from_file
+static int
+_wrap_gtk_builder_new_from_file (Stack stack, int rhs, int opt, int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *filename;
+  GError *error = NULL;
+  GtkBuilder *ret; NspObject *nsp_ret;
+  if ( GetArgs(stack,rhs,opt,T,&filename) == FAIL) return RET_BUG;
+  if ((ret = nsp_gtk_builder_new())== NULL) return RET_BUG;
+  if ( gtk_builder_add_from_file(ret, filename, &error) == 0)
+    {
+      Scierror("Error: %s: %s\n", NspFname(stack), error->message);
+      g_error_free(error);
+      g_object_unref(ret);
+      return RET_BUG;
+    }
+  nsp_type_gtkbuilder = new_type_gtkbuilder(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbuilder);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override gtk_builder_new_from_resource
+static int
+_wrap_gtk_builder_new_from_resource (Stack stack, int rhs, int opt, int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *path;
+  GError *error = NULL;
+  GtkBuilder *ret; NspObject *nsp_ret;
+  if ( GetArgs(stack,rhs,opt,T,&path) == FAIL) return RET_BUG;
+  if ((ret = nsp_gtk_builder_new())== NULL) return RET_BUG;
+  if ( gtk_builder_add_from_resource(ret, path, &error) == 0)
+    {
+      Scierror("Error: %s: %s\n", NspFname(stack), error->message);
+      g_error_free(error);
+      g_object_unref(ret);
+      return RET_BUG;
+    }
+  nsp_type_gtkbuilder = new_type_gtkbuilder(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbuilder);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override gtk_builder_new_from_string
+static int
+_wrap_gtk_builder_new_from_string (Stack stack, int rhs, int opt, int lhs)
+{
+  /* string is a string matrix (rows joined with \n), length is ignored */
+  GError *error = NULL;
+  NspSMatrix *S,*S1;
+  GtkBuilder *ret; NspObject *nsp_ret;
+  int ok;
+  CheckRhs(1,2);
+  if ((S = GetSMat(stack,1)) == NULLSMAT) return RET_BUG;
+  if ((S1= nsp_smatrix_row_concat(S,"\n",1))  == NULLSMAT) return RET_BUG;
+  if ((ret = nsp_gtk_builder_new())== NULL) return RET_BUG;
+  ok = gtk_builder_add_from_string(ret, S1->S[0], -1, &error);
+  nsp_smatrix_destroy(S1);
+  if ( ok == 0 )
+    {
+      Scierror("Error: %s: %s\n", NspFname(stack), error->message);
+      g_error_free(error);
+      g_object_unref(ret);
+      return RET_BUG;
+    }
+  nsp_type_gtkbuilder = new_type_gtkbuilder(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbuilder);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override nsp_gtk_builder_connect_signals
+/* gtk3 connect_signals: first argument is a hash table of handlers,
+ * second argument the extra_args argument (gtk4compat.c) */
+extern int nsp_gtk_builder_connect_signals(GtkBuilder *builder, NspHash *H, NspObject *args);
+
+static int _wrap_nsp_gtk_builder_connect_signals(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspHash *H;
+  NspObject *Args = NULL;
+  CheckStdRhs(1,2);
+  CheckLhs(0,1);
+  if ((H = GetHash(stack,1)) == NULLHASH) return RET_BUG;
+  if ( rhs == 2 && (Args= nsp_get_object(stack,2)) == NULL) return RET_BUG;
+  if ( nsp_gtk_builder_connect_signals(GTK_BUILDER(self->obj), H, Args) == FAIL) return RET_BUG;
+  return 0;
+}
+%%
 override gtk_builder_add_from_string
 
 static int _wrap_gtk_builder_add_from_string(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)

@@ -30,6 +30,7 @@ extern gboolean nsp_gtk_events_pending(void);
 extern gboolean nsp_gtk_main_iteration(void);
 extern int nsp_gtk_dialog_run_compat(GtkDialog *dialog);
 extern int nsp_gtk4_compat_add_constants(void *table);
+extern int nsp_gtk4_compat_add_gdk_constants(void *table);
 extern void nsp_gtk_paned_pack1(GtkPaned *paned, GtkWidget *child, gboolean resize, gboolean shrink);
 extern void nsp_gtk_paned_pack2(GtkPaned *paned, GtkWidget *child, gboolean resize, gboolean shrink);
 extern GtkWidget *nsp_gtk_button_box_new(GtkOrientation orientation);
@@ -38,6 +39,7 @@ extern void nsp_gtk_child_set_box(GtkWidget *w, GtkWidget *child, int expand, in
 extern GList *nsp_gtk_widget_get_children(GtkWidget *w);
 extern void nsp_gtk_header_bar_set_title(GtkHeaderBar *bar, const char *title);
 extern void nsp_gtk_header_bar_set_subtitle(GtkHeaderBar *bar, const char *subtitle);
+extern GtkBuilder *nsp_gtk_builder_new(void);
 
 /* renamed methods and gtk3 methods without effect (gtk-compat.defs) */
 #define nsp_gtk_paned_add1 gtk_paned_set_start_child
@@ -47,8 +49,15 @@ extern void nsp_gtk_header_bar_set_subtitle(GtkHeaderBar *bar, const char *subti
 #define nsp_gtk_widget_grab_default(w) nsp_gtk_widget_noop(GTK_WIDGET(w))
 #define nsp_gtk_widget_set_tooltip_window(w,s) nsp_gtk_widget_noop_obj(GTK_WIDGET(w),(GObject *) s)
 #define nsp_gtk_widget_set_local_only(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
+#define nsp_gtk_widget_add_events(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
+#define nsp_gtk_widget_set_events(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
 #define nsp_gtk_application_set_app_menu(a,m) nsp_gtk_widget_noop_obj(NULL,(GObject *) m)
 #define nsp_gtk_label_set_line_wrap gtk_label_set_wrap
+#define nsp_gtk_widget_get_screen(w) gtk_widget_get_display(GTK_WIDGET(w))
+#define nsp_gtk_css_section_get_start_line(s) gtk_css_section_get_start_location(s)->lines
+#define nsp_gtk_css_section_get_start_position(s) gtk_css_section_get_start_location(s)->line_bytes
+#define nsp_gtk_css_section_get_end_line(s) gtk_css_section_get_end_location(s)->lines
+#define nsp_gtk_css_section_get_end_position(s) gtk_css_section_get_end_location(s)->line_bytes
 #define nsp_gtk_header_bar_set_show_close_button gtk_header_bar_set_show_title_buttons
 
 /* names of the nsp functions (gtk-compat.defs): not in gtk4 */
@@ -60,6 +69,11 @@ extern void nsp_gtk_header_bar_set_subtitle(GtkHeaderBar *bar, const char *subti
 #define gtk_main_iteration nsp_gtk_main_iteration
 #define gtk_button_box_new nsp_gtk_button_box_new
 #define gtk_icon_theme_get_default() gtk_icon_theme_get_for_display(gdk_display_get_default())
+#define gdk_screen_get_default gdk_display_get_default
+#define gtk_style_context_add_provider_for_screen gtk_style_context_add_provider_for_display
+#define gtk_style_context_remove_provider_for_screen gtk_style_context_remove_provider_for_display
+#define gtk_style_context_reset_widgets(d) nsp_gtk_widget_noop_obj(NULL,(GObject *) d)
+#define gtk_icon_theme_get_for_screen gtk_icon_theme_get_for_display
 #endif
 
 #endif

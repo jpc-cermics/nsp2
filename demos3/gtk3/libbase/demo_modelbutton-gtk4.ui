@@ -4,7 +4,6 @@
   <object class="GtkWindow" id="window1">
     <child type="titlebar">
       <object class="GtkHeaderBar">
-        <property name="title" translatable="1">Model Button</property>
       </object>
     </child>
     <property name="child">

@@ -153,11 +153,16 @@ function window=demo_hypertext (do_widget)
       
       if (hovering <> hovering_over_link)
 	hovering_over_link = hovering;
-	window = text_view.get_window[GTK.TEXT_WINDOW_TEXT];
 	if (hovering_over_link)
-	  window.set_cursor[cursor = hand_cursor];
+	  cursor = hand_cursor;
 	else
-	  window.set_cursor[cursor = regular_cursor];
+	  cursor = regular_cursor;
+	end
+	if gtk_get_major_version() >= 4 then
+	  text_view.set_cursor[cursor];
+	else
+	  window = text_view.get_window[GTK.TEXT_WINDOW_TEXT];
+	  window.set_cursor[cursor = cursor];
 	end
       end
     endfunction
@@ -169,9 +174,14 @@ function window=demo_hypertext (do_widget)
   
   view.connect[ "motion-notify-event", motion_notify_event];
 
-  display = view.get_display [];
-  hand_cursor = gdk_cursor_new_from_name (display, "pointer");
-  regular_cursor = gdk_cursor_new_from_name (display, "text");
+  if gtk_get_major_version() >= 4 then
+    hand_cursor = gdk_cursor_new_from_name ("pointer");
+    regular_cursor = gdk_cursor_new_from_name ("text");
+  else
+    display = view.get_display [];
+    hand_cursor = gdk_cursor_new_from_name (display, "pointer");
+    regular_cursor = gdk_cursor_new_from_name (display, "text");
+  end
 
   view.set_data[ hand_cursor = hand_cursor ];
   view.set_data[regular_cursor = regular_cursor];

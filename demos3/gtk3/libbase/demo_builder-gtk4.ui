@@ -26,9 +26,6 @@
   <object class="GtkAboutDialog" id="aboutdialog1">
     <property name="program-name" translatable="1">Builder demo</property>
     <property name="logo-icon-name" translatable="1">gtk3-demo</property>
-    <accessibility>
-      <relation target="window1" type="subwindow-of"/>
-    </accessibility>
   </object>
   <object class="GtkWindow" id="window1">
     <property name="default_height">250</property>

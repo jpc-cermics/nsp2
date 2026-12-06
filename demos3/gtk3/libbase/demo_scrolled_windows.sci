@@ -48,7 +48,11 @@ function demo_scrolled_windows()
     else 
       scrolled_window.set_min_content_width[0];
       scrolled_window.set_min_content_height[0];
-      scrolled_window.get_window[].resize[200,200]
+      if gtk_get_major_version() >= 4 then
+	dialog.set_default_size[200,200];
+      else
+	scrolled_window.get_window[].resize[200,200]
+      end
     end
   end
   dialog.destroy[];

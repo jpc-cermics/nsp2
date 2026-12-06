@@ -252,7 +252,7 @@ function calendar_select_font (button, calendar)
     st.add_provider[provider,GTK.STYLE_PROVIDER_PRIORITY_APPLICATION];
     window.set_data["css-provider", provider];
   end
-  font = button.get_font_name [];
+  font = button.get_font [];
   data = sprintf ("GtkCalendar { font: %s; }", font);
   provider.load_from_data[data];
 endfunction 

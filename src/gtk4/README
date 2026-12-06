@@ -82,6 +82,20 @@ constants (GTK.WINDOW_TOPLEVEL, SHADOW_*, ICON_SIZE_*, ...), and methods
 without effect (set_screen, set_can_default, ...). The gtk3 signals
 delete_event (close-request), draw of a drawing area (draw function)
 and clicked of a check button (toggled) are emulated in connect
-(src/gtk3/gobject.c, NSP_GTK4).
+(src/gtk3/gobject.c, NSP_GTK4). The event signals (button-press-event,
+button-release-event, event-after, motion-notify-event,
+enter/leave-notify-event, key-press/release-event, scroll-event,
+configure-event of a drawing area or a window) are emulated with event
+controllers: the callback gets the widget and a hash table with the gtk3
+event fields (type, x, y, button, state, time, keyval, width, ...),
+given through a GValue of type NspObjectBoxed (gobject.c); add_events,
+set_events have no effect and GDK.*_MASK are gtk3 constants.
+GtkBuilder: the builders created by nsp get a NspBuilderScope (a
+GtkBuilderCScope) which gives empty nsp closures for the signals of the
+.ui file; the gtk3 method connect_signals[H,args] sets their callbacks.
+gtk_builder_new_from_file/string/resource report errors instead of
+aborting. Event signals cannot be given in a gtk4 .ui file: connect them
+in the script. GdkScreen: get_screen, gdk_screen_get_default,
+gtk_style_context_add_provider_for_screen, ... use the display.
 demos3: the gtk3 .ui files have a -gtk4.ui version (gtk4-builder-tool
 simplify --3to4, then fixed by hand), chosen by demo_ui_file().

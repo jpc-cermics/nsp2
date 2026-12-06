@@ -253,6 +253,33 @@
   )
 )
 
+(define-method add_events
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_add_events")
+  (return-type "none")
+  (parameters
+    '("gint" "events")
+  )
+)
+
+(define-method set_events
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_set_events")
+  (return-type "none")
+  (parameters
+    '("gint" "events")
+  )
+)
+
+(define-method connect_signals
+  (of-object "GtkBuilder")
+  (c-name "nsp_gtk_builder_connect_signals")
+  (return-type "none")
+  (parameters
+    '("NspHash*" "handlers")
+  )
+)
+
 ;; child properties (override in gtk.override)
 
 (define-method child_set
@@ -314,6 +341,81 @@
 (define-function gtk_icon_theme_get_default
   (c-name "gtk_icon_theme_get_default")
   (return-type "GtkIconTheme*")
+)
+
+;; GdkScreen does not exist in gtk4: the gtk3 screen functions use the
+;; display (get_screen returns the display of the widget)
+
+(define-method get_screen
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_get_screen")
+  (return-type "GdkDisplay*")
+)
+
+(define-function gdk_screen_get_default
+  (c-name "gdk_screen_get_default")
+  (return-type "GdkDisplay*")
+)
+
+(define-function gtk_style_context_add_provider_for_screen
+  (c-name "gtk_style_context_add_provider_for_screen")
+  (return-type "none")
+  (parameters
+    '("GdkDisplay*" "screen")
+    '("GtkStyleProvider*" "provider")
+    '("guint" "priority")
+  )
+)
+
+(define-function gtk_style_context_remove_provider_for_screen
+  (c-name "gtk_style_context_remove_provider_for_screen")
+  (return-type "none")
+  (parameters
+    '("GdkDisplay*" "screen")
+    '("GtkStyleProvider*" "provider")
+  )
+)
+
+(define-function gtk_style_context_reset_widgets
+  (c-name "gtk_style_context_reset_widgets")
+  (return-type "none")
+  (parameters
+    '("GdkDisplay*" "screen")
+  )
+)
+
+(define-function gtk_icon_theme_get_for_screen
+  (c-name "gtk_icon_theme_get_for_screen")
+  (return-type "GtkIconTheme*")
+  (parameters
+    '("GdkDisplay*" "screen")
+  )
+)
+
+;; GtkCssSection: gtk3 positions (gtk4 has GtkCssLocation)
+
+(define-method get_start_line
+  (of-object "GtkCssSection")
+  (c-name "nsp_gtk_css_section_get_start_line")
+  (return-type "guint")
+)
+
+(define-method get_start_position
+  (of-object "GtkCssSection")
+  (c-name "nsp_gtk_css_section_get_start_position")
+  (return-type "guint")
+)
+
+(define-method get_end_line
+  (of-object "GtkCssSection")
+  (c-name "nsp_gtk_css_section_get_end_line")
+  (return-type "guint")
+)
+
+(define-method get_end_position
+  (of-object "GtkCssSection")
+  (c-name "nsp_gtk_css_section_get_end_position")
+  (return-type "guint")
 )
 
 ;; geometry hints: override in gtk.override (ignored, no hints in gtk4)

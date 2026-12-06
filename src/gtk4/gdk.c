@@ -7964,12 +7964,24 @@ _wrap_gdk_cursor_new_from_texture (Stack stack, int rhs, int opt, int lhs)
 static int
 _wrap_gdk_cursor_new_from_name (Stack stack, int rhs, int opt, int lhs)
 {
-  int_types T[] = {string,obj_check, t_end};
+  int_types T[] = {string,new_opts, t_end};
+  nsp_option opts[] = {
+	{"fallback",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   char *name;
-  NspGObject *fallback;
+  GdkCursor *fallback = NULL;
+  NspGObject *nsp_fallback = NULL;
   GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&name, &nsp_type_gdkcursor, &fallback) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gdk_cursor_new_from_name(name,GDK_CURSOR(fallback->obj)))== NULL) return RET_BUG;
+  if ( GetArgs(stack,rhs,opt,T,&name, opts, &nsp_fallback) == FAIL) return RET_BUG;
+  if ( nsp_fallback != NULL ) {
+    if ( IsGdkCursor((NspObject *)nsp_fallback))
+      fallback = GDK_CURSOR(nsp_fallback->obj);
+    else if (! IsNone((NspObject *)nsp_fallback)) {
+         Scierror( "Error: fallback should be a GdkCursor or None\n");
+         return RET_BUG;
+    }
+  }
+  if ((ret = (GObject *)gdk_cursor_new_from_name(name,fallback))== NULL) return RET_BUG;
 
   nsp_type_gdkcursor = new_type_gdkcursor(T_BASE);
   nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gdkcursor);
@@ -8414,7 +8426,7 @@ _wrap_gdk_device_get_surface_at_position(NspGObject *self,Stack stack,int rhs,in
   return Max(lhs,1);
 }
 
-#line 8418 "gdk.c"
+#line 8430 "gdk.c"
 
 
 static int _wrap_gdk_device_get_timestamp(NspGdkDevice *self,Stack stack,int rhs,int opt,int lhs)
@@ -9190,7 +9202,7 @@ _wrap_gdk_display_translate_key(NspGObject *self,Stack stack,int rhs,int opt,int
   return Max(lhs,1);
 }
 
-#line 9194 "gdk.c"
+#line 9206 "gdk.c"
 
 
 static NspMethods gdkdisplay_methods[] = {
@@ -11107,7 +11119,7 @@ _wrap_gdk_drop_read_finish(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 11111 "gdk.c"
+#line 11123 "gdk.c"
 
 
 static int _wrap_gdk_drop_status(NspGdkDrop *self,Stack stack,int rhs,int opt,int lhs)
@@ -11420,7 +11432,7 @@ _wrap_gdk_frame_clock_get_refresh_info(NspGObject *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 11424 "gdk.c"
+#line 11436 "gdk.c"
 
 
 static int _wrap_gdk_frame_clock_get_timings(NspGdkFrameClock *self,Stack stack,int rhs,int opt,int lhs)
@@ -11730,7 +11742,7 @@ _wrap_gdk_gl_context_get_required_version(NspGObject *self,Stack stack,int rhs,i
   return Max(lhs,1);
 }
 
-#line 11734 "gdk.c"
+#line 11746 "gdk.c"
 
 
 static int _wrap_gdk_gl_context_get_shared_context(NspGdkGLContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -11785,7 +11797,7 @@ _wrap_gdk_gl_context_get_version(NspGObject *self,Stack stack,int rhs,int opt,in
   return Max(lhs,1);
 }
 
-#line 11789 "gdk.c"
+#line 11801 "gdk.c"
 
 
 static int _wrap_gdk_gl_context_is_legacy(NspGdkGLContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -13445,7 +13457,7 @@ _wrap_gdk_monitor_get_geometry(NspGObject *self,Stack stack,int rhs,int opt,int 
   return Max(lhs,1);
 }
 
-#line 13449 "gdk.c"
+#line 13461 "gdk.c"
 
 
 static int _wrap_gdk_monitor_get_height_mm(NspGdkMonitor *self,Stack stack,int rhs,int opt,int lhs)
@@ -14394,7 +14406,7 @@ _wrap_gdk_surface_get_device_position(NspGObject *self,Stack stack,int rhs,int o
   return Max(lhs,1);
 }
 
-#line 14398 "gdk.c"
+#line 14410 "gdk.c"
 
 
 static int _wrap_gdk_surface_get_display(NspGdkSurface *self,Stack stack,int rhs,int opt,int lhs)
@@ -14576,7 +14588,7 @@ _wrap_gdk_surface_translate_coordinates(NspGObject *self,Stack stack,int rhs,int
   return Max(lhs,1);
 }
 
-#line 14580 "gdk.c"
+#line 14592 "gdk.c"
 
 
 static NspMethods gdksurface_methods[] = {
@@ -15458,7 +15470,7 @@ _wrap_gdk_pixbuf_new_from_xpm_data(Stack stack,int rhs,int opt,int lhs)
   return 1;
 }
 
-#line 15462 "gdk.c"
+#line 15474 "gdk.c"
 
 
 static int
@@ -15664,7 +15676,7 @@ _wrap_gdk_pixbuf_get_pixels(NspGObject *self, Stack stack,int rhs,int opt,int lh
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 15668 "gdk.c"
+#line 15680 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_get_width(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -15819,7 +15831,7 @@ static NspSMatrix *writable_formats()
   return S;
 }
 
-#line 15823 "gdk.c"
+#line 15835 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_savev(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -16094,7 +16106,7 @@ _wrap_gdk_pixbuf__get_pixel_array(NspGObject *self, char *attr)
   /* array->strides[0] = gdk_pixbuf_get_rowstride(pixbuf);*/
   return (NspObject *)array;
 }
-#line 16098 "gdk.c"
+#line 16110 "gdk.c"
 static AttrTab gdkpixbuf_attrs[] = {
   { "pixel_array", (attr_get_function * )_wrap_gdk_pixbuf__get_pixel_array, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
   { NULL,NULL,NULL,NULL,NULL },
@@ -17358,7 +17370,7 @@ _wrap_gdk_keyval_convert_case(Stack stack,int rhs,int opt,int lhs)
     }
   return Max(lhs,1);
 }
-#line 17362 "gdk.c"
+#line 17374 "gdk.c"
 
 
 int _wrap_gdk_keyval_from_name(Stack stack, int rhs, int opt, int lhs) /* gdk_keyval_from_name */
@@ -17712,4 +17724,4 @@ void nsp_initialize_gdk_types(void)
   new_type_gdkpixbufloader(T_BASE);
 }
 
-#line 17716 "gdk.c"
+#line 17728 "gdk.c"

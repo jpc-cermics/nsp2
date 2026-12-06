@@ -562,7 +562,7 @@
   (return-type "GdkCursor*")
   (parameters
     '("const-char*" "name")
-    '("GdkCursor*" "fallback")
+    '("GdkCursor*" "fallback" (null-ok) (default "NULL"))
   )
 )
 

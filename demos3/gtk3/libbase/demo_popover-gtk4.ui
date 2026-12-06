@@ -53,7 +53,7 @@
         <child>
           <object class="GtkScrolledWindow" id="scrolledwindow1">
             <property name="focusable">1</property>
-            <property name="shadow_type">in</property>
+            <property name="has-frame">True</property>
             <property name="child">
               <object class="GtkTreeView" id="treeview1">
                 <property name="focusable">1</property>

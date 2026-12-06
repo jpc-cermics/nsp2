@@ -2273,6 +2273,31 @@ void register_nsp_type_in_gtype(NspTypeBase *type, GType gtype)
  * Returns: a NspObject representing the value.
  */
 
+/* a boxed type which holds a nsp object: used to give nsp objects
+ * to the nsp callbacks through a GValue (e.g. the gtk3 events
+ * emulated with gtk4, src/gtk4/gtk4compat.c).
+ */
+
+static gpointer nsp_object_boxed_copy(gpointer boxed)
+{
+  return nsp_object_copy((NspObject *) boxed);
+}
+
+static void nsp_object_boxed_free(gpointer boxed)
+{
+  NspObject *O = boxed;
+  nsp_object_destroy(&O);
+}
+
+GType nsp_object_boxed_get_type(void)
+{
+  static GType type = 0;
+  if ( type == 0 )
+    type = g_boxed_type_register_static("NspObjectBoxed", nsp_object_boxed_copy,
+					nsp_object_boxed_free);
+  return type;
+}
+
 #define NSP_MAT(val) \
 	if (( M = nsp_matrix_create(NVOID,'r',1,1) ) == NULLMAT ) return NULL; \
 	M->R[0] = val ;	return NSP_OBJECT(M); \
@@ -2323,7 +2348,13 @@ nspg_value_as_nspobject(const GValue *value, gboolean copy_boxed)
     case G_TYPE_POINTER:
       return (NspObject *) gpointer_create(NVOID,G_VALUE_TYPE(value), g_value_get_pointer(value),NULL);
     case G_TYPE_BOXED: {
-      NspTypeBase *type= nsp_type_from_gtype(G_VALUE_TYPE(value));
+      NspTypeBase *type;
+      if ( G_VALUE_TYPE(value) == nsp_object_boxed_get_type())
+	{
+	  NspObject *O = g_value_get_boxed(value);
+	  return (O == NULL) ? NULL : nsp_object_copy_and_name(NVOID, O);
+	}
+      type= nsp_type_from_gtype(G_VALUE_TYPE(value));
       if ( type == NULL)
 	{
 	  Scierror("nspg_value_as_nspobject: G_TYPE_BOXED is to be done for %s\n",
