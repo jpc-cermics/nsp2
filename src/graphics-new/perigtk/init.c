@@ -361,6 +361,11 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   
 #if defined(PERIGTK3GL)
   dd->private->drawing = gtk_gl_area_new ();
+#if GTK_CHECK_VERSION(4,12,0)
+  /* the shaders are desktop GLSL (#version 330): gtk4 would give a
+   * GLES context */
+  gtk_gl_area_set_allowed_apis (GTK_GL_AREA(dd->private->drawing), GDK_GL_API_GL);
+#endif
   gtk_widget_set_hexpand (dd->private->drawing, TRUE);
   gtk_widget_set_vexpand (dd->private->drawing, TRUE);
 #else

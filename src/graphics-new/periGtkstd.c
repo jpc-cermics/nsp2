@@ -2158,6 +2158,12 @@ static void shader_draw_points(GLfloat vertex_data[],int n,  GLfloat vertex_colo
 static void realize_gtk3gl (GtkWidget *widget)
 {
   gtk_gl_area_make_current (GTK_GL_AREA (widget));
+  if ( gtk_gl_area_get_error (GTK_GL_AREA (widget)) != NULL )
+    {
+      /* no OpenGL context: nothing can be drawn */
+      g_warning("OpenGL graphic window: %s", gtk_gl_area_get_error (GTK_GL_AREA (widget))->message);
+      return;
+    }
   /* Enable depth buffer */
   gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA (widget), TRUE);
   /* render mode */
