@@ -394,6 +394,42 @@
   )
 )
 
+(define-method set_wrap_width
+  (of-object "GtkComboBox")
+  (c-name "nsp_gtk_combo_box_set_wrap_width")
+  (return-type "none")
+  (parameters
+    '("gint" "value")
+  )
+)
+
+(define-method set_row_span_column
+  (of-object "GtkComboBox")
+  (c-name "nsp_gtk_combo_box_set_row_span_column")
+  (return-type "none")
+  (parameters
+    '("gint" "value")
+  )
+)
+
+(define-method set_column_span_column
+  (of-object "GtkComboBox")
+  (c-name "nsp_gtk_combo_box_set_column_span_column")
+  (return-type "none")
+  (parameters
+    '("gint" "value")
+  )
+)
+
+(define-method set_add_tearoffs
+  (of-object "GtkComboBox")
+  (c-name "nsp_gtk_combo_box_set_add_tearoffs")
+  (return-type "none")
+  (parameters
+    '("gboolean" "value")
+  )
+)
+
 ;; GdkScreen does not exist in gtk4: the gtk3 screen functions use the
 ;; display (get_screen returns the display of the widget)
 

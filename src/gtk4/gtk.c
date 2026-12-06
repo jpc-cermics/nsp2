@@ -5815,7 +5815,7 @@ static int _wrap_gtk_tree_path_get_depth(NspGtkTreePath *self,Stack stack,int rh
   return 1;
 }
 
-#line 4444 "codegen-4.0/gtk.override"
+#line 4467 "codegen-4.0/gtk.override"
 
 static int
 _wrap_gtk_tree_path_get_indices(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
@@ -21842,7 +21842,7 @@ NspGtkBuilder *gtkbuilder_copy(NspGtkBuilder *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 4290 "codegen-4.0/gtk.override"
+#line 4313 "codegen-4.0/gtk.override"
 static int
 _wrap_gtk_builder_new_from_string (Stack stack, int rhs, int opt, int lhs)
 {
@@ -21873,7 +21873,7 @@ _wrap_gtk_builder_new_from_string (Stack stack, int rhs, int opt, int lhs)
 #line 21874 "gtk.c"
 
 
-#line 4266 "codegen-4.0/gtk.override"
+#line 4289 "codegen-4.0/gtk.override"
 static int
 _wrap_gtk_builder_new_from_resource (Stack stack, int rhs, int opt, int lhs)
 {
@@ -21899,7 +21899,7 @@ _wrap_gtk_builder_new_from_resource (Stack stack, int rhs, int opt, int lhs)
 #line 21900 "gtk.c"
 
 
-#line 4242 "codegen-4.0/gtk.override"
+#line 4265 "codegen-4.0/gtk.override"
 static int
 _wrap_gtk_builder_new_from_file (Stack stack, int rhs, int opt, int lhs)
 {
@@ -21925,7 +21925,7 @@ _wrap_gtk_builder_new_from_file (Stack stack, int rhs, int opt, int lhs)
 #line 21926 "gtk.c"
 
 
-#line 4227 "codegen-4.0/gtk.override"
+#line 4250 "codegen-4.0/gtk.override"
 /* the builders get a nsp scope for gtk3 connect_signals (gtk4compat.c) */
 static int
 _wrap_gtk_builder_new (Stack stack, int rhs, int opt, int lhs)
@@ -21974,7 +21974,7 @@ static int _wrap_gtk_builder_add_from_resource(NspGtkBuilder *self,Stack stack,i
   return 1;
 }
 
-#line 4336 "codegen-4.0/gtk.override"
+#line 4359 "codegen-4.0/gtk.override"
 
 static int _wrap_gtk_builder_add_from_string(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -22200,7 +22200,7 @@ static int _wrap_gtk_builder_set_translation_domain(NspGtkBuilder *self,Stack st
   return 0;
 }
 
-#line 4319 "codegen-4.0/gtk.override"
+#line 4342 "codegen-4.0/gtk.override"
 /* gtk3 connect_signals: first argument is a hash table of handlers,
  * second argument the extra_args argument (gtk4compat.c) */
 extern int nsp_gtk_builder_connect_signals(GtkBuilder *builder, NspHash *H, NspObject *args);
@@ -32615,6 +32615,42 @@ static int _wrap_gtk_combo_box_set_popup_fixed_width(NspGtkComboBox *self,Stack 
   return 0;
 }
 
+static int _wrap_nsp_gtk_combo_box_set_wrap_width(NspGtkComboBox *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int, t_end};
+  int value;
+  if ( GetArgs(stack,rhs,opt,T,&value) == FAIL) return RET_BUG;
+    nsp_gtk_combo_box_set_wrap_width(GTK_COMBO_BOX(self->obj),value);
+  return 0;
+}
+
+static int _wrap_nsp_gtk_combo_box_set_row_span_column(NspGtkComboBox *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int, t_end};
+  int value;
+  if ( GetArgs(stack,rhs,opt,T,&value) == FAIL) return RET_BUG;
+    nsp_gtk_combo_box_set_row_span_column(GTK_COMBO_BOX(self->obj),value);
+  return 0;
+}
+
+static int _wrap_nsp_gtk_combo_box_set_column_span_column(NspGtkComboBox *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int, t_end};
+  int value;
+  if ( GetArgs(stack,rhs,opt,T,&value) == FAIL) return RET_BUG;
+    nsp_gtk_combo_box_set_column_span_column(GTK_COMBO_BOX(self->obj),value);
+  return 0;
+}
+
+static int _wrap_nsp_gtk_combo_box_set_add_tearoffs(NspGtkComboBox *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_bool, t_end};
+  int value;
+  if ( GetArgs(stack,rhs,opt,T,&value) == FAIL) return RET_BUG;
+    nsp_gtk_combo_box_set_add_tearoffs(GTK_COMBO_BOX(self->obj),value);
+  return 0;
+}
+
 static NspMethods gtkcombobox_methods[] = {
   {"get_active",(nsp_method *) _wrap_gtk_combo_box_get_active},
   {"get_active_id",(nsp_method *) _wrap_gtk_combo_box_get_active_id},
@@ -32638,6 +32674,10 @@ static NspMethods gtkcombobox_methods[] = {
   {"set_id_column",(nsp_method *) _wrap_gtk_combo_box_set_id_column},
   {"set_model",(nsp_method *) _wrap_gtk_combo_box_set_model},
   {"set_popup_fixed_width",(nsp_method *) _wrap_gtk_combo_box_set_popup_fixed_width},
+  {"set_wrap_width",(nsp_method *) _wrap_nsp_gtk_combo_box_set_wrap_width},
+  {"set_row_span_column",(nsp_method *) _wrap_nsp_gtk_combo_box_set_row_span_column},
+  {"set_column_span_column",(nsp_method *) _wrap_nsp_gtk_combo_box_set_column_span_column},
+  {"set_add_tearoffs",(nsp_method *) _wrap_nsp_gtk_combo_box_set_add_tearoffs},
   { NULL, NULL}
 };
 
@@ -33534,7 +33574,7 @@ _wrap_gtk_constraint_guide_get_max_size(NspGObject *self,Stack stack,int rhs,int
   return Max(lhs,1);
 }
 
-#line 33538 "gtk.c"
+#line 33578 "gtk.c"
 
 
 #line 496 "codegen-4.0/gtk.override"
@@ -33556,7 +33596,7 @@ _wrap_gtk_constraint_guide_get_min_size(NspGObject *self,Stack stack,int rhs,int
   return Max(lhs,1);
 }
 
-#line 33560 "gtk.c"
+#line 33600 "gtk.c"
 
 
 static int _wrap_gtk_constraint_guide_get_name(NspGtkConstraintGuide *self,Stack stack,int rhs,int opt,int lhs)
@@ -33587,7 +33627,7 @@ _wrap_gtk_constraint_guide_get_nat_size(NspGObject *self,Stack stack,int rhs,int
   return Max(lhs,1);
 }
 
-#line 33591 "gtk.c"
+#line 33631 "gtk.c"
 
 
 static int _wrap_gtk_constraint_guide_get_strength(NspGtkConstraintGuide *self,Stack stack,int rhs,int opt,int lhs)
@@ -35315,7 +35355,7 @@ _wrap_gtk_dialog_new(Stack stack,int rhs,int opt,int lhs)
   return 1;
 }
 
-#line 35319 "gtk.c"
+#line 35359 "gtk.c"
 
 
 static int _wrap_gtk_dialog_add_action_widget(NspGtkDialog *self,Stack stack,int rhs,int opt,int lhs)
@@ -38599,7 +38639,7 @@ _wrap_gtk_entry_new(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 38603 "gtk.c"
+#line 38643 "gtk.c"
 
 
 static int _wrap_gtk_entry_get_activates_default(NspGtkEntry *self,Stack stack,int rhs,int opt,int lhs)
@@ -38719,7 +38759,7 @@ static int _wrap_gtk_entry_get_icon_area(NspGtkEntry *self,Stack stack,int rhs,i
   return 1;
 }
 
-#line 38723 "gtk.c"
+#line 38763 "gtk.c"
 
 
 static int _wrap_gtk_entry_get_icon_at_pos(NspGtkEntry *self,Stack stack,int rhs,int opt,int lhs)
@@ -42551,7 +42591,7 @@ _wrap_gtk_file_chooser_dialog_new(Stack stack,int rhs,int opt,int lhs)
   return 1;
 }
 
-#line 42555 "gtk.c"
+#line 42595 "gtk.c"
 
 
 static NspMethods *gtkfilechooserdialog_get_methods(void) { return NULL;};
@@ -43424,7 +43464,7 @@ _wrap_gtk_file_dialog_open_multiple_text_files_finish(NspGObject *self,Stack sta
   return Max(lhs,1);
 }
 
-#line 43428 "gtk.c"
+#line 43468 "gtk.c"
 
 
 #line 571 "codegen-4.0/gtk.override"
@@ -43461,7 +43501,7 @@ _wrap_gtk_file_dialog_open_text_file_finish(NspGObject *self,Stack stack,int rhs
   return Max(lhs,1);
 }
 
-#line 43465 "gtk.c"
+#line 43505 "gtk.c"
 
 
 static int _wrap_gtk_file_dialog_save_finish(NspGtkFileDialog *self,Stack stack,int rhs,int opt,int lhs)
@@ -43523,7 +43563,7 @@ _wrap_gtk_file_dialog_save_text_file_finish(NspGObject *self,Stack stack,int rhs
   return Max(lhs,1);
 }
 
-#line 43527 "gtk.c"
+#line 43567 "gtk.c"
 
 
 static int _wrap_gtk_file_dialog_select_folder_finish(NspGtkFileDialog *self,Stack stack,int rhs,int opt,int lhs)
@@ -45125,7 +45165,7 @@ _wrap_gtk_fixed_get_child_position(NspGObject *self,Stack stack,int rhs,int opt,
   return Max(lhs,1);
 }
 
-#line 45129 "gtk.c"
+#line 45169 "gtk.c"
 
 
 static int _wrap_gtk_fixed_get_child_transform(NspGtkFixed *self,Stack stack,int rhs,int opt,int lhs)
@@ -47826,7 +47866,7 @@ _wrap_gtk_font_dialog_choose_font_and_features_finish(NspGObject *self,Stack sta
   return Max(lhs,1);
 }
 
-#line 47830 "gtk.c"
+#line 47870 "gtk.c"
 
 
 static int _wrap_gtk_font_dialog_choose_font_finish(NspGtkFontDialog *self,Stack stack,int rhs,int opt,int lhs)
@@ -48632,7 +48672,7 @@ _wrap_gtk_frame_get_label_align(NspGObject *self,Stack stack,int rhs,int opt,int
   return 1;
 
 }
-#line 48636 "gtk.c"
+#line 48676 "gtk.c"
 
 
 static int _wrap_gtk_frame_get_label_widget(NspGtkFrame *self,Stack stack,int rhs,int opt,int lhs)
@@ -48675,7 +48715,7 @@ static int _wrap_gtk_frame_set_label_align(NspGtkFrame *self,Stack stack,int rhs
   gtk_frame_set_label_align(GTK_FRAME(self->obj),xalign);
   return 0;
 }
-#line 48679 "gtk.c"
+#line 48719 "gtk.c"
 
 
 static int _wrap_gtk_frame_set_label_widget(NspGtkFrame *self,Stack stack,int rhs,int opt,int lhs)
@@ -49018,7 +49058,7 @@ _wrap_gtk_gl_area_get_required_version(NspGObject *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 49022 "gtk.c"
+#line 49062 "gtk.c"
 
 
 static int _wrap_gtk_gl_area_get_use_es(NspGtkGLArea *self,Stack stack,int rhs,int opt,int lhs)
@@ -49361,7 +49401,7 @@ _wrap_gtk_gesture_get_bounding_box(NspGObject *self,Stack stack,int rhs,int opt,
   return Max(lhs,1);
 }
 
-#line 49365 "gtk.c"
+#line 49405 "gtk.c"
 
 
 #line 772 "codegen-4.0/gtk.override"
@@ -49388,7 +49428,7 @@ _wrap_gtk_gesture_get_bounding_box_center(NspGObject *self,Stack stack,int rhs,i
   return Max(lhs,1);
 }
 
-#line 49392 "gtk.c"
+#line 49432 "gtk.c"
 
 
 static int _wrap_gtk_gesture_get_device(NspGtkGesture *self,Stack stack,int rhs,int opt,int lhs)
@@ -49439,7 +49479,7 @@ _wrap_gtk_gesture_get_point(NspGObject *self,Stack stack,int rhs,int opt,int lhs
   return Max(lhs,1);
 }
 
-#line 49443 "gtk.c"
+#line 49483 "gtk.c"
 
 
 static int _wrap_gtk_gesture_get_sequences(NspGtkGesture *self,Stack stack,int rhs,int opt,int lhs)
@@ -49977,7 +50017,7 @@ _wrap_gtk_gesture_drag_get_offset(NspGObject *self,Stack stack,int rhs,int opt,i
   return Max(lhs,1);
 }
 
-#line 49981 "gtk.c"
+#line 50021 "gtk.c"
 
 
 #line 849 "codegen-4.0/gtk.override"
@@ -50004,7 +50044,7 @@ _wrap_gtk_gesture_drag_get_start_point(NspGObject *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 50008 "gtk.c"
+#line 50048 "gtk.c"
 
 
 static NspMethods gtkgesturedrag_methods[] = {
@@ -51231,7 +51271,7 @@ _wrap_gtk_gesture_stylus_get_axis(NspGObject *self,Stack stack,int rhs,int opt,i
   return Max(lhs,1);
 }
 
-#line 51235 "gtk.c"
+#line 51275 "gtk.c"
 
 
 static int _wrap_gtk_gesture_stylus_get_device_tool(NspGtkGestureStylus *self,Stack stack,int rhs,int opt,int lhs)
@@ -51509,7 +51549,7 @@ _wrap_gtk_gesture_swipe_get_velocity(NspGObject *self,Stack stack,int rhs,int op
   return Max(lhs,1);
 }
 
-#line 51513 "gtk.c"
+#line 51553 "gtk.c"
 
 
 static NspMethods gtkgestureswipe_methods[] = {
@@ -52421,7 +52461,7 @@ _wrap_gtk_grid_query_child(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 52425 "gtk.c"
+#line 52465 "gtk.c"
 
 
 static int _wrap_gtk_grid_remove(NspGtkGrid *self,Stack stack,int rhs,int opt,int lhs)
@@ -54207,7 +54247,7 @@ _wrap_gtk_im_context_get_preedit_string(NspGObject *self,Stack stack,int rhs,int
   Scierror(" To be done gtk_im_context_get_preedit_string");
   return 0;
 }
-#line 54211 "gtk.c"
+#line 54251 "gtk.c"
 
 
 #line 3744 "codegen-4.0/gtk.override"
@@ -54227,7 +54267,7 @@ _wrap_gtk_im_context_get_surrounding(NspGObject *self,Stack stack,int rhs,int op
   g_free(text);
   return rep;
 }
-#line 54231 "gtk.c"
+#line 54271 "gtk.c"
 
 
 #line 955 "codegen-4.0/gtk.override"
@@ -54264,7 +54304,7 @@ _wrap_gtk_im_context_get_surrounding_with_selection(NspGObject *self,Stack stack
   return Max(lhs,1);
 }
 
-#line 54268 "gtk.c"
+#line 54308 "gtk.c"
 
 
 static int _wrap_gtk_im_context_reset(NspGtkIMContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -55808,7 +55848,7 @@ _wrap_gtk_icon_view_enable_model_drag_dest(NspGObject *self,Stack stack,int rhs,
   return 0;
 }
 
-#line 55812 "gtk.c"
+#line 55852 "gtk.c"
 
 
 #line 1522 "codegen-4.0/gtk.override"
@@ -55838,7 +55878,7 @@ _wrap_gtk_icon_view_enable_model_drag_source(NspGObject *self,Stack stack,int rh
   return 0;
 }
 
-#line 55842 "gtk.c"
+#line 55882 "gtk.c"
 
 
 static int _wrap_gtk_icon_view_get_activate_on_single_click(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
@@ -55875,7 +55915,7 @@ _wrap_gtk_icon_view_get_cell_rect(NspGObject *self,Stack stack,int rhs,int opt,i
   return Max(lhs,1);
 }
 
-#line 55879 "gtk.c"
+#line 55919 "gtk.c"
 
 
 static int _wrap_gtk_icon_view_get_column_spacing(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
@@ -55933,7 +55973,7 @@ _wrap_gtk_icon_view_get_cursor(NspGObject *self,Stack stack,int rhs,int opt,int 
   return Max(lhs,1);
 }
 
-#line 55937 "gtk.c"
+#line 55977 "gtk.c"
 
 
 #line 1054 "codegen-4.0/gtk.override"
@@ -55972,7 +56012,7 @@ _wrap_gtk_icon_view_get_dest_item_at_pos(NspGObject *self,Stack stack,int rhs,in
   return Max(lhs,1);
 }
 
-#line 55976 "gtk.c"
+#line 56016 "gtk.c"
 
 
 #line 1091 "codegen-4.0/gtk.override"
@@ -55999,7 +56039,7 @@ _wrap_gtk_icon_view_get_drag_dest_item(NspGObject *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 56003 "gtk.c"
+#line 56043 "gtk.c"
 
 
 #line 1116 "codegen-4.0/gtk.override"
@@ -56042,7 +56082,7 @@ _wrap_gtk_icon_view_get_item_at_pos(NspGObject *self,Stack stack,int rhs,int opt
   return Max(lhs,1);
 }
 
-#line 56046 "gtk.c"
+#line 56086 "gtk.c"
 
 
 static int _wrap_gtk_icon_view_get_item_column(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
@@ -56147,7 +56187,7 @@ static int _wrap_gtk_icon_view_get_model(NspGtkIconView *self,Stack stack,int rh
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 56151 "gtk.c"
+#line 56191 "gtk.c"
 
 
 static int _wrap_gtk_icon_view_get_path_at_pos(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
@@ -56202,7 +56242,7 @@ static int _wrap_gtk_icon_view_get_selected_items(NspGtkIconView *self,Stack sta
   NSP_LIST_FROM_GLIST(ret,((NspObject *)gboxed_create("lel",GTK_TYPE_TREE_PATH,tmp->data,TRUE, TRUE, (NspTypeBase *) nsp_type_gtktreepath)),g_list_free);
 }
 
-#line 56206 "gtk.c"
+#line 56246 "gtk.c"
 
 
 static int _wrap_gtk_icon_view_get_selection_mode(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
@@ -56289,7 +56329,7 @@ _wrap_gtk_icon_view_get_tooltip_context(NspGObject *self,Stack stack,int rhs,int
   return Max(lhs,1);
 }
 
-#line 56293 "gtk.c"
+#line 56333 "gtk.c"
 
 
 #line 1206 "codegen-4.0/gtk.override"
@@ -56333,7 +56373,7 @@ _wrap_gtk_icon_view_get_visible_range(NspGObject *self,Stack stack,int rhs,int o
   return Max(lhs,1);
 }
 
-#line 56337 "gtk.c"
+#line 56377 "gtk.c"
 
 
 static int _wrap_gtk_icon_view_item_activated(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
@@ -57036,7 +57076,7 @@ _wrap_gtk_image_new_from_icon_name (Stack stack, int rhs, int opt, int lhs)
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 57040 "gtk.c"
+#line 57080 "gtk.c"
 
 
 #line 371 "codegen-4.0/gtk.override"
@@ -57060,7 +57100,7 @@ _wrap_gtk_image_new_from_gicon (Stack stack, int rhs, int opt, int lhs)
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 57064 "gtk.c"
+#line 57104 "gtk.c"
 
 
 static int
@@ -57214,7 +57254,7 @@ _wrap_gtk_image_new(Stack stack, int rhs, int opt, int lhs)
     }
   return RET_BUG;;
 }
-#line 57218 "gtk.c"
+#line 57258 "gtk.c"
 
 
 static int _wrap_gtk_image_clear(NspGtkImage *self,Stack stack,int rhs,int opt,int lhs)
@@ -57258,7 +57298,7 @@ static int _wrap_gtk_image_get_icon_name(NspGtkImage *self,Stack stack,int rhs,i
 
 
 
-#line 57262 "gtk.c"
+#line 57302 "gtk.c"
 
 
 static int _wrap_gtk_image_get_icon_size(NspGtkImage *self,Stack stack,int rhs,int opt,int lhs)
@@ -58717,7 +58757,7 @@ _wrap_gtk_label_new(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 58721 "gtk.c"
+#line 58761 "gtk.c"
 
 
 static int _wrap_gtk_label_get_attributes(NspGtkLabel *self,Stack stack,int rhs,int opt,int lhs)
@@ -58803,7 +58843,7 @@ _wrap_gtk_label_get_layout_offsets(NspGObject *self,Stack stack,int rhs,int opt,
     return RET_BUG;
   return 1;
 }
-#line 58807 "gtk.c"
+#line 58847 "gtk.c"
 
 
 static int _wrap_gtk_label_get_lines(NspGtkLabel *self,Stack stack,int rhs,int opt,int lhs)
@@ -58882,7 +58922,7 @@ _wrap_gtk_label_get_selection_bounds(NspGObject *self,Stack stack,int rhs,int op
     }
   return 1;
 }
-#line 58886 "gtk.c"
+#line 58926 "gtk.c"
 
 
 static int _wrap_gtk_label_get_single_line_mode(NspGtkLabel *self,Stack stack,int rhs,int opt,int lhs)
@@ -59809,7 +59849,7 @@ _wrap_gtk_layout_manager_measure(NspGObject *self,Stack stack,int rhs,int opt,in
   return Max(lhs,1);
 }
 
-#line 59813 "gtk.c"
+#line 59853 "gtk.c"
 
 
 static NspMethods gtklayoutmanager_methods[] = {
@@ -60134,7 +60174,7 @@ _wrap_gtk_level_bar_get_offset_value(NspGObject *self,Stack stack,int rhs,int op
   return Max(lhs,1);
 }
 
-#line 60138 "gtk.c"
+#line 60178 "gtk.c"
 
 
 static int _wrap_gtk_level_bar_get_value(NspGtkLevelBar *self,Stack stack,int rhs,int opt,int lhs)
@@ -62610,7 +62650,7 @@ NspGtkListStore *gtkliststore_copy(NspGtkListStore *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 4456 "codegen-4.0/gtk.override"
+#line 4479 "codegen-4.0/gtk.override"
 
 static int
 _wrap_gtk_list_store_new(Stack stack,int rhs,int opt,int lhs)
@@ -62674,7 +62714,7 @@ _wrap_gtk_list_store_new(Stack stack,int rhs,int opt,int lhs)
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 62678 "gtk.c"
+#line 62718 "gtk.c"
 
 
 #line 1015 "codegen-4.0/gtk.override"
@@ -62700,7 +62740,7 @@ _wrap_gtk_list_store_append(NspGObject *self,Stack stack,int rhs,int opt,int lhs
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 62704 "gtk.c"
+#line 62744 "gtk.c"
 
 
 static int _wrap_gtk_list_store_clear(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -62734,7 +62774,7 @@ _wrap_gtk_list_store_insert(NspGObject *self,Stack stack,int rhs,int opt,int lhs
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 62738 "gtk.c"
+#line 62778 "gtk.c"
 
 
 #line 967 "codegen-4.0/gtk.override"
@@ -62761,7 +62801,7 @@ _wrap_gtk_list_store_insert_after(NspGObject *self,Stack stack,int rhs,int opt,i
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 62765 "gtk.c"
+#line 62805 "gtk.c"
 
 
 #line 942 "codegen-4.0/gtk.override"
@@ -62788,7 +62828,7 @@ _wrap_gtk_list_store_insert_before(NspGObject *self,Stack stack,int rhs,int opt,
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 62792 "gtk.c"
+#line 62832 "gtk.c"
 
 
 static int _wrap_gtk_list_store_iter_is_valid(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -62885,7 +62925,7 @@ _wrap_gtk_list_store_prepend(NspGObject *self,Stack stack,int rhs,int opt,int lh
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 62889 "gtk.c"
+#line 62929 "gtk.c"
 
 
 static int _wrap_gtk_list_store_remove(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -62915,7 +62955,7 @@ static int _wrap_gtk_list_store_reorder(NspGtkListStore *self,Stack stack,int rh
   return 0;
 }
 
-#line 4521 "codegen-4.0/gtk.override"
+#line 4544 "codegen-4.0/gtk.override"
 /* Usage:
  *   set[iter,col,value]
  *   set[iter,list(...)]
@@ -62967,7 +63007,7 @@ _wrap_gtk_list_store_set(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
     }
   return 0;
 }
-#line 62971 "gtk.c"
+#line 63011 "gtk.c"
 
 
 static int _wrap_gtk_list_store_swap(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -65825,7 +65865,7 @@ _wrap_gtk_message_dialog_new(Stack stack,int rhs,int opt,int lhs)
 }
 
 
-#line 65829 "gtk.c"
+#line 65869 "gtk.c"
 
 
 #line 3631 "codegen-4.0/gtk.override"
@@ -65841,7 +65881,7 @@ static int _wrap_gtk_message_dialog_format_secondary_markup(NspGtkMessageDialog 
 
 
 
-#line 65845 "gtk.c"
+#line 65885 "gtk.c"
 
 
 #line 3619 "codegen-4.0/gtk.override"
@@ -65855,7 +65895,7 @@ static int _wrap_gtk_message_dialog_format_secondary_text(NspGtkMessageDialog *s
   return 0;
 }
 
-#line 65859 "gtk.c"
+#line 65899 "gtk.c"
 
 
 static int _wrap_gtk_message_dialog_get_message_area(NspGtkMessageDialog *self,Stack stack,int rhs,int opt,int lhs)
@@ -68542,7 +68582,7 @@ static int _wrap_gtk_notebook_append_page(NspGtkNotebook *self,Stack stack,int r
   return 1;
 }
 
-#line 68546 "gtk.c"
+#line 68586 "gtk.c"
 
 
 static int _wrap_gtk_notebook_append_page_menu(NspGtkNotebook *self,Stack stack,int rhs,int opt,int lhs)
@@ -72908,19 +72948,30 @@ NspGtkPopover *gtkpopover_copy(NspGtkPopover *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 4227 "codegen-4.0/gtk.override"
+/* gtk3 gtk_popover_new(relative_to): the optional argument is the parent */
 static int
-_wrap_gtk_popover_new (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_popover_new(Stack stack,int rhs,int opt,int lhs)
 {
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_popover_new())== NULL) return RET_BUG;
-
+  GtkWidget *w;
+  NspGObject *parent = NULL;
+  NspObject *ret;
+  CheckRhs(0,1);
+  if ( rhs == 1 )
+    {
+      int_types T[] = {obj_check, t_end};
+      if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtkwidget, &parent) == FAIL) return RET_BUG;
+    }
+  w = gtk_popover_new();
+  if ( parent != NULL ) gtk_widget_set_parent(w, GTK_WIDGET(parent->obj));
   nsp_type_gtkpopover = new_type_gtkpopover(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkpopover);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
+  ret = (NspObject *) gobject_create(NVOID,(GObject *) w,(NspTypeBase *) nsp_type_gtkpopover);
+  if ( ret == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
   return 1;
 }
+#line 72974 "gtk.c"
+
 
 static int _wrap_gtk_popover_get_autohide(NspGtkPopover *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -72989,10 +73040,10 @@ _wrap_gtk_popover_get_offset(NspGObject *self,Stack stack,int rhs,int opt,int lh
   return Max(lhs,1);
 }
 
-#line 72993 "gtk.c"
+#line 73044 "gtk.c"
 
 
-#line 4356 "codegen-4.0/gtk.override"
+#line 4379 "codegen-4.0/gtk.override"
 
 #if GTK_CHECK_VERSION(3,12,0)
 static int _wrap_gtk_popover_get_pointing_to(NspGtkPopover *self,Stack stack,int rhs,int opt,int lhs)
@@ -73022,7 +73073,7 @@ int _wrap_gtk_popover_get_pointing_to(Stack stack, int rhs, int opt, int lhs) /*
 
 
 
-#line 73026 "gtk.c"
+#line 73077 "gtk.c"
 
 
 static int _wrap_gtk_popover_get_position(NspGtkPopover *self,Stack stack,int rhs,int opt,int lhs)
@@ -74391,7 +74442,7 @@ _wrap_gtk_print_context_get_hard_margins(NspGObject *self,Stack stack,int rhs,in
   return Max(lhs,1);
 }
 
-#line 74395 "gtk.c"
+#line 74446 "gtk.c"
 
 
 static int _wrap_gtk_print_context_get_height(NspGtkPrintContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -77045,7 +77096,7 @@ _wrap_gtk_range_get_range_rect(NspGObject *self,Stack stack,int rhs,int opt,int 
   return Max(lhs,1);
 }
 
-#line 77049 "gtk.c"
+#line 77100 "gtk.c"
 
 
 static int _wrap_gtk_range_get_restrict_to_fill_level(NspGtkRange *self,Stack stack,int rhs,int opt,int lhs)
@@ -77094,7 +77145,7 @@ _wrap_gtk_range_get_slider_range(NspGObject *self,Stack stack,int rhs,int opt,in
   return Max(lhs,1);
 }
 
-#line 77098 "gtk.c"
+#line 77149 "gtk.c"
 
 
 static int _wrap_gtk_range_get_slider_size_fixed(NspGtkRange *self,Stack stack,int rhs,int opt,int lhs)
@@ -78231,7 +78282,7 @@ _wrap_gtk_scale_get_layout_offsets(NspGObject *self,Stack stack,int rhs,int opt,
   return Max(lhs,1);
 }
 
-#line 78235 "gtk.c"
+#line 78286 "gtk.c"
 
 
 static int _wrap_gtk_scale_get_value_pos(NspGtkScale *self,Stack stack,int rhs,int opt,int lhs)
@@ -79296,7 +79347,7 @@ _wrap_gtk_scrolled_window_get_policy(NspGObject *self,Stack stack,int rhs,int op
   return Max(lhs,1);
 }
 
-#line 79300 "gtk.c"
+#line 79351 "gtk.c"
 
 
 static int _wrap_gtk_scrolled_window_get_propagate_natural_height(NspGtkScrolledWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -86222,7 +86273,7 @@ _wrap_gtk_spin_button_get_increments(NspGObject *self,Stack stack,int rhs,int op
   return 1;
 
 }
-#line 86226 "gtk.c"
+#line 86277 "gtk.c"
 
 
 static int _wrap_gtk_spin_button_get_numeric(NspGtkSpinButton *self,Stack stack,int rhs,int opt,int lhs)
@@ -86246,7 +86297,7 @@ _wrap_gtk_spin_button_get_range(NspGObject *self,Stack stack,int rhs,int opt,int
     return RET_BUG;
   return 1;
 }
-#line 86250 "gtk.c"
+#line 86301 "gtk.c"
 
 
 static int _wrap_gtk_spin_button_get_snap_to_ticks(NspGtkSpinButton *self,Stack stack,int rhs,int opt,int lhs)
@@ -89614,7 +89665,7 @@ _wrap_gtk_style_context_get_border(NspGObject *self,Stack stack,int rhs,int opt,
   return Max(lhs,1);
 }
 
-#line 89618 "gtk.c"
+#line 89669 "gtk.c"
 
 
 #line 1457 "codegen-4.0/gtk.override"
@@ -89634,7 +89685,7 @@ _wrap_gtk_style_context_get_color(NspGObject *self,Stack stack,int rhs,int opt,i
   return Max(lhs,1);
 }
 
-#line 89638 "gtk.c"
+#line 89689 "gtk.c"
 
 
 static int _wrap_gtk_style_context_get_display(NspGtkStyleContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -89666,7 +89717,7 @@ _wrap_gtk_style_context_get_margin(NspGObject *self,Stack stack,int rhs,int opt,
   return Max(lhs,1);
 }
 
-#line 89670 "gtk.c"
+#line 89721 "gtk.c"
 
 
 #line 1493 "codegen-4.0/gtk.override"
@@ -89686,7 +89737,7 @@ _wrap_gtk_style_context_get_padding(NspGObject *self,Stack stack,int rhs,int opt
   return Max(lhs,1);
 }
 
-#line 89690 "gtk.c"
+#line 89741 "gtk.c"
 
 
 static int _wrap_gtk_style_context_get_scale(NspGtkStyleContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -89742,7 +89793,7 @@ _wrap_gtk_style_context_lookup_color(NspGObject *self,Stack stack,int rhs,int op
   return Max(lhs,1);
 }
 
-#line 89746 "gtk.c"
+#line 89797 "gtk.c"
 
 
 static int _wrap_gtk_style_context_remove_class(NspGtkStyleContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -90742,7 +90793,7 @@ _wrap_gtk_text_compute_cursor_extents(NspGObject *self,Stack stack,int rhs,int o
   return Max(lhs,1);
 }
 
-#line 90746 "gtk.c"
+#line 90797 "gtk.c"
 
 
 static int _wrap_gtk_text_get_activates_default(NspGtkText *self,Stack stack,int rhs,int opt,int lhs)
@@ -91555,7 +91606,7 @@ _wrap_gtk_text_buffer_create_tag(NspGObject *self,Stack stack,int rhs,int opt,in
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91559 "gtk.c"
+#line 91610 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_cut_clipboard(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -91673,7 +91724,7 @@ _wrap_gtk_text_buffer_get_bounds(NspGObject *self,Stack stack,int rhs,int opt,in
   MoveObj(stack,2,ret2);
   return 2;
 }
-#line 91677 "gtk.c"
+#line 91728 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_get_can_redo(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -91723,7 +91774,7 @@ _wrap_gtk_text_buffer_get_end_iter(NspGObject *self,Stack stack,int rhs,int opt,
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91727 "gtk.c"
+#line 91778 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_get_has_selection(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -91766,7 +91817,7 @@ _wrap_gtk_text_buffer_get_iter_at_child_anchor(NspGObject *self,Stack stack,int 
   return Max(lhs,1);
 }
 
-#line 91770 "gtk.c"
+#line 91821 "gtk.c"
 
 
 #line 3264 "codegen-4.0/gtk.override"
@@ -91784,7 +91835,7 @@ _wrap_gtk_text_buffer_get_iter_at_line(NspGObject *self,Stack stack,int rhs,int 
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91788 "gtk.c"
+#line 91839 "gtk.c"
 
 
 #line 3229 "codegen-4.0/gtk.override"
@@ -91804,7 +91855,7 @@ _wrap_gtk_text_buffer_get_iter_at_line_index(NspGObject *self,Stack stack,int rh
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91808 "gtk.c"
+#line 91859 "gtk.c"
 
 
 #line 3211 "codegen-4.0/gtk.override"
@@ -91824,7 +91875,7 @@ _wrap_gtk_text_buffer_get_iter_at_line_offset(NspGObject *self,Stack stack,int r
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91828 "gtk.c"
+#line 91879 "gtk.c"
 
 
 #line 3322 "codegen-4.0/gtk.override"
@@ -91842,7 +91893,7 @@ _wrap_gtk_text_buffer_get_iter_at_mark(NspGObject *self,Stack stack,int rhs,int 
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91846 "gtk.c"
+#line 91897 "gtk.c"
 
 
 #line 3247 "codegen-4.0/gtk.override"
@@ -91861,7 +91912,7 @@ _wrap_gtk_text_buffer_get_iter_at_offset(NspGObject *self,Stack stack,int rhs,in
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91865 "gtk.c"
+#line 91916 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_get_line_count(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -91935,7 +91986,7 @@ _wrap_gtk_text_buffer_get_selection_bounds(NspGObject *self,Stack stack,int rhs,
   MoveObj(stack,1,ret2);
   return 2;
 }
-#line 91939 "gtk.c"
+#line 91990 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_get_selection_content(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -91991,7 +92042,7 @@ _wrap_gtk_text_buffer_get_start_iter(NspGObject *self,Stack stack,int rhs,int op
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 91995 "gtk.c"
+#line 92046 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_get_tag_table(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -92049,7 +92100,7 @@ _wrap_gtk_text_buffer_insert(NspGObject *self,Stack stack,int rhs,int opt,int lh
   gtk_text_buffer_insert(GTK_TEXT_BUFFER(self->obj), iter, text,strlen(text));
   return 0;
 }
-#line 92053 "gtk.c"
+#line 92104 "gtk.c"
 
 
 #line 3383 "codegen-4.0/gtk.override"
@@ -92063,7 +92114,7 @@ _wrap_gtk_text_buffer_insert_at_cursor(NspGObject *self,Stack stack,int rhs,int 
   gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(self->obj), text,strlen(text));
   return 0;
 }
-#line 92067 "gtk.c"
+#line 92118 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_insert_child_anchor(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -92100,7 +92151,7 @@ _wrap_gtk_text_buffer_insert_interactive(NspGObject *self,Stack stack,int rhs,in
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
-#line 92104 "gtk.c"
+#line 92155 "gtk.c"
 
 
 #line 3413 "codegen-4.0/gtk.override"
@@ -92115,7 +92166,7 @@ _wrap_gtk_text_buffer_insert_interactive_at_cursor(NspGObject *self,Stack stack,
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
-#line 92119 "gtk.c"
+#line 92170 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_insert_markup(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -92244,7 +92295,7 @@ _wrap_gtk_text_buffer_insert_with_tags(NspGObject *self,Stack stack,int rhs,int 
     }
   return 0;
 }
-#line 92248 "gtk.c"
+#line 92299 "gtk.c"
 
 
 #line 3123 "codegen-4.0/gtk.override"
@@ -92279,7 +92330,7 @@ _wrap_gtk_text_buffer_insert_with_tags_by_name(NspGObject *self,Stack stack,int 
     }
   return 0;
 }
-#line 92283 "gtk.c"
+#line 92334 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_move_mark(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -92502,7 +92553,7 @@ _wrap_gtk_text_buffer_set_text(NspGObject *self,Stack stack,int rhs,int opt,int 
   gtk_text_buffer_set_text(GTK_TEXT_BUFFER(self->obj), text, strlen(text));
   return 0;
 }
-#line 92506 "gtk.c"
+#line 92557 "gtk.c"
 
 
 static int _wrap_gtk_text_buffer_undo(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
@@ -92848,7 +92899,7 @@ _wrap_gtk_text_child_anchor_get_widgets(NspGObject *self,Stack stack,int rhs,int
   MoveObj(stack,1,(NspObject *) nsp_list);
   return 1;
 }
-#line 92852 "gtk.c"
+#line 92903 "gtk.c"
 
 
 static NspMethods gtktextchildanchor_methods[] = {
@@ -93979,7 +94030,7 @@ _wrap_gtk_text_view_buffer_to_window_coords(NspGObject *self,Stack stack,int rhs
   if ( nsp_move_doubles(stack,1,1,2,(double) window_x,(double) window_y) == FAIL) return RET_BUG;
   return 1;
 }
-#line 93983 "gtk.c"
+#line 94034 "gtk.c"
 
 
 static int _wrap_gtk_text_view_forward_display_line(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
@@ -94074,7 +94125,7 @@ _wrap_gtk_text_view_get_cursor_locations(NspGObject *self,Stack stack,int rhs,in
   return Max(lhs,1);
 }
 
-#line 94078 "gtk.c"
+#line 94129 "gtk.c"
 
 
 static int _wrap_gtk_text_view_get_cursor_visible(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
@@ -94167,7 +94218,7 @@ _wrap_gtk_text_view_get_iter_at_location(NspGObject *self,Stack stack,int rhs,in
   return 1;
 }
 
-#line 94171 "gtk.c"
+#line 94222 "gtk.c"
 
 
 #line 3836 "codegen-4.0/gtk.override"
@@ -94191,7 +94242,7 @@ _wrap_gtk_text_view_get_iter_at_position(NspGObject *self,Stack stack,int rhs,in
   return Max(lhs,1);
 }
 
-#line 94195 "gtk.c"
+#line 94246 "gtk.c"
 
 
 #line 3762 "codegen-4.0/gtk.override"
@@ -94213,7 +94264,7 @@ _wrap_gtk_text_view_get_iter_location(NspGObject *self,Stack stack,int rhs,int o
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 94217 "gtk.c"
+#line 94268 "gtk.c"
 
 
 static int _wrap_gtk_text_view_get_justification(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
@@ -94250,7 +94301,7 @@ _wrap_gtk_text_view_get_line_at_y(NspGObject *self,Stack stack,int rhs,int opt,i
 		 (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter,TRUE, TRUE, NULL),
 		 line_top);
 }
-#line 94254 "gtk.c"
+#line 94305 "gtk.c"
 
 
 #line 3799 "codegen-4.0/gtk.override"
@@ -94271,7 +94322,7 @@ _wrap_gtk_text_view_get_line_yrange(NspGObject *self,Stack stack,int rhs,int opt
     return RET_BUG;
   return 1;
 }
-#line 94275 "gtk.c"
+#line 94326 "gtk.c"
 
 
 static int _wrap_gtk_text_view_get_ltr_context(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
@@ -94393,7 +94444,7 @@ _wrap_gtk_text_view_get_visible_offset(NspGObject *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 94397 "gtk.c"
+#line 94448 "gtk.c"
 
 
 #line 3450 "codegen-4.0/gtk.override"
@@ -94408,7 +94459,7 @@ _wrap_gtk_text_view_get_visible_rect(NspGObject *self,Stack stack,int rhs,int op
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 94412 "gtk.c"
+#line 94463 "gtk.c"
 
 
 static int _wrap_gtk_text_view_get_wrap_mode(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
@@ -94789,7 +94840,7 @@ _wrap_gtk_text_view_window_to_buffer_coords(NspGObject *self,Stack stack,int rhs
   if ( nsp_move_doubles(stack,1,1,2,(double) buffer_x,(double) buffer_y) == FAIL) return RET_BUG;
   return 1;
 }
-#line 94793 "gtk.c"
+#line 94844 "gtk.c"
 
 
 static NspMethods gtktextview_methods[] = {
@@ -95110,7 +95161,7 @@ _wrap_gtk_toggle_button_new(Stack stack,int rhs,int opt,int lhs)
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 95114 "gtk.c"
+#line 95165 "gtk.c"
 
 
 static int _wrap_gtk_toggle_button_get_active(NspGtkToggleButton *self,Stack stack,int rhs,int opt,int lhs)
@@ -95392,7 +95443,7 @@ static int _wrap_gtk_tooltip_set_icon_from_icon_name(NspGtkTooltip *self,Stack s
   gtk_tooltip_set_icon_from_icon_name(GTK_TOOLTIP(self->obj), icon_name);
   return 0;
 }
-#line 95396 "gtk.c"
+#line 95447 "gtk.c"
 
 
 static int _wrap_gtk_tooltip_set_markup(NspGtkTooltip *self,Stack stack,int rhs,int opt,int lhs)
@@ -96826,7 +96877,7 @@ _wrap_gtk_tree_model_filter_convert_child_iter_to_iter(NspGObject *self,Stack st
   return Max(lhs,1);
 }
 
-#line 96830 "gtk.c"
+#line 96881 "gtk.c"
 
 
 static int _wrap_gtk_tree_model_filter_convert_child_path_to_path(NspGtkTreeModelFilter *self,Stack stack,int rhs,int opt,int lhs)
@@ -96868,7 +96919,7 @@ _wrap_gtk_tree_model_filter_convert_iter_to_child_iter(NspGObject *self,Stack st
   return Max(lhs,1);
 }
 
-#line 96872 "gtk.c"
+#line 96923 "gtk.c"
 
 
 static int _wrap_gtk_tree_model_filter_convert_path_to_child_path(NspGtkTreeModelFilter *self,Stack stack,int rhs,int opt,int lhs)
@@ -97187,7 +97238,7 @@ _wrap_gtk_tree_model_sort_convert_child_iter_to_iter(NspGObject *self,Stack stac
   return Max(lhs,1);
 }
 
-#line 97191 "gtk.c"
+#line 97242 "gtk.c"
 
 
 static int _wrap_gtk_tree_model_sort_convert_child_path_to_path(NspGtkTreeModelSort *self,Stack stack,int rhs,int opt,int lhs)
@@ -97229,7 +97280,7 @@ _wrap_gtk_tree_model_sort_convert_iter_to_child_iter(NspGObject *self,Stack stac
   return Max(lhs,1);
 }
 
-#line 97233 "gtk.c"
+#line 97284 "gtk.c"
 
 
 static int _wrap_gtk_tree_model_sort_convert_path_to_child_path(NspGtkTreeModelSort *self,Stack stack,int rhs,int opt,int lhs)
@@ -97559,7 +97610,7 @@ _wrap_gtk_tree_selection_get_selected(NspGObject *self,Stack stack,int rhs,int o
   if ( lhs == 2 ) MoveObj(stack,2,nsp_ret2);
   return Max(lhs,1);
 }
-#line 97563 "gtk.c"
+#line 97614 "gtk.c"
 
 
 #line 2284 "codegen-4.0/gtk.override"
@@ -97572,7 +97623,7 @@ static int _wrap_gtk_tree_selection_get_selected_rows(NspGtkIconView *self,Stack
   NSP_LIST_FROM_GLIST(ret,((NspObject *)gboxed_create("lel",GTK_TYPE_TREE_PATH,tmp->data,TRUE, TRUE, (NspTypeBase *) nsp_type_gtktreepath)),g_list_free);
 }
 
-#line 97576 "gtk.c"
+#line 97627 "gtk.c"
 
 
 static int _wrap_gtk_tree_selection_get_tree_view(NspGtkTreeSelection *self,Stack stack,int rhs,int opt,int lhs)
@@ -97746,7 +97797,7 @@ _wrap_gtk_tree_selection_selected_foreach(NspGObject *self,Stack stack,int rhs,i
   return 0;
 }
 
-#line 97750 "gtk.c"
+#line 97801 "gtk.c"
 
 
 static int _wrap_gtk_tree_selection_set_mode(NspGtkTreeSelection *self,Stack stack,int rhs,int opt,int lhs)
@@ -97825,7 +97876,7 @@ _wrap_gtk_tree_selection_set_select_function(NspGObject *self,Stack stack,int rh
   return 0;
 }
 
-#line 97829 "gtk.c"
+#line 97880 "gtk.c"
 
 
 static int _wrap_gtk_tree_selection_unselect_all(NspGtkTreeSelection *self,Stack stack,int rhs,int opt,int lhs)
@@ -98126,7 +98177,7 @@ NspGtkTreeStore *gtktreestore_copy(NspGtkTreeStore *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 4574 "codegen-4.0/gtk.override"
+#line 4597 "codegen-4.0/gtk.override"
 /* very similar to liststore :
  * we build the first level here
  */
@@ -98191,7 +98242,7 @@ _wrap_gtk_tree_store_new(Stack stack,int rhs,int opt,int lhs)
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 98195 "gtk.c"
+#line 98246 "gtk.c"
 
 
 #line 1188 "codegen-4.0/gtk.override"
@@ -98244,7 +98295,7 @@ _wrap_gtk_tree_store_append(NspGObject *self,Stack stack,int rhs,int opt,int lhs
   return 1;
 
 }
-#line 98248 "gtk.c"
+#line 98299 "gtk.c"
 
 
 static int _wrap_gtk_tree_store_clear(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -98284,7 +98335,7 @@ _wrap_gtk_tree_store_insert(NspGObject *self,Stack stack,int rhs,int opt,int lhs
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 98288 "gtk.c"
+#line 98339 "gtk.c"
 
 
 #line 1107 "codegen-4.0/gtk.override"
@@ -98319,7 +98370,7 @@ _wrap_gtk_tree_store_insert_after(NspGObject *self,Stack stack,int rhs,int opt,i
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 98323 "gtk.c"
+#line 98374 "gtk.c"
 
 
 #line 1074 "codegen-4.0/gtk.override"
@@ -98354,7 +98405,7 @@ _wrap_gtk_tree_store_insert_before(NspGObject *self,Stack stack,int rhs,int opt,
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 98358 "gtk.c"
+#line 98409 "gtk.c"
 
 
 static int _wrap_gtk_tree_store_is_ancestor(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -98518,7 +98569,7 @@ _wrap_gtk_tree_store_prepend(NspGObject *self,Stack stack,int rhs,int opt,int lh
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 98522 "gtk.c"
+#line 98573 "gtk.c"
 
 
 static int _wrap_gtk_tree_store_remove(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -98556,7 +98607,7 @@ static int _wrap_gtk_tree_store_reorder(NspGtkTreeStore *self,Stack stack,int rh
   return 0;
 }
 
-#line 4640 "codegen-4.0/gtk.override"
+#line 4663 "codegen-4.0/gtk.override"
 
 /* Usage:
  *   set[iter,col,value]
@@ -98609,7 +98660,7 @@ _wrap_gtk_tree_store_set(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
     }
   return 0;
 }
-#line 98613 "gtk.c"
+#line 98664 "gtk.c"
 
 
 static int _wrap_gtk_tree_store_swap(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
@@ -98912,7 +98963,7 @@ _wrap_gtk_tree_view_new(Stack stack, int rhs, int opt, int lhs)
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 98916 "gtk.c"
+#line 98967 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_append_column(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -98980,7 +99031,7 @@ _wrap_gtk_tree_view_convert_bin_window_to_tree_coords(NspGObject *self,Stack sta
   return Max(lhs,1);
 }
 
-#line 98984 "gtk.c"
+#line 99035 "gtk.c"
 
 
 #line 1743 "codegen-4.0/gtk.override"
@@ -99005,7 +99056,7 @@ _wrap_gtk_tree_view_convert_bin_window_to_widget_coords(NspGObject *self,Stack s
   return Max(lhs,1);
 }
 
-#line 99009 "gtk.c"
+#line 99060 "gtk.c"
 
 
 #line 1766 "codegen-4.0/gtk.override"
@@ -99030,7 +99081,7 @@ _wrap_gtk_tree_view_convert_tree_to_bin_window_coords(NspGObject *self,Stack sta
   return Max(lhs,1);
 }
 
-#line 99034 "gtk.c"
+#line 99085 "gtk.c"
 
 
 #line 1789 "codegen-4.0/gtk.override"
@@ -99055,7 +99106,7 @@ _wrap_gtk_tree_view_convert_tree_to_widget_coords(NspGObject *self,Stack stack,i
   return Max(lhs,1);
 }
 
-#line 99059 "gtk.c"
+#line 99110 "gtk.c"
 
 
 #line 1812 "codegen-4.0/gtk.override"
@@ -99080,7 +99131,7 @@ _wrap_gtk_tree_view_convert_widget_to_bin_window_coords(NspGObject *self,Stack s
   return Max(lhs,1);
 }
 
-#line 99084 "gtk.c"
+#line 99135 "gtk.c"
 
 
 #line 1835 "codegen-4.0/gtk.override"
@@ -99105,7 +99156,7 @@ _wrap_gtk_tree_view_convert_widget_to_tree_coords(NspGObject *self,Stack stack,i
   return Max(lhs,1);
 }
 
-#line 99109 "gtk.c"
+#line 99160 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_create_row_drag_icon(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -99150,7 +99201,7 @@ _wrap_gtk_tree_view_enable_model_drag_dest(NspGObject *self,Stack stack,int rhs,
   return 0;
 }
 
-#line 99154 "gtk.c"
+#line 99205 "gtk.c"
 
 
 #line 2015 "codegen-4.0/gtk.override"
@@ -99180,7 +99231,7 @@ _wrap_gtk_tree_view_enable_model_drag_source(NspGObject *self,Stack stack,int rh
   return 0;
 }
 
-#line 99184 "gtk.c"
+#line 99235 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_expand_all(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -99259,7 +99310,7 @@ _wrap_gtk_tree_view_get_background_area(NspGObject *self,Stack stack,int rhs,int
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 99263 "gtk.c"
+#line 99314 "gtk.c"
 
 
 #line 1921 "codegen-4.0/gtk.override"
@@ -99289,7 +99340,7 @@ _wrap_gtk_tree_view_get_cell_area(NspGObject *self,Stack stack,int rhs,int opt,i
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 99293 "gtk.c"
+#line 99344 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_get_column(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -99317,7 +99368,7 @@ _wrap_gtk_tree_view_get_columns(NspGObject *self,Stack stack,int rhs,int opt,int
 }
 
 
-#line 99321 "gtk.c"
+#line 99372 "gtk.c"
 
 
 #line 1976 "codegen-4.0/gtk.override"
@@ -99346,7 +99397,7 @@ _wrap_gtk_tree_view_get_cursor(NspGObject *self,Stack stack,int rhs,int opt,int 
 
   return RetArgs(stack,lhs,T,nsp_path,nsp_column);
 }
-#line 99350 "gtk.c"
+#line 99401 "gtk.c"
 
 
 #line 1858 "codegen-4.0/gtk.override"
@@ -99385,7 +99436,7 @@ _wrap_gtk_tree_view_get_dest_row_at_pos(NspGObject *self,Stack stack,int rhs,int
   return Max(lhs,1);
 }
 
-#line 99389 "gtk.c"
+#line 99440 "gtk.c"
 
 
 #line 1895 "codegen-4.0/gtk.override"
@@ -99412,7 +99463,7 @@ _wrap_gtk_tree_view_get_drag_dest_row(NspGObject *self,Stack stack,int rhs,int o
   return Max(lhs,1);
 }
 
-#line 99416 "gtk.c"
+#line 99467 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_get_enable_search(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -99529,7 +99580,7 @@ static int _wrap_gtk_tree_view_get_model(NspGtkTreeView *self,Stack stack,int rh
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 99533 "gtk.c"
+#line 99584 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_get_n_columns(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -99569,7 +99620,7 @@ _wrap_gtk_tree_view_get_path_at_pos(NspGObject *self,Stack stack,int rhs,int opt
   Scierror("%s: failed to get path\n",NspFname(stack));
   return RET_BUG ;
 }
-#line 99573 "gtk.c"
+#line 99624 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_get_reorderable(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -99689,7 +99740,7 @@ _wrap_gtk_tree_view_get_tooltip_context (NspGObject *self,Stack stack,int rhs,in
   return Max(lhs,1);
 }
 
-#line 99693 "gtk.c"
+#line 99744 "gtk.c"
 
 
 #line 1920 "codegen-4.0/gtk.override"
@@ -99733,7 +99784,7 @@ _wrap_gtk_tree_view_get_visible_range(NspGObject *self,Stack stack,int rhs,int o
   return Max(lhs,1);
 }
 
-#line 99737 "gtk.c"
+#line 99788 "gtk.c"
 
 
 #line 1906 "codegen-4.0/gtk.override"
@@ -99750,7 +99801,7 @@ _wrap_gtk_tree_view_get_visible_rect(NspGObject *self,Stack stack,int rhs,int op
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 99754 "gtk.c"
+#line 99805 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_insert_column(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -99824,7 +99875,7 @@ _wrap_gtk_tree_view_insert_column_with_attributes(NspGObject *self,Stack stack,i
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 99828 "gtk.c"
+#line 99879 "gtk.c"
 
 
 #line 1731 "codegen-4.0/gtk.override"
@@ -99876,7 +99927,7 @@ _wrap_gtk_tree_view_insert_column_with_data_func (NspGObject *self,Stack stack,i
   if ( nsp_move_double(stack,1,(double)retval) == FAIL) return RET_BUG;
   return 1;
 }
-#line 99880 "gtk.c"
+#line 99931 "gtk.c"
 
 
 #line 1962 "codegen-4.0/gtk.override"
@@ -99929,7 +99980,7 @@ _wrap_gtk_tree_view_is_blank_at_pos(NspGObject *self,Stack stack,int rhs,int opt
   return Max(lhs,1);
 }
 
-#line 99933 "gtk.c"
+#line 99984 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_is_rubber_banding_active(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
@@ -100719,7 +100770,7 @@ _wrap_gtk_tree_view_column_new(Stack stack,int rhs,int opt,int lhs)
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 100723 "gtk.c"
+#line 100774 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_column_add_attribute(NspGtkTreeViewColumn *self,Stack stack,int rhs,int opt,int lhs)
@@ -100759,7 +100810,7 @@ _wrap_gtk_tree_view_column_cell_get_position(NspGObject *self,Stack stack,int rh
   return Max(lhs,1);
 }
 
-#line 100763 "gtk.c"
+#line 100814 "gtk.c"
 
 
 #line 1641 "codegen-4.0/gtk.override"
@@ -100779,7 +100830,7 @@ _wrap_gtk_tree_view_column_cell_get_size(NspGObject *self,Stack stack,int rhs,in
 					     &cell_area,TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle),
 		 x_offset, y_offset, width, height);
 }
-#line 100783 "gtk.c"
+#line 100834 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_column_cell_is_visible(NspGtkTreeViewColumn *self,Stack stack,int rhs,int opt,int lhs)
@@ -101100,7 +101151,7 @@ _wrap_gtk_tree_view_column_set_attributes(NspGObject *self,Stack stack,int rhs,i
     }
   return 0;
 }
-#line 101104 "gtk.c"
+#line 101155 "gtk.c"
 
 
 #line 1659 "codegen-4.0/gtk.override"
@@ -101174,7 +101225,7 @@ _wrap_gtk_tree_view_column_set_cell_data_func (NspGObject *self,Stack stack,int 
 
   return 0;
 }
-#line 101178 "gtk.c"
+#line 101229 "gtk.c"
 
 
 static int _wrap_gtk_tree_view_column_set_clickable(NspGtkTreeViewColumn *self,Stack stack,int rhs,int opt,int lhs)
@@ -102887,7 +102938,7 @@ static int _wrap_gtk_widget_add_mnemonic_label(NspGtkWidget *self,Stack stack,in
   return 0;
 }
 
-#line 4387 "codegen-4.0/gtk.override"
+#line 4410 "codegen-4.0/gtk.override"
 
 static gboolean nspgtk_add_tick_callback_marshal(GtkWidget *widget, GdkFrameClock *frame_clock, gpointer user_data)
 {
@@ -102941,7 +102992,7 @@ static int _wrap_gtk_widget_add_tick_callback(NspGObject *self,Stack stack,int r
 }
 
 
-#line 102945 "gtk.c"
+#line 102996 "gtk.c"
 
 
 static int _wrap_gtk_widget_allocate(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -102999,7 +103050,7 @@ _wrap_gtk_widget_compute_bounds(NspGObject *self,Stack stack,int rhs,int opt,int
   return Max(lhs,1);
 }
 
-#line 103003 "gtk.c"
+#line 103054 "gtk.c"
 
 
 static int _wrap_gtk_widget_compute_expand(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -103041,7 +103092,7 @@ _wrap_gtk_widget_compute_point(NspGObject *self,Stack stack,int rhs,int opt,int 
   return Max(lhs,1);
 }
 
-#line 103045 "gtk.c"
+#line 103096 "gtk.c"
 
 
 #line 2091 "codegen-4.0/gtk.override"
@@ -103068,7 +103119,7 @@ _wrap_gtk_widget_compute_transform(NspGObject *self,Stack stack,int rhs,int opt,
   return Max(lhs,1);
 }
 
-#line 103072 "gtk.c"
+#line 103123 "gtk.c"
 
 
 static int _wrap_gtk_widget_contains(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -103178,7 +103229,7 @@ _wrap_gtk_widget_get_allocation(NspGObject *self,Stack stack,int rhs,int opt,int
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 103182 "gtk.c"
+#line 103233 "gtk.c"
 
 
 static int _wrap_gtk_widget_get_ancestor(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -103262,7 +103313,7 @@ _wrap_gtk_widget_get_color(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 103266 "gtk.c"
+#line 103317 "gtk.c"
 
 
 static int _wrap_gtk_widget_get_css_classes(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -103587,7 +103638,7 @@ _wrap_gtk_widget_get_parent(NspGtkWidget *self,Stack stack,int rhs,int opt,int l
   return 1;
 }
 
-#line 103591 "gtk.c"
+#line 103642 "gtk.c"
 
 
 #line 2134 "codegen-4.0/gtk.override"
@@ -103614,7 +103665,7 @@ _wrap_gtk_widget_get_preferred_size(NspGObject *self,Stack stack,int rhs,int opt
   return Max(lhs,1);
 }
 
-#line 103618 "gtk.c"
+#line 103669 "gtk.c"
 
 
 static int _wrap_gtk_widget_get_prev_sibling(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -103743,7 +103794,7 @@ _wrap_gtk_widget_get_size_request(NspGObject *self,Stack stack,int rhs,int opt,i
   return Max(lhs,1);
 }
 
-#line 103747 "gtk.c"
+#line 103798 "gtk.c"
 
 
 static int _wrap_gtk_widget_get_state_flags(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -104056,7 +104107,7 @@ _wrap_gtk_widget_measure(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 104060 "gtk.c"
+#line 104111 "gtk.c"
 
 
 static int _wrap_gtk_widget_mnemonic_activate(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -104583,7 +104634,7 @@ _wrap_gtk_widget_translate_coordinates(NspGObject *self,Stack stack,int rhs,int 
     }
   return 1;
 }
-#line 104587 "gtk.c"
+#line 104638 "gtk.c"
 
 
 static int _wrap_gtk_widget_trigger_tooltip_query(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -104773,7 +104824,7 @@ _wrap_nsp_gtk_child_set(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
   nsp_gtk_child_set_box(GTK_WIDGET(self->obj), GTK_WIDGET(child->obj), expand, fill, padding);
   return 0;
 }
-#line 104777 "gtk.c"
+#line 104828 "gtk.c"
 
 
 static int _wrap_nsp_gtk_widget_get_children(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -104794,7 +104845,7 @@ _wrap_nsp_gtk_widget_set_focus_chain(NspGObject *self,Stack stack,int rhs,int op
   CheckRhs(1,1);
   return 0;
 }
-#line 104798 "gtk.c"
+#line 104849 "gtk.c"
 
 
 static int _wrap_nsp_gtk_widget_get_toplevel(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
@@ -105499,7 +105550,7 @@ _wrap_gtk_window_new(Stack stack, int rhs, int opt, int lhs)
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 105503 "gtk.c"
+#line 105554 "gtk.c"
 
 
 static int _wrap_gtk_window_close(NspGtkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -105576,7 +105627,7 @@ _wrap_gtk_window_get_default_size(NspGObject *self,Stack stack,int rhs,int opt,i
     return RET_BUG;
   return 1;
 }
-#line 105580 "gtk.c"
+#line 105631 "gtk.c"
 
 
 static int _wrap_gtk_window_get_default_widget(NspGtkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -106033,7 +106084,7 @@ _wrap_nsp_gtk_window_set_geometry_hints(NspGObject *self,Stack stack,int rhs,int
   /* gtk3 geometry hints (named arguments): ignored with gtk4 */
   return 0;
 }
-#line 106037 "gtk.c"
+#line 106088 "gtk.c"
 
 
 static NspMethods gtkwindow_methods[] = {
@@ -107092,7 +107143,7 @@ _wrap_gtk_window_list_toplevels(Stack stack,int rhs,int opt,int lhs)
   list = gtk_window_list_toplevels();
   NSP_LIST_FROM_GLIST(list, nspgobject_new("lel",G_OBJECT(tmp->data)),g_list_free);
 }
-#line 107096 "gtk.c"
+#line 107147 "gtk.c"
 
 
 int _wrap_gtk_window_set_auto_startup_notification(Stack stack, int rhs, int opt, int lhs) /* gtk_window_set_auto_startup_notification */
@@ -107166,7 +107217,7 @@ _wrap_gtk_bitset_iter_init_at(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107170 "gtk.c"
+#line 107221 "gtk.c"
 
 
 #line 2403 "codegen-4.0/gtk.override"
@@ -107198,7 +107249,7 @@ _wrap_gtk_bitset_iter_init_first(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107202 "gtk.c"
+#line 107253 "gtk.c"
 
 
 #line 2433 "codegen-4.0/gtk.override"
@@ -107230,7 +107281,7 @@ _wrap_gtk_bitset_iter_init_last(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107234 "gtk.c"
+#line 107285 "gtk.c"
 
 
 int _wrap_gtk_paper_size_get_default(Stack stack, int rhs, int opt, int lhs) /* gtk_paper_size_get_default */
@@ -107430,7 +107481,7 @@ _wrap_gtk_accelerator_parse(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107434 "gtk.c"
+#line 107485 "gtk.c"
 
 
 int _wrap_gtk_accelerator_valid(Stack stack, int rhs, int opt, int lhs) /* gtk_accelerator_valid */
@@ -107593,7 +107644,7 @@ _wrap_gtk_hsv_to_rgb(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107597 "gtk.c"
+#line 107648 "gtk.c"
 
 
 int _wrap_gtk_is_initialized(Stack stack, int rhs, int opt, int lhs) /* gtk_is_initialized */
@@ -107863,7 +107914,7 @@ _wrap_gtk_rgb_to_hsv(Stack stack,int rhs,int opt,int lhs)
     }
   return Max(lhs,1);
 }
-#line 107867 "gtk.c"
+#line 107918 "gtk.c"
 
 
 int _wrap_gtk_set_debug_flags(Stack stack, int rhs, int opt, int lhs) /* gtk_set_debug_flags */
@@ -108123,7 +108174,7 @@ _wrap_gtk_radio_button_new(Stack stack,int rhs,int opt,int lhs)
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 108127 "gtk.c"
+#line 108178 "gtk.c"
 
 
 int _wrap_gdk_screen_get_default(Stack stack, int rhs, int opt, int lhs) /* gdk_screen_get_default */
@@ -108226,7 +108277,7 @@ int _wrap_nsp_graphic_new(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 108230 "gtk.c"
+#line 108281 "gtk.c"
 
 
 /*----------------------------------------------------
@@ -109263,4 +109314,4 @@ void nsp_initialize_gtk_types(void)
   new_type_gtkwindowhandle(T_BASE);
 }
 
-#line 109267 "gtk.c"
+#line 109318 "gtk.c"

@@ -4223,6 +4223,29 @@ static int _wrap_gtk_tooltip_set_icon_from_icon_name(NspGtkTooltip *self,Stack s
   return 0;
 }
 %%
+override gtk_popover_new
+/* gtk3 gtk_popover_new(relative_to): the optional argument is the parent */
+static int
+_wrap_gtk_popover_new(Stack stack,int rhs,int opt,int lhs)
+{
+  GtkWidget *w;
+  NspGObject *parent = NULL;
+  NspObject *ret;
+  CheckRhs(0,1);
+  if ( rhs == 1 )
+    {
+      int_types T[] = {obj_check, t_end};
+      if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtkwidget, &parent) == FAIL) return RET_BUG;
+    }
+  w = gtk_popover_new();
+  if ( parent != NULL ) gtk_widget_set_parent(w, GTK_WIDGET(parent->obj));
+  nsp_type_gtkpopover = new_type_gtkpopover(T_BASE);
+  ret = (NspObject *) gobject_create(NVOID,(GObject *) w,(NspTypeBase *) nsp_type_gtkpopover);
+  if ( ret == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+%%
 override gtk_builder_new
 /* the builders get a nsp scope for gtk3 connect_signals (gtk4compat.c) */
 static int

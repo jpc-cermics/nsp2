@@ -41,7 +41,9 @@ function window=demo_expander (do_widget)
   box = area.get_parent [];
   parent= box.get_parent [];
   parent.child_set[box,expand= %t,fill= %t];
-  area.foreach[do_not_expand];
+  for child = demo_widget_children(area)
+    do_not_expand(child);
+  end
 
   expander = gtk_expander_new ("Details:");
   sw = gtk_scrolled_window_new ();

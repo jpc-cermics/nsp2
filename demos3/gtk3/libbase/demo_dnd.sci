@@ -5,6 +5,7 @@
 // testgtk.sci (or the C version) and drag between them.
 
 function demo_dnd()
+  if demo_gtk3_only("dnd") then return; end
 
   function dnd_drag_data_get(w, context, selection_data, info, time)
     dnd_string = "Bill Gates demands royalties for\n" +

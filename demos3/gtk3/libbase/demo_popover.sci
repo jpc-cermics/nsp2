@@ -48,7 +48,8 @@ function entry_size_allocate_cb (entry, allocation, user_data)
 endfunction 
 
 function entry_icon_press_cb (entry, icon_pos,event, user_data)
-  popover = user_data;
+  // gtk4: the signal has no event argument
+  if gtk_get_major_version() >= 4 then popover = event; else popover = user_data; end
   rect= entry.get_icon_area[ icon_pos]
   popover.set_pointing_to[rect];
   popover.show[];
@@ -57,6 +58,12 @@ endfunction
 
 function day_selected_cb (calendar, user_data)
 
+  if gtk_get_major_version() >= 4 then
+    // gtk4: no current event, the popover points to the calendar
+    popover = create_popover (calendar, gtk_entry_new (), GTK.POS_BOTTOM);
+    popover.show[];
+    return;
+  end
   event = gtk_get_current_event ();
   if (event.type <> GDK.BUTTON_PRESS) then return;end
   window = event.get_window[];
@@ -81,7 +88,7 @@ function window = demo_popover (do_widget)
   popover = create_popover (widget,...
 			    gtk_label_new(str="This popover does not grab input"),...
 			    GTK.POS_TOP);
-  popover.set_modal[%f];
+  if gtk_get_major_version() >= 4 then popover.set_autohide[%f]; else popover.set_modal[%f]; end
   widget.connect[ "toggled", toggle_changed_cb, popover];
   box.add[widget];
   widget = gtk_entry_new ();
@@ -89,7 +96,10 @@ function window = demo_popover (do_widget)
   widget.set_icon_from_icon_name[GTK.ENTRY_ICON_PRIMARY, "edit-find"];
   widget.set_icon_from_icon_name[GTK.ENTRY_ICON_SECONDARY, "edit-clear"];
   widget.connect[ "icon-press", entry_icon_press_cb, popover];
-  widget.connect[ "size-allocate", entry_size_allocate_cb, popover];
+  if gtk_get_major_version() < 4 then
+    // no size-allocate signal in gtk4
+    widget.connect[ "size-allocate", entry_size_allocate_cb, popover];
+  end
   box.add[widget];
 
   widget = gtk_calendar_new ();

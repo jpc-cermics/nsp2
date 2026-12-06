@@ -148,9 +148,13 @@ function demo_textview ()
     buffer.insert [iter, " are all supported.\n\n"];
     buffer.insert_with_tags_by_name [iter, "Images. ",  "heading"];
     buffer.insert [iter, "The buffer can have images in it: "];
-    buffer.insert_pixbuf [iter, pix];
-    buffer.insert_pixbuf [iter, pix];
-    buffer.insert_pixbuf [iter, pix];
+    if gtk_get_major_version() >= 4 then
+      // gtk4: images are inserted as paintables
+      tex = gdk_texture_new_for_pixbuf(pix);
+      for k=1:3, buffer.insert_paintable [iter, tex]; end
+    else
+      for k=1:3, buffer.insert_pixbuf [iter, pix]; end
+    end
     buffer.insert [iter, " for example.\n\n"];
     buffer.insert_with_tags_by_name [iter, "Spacing. ",  "heading"];
     buffer.insert [iter, "You can adjust the amount of space before each line.\n"];

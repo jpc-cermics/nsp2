@@ -152,12 +152,18 @@ function window = demo_transparent (do_widget)
   SHADOW_OFFSET_X=7
   SHADOW_OFFSET_Y=7
 
-  css = sprintf ("* { border-width: 0px %dpx %dpx 0px; }",
-  SHADOW_OFFSET_X, SHADOW_OFFSET_Y);
+  if gtk_get_major_version() >= 4 then
+    // gtk4: no draw signal, the shadow is given by css
+    css = sprintf ("entry { margin: 0px %dpx %dpx 0px; box-shadow: %dpx %dpx 5px alpha(black,0.5); }",...
+		   SHADOW_OFFSET_X, SHADOW_OFFSET_Y, SHADOW_OFFSET_X, SHADOW_OFFSET_Y);
+  else
+    css = sprintf ("* { border-width: 0px %dpx %dpx 0px; }",...
+		   SHADOW_OFFSET_X, SHADOW_OFFSET_Y);
+  end
   provider.load_from_data[css,-1];
   context = entry.get_style_context []
   context.add_provider[provider, 600];//GTK.STYLE_PROVIDER_PRIORITY_APPLICATION];
-  entry.connect[ "draw", draw_callback];
+  if gtk_get_major_version() < 4 then entry.connect[ "draw", draw_callback]; end
   overlay.add_overlay[entry];
   entry.set_halign[GTK.ALIGN_CENTER];
   entry.set_valign[GTK.ALIGN_START];

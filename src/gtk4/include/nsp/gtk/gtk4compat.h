@@ -58,6 +58,10 @@ extern void nsp_gtk_widget_reparent(GtkWidget *w, GtkWidget *new_parent);
 #define nsp_gtk_header_bar_set_has_subtitle(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
 #define nsp_gtk_label_set_pattern(w,p) nsp_gtk_widget_noop(GTK_WIDGET(w))
 #define nsp_gtk_file_chooser_set_extra_widget(f,w) nsp_gtk_widget_noop_obj(NULL,(GObject *) w)
+#define nsp_gtk_combo_box_set_wrap_width(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
+#define nsp_gtk_combo_box_set_row_span_column(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
+#define nsp_gtk_combo_box_set_column_span_column(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
+#define nsp_gtk_combo_box_set_add_tearoffs(w,v) nsp_gtk_widget_noop_int(GTK_WIDGET(w),v)
 #define nsp_gtk_widget_get_screen(w) gtk_widget_get_display(GTK_WIDGET(w))
 #define nsp_gtk_css_section_get_start_line(s) gtk_css_section_get_start_location(s)->lines
 #define nsp_gtk_css_section_get_start_position(s) gtk_css_section_get_start_location(s)->line_bytes

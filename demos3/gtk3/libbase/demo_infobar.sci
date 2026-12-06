@@ -49,8 +49,12 @@ function demo_infobar(do_widget)
     label = gtk_label_new (str="This is an info bar with message type GTK.MESSAGE_"+bars_type(i));
     label.set_line_wrap[%t];
     label.set_xalign[0];
-    area= bar.get_content_area[];
-    area.pack_start[label,  expand= %f,fill= %f,padding=0];
+    if gtk_get_major_version() >= 4 then
+      bar.add_child[label];
+    else
+      area= bar.get_content_area[];
+      area.pack_start[label,  expand= %f,fill= %f,padding=0];
+    end
 
     button = gtk_toggle_button_new(label=bars_type(i));
     button.bind_property["active", bar, "visible", "BIDIRECTIONAL"];

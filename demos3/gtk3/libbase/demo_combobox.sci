@@ -13,10 +13,13 @@ function window = demo_combobox(do_widget)
     pixbufs = list();
     names = m2s([]);
     icon_theme =gtk_icon_theme_get_default();
-    L= icon_theme.list_icons[];
-    size= gtk_icon_size_lookup(GTK.ICON_SIZE_MENU);
+    if gtk_get_major_version() >= 4 then
+      L= icon_theme.get_icon_names[];
+    else
+      L= icon_theme.list_icons[];
+    end
     for i=1:n
-      pixbufs(i)=icon_theme.load_icon[L(i),size(1), GTK.ICON_LOOKUP_USE_BUILTIN];
+      pixbufs(i)=icon_get(L(i));
       names(i,1)=L(i);
     end
   endfunction
@@ -24,8 +27,20 @@ function window = demo_combobox(do_widget)
   function pixbuf=icon_get(name)
   // we should here list the icons from the icon_theme
     icon_theme =gtk_icon_theme_get_default();
-    size= gtk_icon_size_lookup(GTK.ICON_SIZE_MENU);
-    pixbuf=icon_theme.load_icon[name,size(1), GTK.ICON_LOOKUP_USE_BUILTIN];
+    if gtk_get_major_version() >= 4 then
+      // gtk4: no icon sizes, the icon theme gives a paintable and its file
+      cmd=['p = icon_theme.lookup_icon[name,m2s([]),16,1,GTK.TEXT_DIR_NONE,0];';
+	   'f = p.get_file[];';
+	   'pixbuf = gdk_pixbuf_new_from_file_at_size(f.get_path[],16,16);'];
+      if ~execstr(cmd,errcatch=%t) then
+	lasterror();
+	pixbuf = gdk_pixbuf_new(GDK.COLORSPACE_RGB,%t,8,16,16);
+	pixbuf.fill[0];
+      end
+    else
+      size= gtk_icon_size_lookup(GTK.ICON_SIZE_MENU);
+      pixbuf=icon_theme.load_icon[name,size(1), GTK.ICON_LOOKUP_USE_BUILTIN];
+    end
   endfunction
 
   function model=create_tree_store_model_for_combo(n)
@@ -260,7 +275,7 @@ function window = demo_combobox(do_widget)
   renderer = gtk_cell_renderer_text_new ();
   tmp.pack_start[ cell_renderer, expand= %f];
   tmp.add_attribute[cell_renderer,"text",1];
-  color = gdkcolor_new(0xffff, 0xffff,0,0);
+  // color = gdkcolor_new(0xffff, 0xffff,0,0);
   // XXX  tmp.set_background_color[color];
   // gtk_cell_view_set_background_color (GTK_CELL_VIEW (tmp), &color);
   displayed_row_changed(combobox,list(tmp));
