@@ -72,6 +72,17 @@ let overrides_init efname =
   let m_ast = Override_to_ast.read_mtlb_file efname in
   Say.debug "insert_ast";
   insert_ast m_ast.Ast_node.ast_desc;
+  (* generated overrides: prefix-gen.override next to prefix.override *)
+  let fname = (efname :> string) in
+  let gen_fname =
+    if Filename.check_suffix fname ".override" then
+      (Filename.chop_suffix fname ".override") ^ "-gen.override"
+    else "" in
+  if gen_fname <> "" && Sys.file_exists gen_fname then
+    (
+     let g_ast = Override_to_ast.read_mtlb_file (Path.find gen_fname) in
+     insert_ast g_ast.Ast_node.ast_desc
+    );
 ;;
 
 let fill_parser parser lisp_ast =

@@ -15,13 +15,19 @@ GTK4 bindings of nsp (port in progress, used with ./configure --with-gtk4).
 - With gtk4 there are no atk, GdkAtom and webkit2 bindings (WITH_GTK3).
 
 Left out by gir2defs.py for now (see codegen-4.0/*-skipped.txt):
-- functions with out parameters (nspbind passes pointers as inputs) and
-  varargs functions: they need an override, as in gtk3 (most of the gtk3
-  overrides are for such functions and are still to be ported);
+- varargs functions and the functions with out parameters which
+  gir2defs.py cannot wrap (types unknown to nsp, arrays, ...): they need
+  a hand written override in gtk.override/gdk.override.
 - the fundamental types which are not GObjects (GdkEvent and its
   subclasses, GtkExpression, GskRenderNode): nspbind wraps classes as
   GObjects;
 - the unix print classes (gtkunixprint.h, separate pkg-config package).
+Functions with out parameters (nspbind passes pointers as inputs): when
+the types are simple (numbers, enums, strings, boxed, objects) make defs
+writes their override in {gtk,gdk}-gen.override (option -g of gir2defs.py,
+-r gives the defs of the types known by nsp); nspbind reads
+prefix-gen.override after prefix.override. The out values are returned
+in order after the return value: [ok,x,y]=g.get_offset[].
 Nullable parameters of the gir are not marked (null-ok): for nspbind it
 means an optional named argument and would change the calling convention.
 

@@ -12,33 +12,16 @@ GdkProximityEvent: not a GObject (fundamental type)
 GdkScrollEvent: not a GObject (fundamental type)
 GdkTouchEvent: not a GObject (fundamental type)
 GdkTouchpadEvent: not a GObject (fundamental type)
-gdk_clipboard_read_finish: out parameter out_mime_type
 gdk_content_provider_new_typed: varargs
 gdk_content_provider_get_value: out parameter value
-gdk_device_get_surface_at_position: out parameter win_x
 gdk_display_map_keycode: out parameter keys
 gdk_display_map_keyval: out parameter keys
-gdk_display_translate_key: out parameter keyval
-gdk_drop_read_finish: out parameter out_mime_type
-gdk_frame_clock_get_refresh_info: out parameter refresh_interval_return
-gdk_gl_context_get_required_version: out parameter major
-gdk_gl_context_get_version: out parameter major
-gdk_monitor_get_geometry: out parameter geometry
-gdk_surface_get_device_position: out parameter x
 gdk_surface_translate_coordinates: out parameter x
-gdk_paintable_compute_concrete_size: out parameter concrete_width
 gdk_content_formats_get_gtypes: out parameter n_gtypes
 gdk_content_formats_get_mime_types: out parameter n_mime_types
-gdk_dmabuf_formats_get_format: out parameter fourcc
-gdk_popup_layout_get_offset: out parameter dx
-gdk_popup_layout_get_shadow_width: out parameter left
 gdk_texture_downloader_download_bytes: out parameter out_stride
 gdk_texture_downloader_download_bytes_with_planes: out parameter out_offsets
-gdk_toplevel_layout_get_fullscreen: out parameter fullscreen
-gdk_toplevel_layout_get_maximized: out parameter maximized
-gdk_toplevel_size_get_bounds: out parameter bounds_width
 gdk_content_deserialize_finish: out parameter value
 gdk_events_get_angle: out parameter angle
 gdk_events_get_center: out parameter x
 gdk_events_get_distance: out parameter distance
-gdk_keyval_convert_case: out parameter lower

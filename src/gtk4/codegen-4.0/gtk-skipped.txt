@@ -18,118 +18,28 @@ gtk_builder_cscope_add_callback_symbols: varargs
 gtk_cell_area_add_with_properties: varargs
 gtk_cell_area_cell_get: varargs
 gtk_cell_area_cell_set: varargs
-gtk_cell_area_get_cell_allocation: out parameter allocation
-gtk_cell_area_get_cell_at_position: out parameter alloc_area
-gtk_cell_area_get_preferred_height: out parameter minimum_height
-gtk_cell_area_get_preferred_height_for_width: out parameter minimum_height
-gtk_cell_area_get_preferred_width: out parameter minimum_width
-gtk_cell_area_get_preferred_width_for_height: out parameter minimum_width
-gtk_cell_area_inner_cell_area: out parameter inner_area
-gtk_cell_area_request_renderer: out parameter minimum_size
-gtk_cell_area_context_get_allocation: out parameter width
-gtk_cell_area_context_get_preferred_height: out parameter minimum_height
-gtk_cell_area_context_get_preferred_height_for_width: out parameter minimum_height
-gtk_cell_area_context_get_preferred_width: out parameter minimum_width
-gtk_cell_area_context_get_preferred_width_for_height: out parameter minimum_width
-gtk_cell_renderer_get_aligned_area: out parameter aligned_area
-gtk_cell_renderer_get_preferred_height: out parameter minimum_size
-gtk_cell_renderer_get_preferred_height_for_width: out parameter minimum_height
-gtk_cell_renderer_get_preferred_size: out parameter minimum_size
-gtk_cell_renderer_get_preferred_width: out parameter minimum_size
-gtk_cell_renderer_get_preferred_width_for_height: out parameter minimum_width
-gtk_column_view_sorter_get_nth_sort_column: out parameter sort_order
-gtk_constraint_guide_get_max_size: out parameter width
-gtk_constraint_guide_get_min_size: out parameter width
-gtk_constraint_guide_get_nat_size: out parameter width
 gtk_dialog_new_with_buttons: varargs
 gtk_dialog_add_buttons: varargs
 gtk_drop_target_get_gtypes: out parameter n_types
-gtk_file_dialog_open_multiple_text_files_finish: out parameter encoding
-gtk_file_dialog_open_text_file_finish: out parameter encoding
-gtk_file_dialog_save_text_file_finish: out parameter encoding
-gtk_fixed_get_child_position: out parameter x
-gtk_font_dialog_choose_font_and_features_finish: out parameter font_desc
-gtk_gl_area_get_required_version: out parameter major
-gtk_gesture_get_bounding_box: out parameter rect
-gtk_gesture_get_bounding_box_center: out parameter x
-gtk_gesture_get_point: out parameter x
-gtk_gesture_drag_get_offset: out parameter x
-gtk_gesture_drag_get_start_point: out parameter x
 gtk_gesture_stylus_get_axes: out parameter values
-gtk_gesture_stylus_get_axis: out parameter value
 gtk_gesture_stylus_get_backlog: out parameter backlog
-gtk_gesture_swipe_get_velocity: out parameter velocity_x
-gtk_grid_query_child: out parameter column
-gtk_im_context_get_surrounding_with_selection: out parameter text
-gtk_icon_view_get_cell_rect: out parameter rect
-gtk_icon_view_get_cursor: out parameter path
-gtk_icon_view_get_dest_item_at_pos: out parameter path
-gtk_icon_view_get_drag_dest_item: out parameter path
-gtk_icon_view_get_item_at_pos: out parameter path
-gtk_icon_view_get_tooltip_context: out parameter model
-gtk_icon_view_get_visible_range: out parameter start_path
 gtk_info_bar_new_with_buttons: varargs
 gtk_info_bar_add_buttons: varargs
-gtk_layout_manager_measure: out parameter minimum
-gtk_level_bar_get_offset_value: out parameter value
 gtk_list_store_insert_with_valuesv: out parameter iter
 gtk_media_stream_error: varargs
 gtk_message_dialog_new_with_markup: varargs
-gtk_popover_get_offset: out parameter x_offset
-gtk_print_context_get_hard_margins: out parameter top
 gtk_print_settings_get_page_ranges: out parameter num_ranges
-gtk_range_get_range_rect: out parameter range_rect
-gtk_range_get_slider_range: out parameter slider_start
-gtk_scale_get_layout_offsets: out parameter x
-gtk_scrolled_window_get_policy: out parameter hscrollbar_policy
 gtk_shortcut_new_with_arguments: varargs
 gtk_snapshot_push_debug: varargs
-gtk_style_context_get_border: out parameter border
-gtk_style_context_get_color: out parameter color
-gtk_style_context_get_margin: out parameter margin
-gtk_style_context_get_padding: out parameter padding
-gtk_style_context_lookup_color: out parameter color
 gtk_svg_get_state_names: out parameter length
 gtk_text_compute_cursor_extents: out parameter strong
-gtk_text_buffer_get_iter_at_child_anchor: out parameter iter
-gtk_text_view_get_cursor_locations: out parameter strong
-gtk_text_view_get_visible_offset: out parameter x_offset
-gtk_tree_model_filter_convert_child_iter_to_iter: out parameter filter_iter
-gtk_tree_model_filter_convert_iter_to_child_iter: out parameter child_iter
-gtk_tree_model_sort_convert_child_iter_to_iter: out parameter sort_iter
-gtk_tree_model_sort_convert_iter_to_child_iter: out parameter child_iter
 gtk_tree_store_insert_with_valuesv: out parameter iter
-gtk_tree_view_convert_bin_window_to_tree_coords: out parameter tx
-gtk_tree_view_convert_bin_window_to_widget_coords: out parameter wx
-gtk_tree_view_convert_tree_to_bin_window_coords: out parameter bx
-gtk_tree_view_convert_tree_to_widget_coords: out parameter wx
-gtk_tree_view_convert_widget_to_bin_window_coords: out parameter bx
-gtk_tree_view_convert_widget_to_tree_coords: out parameter tx
-gtk_tree_view_get_dest_row_at_pos: out parameter path
-gtk_tree_view_get_drag_dest_row: out parameter path
-gtk_tree_view_get_visible_range: out parameter start_path
-gtk_tree_view_is_blank_at_pos: out parameter path
 gtk_tree_view_column_new_with_attributes: varargs
-gtk_tree_view_column_cell_get_position: out parameter x_offset
 gtk_widget_compute_bounds: out parameter out_bounds
 gtk_widget_compute_point: out parameter out_point
 gtk_widget_compute_transform: out parameter out_transform
-gtk_widget_get_color: out parameter color
-gtk_widget_get_preferred_size: out parameter minimum_size
-gtk_widget_get_size_request: out parameter width
-gtk_widget_measure: out parameter minimum
-gtk_accessible_get_bounds: out parameter x
 gtk_actionable_set_action_target: varargs
-gtk_color_chooser_get_rgba: out parameter color
-gtk_native_get_surface_transform: out parameter x
-gtk_scrollable_get_border: out parameter border
-gtk_section_model_get_section: out parameter out_start
 gtk_tree_model_get: varargs
-gtk_bitset_iter_next: out parameter value
-gtk_bitset_iter_previous: out parameter value
-gtk_bitset_iter_init_at: out parameter iter
-gtk_bitset_iter_init_first: out parameter iter
-gtk_bitset_iter_init_last: out parameter iter
 gtk_buildable_parse_context_get_element: method of a type without gtype
 gtk_buildable_parse_context_get_element_stack: method of a type without gtype
 gtk_buildable_parse_context_get_position: method of a type without gtype
@@ -139,11 +49,8 @@ gtk_recent_info_get_application_info: out parameter app_exec
 gtk_recent_info_get_applications: out parameter length
 gtk_recent_info_get_groups: out parameter length
 gtk_tree_path_get_indices_with_depth: out parameter depth
-gtk_accelerator_parse: out parameter accelerator_key
 gtk_accelerator_parse_with_keycode: out parameter accelerator_key
 gtk_enumerate_printers: excluded header
-gtk_hsv_to_rgb: out parameter r
-gtk_rgb_to_hsv: out parameter h
 gtk_show_about_dialog: varargs
 gtk_test_accessible_check_property: varargs
 gtk_test_accessible_check_relation: varargs

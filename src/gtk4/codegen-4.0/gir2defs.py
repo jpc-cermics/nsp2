@@ -237,12 +237,237 @@ def excluded(e):
 # out parameters or varargs, the override gives their code
 
 overridden = set()
+gen_enabled = False
 
 def load_overrides(path):
     for line in open(path, encoding='latin-1'):
         m = re.match(r'override\s+(\w+)', line)
         if m:
             overridden.add(m.group(1))
+
+
+# generated overrides for functions with out parameters (-g file): the
+# types known by nsp are read in the defs of the module and in the defs
+# given with -r (registered modules)
+
+known_objects = set()     # c names of objects and interfaces
+known_boxed = {}          # c name -> gtype-id
+known_enums = {}          # c name -> (gtype-id, is_flags)
+gen_sections = []
+
+def load_known(path):
+    txt = open(path, encoding='latin-1').read()
+    for m in re.finditer(r'^\(define-(object|interface|boxed|enum|flags)\s+\w+(.*?)^\)', txt, re.M | re.S):
+        kind, body = m.group(1), m.group(2)
+        cn = re.search(r'\(c-name "(\w+)"\)', body)
+        gt = re.search(r'\(gtype-id "([^"]+)"\)', body)
+        if cn is None:
+            continue
+        c = cn.group(1)
+        if kind in ('object', 'interface'):
+            known_objects.add(c)
+        elif kind == 'boxed' and gt:
+            known_boxed[c] = gt.group(1)
+        elif kind in ('enum', 'flags') and gt:
+            known_enums[c] = (gt.group(1), kind == 'flags')
+
+INT_TYPES = {'gint', 'guint', 'int', 'glong', 'gulong', 'gsize', 'gssize', 'gint8', 'guint8',
+             'gint16', 'guint16', 'gint32', 'guint32', 'gint64', 'guint64', 'gshort', 'gushort',
+             'gunichar', 'char', 'gchar', 'guchar'}
+FLOAT_TYPES = {'double', 'gdouble', 'float', 'gfloat'}
+
+def split_type(t):
+    """defs type -> (base, number of stars)"""
+    base = t.replace('const-', '')
+    stars = len(base) - len(base.rstrip('*'))
+    return base.rstrip('*'), stars
+
+def nsp_type(c):
+    return 'nsp_type_' + c.lower()
+
+def new_type(c):
+    return '  %s = new_type_%s(T_BASE);\n' % (nsp_type(c), c.lower())
+
+def push_code(k, c_expr_kind, var, base, transfer):
+    """code pushing the value var at stack position k"""
+    if c_expr_kind == 'int':
+        return '  if ( nsp_move_double(stack,%d,(double) %s) == FAIL) return RET_BUG;\n' % (k, var)
+    if c_expr_kind == 'bool':
+        return '  if ( nsp_move_boolean(stack,%d,%s) == FAIL) return RET_BUG;\n' % (k, var)
+    if c_expr_kind == 'string':
+        code = '  if ( nsp_move_string(stack,%d,(%s != NULL) ? %s : "",-1) == FAIL) return RET_BUG;\n' % (k, var, var)
+        if transfer == 'full':
+            code += '  g_free(%s);\n' % var
+        return code
+    if c_expr_kind == 'object':
+        code = new_type(base)
+        code += ('  if ( %s == NULL )\n    { if ((nsp_o = (NspObject *) nsp_none_create(NVOID,NULL)) == NULL) return RET_BUG;}\n'
+                 '  else if ((nsp_o = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *) %s,'
+                 '(NspTypeBase *) %s)) == NULL) return RET_BUG;\n' % (var, var, nsp_type(base)))
+        if transfer == 'full':
+            code += '  if ( %s != NULL) g_object_unref(%s);\n' % (var, var)
+        return code + '  MoveObj(stack,%d,nsp_o);\n' % k
+    if c_expr_kind in ('boxed', 'boxedptr'):
+        code = new_type(base)
+        if c_expr_kind == 'boxed':     # caller allocated struct
+            code += ('  if ((nsp_o = (NspObject *) gboxed_create(NVOID,%s,&%s,TRUE,TRUE,'
+                     '(NspTypeBase *) %s)) == NULL) return RET_BUG;\n' % (known_boxed[base], var, nsp_type(base)))
+        else:
+            copy = 'FALSE' if transfer == 'full' else 'TRUE'
+            code += ('  if ( %s == NULL )\n    { if ((nsp_o = (NspObject *) nsp_none_create(NVOID,NULL)) == NULL) return RET_BUG;}\n'
+                     '  else if ((nsp_o = (NspObject *) gboxed_create(NVOID,%s,%s,%s,TRUE,'
+                     '(NspTypeBase *) %s)) == NULL) return RET_BUG;\n'
+                     % (var, known_boxed[base], var, copy, nsp_type(base)))
+        return code + '  MoveObj(stack,%d,nsp_o);\n' % k
+    raise ValueError(c_expr_kind)
+
+def value_kind(base, stars):
+    """kind of a value of type base with stars (0 or 1 for pointers)"""
+    if stars == 0 and base in INT_TYPES:
+        return 'int'
+    if stars == 0 and base in FLOAT_TYPES:
+        return 'int'      # pushed as double too
+    if stars == 0 and base == 'gboolean':
+        return 'bool'
+    if stars == 0 and base in known_enums:
+        return 'int'
+    if stars == 1 and base in ('char', 'gchar'):
+        return 'string'
+    if stars == 1 and base in known_objects:
+        return 'object'
+    if stars == 1 and base in known_boxed:
+        return 'boxedptr'
+    return None
+
+def gen_override(f, cname, nsname, of_object):
+    """C code of the override of a function with out parameters, None if
+    some argument is not supported"""
+    decls = ['  NspObject *nsp_o = NULL;']
+    T = []
+    getargs = []
+    before = []
+    args = []
+    outs = []                # (kind, var, base, transfer)
+    if of_object is not None:
+        if of_object in known_objects:
+            self_decl = 'NspGObject *self'
+            args.append('(%s *) self->obj' % of_object)
+        elif of_object in known_boxed:
+            self_decl = 'NspGBoxed *self'
+            args.append('NSP_GBOXED_GET(self, %s)' % of_object)
+        else:
+            return None
+    params = f.find('core:parameters', NS)
+    plist = params.findall('core:parameter', NS) if params is not None else []
+    for p in plist:
+        if p.find('core:array', NS) is not None:
+            return None
+        ct = elt_ctype(p, nsname)
+        if ct is None:
+            return None
+        t = defs_type(ct)
+        base, stars = split_type(t)
+        n = 'p_' + p.get('name')
+        direction = p.get('direction') or 'in'
+        if direction == 'inout':
+            return None
+        if direction == 'in':
+            if stars == 0 and base in INT_TYPES:
+                decls.append('  int %s;' % n); T.append('s_int'); getargs.append('&' + n); args.append(n)
+            elif stars == 0 and base in FLOAT_TYPES:
+                decls.append('  double %s;' % n); T.append('s_double'); getargs.append('&' + n); args.append(n)
+            elif stars == 0 and base == 'gboolean':
+                decls.append('  int %s;' % n); T.append('s_bool'); getargs.append('&' + n); args.append(n)
+            elif stars == 0 and base in known_enums:
+                gt, flags = known_enums[base]
+                decls.append('  %s %s;' % (base, n)); decls.append('  NspObject *nsp_%s = NULL;' % n)
+                T.append('obj'); getargs.append('&nsp_' + n); args.append(n)
+                fn = 'nspg_flags_get_value' if flags else 'nspg_enum_get_value'
+                before.append('  if (%s(%s, nsp_%s, &%s) == FAIL) return RET_BUG;\n' % (fn, gt, n, n))
+            elif stars == 1 and base in ('char', 'gchar'):
+                decls.append('  char *%s;' % n); T.append('string'); getargs.append('&' + n); args.append(n)
+            elif stars == 1 and base in known_objects:
+                decls.append('  NspGObject *%s;' % n); T.append('obj_check')
+                getargs += ['&' + nsp_type(base), '&' + n]; args.append('(%s *) %s->obj' % (base, n))
+            elif stars == 1 and base in known_boxed:
+                decls.append('  NspGBoxed *%s;' % n); T.append('obj_check')
+                getargs += ['&' + nsp_type(base), '&' + n]; args.append('NSP_GBOXED_GET(%s, %s)' % (n, base))
+            else:
+                return None
+        else:
+            transfer = p.get('transfer-ownership')
+            if stars == 1 and (base in INT_TYPES or base in FLOAT_TYPES or base in known_enums):
+                decls.append('  %s %s = 0;' % (base, n)); outs.append(('int', n, base, transfer))
+            elif stars == 1 and base == 'gboolean':
+                decls.append('  gboolean %s = FALSE;' % n); outs.append(('bool', n, base, transfer))
+            elif stars == 1 and base in known_boxed and p.get('caller-allocates') == '1':
+                decls.append('  %s %s;' % (base, n)); outs.append(('boxed', n, base, transfer))
+            elif stars == 2 and base in known_boxed:
+                decls.append('  %s *%s = NULL;' % (base, n)); outs.append(('boxedptr', n, base, transfer))
+            elif stars == 2 and base in known_objects:
+                decls.append('  %s *%s = NULL;' % (base, n)); outs.append(('object', n, base, transfer))
+            elif stars == 2 and base in ('char', 'gchar'):
+                # declared with the c type (const char ** gives const char *)
+                decls.append('  %s %s = NULL;' % (ct.rstrip()[:-1].rstrip(), n))
+                outs.append(('string', n, base, transfer))
+            else:
+                return None
+            args.append('&' + n)
+    if f.get('throws') == '1':
+        decls.append('  GError *error = NULL;')
+        args.append('&error')
+    rv = f.find('core:return-value', NS)
+    ret_kind = None
+    if rv is not None:
+        ct = elt_ctype(rv, nsname)
+        if ct is None:
+            return None
+        t = defs_type(ct)
+        if t not in ('void', 'none'):
+            base, stars = split_type(t)
+            ret_kind = value_kind(base, stars)
+            if ret_kind is None:
+                return None
+            decls.append('  %s ret;' % ct.replace('const ', '', 1) if ret_kind not in ('string',) else '  const char *ret;')
+            ret_transfer = rv.get('transfer-ownership')
+    nout = len(outs) + (1 if ret_kind else 0)
+    code = 'override %s\nstatic int\n_wrap_%s(%sStack stack,int rhs,int opt,int lhs)\n{\n' % (
+        cname, cname, (self_decl + ',') if of_object is not None else '')
+    code += '  /* generated by gir2defs.py (out parameters) */\n'
+    if T:
+        code += '  int_types T[] = {%s, t_end};\n' % ','.join(T)
+    code += '\n'.join(decls) + '\n'
+    code += '  CheckLhs(0,%d);\n' % max(nout, 1)
+    if T:
+        code += '  if ( GetArgs(stack,rhs,opt,T,%s) == FAIL) return RET_BUG;\n' % ', '.join(getargs)
+    else:
+        code += '  CheckRhs(0,0);\n'
+    code += ''.join(before)
+    call = '%s(%s);' % (cname, ', '.join(args))
+    code += ('  ret = ' if ret_kind else '  ') + call + '\n'
+    if f.get('throws') == '1':
+        code += ('  if ( error != NULL )\n    {\n      Scierror("%%s: %%s\\n",NspFname(stack),error->message);\n'
+                 '      g_error_free(error);\n      return RET_BUG;\n    }\n')
+    k = 1
+    items = []
+    if ret_kind:
+        items.append((ret_kind, 'ret', split_type(defs_type(elt_ctype(rv, nsname)))[0], ret_transfer))
+    items += outs
+    for kind, var, base, transfer in items:
+        c = push_code(k, kind, var, base, transfer)
+        if k > 1:
+            c = '  if ( lhs >= %d )\n    {\n' % k + ''.join('  ' + l + '\n' for l in c.rstrip('\n').split('\n')) + '    }\n'
+            if transfer == 'full' and kind in ('boxedptr', 'object', 'string'):
+                free = {'boxedptr': '      if ( %s != NULL) g_boxed_free(%s,%s);\n' % (var, known_boxed.get(base), var),
+                        'object': '      if ( %s != NULL) g_object_unref(%s);\n' % (var, var),
+                        'string': '      g_free(%s);\n' % var}[kind]
+                c += '  else\n    {\n' + free + '    }\n'
+        code += c
+        k += 1
+    code += '  return Max(lhs,1);\n}\n' if nout > 0 else '  return 0;\n}\n'
+    if 'nsp_o' not in code.split('NspObject *nsp_o = NULL;', 1)[1]:
+        code = code.replace('  NspObject *nsp_o = NULL;\n', '', 1)
+    return code
 
 # functions
 
@@ -261,6 +486,14 @@ def write_function(out, f, nsname, kind, of_object=None, constructor_of=None,
         return
     params = f.find('core:parameters', NS)
     plist = []
+    has_out = params is not None and any(p.get('direction') in ('out', 'inout')
+                                         for p in params.findall('core:parameter', NS))
+    generated = False
+    if has_out and cname not in overridden and gen_enabled:
+        code = gen_override(f, cname, nsname, of_object if kind == 'method' else None)
+        if code is not None:
+            gen_sections.append(code)
+            generated = True
     if params is not None:
         for p in params.findall('core:parameter', NS):
             if p.find('core:varargs', NS) is not None:
@@ -268,7 +501,7 @@ def write_function(out, f, nsname, kind, of_object=None, constructor_of=None,
                     break    # the override gives the code: fixed arguments only
                 skipped.append((cname, 'varargs'))
                 return
-            if p.get('direction') in ('out', 'inout') and cname not in overridden:
+            if p.get('direction') in ('out', 'inout') and cname not in overridden and not generated:
                 # nspbind passes pointer arguments as inputs: these
                 # functions need an override
                 skipped.append((cname, 'out parameter ' + p.get('name')))
@@ -335,6 +568,11 @@ def main(argv):
     while i < len(argv):
         if argv[i] == '-p':
             prefix = argv[i + 1]; i += 2
+        elif argv[i] == '-g':
+            global gen_enabled
+            gen_enabled = argv[i + 1]; i += 2
+        elif argv[i] == '-r':
+            load_known(argv[i + 1]); i += 2
         elif argv[i] == '-o':
             load_overrides(argv[i + 1]); i += 2
         elif argv[i] == '-m':
@@ -441,6 +679,10 @@ def main(argv):
                 enums.w("    '(\"%s\" \"%s\")\n" % (nick, m.get(C_ID)))
             enums.w('  )\n)\n\n')
 
+    # the types of this module are known by the override generator
+    types.f.flush(); enums.f.flush()
+    load_known(prefix + '-types.defs'); load_known(prefix + '-enums.defs')
+
     # functions and methods
     for kind in ('class', 'interface', 'record', 'union'):
         for e in ns.findall('core:' + kind, NS):
@@ -478,6 +720,24 @@ def main(argv):
         write_function(funcs, f, nsname, 'function', method_name=f.get(C_ID))
 
     types.close(); enums.close(); funcs.close()
+    if gen_enabled:
+        with open(gen_enabled, 'w') as g:
+            g.write('/* -*- Mode: C -*- */\n/* generated by gir2defs.py from %s: overrides of the\n'
+                    ' * functions with out parameters, do not edit */\n%%%%\n' % src)
+            # nspbind writes #line with the name of the main override
+            # file: each section starts with its own #line
+            text = []
+            for sec in gen_sections:
+                head, body = sec.split('\n', 1)
+                text.append('%s\n#line @@ "codegen-4.0/%s"\n%s' % (head, gen_enabled, body))
+            text = '\n%%\n'.join(text) + '%%\n'
+            out = []
+            for n, l in enumerate(text.split('\n')):
+                if l.startswith('#line @@'):
+                    # header lines already written: 3 lines + '%%'
+                    l = l.replace('@@', str(n + 4 + 2))
+                out.append(l)
+            g.write('\n'.join(out))
     with open(prefix + '-skipped.txt', 'w') as s:
         for cname, why in skipped:
             s.write('%s: %s\n' % (cname, why))

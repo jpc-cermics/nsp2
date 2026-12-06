@@ -171,6 +171,18 @@
   )
 )
 
+(define-method read_finish
+  (of-object "GdkClipboard")
+  (c-name "gdk_clipboard_read_finish")
+  (return-type "GInputStream*")
+  (caller-owns-return #t)
+  (parameters
+    '("GAsyncResult*" "result")
+    '("const-gchar**" "out_mime_type")
+    '("GError**" "error")
+  )
+)
+
 (define-method read_text_async
   (of-object "GdkClipboard")
   (c-name "gdk_clipboard_read_text_async")
@@ -689,6 +701,16 @@
   (return-type "GdkInputSource")
 )
 
+(define-method get_surface_at_position
+  (of-object "GdkDevice")
+  (c-name "gdk_device_get_surface_at_position")
+  (return-type "GdkSurface*")
+  (parameters
+    '("double*" "win_x")
+    '("double*" "win_y")
+  )
+)
+
 (define-method get_timestamp
   (of-object "GdkDevice")
   (c-name "gdk_device_get_timestamp")
@@ -907,6 +929,21 @@
   (of-object "GdkDisplay")
   (c-name "gdk_display_sync")
   (return-type "none")
+)
+
+(define-method translate_key
+  (of-object "GdkDisplay")
+  (c-name "gdk_display_translate_key")
+  (return-type "gboolean")
+  (parameters
+    '("guint" "keycode")
+    '("GdkModifierType" "state")
+    '("gint" "group")
+    '("guint*" "keyval")
+    '("int*" "effective_group")
+    '("int*" "level")
+    '("GdkModifierType*" "consumed")
+  )
 )
 
 (define-function gdk_display_get_default
@@ -1372,6 +1409,18 @@
   )
 )
 
+(define-method read_finish
+  (of-object "GdkDrop")
+  (c-name "gdk_drop_read_finish")
+  (return-type "GInputStream*")
+  (caller-owns-return #t)
+  (parameters
+    '("GAsyncResult*" "result")
+    '("const-gchar**" "out_mime_type")
+    '("GError**" "error")
+  )
+)
+
 (define-method read_value_async
   (of-object "GdkDrop")
   (c-name "gdk_drop_read_value_async")
@@ -1449,6 +1498,17 @@
   (return-type "gint64")
 )
 
+(define-method get_refresh_info
+  (of-object "GdkFrameClock")
+  (c-name "gdk_frame_clock_get_refresh_info")
+  (return-type "none")
+  (parameters
+    '("gint64" "base_time")
+    '("gint64*" "refresh_interval_return")
+    '("gint64*" "presentation_time_return")
+  )
+)
+
 (define-method get_timings
   (of-object "GdkFrameClock")
   (c-name "gdk_frame_clock_get_timings")
@@ -1499,6 +1559,16 @@
   (return-type "gboolean")
 )
 
+(define-method get_required_version
+  (of-object "GdkGLContext")
+  (c-name "gdk_gl_context_get_required_version")
+  (return-type "none")
+  (parameters
+    '("int*" "major")
+    '("int*" "minor")
+  )
+)
+
 (define-method get_shared_context
   (of-object "GdkGLContext")
   (c-name "gdk_gl_context_get_shared_context")
@@ -1515,6 +1585,16 @@
   (of-object "GdkGLContext")
   (c-name "gdk_gl_context_get_use_es")
   (return-type "gboolean")
+)
+
+(define-method get_version
+  (of-object "GdkGLContext")
+  (c-name "gdk_gl_context_get_version")
+  (return-type "none")
+  (parameters
+    '("int*" "major")
+    '("int*" "minor")
+  )
 )
 
 (define-method is_legacy
@@ -2002,6 +2082,15 @@
   (return-type "GdkDisplay*")
 )
 
+(define-method get_geometry
+  (of-object "GdkMonitor")
+  (c-name "gdk_monitor_get_geometry")
+  (return-type "none")
+  (parameters
+    '("GdkRectangle*" "geometry")
+  )
+)
+
 (define-method get_height_mm
   (of-object "GdkMonitor")
   (c-name "gdk_monitor_get_height_mm")
@@ -2183,6 +2272,18 @@
   (return-type "GdkCursor*")
   (parameters
     '("GdkDevice*" "device")
+  )
+)
+
+(define-method get_device_position
+  (of-object "GdkSurface")
+  (c-name "gdk_surface_get_device_position")
+  (return-type "gboolean")
+  (parameters
+    '("GdkDevice*" "device")
+    '("double*" "x")
+    '("double*" "y")
+    '("GdkModifierType*" "mask")
   )
 )
 
@@ -2456,6 +2557,20 @@
 )
 
 ;; GdkPaintable
+
+(define-method compute_concrete_size
+  (of-object "GdkPaintable")
+  (c-name "gdk_paintable_compute_concrete_size")
+  (return-type "none")
+  (parameters
+    '("double" "specified_width")
+    '("double" "specified_height")
+    '("double" "default_width")
+    '("double" "default_height")
+    '("double*" "concrete_width")
+    '("double*" "concrete_height")
+  )
+)
 
 (define-method get_current_image
   (of-object "GdkPaintable")
@@ -3063,6 +3178,17 @@
   )
 )
 
+(define-method get_format
+  (of-object "GdkDmabufFormats")
+  (c-name "gdk_dmabuf_formats_get_format")
+  (return-type "none")
+  (parameters
+    '("gsize" "idx")
+    '("guint32*" "fourcc")
+    '("guint64*" "modifier")
+  )
+)
+
 (define-method get_n_formats
   (of-object "GdkDmabufFormats")
   (c-name "gdk_dmabuf_formats_get_n_formats")
@@ -3219,10 +3345,32 @@
   (return-type "const-GdkRectangle*")
 )
 
+(define-method get_offset
+  (of-object "GdkPopupLayout")
+  (c-name "gdk_popup_layout_get_offset")
+  (return-type "none")
+  (parameters
+    '("int*" "dx")
+    '("int*" "dy")
+  )
+)
+
 (define-method get_rect_anchor
   (of-object "GdkPopupLayout")
   (c-name "gdk_popup_layout_get_rect_anchor")
   (return-type "GdkGravity")
+)
+
+(define-method get_shadow_width
+  (of-object "GdkPopupLayout")
+  (c-name "gdk_popup_layout_get_shadow_width")
+  (return-type "none")
+  (parameters
+    '("int*" "left")
+    '("int*" "right")
+    '("int*" "top")
+    '("int*" "bottom")
+  )
 )
 
 (define-method get_surface_anchor
@@ -3516,10 +3664,28 @@
   )
 )
 
+(define-method get_fullscreen
+  (of-object "GdkToplevelLayout")
+  (c-name "gdk_toplevel_layout_get_fullscreen")
+  (return-type "gboolean")
+  (parameters
+    '("gboolean*" "fullscreen")
+  )
+)
+
 (define-method get_fullscreen_monitor
   (of-object "GdkToplevelLayout")
   (c-name "gdk_toplevel_layout_get_fullscreen_monitor")
   (return-type "GdkMonitor*")
+)
+
+(define-method get_maximized
+  (of-object "GdkToplevelLayout")
+  (c-name "gdk_toplevel_layout_get_maximized")
+  (return-type "gboolean")
+  (parameters
+    '("gboolean*" "maximized")
+  )
 )
 
 (define-method get_resizable
@@ -3570,6 +3736,16 @@
 )
 
 ;; GdkToplevelSize
+
+(define-method get_bounds
+  (of-object "GdkToplevelSize")
+  (c-name "gdk_toplevel_size_get_bounds")
+  (return-type "none")
+  (parameters
+    '("int*" "bounds_width")
+    '("int*" "bounds_height")
+  )
+)
 
 (define-method set_min_size
   (of-object "GdkToplevelSize")
@@ -3734,6 +3910,16 @@
   (return-type "const-char*")
   (parameters
     '("const-char*" "string")
+  )
+)
+
+(define-function gdk_keyval_convert_case
+  (c-name "gdk_keyval_convert_case")
+  (return-type "none")
+  (parameters
+    '("guint" "symbol")
+    '("guint*" "lower")
+    '("guint*" "upper")
   )
 )
 
