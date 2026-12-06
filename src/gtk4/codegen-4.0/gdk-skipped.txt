@@ -32,8 +32,6 @@ gdk_content_formats_get_mime_types: out parameter n_mime_types
 gdk_dmabuf_formats_get_format: out parameter fourcc
 gdk_popup_layout_get_offset: out parameter dx
 gdk_popup_layout_get_shadow_width: out parameter left
-gdk_rectangle_intersect: out parameter dest
-gdk_rectangle_union: out parameter dest
 gdk_texture_downloader_download_bytes: out parameter out_stride
 gdk_texture_downloader_download_bytes_with_planes: out parameter out_offsets
 gdk_toplevel_layout_get_fullscreen: out parameter fullscreen

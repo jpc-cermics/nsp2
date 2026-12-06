@@ -7,7 +7,7 @@
 # gives the parents, interfaces, get_type functions, enum values,
 # nullable parameters and transfer of returned values).
 #
-#   gir2defs.py [-p prefix] [-m oldfile.defs ...] Gtk-4.0.gir
+#   gir2defs.py [-p prefix] [-m oldfile.defs ...] [-o file.override] Gtk-4.0.gir
 #
 # writes prefix-types.defs (objects, interfaces, boxed), prefix-enums.defs
 # (enums and flags) and prefix-funcs.defs (functions and methods, without the
@@ -194,9 +194,12 @@ def load_old_defs(path):
         if m:
             cname = m.group(1)
             continue
-        m = re.match(r"""\s*'\("[^"]+" "([^"]+)".*\(default "([^"]*)"\)""", line)
+        m = re.match(r"""\s*'\("[^"]+" "([^"]+)"(.*)""", line)
         if m and cname is not None:
-            old_defaults.setdefault(cname, {})[m.group(1)] = (m.group(2), '(null-ok)' in line)
+            d = re.search(r'\(default "([^"]*)"\)', m.group(2))
+            nullok = '(null-ok)' in m.group(2)
+            if d or nullok:
+                old_defaults.setdefault(cname, {})[m.group(1)] = (d.group(1) if d else None, nullok)
 
 # declarations of headers which are not included by <gtk/gtk.h> (unix
 # print: separate pkg-config gtk4-unix-print, not available on Windows)
@@ -230,6 +233,17 @@ def excluded(e):
 # convention of the gtk3 bindings (e.g. w.set_title["str"]); only the
 # (null-ok) (default ..) of the gtk3 defs (-m) are kept.
 
+# functions which have an override (-o file.override): written even with
+# out parameters or varargs, the override gives their code
+
+overridden = set()
+
+def load_overrides(path):
+    for line in open(path, encoding='latin-1'):
+        m = re.match(r'override\s+(\w+)', line)
+        if m:
+            overridden.add(m.group(1))
+
 # functions
 
 skipped = []
@@ -239,7 +253,8 @@ def write_function(out, f, nsname, kind, of_object=None, constructor_of=None,
     cname = f.get(C_ID)
     if cname is None:
         return
-    if f.get('moved-to') is not None or f.get('shadowed-by') is not None:
+    if (f.get('moved-to') is not None or f.get('shadowed-by') is not None) \
+       and cname not in overridden:
         return
     if excluded(f):
         skipped.append((cname, 'excluded header'))
@@ -249,9 +264,11 @@ def write_function(out, f, nsname, kind, of_object=None, constructor_of=None,
     if params is not None:
         for p in params.findall('core:parameter', NS):
             if p.find('core:varargs', NS) is not None:
+                if cname in overridden:
+                    break    # the override gives the code: fixed arguments only
                 skipped.append((cname, 'varargs'))
                 return
-            if p.get('direction') in ('out', 'inout'):
+            if p.get('direction') in ('out', 'inout') and cname not in overridden:
                 # nspbind passes pointer arguments as inputs: these
                 # functions need an override
                 skipped.append((cname, 'out parameter ' + p.get('name')))
@@ -303,7 +320,8 @@ def write_function(out, f, nsname, kind, of_object=None, constructor_of=None,
                 value, nullok = dflt[n]
                 if nullok:
                     extra += ' (null-ok)'
-                extra += ' (default "%s")' % value
+                if value is not None:
+                    extra += ' (default "%s")' % value
             out.w("    '(\"%s\" \"%s\"%s)\n" % (t, n, extra))
         out.w('  )\n')
     out.w(')\n\n')
@@ -317,6 +335,8 @@ def main(argv):
     while i < len(argv):
         if argv[i] == '-p':
             prefix = argv[i + 1]; i += 2
+        elif argv[i] == '-o':
+            load_overrides(argv[i + 1]); i += 2
         elif argv[i] == '-m':
             load_old_defs(argv[i + 1]); i += 2
         else:

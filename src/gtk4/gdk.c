@@ -3039,8 +3039,54 @@ static int _wrap_gdk_rectangle_contains_point(NspGdkRectangle *self,Stack stack,
   return 1;
 }
 
+#line 252 "codegen-4.0/gdk.override"
+static int
+_wrap_gdk_rectangle_intersect(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
+{
+  gboolean ret;
+  GdkRectangle intersect ={0,0,0,0};
+  NspObject *nsp_src;
+  int_types T[] = { obj_check ,t_end};
+  CheckLhs(0,2);
+  GdkRectangle *r = nspg_boxed_get(self, GdkRectangle);
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gdkrectangle,&nsp_src) == FAIL )
+    return RET_BUG;
+  ret = gdk_rectangle_intersect(r, nspg_boxed_get(nsp_src, GdkRectangle), &intersect);
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  if ( lhs == 2 )
+    {
+      NspObject *nsp_intersect = NULL;
+      if (( nsp_intersect = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &intersect, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle)) == NULL)
+	return RET_BUG;
+      MoveObj(stack,2, nsp_intersect);
+    }
+  return Max(lhs,1);
+}
+
+#line 3067 "gdk.c"
+
+
+#line 277 "codegen-4.0/gdk.override"
+static int
+_wrap_gdk_rectangle_union(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *nsp_src;
+  int_types T[] = { obj_check ,t_end};
+  GdkRectangle *r = nspg_boxed_get(self, GdkRectangle);
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gdkrectangle,&nsp_src) == FAIL )
+    return RET_BUG;
+
+  gdk_rectangle_union(r,nspg_boxed_get(nsp_src, GdkRectangle),r);
+  NthObj(1)->ret_pos = 1;
+  return 1;
+}
+#line 3084 "gdk.c"
+
+
 static NspMethods gdkrectangle_methods[] = {
   {"contains_point",(nsp_method *) _wrap_gdk_rectangle_contains_point},
+  {"intersect",(nsp_method *) _wrap_gdk_rectangle_intersect},
+  {"union",(nsp_method *) _wrap_gdk_rectangle_union},
   { NULL, NULL}
 };
 
@@ -14776,7 +14822,7 @@ _wrap_gdk_pixbuf_new_from_xpm_data(Stack stack,int rhs,int opt,int lhs)
   return 1;
 }
 
-#line 14780 "gdk.c"
+#line 14826 "gdk.c"
 
 
 static int
@@ -14982,7 +15028,7 @@ _wrap_gdk_pixbuf_get_pixels(NspGObject *self, Stack stack,int rhs,int opt,int lh
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 14986 "gdk.c"
+#line 15032 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_get_width(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -15137,7 +15183,7 @@ static NspSMatrix *writable_formats()
   return S;
 }
 
-#line 15141 "gdk.c"
+#line 15187 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_savev(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -15412,7 +15458,7 @@ _wrap_gdk_pixbuf__get_pixel_array(NspGObject *self, char *attr)
   /* array->strides[0] = gdk_pixbuf_get_rowstride(pixbuf);*/
   return (NspObject *)array;
 }
-#line 15416 "gdk.c"
+#line 15462 "gdk.c"
 static AttrTab gdkpixbuf_attrs[] = {
   { "pixel_array", (attr_get_function * )_wrap_gdk_pixbuf__get_pixel_array, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
   { NULL,NULL,NULL,NULL,NULL },
@@ -16985,4 +17031,4 @@ void nsp_initialize_gdk_types(void)
   new_type_gdkpixbufloader(T_BASE);
 }
 
-#line 16989 "gdk.c"
+#line 17035 "gdk.c"

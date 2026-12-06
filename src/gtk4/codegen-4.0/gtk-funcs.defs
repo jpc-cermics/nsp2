@@ -2655,6 +2655,26 @@
   )
 )
 
+(define-method get_alignment
+  (of-object "GtkCellRenderer")
+  (c-name "gtk_cell_renderer_get_alignment")
+  (return-type "none")
+  (parameters
+    '("float*" "xalign")
+    '("float*" "yalign")
+  )
+)
+
+(define-method get_fixed_size
+  (of-object "GtkCellRenderer")
+  (c-name "gtk_cell_renderer_get_fixed_size")
+  (return-type "none")
+  (parameters
+    '("int*" "width")
+    '("int*" "height")
+  )
+)
+
 (define-method get_is_expanded
   (of-object "GtkCellRenderer")
   (c-name "gtk_cell_renderer_get_is_expanded")
@@ -2665,6 +2685,16 @@
   (of-object "GtkCellRenderer")
   (c-name "gtk_cell_renderer_get_is_expander")
   (return-type "gboolean")
+)
+
+(define-method get_padding
+  (of-object "GtkCellRenderer")
+  (c-name "gtk_cell_renderer_get_padding")
+  (return-type "none")
+  (parameters
+    '("int*" "xpad")
+    '("int*" "ypad")
+  )
 )
 
 (define-method get_request_mode
@@ -2996,7 +3026,7 @@
   (c-name "gtk_cell_view_set_displayed_row")
   (return-type "none")
   (parameters
-    '("GtkTreePath*" "path")
+    '("GtkTreePath*" "path" (null-ok))
   )
 )
 
@@ -4071,6 +4101,15 @@
   (of-object "GtkComboBox")
   (c-name "gtk_combo_box_get_active_id")
   (return-type "const-char*")
+)
+
+(define-method get_active_iter
+  (of-object "GtkComboBox")
+  (c-name "gtk_combo_box_get_active_iter")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeIter*" "iter")
+  )
 )
 
 (define-method get_button_sensitivity
@@ -5474,6 +5513,16 @@
   )
 )
 
+(define-method get_icon_area
+  (of-object "GtkEntry")
+  (c-name "gtk_entry_get_icon_area")
+  (return-type "none")
+  (parameters
+    '("GtkEntryIconPosition" "icon_pos")
+    '("GdkRectangle*" "icon_area")
+  )
+)
+
 (define-method get_icon_at_pos
   (of-object "GtkEntry")
   (c-name "gtk_entry_get_icon_at_pos")
@@ -6512,6 +6561,18 @@
 )
 
 ;; GtkFileChooserDialog
+
+(define-function gtk_file_chooser_dialog_new
+  (c-name "gtk_file_chooser_dialog_new")
+  (is-constructor-of "GtkFileChooserDialog")
+  (return-type "GtkFileChooserDialog*")
+  (parameters
+    '("const-char*" "title")
+    '("GtkWindow*" "parent")
+    '("GtkFileChooserAction" "action")
+    '("const-char*" "first_button_text")
+  )
+)
 
 ;; GtkFileChooserNative
 
@@ -9165,6 +9226,27 @@
   (return-type "none")
 )
 
+(define-method get_preedit_string
+  (of-object "GtkIMContext")
+  (c-name "gtk_im_context_get_preedit_string")
+  (return-type "none")
+  (parameters
+    '("gchar**" "str")
+    '("PangoAttrList**" "attrs")
+    '("int*" "cursor_pos")
+  )
+)
+
+(define-method get_surrounding
+  (of-object "GtkIMContext")
+  (c-name "gtk_im_context_get_surrounding")
+  (return-type "gboolean")
+  (parameters
+    '("gchar**" "text")
+    '("int*" "cursor_index")
+  )
+)
+
 (define-method reset
   (of-object "GtkIMContext")
   (c-name "gtk_im_context_reset")
@@ -9742,7 +9824,7 @@
   (c-name "gtk_icon_view_set_drag_dest_item")
   (return-type "none")
   (parameters
-    '("GtkTreePath*" "path")
+    '("GtkTreePath*" "path" (null-ok))
     '("GtkIconViewDropPosition" "pos")
   )
 )
@@ -10472,6 +10554,16 @@
   (return-type "PangoLayout*")
 )
 
+(define-method get_layout_offsets
+  (of-object "GtkLabel")
+  (c-name "gtk_label_get_layout_offsets")
+  (return-type "none")
+  (parameters
+    '("int*" "x")
+    '("int*" "y")
+  )
+)
+
 (define-method get_lines
   (of-object "GtkLabel")
   (c-name "gtk_label_get_lines")
@@ -10506,6 +10598,16 @@
   (of-object "GtkLabel")
   (c-name "gtk_label_get_selectable")
   (return-type "gboolean")
+)
+
+(define-method get_selection_bounds
+  (of-object "GtkLabel")
+  (c-name "gtk_label_get_selection_bounds")
+  (return-type "gboolean")
+  (parameters
+    '("int*" "start")
+    '("int*" "end")
+  )
 )
 
 (define-method get_single_line_mode
@@ -11530,6 +11632,15 @@
 
 ;; GtkListStore
 
+(define-function gtk_list_store_new
+  (c-name "gtk_list_store_new")
+  (is-constructor-of "GtkListStore")
+  (return-type "GtkListStore*")
+  (parameters
+    '("gint" "n_columns")
+  )
+)
+
 (define-function gtk_list_store_newv
   (c-name "gtk_list_store_newv")
   (is-constructor-of "GtkListStore")
@@ -11540,10 +11651,49 @@
   )
 )
 
+(define-method append
+  (of-object "GtkListStore")
+  (c-name "gtk_list_store_append")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+  )
+)
+
 (define-method clear
   (of-object "GtkListStore")
   (c-name "gtk_list_store_clear")
   (return-type "none")
+)
+
+(define-method insert
+  (of-object "GtkListStore")
+  (c-name "gtk_list_store_insert")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("gint" "position")
+  )
+)
+
+(define-method insert_after
+  (of-object "GtkListStore")
+  (c-name "gtk_list_store_insert_after")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "sibling")
+  )
+)
+
+(define-method insert_before
+  (of-object "GtkListStore")
+  (c-name "gtk_list_store_insert_before")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "sibling")
+  )
 )
 
 (define-method iter_is_valid
@@ -11561,7 +11711,7 @@
   (return-type "none")
   (parameters
     '("GtkTreeIter*" "iter")
-    '("GtkTreeIter*" "position")
+    '("GtkTreeIter*" "position" (null-ok))
   )
 )
 
@@ -11571,7 +11721,16 @@
   (return-type "none")
   (parameters
     '("GtkTreeIter*" "iter")
-    '("GtkTreeIter*" "position")
+    '("GtkTreeIter*" "position" (null-ok))
+  )
+)
+
+(define-method prepend
+  (of-object "GtkListStore")
+  (c-name "gtk_list_store_prepend")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
   )
 )
 
@@ -11590,6 +11749,15 @@
   (return-type "none")
   (parameters
     '("int*" "new_order")
+  )
+)
+
+(define-method set
+  (of-object "GtkListStore")
+  (c-name "gtk_list_store_set")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
   )
 )
 
@@ -12427,6 +12595,37 @@
 )
 
 ;; GtkMessageDialog
+
+(define-function gtk_message_dialog_new
+  (c-name "gtk_message_dialog_new")
+  (is-constructor-of "GtkMessageDialog")
+  (return-type "GtkMessageDialog*")
+  (parameters
+    '("GtkWindow*" "parent" (null-ok) (default "NULL"))
+    '("GtkDialogFlags" "flags" (default "0"))
+    '("GtkMessageType" "type" (default "GTK_MESSAGE_INFO"))
+    '("GtkButtonsType" "buttons" (default "GTK_BUTTONS_NONE"))
+    '("const-char*" "message_format" (null-ok) (default "NULL"))
+  )
+)
+
+(define-method format_secondary_markup
+  (of-object "GtkMessageDialog")
+  (c-name "gtk_message_dialog_format_secondary_markup")
+  (return-type "none")
+  (parameters
+    '("const-char*" "message_format")
+  )
+)
+
+(define-method format_secondary_text
+  (of-object "GtkMessageDialog")
+  (c-name "gtk_message_dialog_format_secondary_text")
+  (return-type "none")
+  (parameters
+    '("const-char*" "message_format")
+  )
+)
 
 (define-method get_message_area
   (of-object "GtkMessageDialog")
@@ -13946,6 +14145,15 @@
   (of-object "GtkPopover")
   (c-name "gtk_popover_get_mnemonics_visible")
   (return-type "gboolean")
+)
+
+(define-method get_pointing_to
+  (of-object "GtkPopover")
+  (c-name "gtk_popover_get_pointing_to")
+  (return-type "gboolean")
+  (parameters
+    '("GdkRectangle*" "rect")
+  )
 )
 
 (define-method get_position
@@ -17679,7 +17887,7 @@
   (c-name "gtk_spin_button_configure")
   (return-type "none")
   (parameters
-    '("GtkAdjustment*" "adjustment")
+    '("GtkAdjustment*" "adjustment" (null-ok))
     '("double" "climb_rate")
     '("guint" "digits")
   )
@@ -17709,10 +17917,30 @@
   (return-type "guint")
 )
 
+(define-method get_increments
+  (of-object "GtkSpinButton")
+  (c-name "gtk_spin_button_get_increments")
+  (return-type "none")
+  (parameters
+    '("double*" "step")
+    '("double*" "page")
+  )
+)
+
 (define-method get_numeric
   (of-object "GtkSpinButton")
   (c-name "gtk_spin_button_get_numeric")
   (return-type "gboolean")
+)
+
+(define-method get_range
+  (of-object "GtkSpinButton")
+  (c-name "gtk_spin_button_get_range")
+  (return-type "none")
+  (parameters
+    '("double*" "min")
+    '("double*" "max")
+  )
 )
 
 (define-method get_snap_to_ticks
@@ -19168,9 +19396,19 @@
   (c-name "gtk_text_buffer_create_mark")
   (return-type "GtkTextMark*")
   (parameters
-    '("const-char*" "mark_name")
+    '("const-char*" "mark_name" (null-ok))
     '("const-GtkTextIter*" "where")
     '("gboolean" "left_gravity" (default "FALSE"))
+  )
+)
+
+(define-method create_tag
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_create_tag")
+  (return-type "GtkTextTag*")
+  (parameters
+    '("const-char*" "tag_name")
+    '("const-char*" "first_property_name")
   )
 )
 
@@ -19245,6 +19483,16 @@
   (return-type "none")
 )
 
+(define-method get_bounds
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_bounds")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "start")
+    '("GtkTextIter*" "end")
+  )
+)
+
 (define-method get_can_redo
   (of-object "GtkTextBuffer")
   (c-name "gtk_text_buffer_get_can_redo")
@@ -19269,6 +19517,15 @@
   (return-type "gboolean")
 )
 
+(define-method get_end_iter
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_end_iter")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "iter")
+  )
+)
+
 (define-method get_has_selection
   (of-object "GtkTextBuffer")
   (c-name "gtk_text_buffer_get_has_selection")
@@ -19279,6 +19536,58 @@
   (of-object "GtkTextBuffer")
   (c-name "gtk_text_buffer_get_insert")
   (return-type "GtkTextMark*")
+)
+
+(define-method get_iter_at_line
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_iter_at_line")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("gint" "line_number")
+  )
+)
+
+(define-method get_iter_at_line_index
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_iter_at_line_index")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("gint" "line_number")
+    '("gint" "byte_index")
+  )
+)
+
+(define-method get_iter_at_line_offset
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_iter_at_line_offset")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("gint" "line_number")
+    '("gint" "char_offset")
+  )
+)
+
+(define-method get_iter_at_mark
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_iter_at_mark")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("GtkTextMark*" "mark")
+  )
+)
+
+(define-method get_iter_at_offset
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_iter_at_offset")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("gint" "char_offset")
+  )
 )
 
 (define-method get_line_count
@@ -19314,6 +19623,16 @@
   (return-type "GtkTextMark*")
 )
 
+(define-method get_selection_bounds
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_selection_bounds")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "start")
+    '("GtkTextIter*" "end")
+  )
+)
+
 (define-method get_selection_content
   (of-object "GtkTextBuffer")
   (c-name "gtk_text_buffer_get_selection_content")
@@ -19329,6 +19648,15 @@
     '("const-GtkTextIter*" "start")
     '("const-GtkTextIter*" "end")
     '("gboolean" "include_hidden_chars" (default "TRUE"))
+  )
+)
+
+(define-method get_start_iter
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_get_start_iter")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "iter")
   )
 )
 
@@ -19444,6 +19772,30 @@
     '("const-GtkTextIter*" "start")
     '("const-GtkTextIter*" "end")
     '("gboolean" "default_editable")
+  )
+)
+
+(define-method insert_with_tags
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_insert_with_tags")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("const-char*" "text")
+    '("gint" "len")
+    '("GtkTextTag*" "first_tag")
+  )
+)
+
+(define-method insert_with_tags_by_name
+  (of-object "GtkTextBuffer")
+  (c-name "gtk_text_buffer_insert_with_tags_by_name")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("const-char*" "text")
+    '("gint" "len")
+    '("const-char*" "first_tag_name")
   )
 )
 
@@ -19617,6 +19969,15 @@
   (of-object "GtkTextChildAnchor")
   (c-name "gtk_text_child_anchor_get_deleted")
   (return-type "gboolean")
+)
+
+(define-method get_widgets
+  (of-object "GtkTextChildAnchor")
+  (c-name "gtk_text_child_anchor_get_widgets")
+  (return-type "GtkWidget**")
+  (parameters
+    '("guint*" "out_len")
+  )
 )
 
 ;; GtkTextMark
@@ -19812,6 +20173,19 @@
   )
 )
 
+(define-method buffer_to_window_coords
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_buffer_to_window_coords")
+  (return-type "none")
+  (parameters
+    '("GtkTextWindowType" "win")
+    '("gint" "buffer_x")
+    '("gint" "buffer_y")
+    '("int*" "window_x")
+    '("int*" "window_y")
+  )
+)
+
 (define-method forward_display_line
   (of-object "GtkTextView")
   (c-name "gtk_text_view_forward_display_line")
@@ -19893,6 +20267,39 @@
   (return-type "GtkInputPurpose")
 )
 
+(define-method get_iter_at_location
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_get_iter_at_location")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("gint" "x")
+    '("gint" "y")
+  )
+)
+
+(define-method get_iter_at_position
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_get_iter_at_position")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("int*" "trailing")
+    '("gint" "x")
+    '("gint" "y")
+  )
+)
+
+(define-method get_iter_location
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_get_iter_location")
+  (return-type "none")
+  (parameters
+    '("const-GtkTextIter*" "iter")
+    '("GdkRectangle*" "location")
+  )
+)
+
 (define-method get_justification
   (of-object "GtkTextView")
   (c-name "gtk_text_view_get_justification")
@@ -19903,6 +20310,28 @@
   (of-object "GtkTextView")
   (c-name "gtk_text_view_get_left_margin")
   (return-type "gint")
+)
+
+(define-method get_line_at_y
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_get_line_at_y")
+  (return-type "none")
+  (parameters
+    '("GtkTextIter*" "target_iter")
+    '("gint" "y")
+    '("int*" "line_top")
+  )
+)
+
+(define-method get_line_yrange
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_get_line_yrange")
+  (return-type "none")
+  (parameters
+    '("const-GtkTextIter*" "iter")
+    '("int*" "y")
+    '("int*" "height")
+  )
 )
 
 (define-method get_ltr_context
@@ -19964,6 +20393,15 @@
   (of-object "GtkTextView")
   (c-name "gtk_text_view_get_top_margin")
   (return-type "gint")
+)
+
+(define-method get_visible_rect
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_get_visible_rect")
+  (return-type "none")
+  (parameters
+    '("GdkRectangle*" "visible_rect")
+  )
 )
 
 (define-method get_wrap_mode
@@ -20269,6 +20707,19 @@
   (return-type "gboolean")
   (parameters
     '("const-GtkTextIter*" "iter")
+  )
+)
+
+(define-method window_to_buffer_coords
+  (of-object "GtkTextView")
+  (c-name "gtk_text_view_window_to_buffer_coords")
+  (return-type "none")
+  (parameters
+    '("GtkTextWindowType" "win")
+    '("gint" "window_x")
+    '("gint" "window_y")
+    '("int*" "buffer_x")
+    '("int*" "buffer_y")
   )
 )
 
@@ -20786,6 +21237,26 @@
   (return-type "GtkTreeSelectionFunc")
 )
 
+(define-method get_selected
+  (of-object "GtkTreeSelection")
+  (c-name "gtk_tree_selection_get_selected")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeModel**" "model")
+    '("GtkTreeIter*" "iter")
+  )
+)
+
+(define-method get_selected_rows
+  (of-object "GtkTreeSelection")
+  (c-name "gtk_tree_selection_get_selected_rows")
+  (return-type "GList*")
+  (caller-owns-return #t)
+  (parameters
+    '("GtkTreeModel**" "model")
+  )
+)
+
 (define-method get_tree_view
   (of-object "GtkTreeSelection")
   (c-name "gtk_tree_selection_get_tree_view")
@@ -20916,6 +21387,15 @@
 
 ;; GtkTreeStore
 
+(define-function gtk_tree_store_new
+  (c-name "gtk_tree_store_new")
+  (is-constructor-of "GtkTreeStore")
+  (return-type "GtkTreeStore*")
+  (parameters
+    '("gint" "n_columns")
+  )
+)
+
 (define-function gtk_tree_store_newv
   (c-name "gtk_tree_store_newv")
   (is-constructor-of "GtkTreeStore")
@@ -20926,10 +21406,53 @@
   )
 )
 
+(define-method append
+  (of-object "GtkTreeStore")
+  (c-name "gtk_tree_store_append")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "parent")
+  )
+)
+
 (define-method clear
   (of-object "GtkTreeStore")
   (c-name "gtk_tree_store_clear")
   (return-type "none")
+)
+
+(define-method insert
+  (of-object "GtkTreeStore")
+  (c-name "gtk_tree_store_insert")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "parent")
+    '("gint" "position")
+  )
+)
+
+(define-method insert_after
+  (of-object "GtkTreeStore")
+  (c-name "gtk_tree_store_insert_after")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "parent")
+    '("GtkTreeIter*" "sibling")
+  )
+)
+
+(define-method insert_before
+  (of-object "GtkTreeStore")
+  (c-name "gtk_tree_store_insert_before")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "parent")
+    '("GtkTreeIter*" "sibling")
+  )
 )
 
 (define-method is_ancestor
@@ -20966,7 +21489,7 @@
   (return-type "none")
   (parameters
     '("GtkTreeIter*" "iter")
-    '("GtkTreeIter*" "position")
+    '("GtkTreeIter*" "position" (null-ok))
   )
 )
 
@@ -20976,7 +21499,17 @@
   (return-type "none")
   (parameters
     '("GtkTreeIter*" "iter")
-    '("GtkTreeIter*" "position")
+    '("GtkTreeIter*" "position" (null-ok))
+  )
+)
+
+(define-method prepend
+  (of-object "GtkTreeStore")
+  (c-name "gtk_tree_store_prepend")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "parent")
   )
 )
 
@@ -20996,6 +21529,15 @@
   (parameters
     '("GtkTreeIter*" "parent")
     '("int*" "new_order")
+  )
+)
+
+(define-method set
+  (of-object "GtkTreeStore")
+  (c-name "gtk_tree_store_set")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
   )
 )
 
@@ -21161,6 +21703,28 @@
   (return-type "gboolean")
 )
 
+(define-method get_background_area
+  (of-object "GtkTreeView")
+  (c-name "gtk_tree_view_get_background_area")
+  (return-type "none")
+  (parameters
+    '("GtkTreePath*" "path")
+    '("GtkTreeViewColumn*" "column")
+    '("GdkRectangle*" "rect")
+  )
+)
+
+(define-method get_cell_area
+  (of-object "GtkTreeView")
+  (c-name "gtk_tree_view_get_cell_area")
+  (return-type "none")
+  (parameters
+    '("GtkTreePath*" "path")
+    '("GtkTreeViewColumn*" "column")
+    '("GdkRectangle*" "rect")
+  )
+)
+
 (define-method get_column
   (of-object "GtkTreeView")
   (c-name "gtk_tree_view_get_column")
@@ -21174,6 +21738,16 @@
   (of-object "GtkTreeView")
   (c-name "gtk_tree_view_get_columns")
   (return-type "GList*")
+)
+
+(define-method get_cursor
+  (of-object "GtkTreeView")
+  (c-name "gtk_tree_view_get_cursor")
+  (return-type "none")
+  (parameters
+    '("GtkTreePath**" "path")
+    '("GtkTreeViewColumn**" "focus_column")
+  )
 )
 
 (define-method get_enable_search
@@ -21248,6 +21822,20 @@
   (return-type "guint")
 )
 
+(define-method get_path_at_pos
+  (of-object "GtkTreeView")
+  (c-name "gtk_tree_view_get_path_at_pos")
+  (return-type "gboolean")
+  (parameters
+    '("gint" "x")
+    '("gint" "y")
+    '("GtkTreePath**" "path")
+    '("GtkTreeViewColumn**" "column")
+    '("int*" "cell_x")
+    '("int*" "cell_y")
+  )
+)
+
 (define-method get_reorderable
   (of-object "GtkTreeView")
   (c-name "gtk_tree_view_get_reorderable")
@@ -21302,6 +21890,29 @@
   (return-type "gint")
 )
 
+(define-method get_tooltip_context
+  (of-object "GtkTreeView")
+  (c-name "gtk_tree_view_get_tooltip_context")
+  (return-type "gboolean")
+  (parameters
+    '("gint" "x")
+    '("gint" "y")
+    '("gboolean" "keyboard_tip")
+    '("GtkTreeModel**" "model")
+    '("GtkTreePath**" "path")
+    '("GtkTreeIter*" "iter")
+  )
+)
+
+(define-method get_visible_rect
+  (of-object "GtkTreeView")
+  (c-name "gtk_tree_view_get_visible_rect")
+  (return-type "none")
+  (parameters
+    '("GdkRectangle*" "visible_rect")
+  )
+)
+
 (define-method insert_column
   (of-object "GtkTreeView")
   (c-name "gtk_tree_view_insert_column")
@@ -21309,6 +21920,17 @@
   (parameters
     '("GtkTreeViewColumn*" "column")
     '("gint" "position")
+  )
+)
+
+(define-method insert_column_with_attributes
+  (of-object "GtkTreeView")
+  (c-name "gtk_tree_view_insert_column_with_attributes")
+  (return-type "gint")
+  (parameters
+    '("gint" "position")
+    '("const-char*" "title")
+    '("GtkCellRenderer*" "cell")
   )
 )
 
@@ -21693,6 +22315,18 @@
   )
 )
 
+(define-method cell_get_size
+  (of-object "GtkTreeViewColumn")
+  (c-name "gtk_tree_view_column_cell_get_size")
+  (return-type "none")
+  (parameters
+    '("int*" "x_offset")
+    '("int*" "y_offset")
+    '("int*" "width")
+    '("int*" "height")
+  )
+)
+
 (define-method cell_is_visible
   (of-object "GtkTreeViewColumn")
   (c-name "gtk_tree_view_column_cell_is_visible")
@@ -21893,6 +22527,15 @@
   (return-type "none")
   (parameters
     '("float" "xalign")
+  )
+)
+
+(define-method set_attributes
+  (of-object "GtkTreeViewColumn")
+  (c-name "gtk_tree_view_column_set_attributes")
+  (return-type "none")
+  (parameters
+    '("GtkCellRenderer*" "cell_renderer")
   )
 )
 
@@ -22469,6 +23112,15 @@
   (of-object "GtkWidget")
   (c-name "gtk_widget_get_allocated_width")
   (return-type "gint")
+)
+
+(define-method get_allocation
+  (of-object "GtkWidget")
+  (c-name "gtk_widget_get_allocation")
+  (return-type "none")
+  (parameters
+    '("GtkAllocation*" "allocation")
+  )
 )
 
 (define-method get_ancestor
@@ -23417,6 +24069,19 @@
   )
 )
 
+(define-method translate_coordinates
+  (of-object "GtkWidget")
+  (c-name "gtk_widget_translate_coordinates")
+  (return-type "gboolean")
+  (parameters
+    '("GtkWidget*" "dest_widget")
+    '("double" "src_x")
+    '("double" "src_y")
+    '("double*" "dest_x")
+    '("double*" "dest_y")
+  )
+)
+
 (define-method trigger_tooltip_query
   (of-object "GtkWidget")
   (c-name "gtk_widget_trigger_tooltip_query")
@@ -23540,6 +24205,16 @@
   (of-object "GtkWindow")
   (c-name "gtk_window_get_decorated")
   (return-type "gboolean")
+)
+
+(define-method get_default_size
+  (of-object "GtkWindow")
+  (c-name "gtk_window_get_default_size")
+  (return-type "none")
+  (parameters
+    '("int*" "width")
+    '("int*" "height")
+  )
 )
 
 (define-method get_default_widget
@@ -24402,6 +25077,15 @@
   )
 )
 
+(define-method set_attributes
+  (of-object "GtkCellLayout")
+  (c-name "gtk_cell_layout_set_attributes")
+  (return-type "none")
+  (parameters
+    '("GtkCellRenderer*" "cell")
+  )
+)
+
 (define-method set_cell_data_func
   (of-object "GtkCellLayout")
   (c-name "gtk_cell_layout_set_cell_data_func")
@@ -24533,6 +25217,16 @@
   (return-type "gint")
 )
 
+(define-method get_selection_bounds
+  (of-object "GtkEditable")
+  (c-name "gtk_editable_get_selection_bounds")
+  (return-type "gboolean")
+  (parameters
+    '("int*" "start_pos")
+    '("int*" "end_pos")
+  )
+)
+
 (define-method get_text
   (of-object "GtkEditable")
   (c-name "gtk_editable_get_text")
@@ -24549,6 +25243,17 @@
   (of-object "GtkEditable")
   (c-name "gtk_editable_init_delegate")
   (return-type "none")
+)
+
+(define-method insert_text
+  (of-object "GtkEditable")
+  (c-name "gtk_editable_insert_text")
+  (return-type "none")
+  (parameters
+    '("const-char*" "text")
+    '("gint" "length")
+    '("int*" "position")
+  )
 )
 
 (define-method select_region
@@ -25406,6 +26111,35 @@
   (return-type "GtkTreeModelFlags")
 )
 
+(define-method get_iter
+  (of-object "GtkTreeModel")
+  (c-name "gtk_tree_model_get_iter")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreePath*" "path")
+  )
+)
+
+(define-method get_iter_first
+  (of-object "GtkTreeModel")
+  (c-name "gtk_tree_model_get_iter_first")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeIter*" "iter")
+  )
+)
+
+(define-method get_iter_from_string
+  (of-object "GtkTreeModel")
+  (c-name "gtk_tree_model_get_iter_from_string")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("const-char*" "path_string")
+  )
+)
+
 (define-method get_n_columns
   (of-object "GtkTreeModel")
   (c-name "gtk_tree_model_get_n_columns")
@@ -25441,6 +26175,27 @@
   )
 )
 
+(define-method get_value
+  (of-object "GtkTreeModel")
+  (c-name "gtk_tree_model_get_value")
+  (return-type "none")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("gint" "column")
+    '("GValue*" "value")
+  )
+)
+
+(define-method iter_children
+  (of-object "GtkTreeModel")
+  (c-name "gtk_tree_model_iter_children")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "parent")
+  )
+)
+
 (define-method iter_has_child
   (of-object "GtkTreeModel")
   (c-name "gtk_tree_model_iter_has_child")
@@ -25455,7 +26210,7 @@
   (c-name "gtk_tree_model_iter_n_children")
   (return-type "gint")
   (parameters
-    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "iter" (null-ok))
   )
 )
 
@@ -25465,6 +26220,27 @@
   (return-type "gboolean")
   (parameters
     '("GtkTreeIter*" "iter")
+  )
+)
+
+(define-method iter_nth_child
+  (of-object "GtkTreeModel")
+  (c-name "gtk_tree_model_iter_nth_child")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "parent" (null-ok))
+    '("gint" "n")
+  )
+)
+
+(define-method iter_parent
+  (of-object "GtkTreeModel")
+  (c-name "gtk_tree_model_iter_parent")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTreeIter*" "iter")
+    '("GtkTreeIter*" "child")
   )
 )
 
@@ -25547,6 +26323,16 @@
 )
 
 ;; GtkTreeSortable
+
+(define-method get_sort_column_id
+  (of-object "GtkTreeSortable")
+  (c-name "gtk_tree_sortable_get_sort_column_id")
+  (return-type "gboolean")
+  (parameters
+    '("int*" "sort_column_id")
+    '("GtkSortType*" "order")
+  )
+)
 
 (define-method has_default_sort_func
   (of-object "GtkTreeSortable")
@@ -26587,6 +27373,19 @@
   )
 )
 
+(define-method backward_search
+  (of-object "GtkTextIter")
+  (c-name "gtk_text_iter_backward_search")
+  (return-type "gboolean")
+  (parameters
+    '("const-char*" "str")
+    '("GtkTextSearchFlags" "flags")
+    '("GtkTextIter*" "match_start")
+    '("GtkTextIter*" "match_end")
+    '("const-GtkTextIter*" "limit" (null-ok))
+  )
+)
+
 (define-method backward_sentence_start
   (of-object "GtkTextIter")
   (c-name "gtk_text_iter_backward_sentence_start")
@@ -26794,6 +27593,19 @@
   (return-type "gboolean")
   (parameters
     '("gint" "count")
+  )
+)
+
+(define-method forward_search
+  (of-object "GtkTextIter")
+  (c-name "gtk_text_iter_forward_search")
+  (return-type "gboolean")
+  (parameters
+    '("const-char*" "str")
+    '("GtkTextSearchFlags" "flags")
+    '("GtkTextIter*" "match_start")
+    '("GtkTextIter*" "match_end")
+    '("const-GtkTextIter*" "limit" (null-ok))
   )
 )
 
@@ -27280,6 +28092,12 @@
   (of-object "GtkTreePath")
   (c-name "gtk_tree_path_get_depth")
   (return-type "gint")
+)
+
+(define-method get_indices
+  (of-object "GtkTreePath")
+  (c-name "gtk_tree_path_get_indices")
+  (return-type "int*")
 )
 
 (define-method is_ancestor

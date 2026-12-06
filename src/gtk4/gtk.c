@@ -62,7 +62,50 @@
 extern int nsp_graphic_new(GtkWidget *win,GtkWidget *box, int v2,int *wdim,int *wpdim,double *viewport_pos,int *wpos);
 extern int nsp_graphic_new_gl(GtkWidget *win,GtkWidget *box, int v2,int *wdim,int *wpdim,double *viewport_pos,int *wpos);
 
-#line 66 "gtk.c"
+static gint nspgtk_tree_sortable_sort_cb(GtkTreeModel *model, GtkTreeIter *iter1,
+					 GtkTreeIter *iter2, gpointer user_data);
+
+/* gtk4: drag targets of tree and icon views as GdkContentFormats, the
+ * items of @list are mime types or lists whose first element is a mime
+ * type (gtk3 target entries list(target,flags,info)); GTK_TREE_MODEL_ROW
+ * is the gtk4 GtkTreeRowData type.
+ */
+
+static GdkContentFormats *nsp_gtk_content_formats_from_list(Stack stack,NspList *list)
+{
+  GdkContentFormatsBuilder *builder = gdk_content_formats_builder_new();
+  Cell *cloc = list->first;
+  int i = 1;
+  while ( cloc != NULLCELL)
+    {
+      NspObject *O = cloc->O;
+      if ( O != NULLOBJ )
+	{
+	  if ( IsList(O) && ((NspList *) O)->first != NULLCELL ) O = ((NspList *) O)->first->O;
+	  if ( O == NULLOBJ || ! IsSMat(O) || ((NspSMatrix *) O)->mn != 1 )
+	    {
+	      Scierror("%s: list item %d should be a string or a list(string,...)\n",NspFname(stack),i);
+	      gdk_content_formats_unref(gdk_content_formats_builder_free_to_formats(builder));
+	      return NULL;
+	    }
+	  if ( strcmp(((NspSMatrix *) O)->S[0],"GTK_TREE_MODEL_ROW") == 0 )
+	    gdk_content_formats_builder_add_gtype(builder,GTK_TYPE_TREE_ROW_DATA);
+	  else
+	    gdk_content_formats_builder_add_mime_type(builder,((NspSMatrix *) O)->S[0]);
+	}
+      cloc = cloc->next;
+      i++;
+    }
+  return gdk_content_formats_builder_free_to_formats(builder);
+}
+
+static void
+nspgtk_cell_data_func_marshal (GtkTreeViewColumn *tree_column,
+			       GtkCellRenderer *cell,
+			       GtkTreeModel *tree_model,
+			       GtkTreeIter *iter, gpointer data);
+
+#line 109 "gtk.c"
 /* ---------- types from other modules ---------- */
 #include <nsp/gtk/gactiongroup.h>
 #include <nsp/gtk/gactionmap.h>
@@ -3980,6 +4023,44 @@ static int _wrap_gtk_text_iter_backward_lines(NspGtkTextIter *self,Stack stack,i
   return 1;
 }
 
+#line 2818 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_iter_backward_search(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* static char *kwlist[] = { "str", "flags", "limit", NULL };*/
+  gchar *str;
+  NspObject *nsp_limit = NULL;
+  GtkTextIter match_start, match_end, *limit = NULL;
+  GtkTextSearchFlags flags;
+
+  CheckRhs(2,3);
+  if ( rhs == 2 )
+    {
+      int_types T2[] = { string,s_int,obj, t_end} ;
+      if (GetArgs(stack,rhs,opt,T2, &str, &flags) == FAIL) return RET_BUG;;
+    }
+  else
+    {
+      int_types T3[] = { string,s_int, t_end} ;
+      if (GetArgs(stack,rhs,opt,T3, &str, &flags, &nsp_limit)     == FAIL) return RET_BUG;;
+      if (nspg_boxed_check(nsp_limit, GTK_TYPE_TEXT_ITER))
+	limit = nspg_boxed_get(nsp_limit, GtkTextIter);
+    }
+  if (gtk_text_iter_backward_search(nspg_boxed_get(self, GtkTextIter), str,
+				    flags, &match_start, &match_end, limit))
+    {
+      NspObject *ret;
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &match_start,TRUE, TRUE, NULL))== NULL) return RET_BUG;
+      MoveObj(stack,1,ret);
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &match_end,TRUE, TRUE, NULL))== NULL) return RET_BUG;
+      MoveObj(stack,2,ret);
+      return 2;
+    }
+  return 0;
+}
+#line 4062 "gtk.c"
+
+
 static int _wrap_gtk_text_iter_backward_sentence_start(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -4114,18 +4195,14 @@ static int _wrap_gtk_text_iter_compare(NspGtkTextIter *self,Stack stack,int rhs,
   return 1;
 }
 
-static int _wrap_gtk_text_iter_copy(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
+#line 2634 "codegen-4.0/gtk.override"
+static NspObject *
+_wrap_gtk_text_iter_copy(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GtkTextIter *ret;
-  NspObject *nsp_ret;
-  CheckRhs(0,0);
-  ret =gtk_text_iter_copy(NSP_GBOXED_GET(self, GtkTextIter));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, ret, FALSE, TRUE,
-                                             (NspTypeBase *) nsp_type_gtktextiter))== NULL)
-    return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
+  return (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, nspg_boxed_get(self, GtkTextIter), TRUE, TRUE,NULL);
 }
+#line 4205 "gtk.c"
+
 
 static int _wrap_gtk_text_iter_editable(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -4262,6 +4339,44 @@ static int _wrap_gtk_text_iter_forward_lines(NspGtkTextIter *self,Stack stack,in
   return 1;
 }
 
+#line 2782 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_iter_forward_search(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* static char *kwlist[] = { "str", "flags", "limit", NULL };*/
+  gchar *str;
+  NspObject *nsp_limit = NULLOBJ;
+  GtkTextIter match_start, match_end, *limit = NULL;
+  GtkTextSearchFlags flags;
+
+  CheckRhs(2,3);
+  if ( rhs == 2 )
+    {
+      int_types T2[] = { string,s_int,obj, t_end} ;
+      if (GetArgs(stack,rhs,opt,T2, &str, &flags) == FAIL) return RET_BUG;;
+    }
+  else
+    {
+      int_types T3[] = { string,s_int, t_end} ;
+      if (GetArgs(stack,rhs,opt,T3, &str, &flags, &nsp_limit)     == FAIL) return RET_BUG;;
+      if (nspg_boxed_check(nsp_limit, GTK_TYPE_TEXT_ITER))
+	limit = nspg_boxed_get(nsp_limit, GtkTextIter);
+    }
+  if (gtk_text_iter_forward_search(nspg_boxed_get(self, GtkTextIter), str,
+				   flags, &match_start, &match_end, limit))
+    {
+      NspObject *ret;
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &match_start,TRUE, TRUE, NULL))== NULL) return RET_BUG;
+      MoveObj(stack,1,ret);
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &match_end,TRUE, TRUE, NULL))== NULL) return RET_BUG;
+      MoveObj(stack,2,ret);
+      return 2;
+    }
+  return 0;
+}
+#line 4378 "gtk.c"
+
+
 static int _wrap_gtk_text_iter_forward_sentence_end(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -4384,13 +4499,6 @@ static int _wrap_gtk_text_iter_forward_word_ends(NspGtkTextIter *self,Stack stac
   return 1;
 }
 
-static int _wrap_gtk_text_iter_free(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
-{
-  CheckRhs(0,0);
-  gtk_text_iter_free(NSP_GBOXED_GET(self, GtkTextIter));
-  return 0;
-}
-
 static int _wrap_gtk_text_iter_get_buffer(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
 {
   GtkTextBuffer *ret;
@@ -4482,15 +4590,17 @@ static int _wrap_gtk_text_iter_get_line_offset(NspGtkTextIter *self,Stack stack,
   return 1;
 }
 
-static int _wrap_gtk_text_iter_get_marks(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
-{
-  GSList *ret, *tmp;
-  NspList *nsp_list;
-  CheckRhs(0,0);
-  ret =gtk_text_iter_get_marks(NSP_GBOXED_GET(self, GtkTextIter));
-  NSP_LIST_FROM_GLIST(ret,nspgobject_new("lel",(GObject *)tmp->data),g_slist_free);
+#line 2744 "codegen-4.0/gtk.override"
 
+static int _wrap_gtk_text_iter_get_marks(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GSList *list, *tmp;
+  NspList *nsp_list;
+  list = gtk_text_iter_get_marks(nspg_boxed_get(self, GtkTextIter));
+  NSP_LIST_FROM_GLIST(list,nspgobject_new("lel",(GObject *)tmp->data),g_slist_free);
 }
+#line 4603 "gtk.c"
+
 
 static int _wrap_gtk_text_iter_get_offset(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -4513,65 +4623,92 @@ static int _wrap_gtk_text_iter_get_paintable(NspGtkTextIter *self,Stack stack,in
   return 1;
 }
 
-static int _wrap_gtk_text_iter_get_slice(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
+#line 2641 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_iter_get_slice(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj, t_end};
-  GtkTextIter *end = NULL;
-  NspObject *nsp_end = NULL;
-  gchar *ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_end) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_end, GTK_TYPE_TEXT_ITER))
-      end = nspg_boxed_get(nsp_end, GtkTextIter);
-  else {
-      Scierror( "Error: end should be a GtkTextIter\n");
-      return RET_BUG;
+  /* static char *kwlist[] = { "end", NULL };*/
+  int_types T[] = {obj, t_end} ;
+  NspObject *g_end;
+  gchar *text;
+
+  if (GetArgs(stack,rhs,opt,T, &g_end)  == FAIL) return RET_BUG;
+  if (!nspg_boxed_check(g_end, GTK_TYPE_TEXT_ITER)) {
+    Scierror( "end must be a GtkTextIter");
+    return RET_BUG;
   }
-  ret =gtk_text_iter_get_slice(NSP_GBOXED_GET(self, GtkTextIter),end);
-  if ( nsp_move_string(stack,1,(ret) ? ret: "",-1)== FAIL) return RET_BUG;
-  g_free(ret);
+  text = gtk_text_iter_get_slice(nspg_boxed_get(self, GtkTextIter),
+				 nspg_boxed_get(g_end, GtkTextIter));
+  if ( nsp_move_string(stack,1,(gchar *) text,-1)== FAIL)
+    {
+      g_free(text);
+      return RET_BUG;
+    }
+  g_free(text);
   return 1;
 }
+#line 4651 "gtk.c"
 
-static int _wrap_gtk_text_iter_get_tags(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
+
+#line 2771 "codegen-4.0/gtk.override"
+
+static int 
+_wrap_gtk_text_iter_get_tags(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GSList *ret, *tmp;
+  GSList *list, *tmp;
   NspList *nsp_list;
-  CheckRhs(0,0);
-  ret =gtk_text_iter_get_tags(NSP_GBOXED_GET(self, GtkTextIter));
-  NSP_LIST_FROM_GLIST(ret,nspgobject_new("lel",(GObject *)tmp->data),g_slist_free);
-
+  list = gtk_text_iter_get_tags(nspg_boxed_get(self, GtkTextIter));
+  NSP_LIST_FROM_GLIST(list,nspgobject_new("lel",(GObject *)tmp->data),g_slist_free);
 }
+#line 4664 "gtk.c"
 
-static int _wrap_gtk_text_iter_get_text(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
+
+#line 2666 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_iter_get_text(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj, t_end};
-  GtkTextIter *end = NULL;
-  NspObject *nsp_end = NULL;
-  gchar *ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_end) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_end, GTK_TYPE_TEXT_ITER))
-      end = nspg_boxed_get(nsp_end, GtkTextIter);
-  else {
-      Scierror( "Error: end should be a GtkTextIter\n");
-      return RET_BUG;
+  /* static char *kwlist[] = { "end", NULL };*/
+  int_types T[] = {obj, t_end} ;
+  NspObject *end;
+  gchar *text;
+
+  if (GetArgs(stack,rhs,opt,T, &end) == FAIL) return RET_BUG;;
+  if (!nspg_boxed_check(end, GTK_TYPE_TEXT_ITER)) {
+    Scierror( "end must be a GtkTextIter");
+    return RET_BUG;
   }
-  ret =gtk_text_iter_get_text(NSP_GBOXED_GET(self, GtkTextIter),end);
-  if ( nsp_move_string(stack,1,(ret) ? ret: "",-1)== FAIL) return RET_BUG;
-  g_free(ret);
+  text = gtk_text_iter_get_text(nspg_boxed_get(self, GtkTextIter),
+				nspg_boxed_get(end, GtkTextIter));
+  if ( nsp_move_string(stack,1,(gchar *) text,-1)== FAIL)
+    {
+      g_free(text);
+      return RET_BUG;
+    }
+  g_free(text);
   return 1;
 }
 
-static int _wrap_gtk_text_iter_get_toggled_tags(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
+#line 4692 "gtk.c"
+
+
+#line 2754 "codegen-4.0/gtk.override"
+
+static int
+_wrap_gtk_text_iter_get_toggled_tags(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {s_bool, t_end};
+  int_types T[] = {s_int, t_end} ;
+  /* static char *kwlist[] = { "toggled_on", NULL };*/
   int toggled_on;
-  GSList *ret, *tmp;
+  GSList *list, *tmp;
   NspList *nsp_list;
-  if ( GetArgs(stack,rhs,opt,T,&toggled_on) == FAIL) return RET_BUG;
-  ret =gtk_text_iter_get_toggled_tags(NSP_GBOXED_GET(self, GtkTextIter),toggled_on);
-  NSP_LIST_FROM_GLIST(ret,nspgobject_new("lel",(GObject *)tmp->data),g_slist_free);
 
+  if (GetArgs(stack,rhs,opt,T,&toggled_on) == FAIL) return RET_BUG;;
+  list = gtk_text_iter_get_toggled_tags(nspg_boxed_get(self, GtkTextIter), toggled_on);
+
+  NSP_LIST_FROM_GLIST(list,nspgobject_new("lel",(GObject *)tmp->data),g_slist_free);
 }
+#line 4711 "gtk.c"
+
 
 static int _wrap_gtk_text_iter_get_visible_line_index(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -4591,43 +4728,61 @@ static int _wrap_gtk_text_iter_get_visible_line_offset(NspGtkTextIter *self,Stac
   return 1;
 }
 
-static int _wrap_gtk_text_iter_get_visible_slice(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
+#line 2692 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_iter_get_visible_slice(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj, t_end};
-  GtkTextIter *end = NULL;
-  NspObject *nsp_end = NULL;
-  gchar *ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_end) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_end, GTK_TYPE_TEXT_ITER))
-      end = nspg_boxed_get(nsp_end, GtkTextIter);
-  else {
-      Scierror( "Error: end should be a GtkTextIter\n");
-      return RET_BUG;
-  }
-  ret =gtk_text_iter_get_visible_slice(NSP_GBOXED_GET(self, GtkTextIter),end);
-  if ( nsp_move_string(stack,1,(ret) ? ret: "",-1)== FAIL) return RET_BUG;
-  g_free(ret);
-  return 1;
-}
+  /* static char *kwlist[] = { "end", NULL };*/
+  int_types T[] = {obj, t_end} ;
 
-static int _wrap_gtk_text_iter_get_visible_text(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {obj, t_end};
-  GtkTextIter *end = NULL;
-  NspObject *nsp_end = NULL;
-  gchar *ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_end) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_end, GTK_TYPE_TEXT_ITER))
-      end = nspg_boxed_get(nsp_end, GtkTextIter);
-  else {
-      Scierror( "Error: end should be a GtkTextIter\n");
-      return RET_BUG;
+  NspObject *end;
+  gchar *text;
+
+  if (GetArgs(stack,rhs,opt,T,&end)  == FAIL) return RET_BUG;;
+  if (!nspg_boxed_check(end, GTK_TYPE_TEXT_ITER)) {
+    Scierror( "end must be a GtkTextIter");
+    return RET_BUG;
   }
-  ret =gtk_text_iter_get_visible_text(NSP_GBOXED_GET(self, GtkTextIter),end);
-  if ( nsp_move_string(stack,1,(ret) ? ret: "",-1)== FAIL) return RET_BUG;
-  g_free(ret);
+  text = gtk_text_iter_get_visible_slice(nspg_boxed_get(self, GtkTextIter),
+					 nspg_boxed_get(end, GtkTextIter));
+  if ( nsp_move_string(stack,1,(gchar *) text,-1)== FAIL)
+    {
+      g_free(text);
+      return RET_BUG;
+    }
+  g_free(text);
   return 1;
 }
+#line 4757 "gtk.c"
+
+
+#line 2718 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_iter_get_visible_text(NspGBoxed *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* static char *kwlist[] = { "end", NULL };*/
+  int_types T[] = { t_end} ;
+  NspObject *end;
+  gchar *text;
+
+  if (GetArgs(stack,rhs,opt,T,&end)  == FAIL) return RET_BUG;
+  if (!nspg_boxed_check(end, GTK_TYPE_TEXT_ITER)) {
+    Scierror( "end must be a GtkTextIter");
+    return RET_BUG;
+  }
+  text = gtk_text_iter_get_visible_text(nspg_boxed_get(self, GtkTextIter),
+					nspg_boxed_get(end, GtkTextIter));
+  if ( nsp_move_string(stack,1,(gchar *) text,-1)== FAIL)
+    {
+      g_free(text);
+      return RET_BUG;
+    }
+  g_free(text);
+  return 1;
+
+}
+#line 4785 "gtk.c"
+
 
 static int _wrap_gtk_text_iter_has_tag(NspGtkTextIter *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -4848,6 +5003,7 @@ static NspMethods gtktextiter_methods[] = {
   {"backward_cursor_positions",(nsp_method *) _wrap_gtk_text_iter_backward_cursor_positions},
   {"backward_line",(nsp_method *) _wrap_gtk_text_iter_backward_line},
   {"backward_lines",(nsp_method *) _wrap_gtk_text_iter_backward_lines},
+  {"backward_search",(nsp_method *) _wrap_gtk_text_iter_backward_search},
   {"backward_sentence_start",(nsp_method *) _wrap_gtk_text_iter_backward_sentence_start},
   {"backward_sentence_starts",(nsp_method *) _wrap_gtk_text_iter_backward_sentence_starts},
   {"backward_to_tag_toggle",(nsp_method *) _wrap_gtk_text_iter_backward_to_tag_toggle},
@@ -4874,6 +5030,7 @@ static NspMethods gtktextiter_methods[] = {
   {"forward_cursor_positions",(nsp_method *) _wrap_gtk_text_iter_forward_cursor_positions},
   {"forward_line",(nsp_method *) _wrap_gtk_text_iter_forward_line},
   {"forward_lines",(nsp_method *) _wrap_gtk_text_iter_forward_lines},
+  {"forward_search",(nsp_method *) _wrap_gtk_text_iter_forward_search},
   {"forward_sentence_end",(nsp_method *) _wrap_gtk_text_iter_forward_sentence_end},
   {"forward_sentence_ends",(nsp_method *) _wrap_gtk_text_iter_forward_sentence_ends},
   {"forward_to_end",(nsp_method *) _wrap_gtk_text_iter_forward_to_end},
@@ -4887,7 +5044,6 @@ static NspMethods gtktextiter_methods[] = {
   {"forward_visible_word_ends",(nsp_method *) _wrap_gtk_text_iter_forward_visible_word_ends},
   {"forward_word_end",(nsp_method *) _wrap_gtk_text_iter_forward_word_end},
   {"forward_word_ends",(nsp_method *) _wrap_gtk_text_iter_forward_word_ends},
-  {"free",(nsp_method *) _wrap_gtk_text_iter_free},
   {"get_buffer",(nsp_method *) _wrap_gtk_text_iter_get_buffer},
   {"get_bytes_in_line",(nsp_method *) _wrap_gtk_text_iter_get_bytes_in_line},
   {"get_char",(nsp_method *) _wrap_gtk_text_iter_get_char},
@@ -5355,22 +5511,6 @@ NspGtkTreePath *gtktreepath_copy(NspGtkTreePath *self)
  * Methods
  *-------------------------------------------*/
 static int
-_wrap_gtk_tree_path_new_from_string (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *path;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&path) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_tree_path_new_from_string(path))== NULL) return RET_BUG;
-
-  nsp_type_gtktreepath = new_type_gtktreepath(T_BASE);
-  nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_PATH, ret,TRUE,TRUE,(NspTypeBase *) nsp_type_gtktreepath);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
 _wrap_gtk_tree_path_new_from_indicesv (Stack stack, int rhs, int opt, int lhs)
 {
   int_types T[] = {s_int,s_int, t_end};
@@ -5386,33 +5526,65 @@ _wrap_gtk_tree_path_new_from_indicesv (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
+#line 146 "codegen-4.0/gtk.override"
 static int
-_wrap_gtk_tree_path_new_first (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_tree_path_new(Stack stack, int rhs, int opt, int lhs)
 {
   GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_tree_path_new_first())== NULL) return RET_BUG;
-
+  CheckRhs(1,1);
+  if ((ret = (GObject *)nsp_gtk_tree_path_from_nspobject(NthObj(1)))== NULL)
+    {
+      Scierror("Error: enable to create a GtkTreePath\n");
+      return RET_BUG;
+    }
   nsp_type_gtktreepath = new_type_gtktreepath(T_BASE);
-  nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_PATH, ret,TRUE,TRUE,(NspTypeBase *) nsp_type_gtktreepath);
-  if ( nsp_ret == NULL) return RET_BUG;
+  /* no need to copy ret here */
+  nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_PATH, ret,FALSE,TRUE,(NspTypeBase *) nsp_type_gtktreepath );
+   if ( nsp_ret == NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
 
-static int
-_wrap_gtk_tree_path_new (Stack stack, int rhs, int opt, int lhs)
+NspObject *nsp_gtk_tree_path_to_nspobject(GtkTreePath *path)
 {
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_tree_path_new())== NULL) return RET_BUG;
-
-  nsp_type_gtktreepath = new_type_gtktreepath(T_BASE);
-  nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_PATH, ret,TRUE,TRUE,(NspTypeBase *) nsp_type_gtktreepath);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
+  gint len, i, *indices;
+  NspObject *ret;
+  len = gtk_tree_path_get_depth(path);
+  indices = gtk_tree_path_get_indices(path);
+  if ((ret = (NspObject *) nsp_matrix_create(NVOID,'r',1,len))== NULL) return NULL;
+  for (i = 0; i < len; i++) ((NspMatrix *) ret)->R[i]= indices[i];
+  return ret;
 }
+
+GtkTreePath *nsp_gtk_tree_path_from_nspobject(NspObject *object)
+{
+  GtkTreePath *path;
+  /* Follow pointer **/
+  HOBJ_GET_OBJECT(object,NULL);
+
+  if ( IsGtkTreePath(object) )
+    {
+      return g_boxed_copy(GTK_TYPE_TREE_PATH,nspg_boxed_get(object,GtkTreePath));
+    }
+
+  if ( IsString(object))
+    {
+      path = gtk_tree_path_new_from_string(((NspSMatrix *) object)->S[0]);
+      return path;
+    }
+  else if (IsMat(object) && ((NspMatrix *) object)->rc_type == 'r')
+    {
+      int i;
+      NspMatrix *M = (NspMatrix *) object;
+      M= Mat2double (M);
+      path = gtk_tree_path_new();
+      for (i = 0; i < M->mn; i++)  gtk_tree_path_append_index(path,(gint) M->R[i]);
+      return path;
+    }
+  return NULL;
+}
+#line 5587 "gtk.c"
+
 
 static int _wrap_gtk_tree_path_append_index(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -5441,30 +5613,10 @@ static int _wrap_gtk_tree_path_compare(NspGtkTreePath *self,Stack stack,int rhs,
   return 1;
 }
 
-static int _wrap_gtk_tree_path_copy(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
-{
-  GtkTreePath *ret;
-  NspObject *nsp_ret;
-  CheckRhs(0,0);
-  ret =gtk_tree_path_copy(NSP_GBOXED_GET(self, GtkTreePath));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_PATH, ret, FALSE, TRUE,
-                                             (NspTypeBase *) nsp_type_gtktreepath))== NULL)
-    return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
 static int _wrap_gtk_tree_path_down(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
 {
   CheckRhs(0,0);
   gtk_tree_path_down(NSP_GBOXED_GET(self, GtkTreePath));
-  return 0;
-}
-
-static int _wrap_gtk_tree_path_free(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
-{
-  CheckRhs(0,0);
-  gtk_tree_path_free(NSP_GBOXED_GET(self, GtkTreePath));
   return 0;
 }
 
@@ -5476,6 +5628,20 @@ static int _wrap_gtk_tree_path_get_depth(NspGtkTreePath *self,Stack stack,int rh
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 4052 "codegen-4.0/gtk.override"
+
+static int
+_wrap_gtk_tree_path_get_indices(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreePath *path = NSP_GBOXED_GET(self, GtkTreePath);
+  NspObject *ret;
+  if ((ret = nsp_gtk_tree_path_to_nspobject(path))== NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 5644 "gtk.c"
+
 
 static int _wrap_gtk_tree_path_is_ancestor(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -5560,10 +5726,9 @@ static int _wrap_gtk_tree_path_up(NspGtkTreePath *self,Stack stack,int rhs,int o
 static NspMethods gtktreepath_methods[] = {
   {"append_index",(nsp_method *) _wrap_gtk_tree_path_append_index},
   {"compare",(nsp_method *) _wrap_gtk_tree_path_compare},
-  {"copy",(nsp_method *) _wrap_gtk_tree_path_copy},
   {"down",(nsp_method *) _wrap_gtk_tree_path_down},
-  {"free",(nsp_method *) _wrap_gtk_tree_path_free},
   {"get_depth",(nsp_method *) _wrap_gtk_tree_path_get_depth},
+  {"get_indices",(nsp_method *) _wrap_gtk_tree_path_get_indices},
   {"is_ancestor",(nsp_method *) _wrap_gtk_tree_path_is_ancestor},
   {"is_descendant",(nsp_method *) _wrap_gtk_tree_path_is_descendant},
   {"next",(nsp_method *) _wrap_gtk_tree_path_next},
@@ -8315,6 +8480,118 @@ static int _wrap_gtk_cell_layout_reorder(NspGtkCellLayout *self,Stack stack,int 
   return 0;
 }
 
+#line 3622 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_cell_layout_set_attributes(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspHash *h =NULL;
+  GtkCellRenderer *cell;
+  NspGtkCellRenderer *nsp_cell;
+  gint i = 0;
+
+  CheckRhs(2,2) ;
+  if ((nsp_cell = GetGtkCellRenderer(stack,1)) == NULL) return RET_BUG;
+  cell = GTK_CELL_RENDERER(nspgobject_get(nsp_cell));
+  if ((h = GetHash(stack,2)) == NULL) return RET_BUG;
+  gtk_cell_layout_clear_attributes(GTK_CELL_LAYOUT(self->obj),cell);
+
+  for ( i =0 ; i < h->hsize ; i++)
+    {
+      Hash_Entry *loc = ((Hash_Entry *) h->htable) + i;
+      if ( loc->used )
+	{
+	  if ( IsMat(loc->data)
+	       && (((NspMatrix *) loc->data)->mn == 1)
+	       && (((NspMatrix *) loc->data)->rc_type == 'r' ))
+	    gtk_cell_layout_add_attribute(GTK_CELL_LAYOUT(self->obj), cell,nsp_object_get_name(loc->data),
+					  ((NspMatrix *) loc->data)->R[0]);
+	  else
+	    {
+	      Scierror("%s: attribute %s should be a real scalar\n",NspFname(stack),nsp_object_get_name(loc->data));
+	      return RET_BUG;
+	    }
+	}
+    }
+  return 0;
+}
+
+#line 8519 "gtk.c"
+
+
+#line 3658 "codegen-4.0/gtk.override"
+
+static void
+nspgtk_cell_layout_data_func_marshal (GtkCellLayout *tree_column,
+				      GtkCellRenderer *cell,
+				      GtkTreeModel *tree_model,
+				      GtkTreeIter *iter, gpointer data)
+{
+  NspObject *args[5], *nsp_ret;
+  NspGtkCustomNotify *cunote = data;
+  int nret = 0,nargs = 4;
+  /* gboolean ret = FALSE; */
+
+  g_assert (cunote->func);
+
+  nspg_block_threads();
+
+  args[0] =  (NspObject *) gobject_create("tree_column",(GObject *)tree_column,(NspTypeBase *) nsp_type_gtktreeviewcolumn );
+  args[1] = (NspObject *) gobject_create("cell",(GObject *) cell, (NspTypeBase *) nsp_type_gtkcellrenderer);
+  args[2] =  (NspObject *) gobject_create("model",(GObject *)tree_model,(NspTypeBase *) nsp_type_gtktreemodel );
+  args[3] =  (NspObject *) gboxed_create("iter",GTK_TYPE_TREE_ITER, iter,TRUE, TRUE,(NspTypeBase *)nsp_type_gtktreeiter);
+
+  if ( args[0]== NULL ||args[1]== NULL ||args[2]== NULL||args[3]== NULL ) goto end;
+  if (cunote->data)
+    {
+      args[4]= cunote->data;
+      nargs= 5;
+    }
+  if ( nsp_gtk_eval_function((NspPList *)cunote->func ,args,nargs,&nsp_ret,&nret)== FAIL)
+    goto end;
+
+  if (nret ==1 && IsBMat(nsp_ret) && ((NspBMatrix *) nsp_ret)->mn==1 )
+    {
+      /* ret =  ((NspBMatrix *) nsp_ret)->B[0]; */
+    }
+  nspg_unblock_threads();
+ end:
+  {
+    nspg_unblock_threads();
+  }
+}
+
+static int
+_wrap_gtk_cell_layout_set_cell_data_func (NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *nsp_func, *nsp_arg = NULL;
+  GtkCellRenderer *cell;
+  NspGtkCellRenderer *nsp_cell;
+  NspGtkCustomNotify *cunote;
+  CheckRhs(2,3);
+  if ((nsp_cell = GetGtkCellRenderer(stack,1)) == NULL) return RET_BUG;
+  cell = GTK_CELL_RENDERER(nspgobject_get(nsp_cell));
+  if (( nsp_func = (NspObject *) GetNspPListCopy(stack,2)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(nsp_func,"tree_foreach")== FAIL)) return RET_BUG;
+  /* extra arguments **/
+  if ( rhs == 3 )
+    {
+      if (( nsp_arg = (NspObject *) GetListCopy(stack,3)) == NULL ) return RET_BUG;
+      if ((nsp_object_set_name(nsp_arg,"m")== FAIL)) return RET_BUG;
+    }
+  cunote = g_new(NspGtkCustomNotify, 1);
+  cunote->func = nsp_func;
+  cunote->data = nsp_arg;
+
+  gtk_cell_layout_set_cell_data_func (GTK_CELL_LAYOUT (self->obj), cell,
+				    nspgtk_cell_layout_data_func_marshal,
+				    cunote,
+				    nspgtk_custom_destroy_notify);
+  return 0;
+}
+
+#line 8593 "gtk.c"
+
+
 static NspMethods gtkcelllayout_methods[] = {
   {"add_attribute",(nsp_method *) _wrap_gtk_cell_layout_add_attribute},
   {"clear",(nsp_method *) _wrap_gtk_cell_layout_clear},
@@ -8324,6 +8601,8 @@ static NspMethods gtkcelllayout_methods[] = {
   {"pack_end",(nsp_method *) _wrap_gtk_cell_layout_pack_end},
   {"pack_start",(nsp_method *) _wrap_gtk_cell_layout_pack_start},
   {"reorder",(nsp_method *) _wrap_gtk_cell_layout_reorder},
+  {"set_attributes",(nsp_method *) _wrap_gtk_cell_layout_set_attributes},
+  {"set_cell_data_func",(nsp_method *) _wrap_gtk_cell_layout_set_cell_data_func},
   { NULL, NULL}
 };
 
@@ -9092,6 +9371,21 @@ static int _wrap_gtk_editable_get_position(NspGtkEditable *self,Stack stack,int 
   return 1;
 }
 
+#line 2224 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_editable_get_selection_bounds(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int start=0, end=0;   /* n= 0; */
+  CheckRhs(0,0);
+  CheckLhs(0,1);
+  gtk_editable_get_selection_bounds(GTK_EDITABLE(self->obj), &start, &end);
+  if ( nsp_move_doubles(stack,1,1,2,(double) start,(double) end) == FAIL) return RET_BUG;
+  return 1;
+}
+
+#line 9387 "gtk.c"
+
+
 static int _wrap_gtk_editable_get_text(NspGtkEditable *self,Stack stack,int rhs,int opt,int lhs)
 {
   const gchar *ret;
@@ -9116,6 +9410,27 @@ static int _wrap_gtk_editable_init_delegate(NspGtkEditable *self,Stack stack,int
     gtk_editable_init_delegate(GTK_EDITABLE(self->obj));
   return 0;
 }
+
+#line 2205 "codegen-4.0/gtk.override"
+
+static int _wrap_gtk_editable_insert_text(NspGtkEditable *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string,new_opts,t_end};
+  nsp_option opts[] = {
+    {"position",s_int,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1}};
+  char *new_text;
+  int new_text_length;
+  int position = 0;
+
+  if ( GetArgs(stack,rhs,opt,T, &new_text, opts, &position) == FAIL) return RET_BUG;
+  new_text_length= strlen(new_text);
+  gtk_editable_insert_text(GTK_EDITABLE(self->obj), new_text,new_text_length , &position);
+  if ( nsp_move_double(stack,1,(double)position) == FAIL) return RET_BUG;
+  return 1;
+}
+#line 9433 "gtk.c"
+
 
 static int _wrap_gtk_editable_select_region(NspGtkEditable *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -9201,9 +9516,11 @@ static NspMethods gtkeditable_methods[] = {
   {"get_enable_undo",(nsp_method *) _wrap_gtk_editable_get_enable_undo},
   {"get_max_width_chars",(nsp_method *) _wrap_gtk_editable_get_max_width_chars},
   {"get_position",(nsp_method *) _wrap_gtk_editable_get_position},
+  {"get_selection_bounds",(nsp_method *) _wrap_gtk_editable_get_selection_bounds},
   {"get_text",(nsp_method *) _wrap_gtk_editable_get_text},
   {"get_width_chars",(nsp_method *) _wrap_gtk_editable_get_width_chars},
   {"init_delegate",(nsp_method *) _wrap_gtk_editable_init_delegate},
+  {"insert_text",(nsp_method *) _wrap_gtk_editable_insert_text},
   {"select_region",(nsp_method *) _wrap_gtk_editable_select_region},
   {"set_alignment",(nsp_method *) _wrap_gtk_editable_set_alignment},
   {"set_editable",(nsp_method *) _wrap_gtk_editable_set_editable},
@@ -13260,15 +13577,93 @@ static int _wrap_gtk_tree_model_filter_new(NspGtkTreeModel *self,Stack stack,int
   return 1;
 }
 
+#line 1137 "codegen-4.0/gtk.override"
+
+static gboolean
+nspgtk_tree_foreach_marshal(GtkTreeModel *model, GtkTreePath *path, GtkTreeIter *iter,  gpointer data)
+{
+  NspObject *args[4];
+  NspGtkCustomNotify *cunote = data;
+  NspObject *nsp_ret;
+  int nret = 0,nargs = 3;
+  gboolean ret = FALSE;
+
+  nspg_block_threads();
+  /* Il faut ici proteger les args avec des noms et
+   * éviter de les construire a chaque itération .... XXXXXX
+   */
+
+  args[0] = (NspObject *) gobject_create("model",(GObject *)model,(NspTypeBase *) nsp_type_gtktreemodel );
+  args[1] = (NspObject *) gboxed_create("path",GTK_TYPE_TREE_PATH,path,TRUE,TRUE,(NspTypeBase *) nsp_type_gtktreepath );
+  args[2] = (NspObject *) gboxed_create("iter",GTK_TYPE_TREE_ITER, iter,TRUE, TRUE,nsp_type_gtktreeiter);
+  if ( args[0]== NULL ||args[1]== NULL ||args[2]== NULL ) goto end;
+  if (cunote->data)
+    {
+      args[3]= cunote->data;
+      nargs= 4;
+    }
+  if ( nsp_gtk_eval_function((NspPList *)cunote->func ,args,nargs,&nsp_ret,&nret)== FAIL)
+    goto end;
+
+  if (nret ==1 && IsBMat(nsp_ret) && ((NspBMatrix *) nsp_ret)->mn==1 )
+    ret =  ((NspBMatrix *) nsp_ret)->B[0];
+  goto end;
+ end:
+  {
+    nspg_unblock_threads();
+    return ret;
+  }
+}
+
+static int
+_wrap_gtk_tree_model_foreach(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *func, *arg = NULL;
+  NspGtkCustomNotify cunote;
+
+  CheckRhs(1,2);
+
+  if (( func = (NspObject *) GetNspPListCopy(stack,1)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(func,"tree_foreach")== FAIL)) return RET_BUG;
+  /* extra arguments **/
+  if ( rhs == 2 )
+    {
+      if (( arg = (NspObject *) GetListCopy(stack,2)) == NULL ) return RET_BUG;
+      if ((nsp_object_set_name(arg,"m")== FAIL)) return RET_BUG;
+    }
+  cunote.func = func;
+  cunote.data = arg;
+  gtk_tree_model_foreach(GTK_TREE_MODEL(self->obj), nspgtk_tree_foreach_marshal, &cunote);
+  /* XXXX detecter les erreurs ? */
+  return 0;
+}
+#line 13641 "gtk.c"
+
+
+#line 382 "codegen-4.0/gtk.override"
+/* changed so as to return a NspType */
 static int _wrap_gtk_tree_model_get_column_type(NspGtkTreeModel *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {s_int, t_end};
-  int index_;
+  NspObject *nsp_ret;
+  NspTypeBase *type;
+  int_types T[] = {s_int,t_end};
+  int index;
   GType ret;
-  if ( GetArgs(stack,rhs,opt,T,&index_) == FAIL) return RET_BUG;
-    ret =gtk_tree_model_get_column_type(GTK_TREE_MODEL(self->obj),index_);
-  return nspg_type_wrapper_new(ret);
+  if ( GetArgs(stack,rhs,opt,T,&index) == FAIL) return RET_BUG;
+  ret = gtk_tree_model_get_column_type(GTK_TREE_MODEL(self->obj), index);
+  type = nsp_type_from_gtype(ret);
+  if ( type == NULL)
+    {
+      Scierror("get type in gtype failed for gtype %s \n",g_type_name(ret));
+      return RET_BUG;
+    }
+  if ((nsp_ret = (NspObject *) type_create(NVOID,type ,NULL))== NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
 }
+
+#line 13666 "gtk.c"
+
 
 static int _wrap_gtk_tree_model_get_flags(NspGtkTreeModel *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -13278,6 +13673,87 @@ static int _wrap_gtk_tree_model_get_flags(NspGtkTreeModel *self,Stack stack,int 
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 405 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_get_iter(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* static char *kwlist[] = { "path", NULL };*/
+  int_types T[] = {obj, t_end} ;
+  NspObject *nsp_path;
+  GtkTreeIter iter;
+  GtkTreePath *path;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_path)== FAIL) return RET_BUG;
+
+  path = nsp_gtk_tree_path_from_nspobject(nsp_path);
+  if (!path) {
+    Scierror( "GtkTreeModel.get_iter requires a tree path as its argument");
+    return RET_BUG;
+  }
+
+  if (gtk_tree_model_get_iter(GTK_TREE_MODEL(self->obj), &iter, path)) {
+    gtk_tree_path_free(path);
+    if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL) return RET_BUG;
+    MoveObj(stack,1,ret);
+    return 1;
+  } else {
+    gtk_tree_path_free(path);
+    Scierror("invalid tree path");
+    return RET_BUG;
+  }
+}
+#line 13708 "gtk.c"
+
+
+#line 1004 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_get_iter_first(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter iter;
+  NspObject *ret;
+  if (gtk_tree_model_get_iter_first(GTK_TREE_MODEL(self->obj), &iter))
+    {
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+	return RET_BUG;
+      MoveObj(stack,1,ret);
+    }
+  else
+    {
+      if ((ret= (NspObject *) nsp_none_create(NVOID,NULL))  == NULL)
+	return RET_BUG;
+      MoveObj(stack,1,ret);
+    }
+  return 1;
+}
+#line 13731 "gtk.c"
+
+
+#line 436 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_get_iter_from_string(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end} ;
+  /* static char *kwlist[] = { "path_string", NULL };*/
+  const gchar *path_string;
+  GtkTreeIter iter;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T, &path_string)== FAIL) return RET_BUG;
+
+  if (gtk_tree_model_get_iter_from_string(GTK_TREE_MODEL(self->obj), &iter,
+					  path_string)) {
+    if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+    MoveObj(stack,1,ret);
+    return 1;
+  } else {
+    Scierror("invalid tree path");
+    return RET_BUG;
+  }
+}
+#line 13756 "gtk.c"
+
 
 static int _wrap_gtk_tree_model_get_n_columns(NspGtkTreeModel *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -13328,6 +13804,70 @@ static int _wrap_gtk_tree_model_get_string_from_iter(NspGtkTreeModel *self,Stack
   return 1;
 }
 
+#line 459 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_get_value(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = { obj_check,s_int, t_end} ;
+  /* static char *kwlist[] = { "iter", "column", NULL };*/
+  NspObject *iter, *ret;
+  gint column;
+  GValue value = { 0, };
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gtktreeiter, &iter, &column)== FAIL) return RET_BUG;
+  if (column < 0 ||
+      column >= gtk_tree_model_get_n_columns(GTK_TREE_MODEL(self->obj))) {
+    Scierror("column number is out of range");
+    return RET_BUG;
+  }
+
+  gtk_tree_model_get_value(GTK_TREE_MODEL(self->obj),
+			   nspg_boxed_get(iter, GtkTreeIter), column, &value);
+  ret = nspg_value_as_nspobject(&value, TRUE);
+  g_value_unset(&value);
+  if ( ret == NULLOBJ )
+    {
+      Scierror("Error: get_value method return a NULL Object \n");
+      return RET_BUG;
+    }
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 13837 "gtk.c"
+
+
+#line 1045 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_iter_children(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end} ;
+  /* static char *kwlist[] = { "parent", NULL };*/
+  NspGtkTreeIter *nsp_parent;
+  GtkTreeIter iter, *parent = NULL;
+
+  if (GetArgs(stack,rhs,opt,T, &nsp_parent) == FAIL) return RET_BUG;
+  if (nspg_boxed_check((NspObject *) nsp_parent, GTK_TYPE_TREE_ITER))
+    parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+  else {
+    Scierror( "parent should be a GtkTreeIter");
+    return RET_BUG;
+  }
+
+  if (gtk_tree_model_iter_children(GTK_TREE_MODEL(self->obj),
+				   &iter, parent))
+    {
+      NspObject *ret;
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+      MoveObj(stack,1,ret);
+      return 1;
+    }
+  else {
+    return RET_BUG;
+  }
+}
+#line 13869 "gtk.c"
+
+
 static int _wrap_gtk_tree_model_iter_has_child(NspGtkTreeModel *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj, t_end};
@@ -13348,39 +13888,114 @@ static int _wrap_gtk_tree_model_iter_has_child(NspGtkTreeModel *self,Stack stack
 
 static int _wrap_gtk_tree_model_iter_n_children(NspGtkTreeModel *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj, t_end};
+  int_types T[] = {new_opts, t_end};
+  nsp_option opts[] = {
+	{"iter",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   GtkTreeIter *iter = NULL;
   NspObject *nsp_iter = NULL;
   int ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_iter, GTK_TYPE_TREE_ITER))
+  if ( GetArgs(stack,rhs,opt,T,opts, &nsp_iter) == FAIL) return RET_BUG;
+  if ( nsp_iter != NULL ) {
+    if (nspg_boxed_check(nsp_iter, GTK_TYPE_TREE_ITER))
       iter = nspg_boxed_get(nsp_iter, GtkTreeIter);
-  else {
-      Scierror( "Error: iter should be a GtkTreeIter\n");
+    else if (! IsNone(nsp_iter)) {
+      Scierror("Error: iter should be a GtkTreeIter or None\n");
       return RET_BUG;
+    }
   }
     ret =gtk_tree_model_iter_n_children(GTK_TREE_MODEL(self->obj),iter);
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
 
-static int _wrap_gtk_tree_model_iter_next(NspGtkTreeModel *self,Stack stack,int rhs,int opt,int lhs)
+#line 1025 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_iter_next(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj, t_end};
-  GtkTreeIter *iter = NULL;
-  NspObject *nsp_iter = NULL;
-  int ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_iter, GTK_TYPE_TREE_ITER))
-      iter = nspg_boxed_get(nsp_iter, GtkTreeIter);
-  else {
-      Scierror( "Error: iter should be a GtkTreeIter\n");
-      return RET_BUG;
-  }
-    ret =gtk_tree_model_iter_next(GTK_TREE_MODEL(self->obj),iter);
-  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  int_types T[] = {obj_check, t_end} ;
+  int rep;
+  /* static char *kwlist[] = { "iter", NULL };*/
+  NspObject *nsp_iter;
+  GtkTreeIter *iter;
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gtktreeiter, &nsp_iter)== FAIL) return RET_BUG;
+  iter = nspg_boxed_get(nsp_iter, GtkTreeIter);
+  if ( iter->user_data == NULL)
+    rep = FALSE;
+  else
+    rep =  gtk_tree_model_iter_next(GTK_TREE_MODEL(self->obj), iter);
+  if ( nsp_move_boolean(stack,1,rep)==FAIL) return RET_BUG;
   return 1;
 }
+#line 13932 "gtk.c"
+
+
+#line 1075 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_iter_nth_child(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,s_int, t_end} ;
+  /* static char *kwlist[] = { "parent", "n", NULL };*/
+  NspObject *nsp_parent;
+  gint n;
+  GtkTreeIter iter, *parent = NULL;
+  if (GetArgs(stack,rhs,opt,T,&nsp_parent, &n) == FAIL) return RET_BUG;
+  if (nspg_boxed_check(nsp_parent, GTK_TYPE_TREE_ITER))
+    parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+  else if ( IsNone(nsp_parent))
+    parent = NULL;
+  else {
+    Scierror( "parent should be a GtkTreeIter or None");
+    return RET_BUG;
+  }
+
+  if (gtk_tree_model_iter_nth_child(GTK_TREE_MODEL(self->obj),
+				    &iter, parent, n))
+    {
+      NspObject *ret;
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+      MoveObj(stack,1,ret);
+      return 1;
+    }
+  else
+    return RET_BUG;
+}
+#line 13965 "gtk.c"
+
+
+#line 1106 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_model_iter_parent(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end} ;
+  /* static char *kwlist[] = { "child", NULL };*/
+  NspObject *nsp_child;
+  GtkTreeIter iter, *child = NULL;
+
+  if (GetArgs(stack,rhs,opt,T, &nsp_child)== FAIL ) return RET_BUG;
+
+  if (nspg_boxed_check(nsp_child, GTK_TYPE_TREE_ITER))
+    child = nspg_boxed_get(nsp_child, GtkTreeIter);
+  else {
+    Scierror( "child should be a GtkTreeIter");
+    return RET_BUG;
+  }
+
+  if (gtk_tree_model_iter_parent(GTK_TREE_MODEL(self->obj),
+				 &iter, child))
+    {
+      NspObject *ret;
+      if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+      MoveObj(stack,1,ret);
+      return 1;
+    }
+  else {
+    return RET_BUG;
+  }
+}
+#line 13998 "gtk.c"
+
 
 static int _wrap_gtk_tree_model_iter_previous(NspGtkTreeModel *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -13543,14 +14158,22 @@ static int _wrap_gtk_tree_model_unref_node(NspGtkTreeModel *self,Stack stack,int
 
 static NspMethods gtktreemodel_methods[] = {
   {"filter_new",(nsp_method *) _wrap_gtk_tree_model_filter_new},
+  {"foreach",(nsp_method *) _wrap_gtk_tree_model_foreach},
   {"get_column_type",(nsp_method *) _wrap_gtk_tree_model_get_column_type},
   {"get_flags",(nsp_method *) _wrap_gtk_tree_model_get_flags},
+  {"get_iter",(nsp_method *) _wrap_gtk_tree_model_get_iter},
+  {"get_iter_first",(nsp_method *) _wrap_gtk_tree_model_get_iter_first},
+  {"get_iter_from_string",(nsp_method *) _wrap_gtk_tree_model_get_iter_from_string},
   {"get_n_columns",(nsp_method *) _wrap_gtk_tree_model_get_n_columns},
   {"get_path",(nsp_method *) _wrap_gtk_tree_model_get_path},
   {"get_string_from_iter",(nsp_method *) _wrap_gtk_tree_model_get_string_from_iter},
+  {"get_value",(nsp_method *) _wrap_gtk_tree_model_get_value},
+  {"iter_children",(nsp_method *) _wrap_gtk_tree_model_iter_children},
   {"iter_has_child",(nsp_method *) _wrap_gtk_tree_model_iter_has_child},
   {"iter_n_children",(nsp_method *) _wrap_gtk_tree_model_iter_n_children},
   {"iter_next",(nsp_method *) _wrap_gtk_tree_model_iter_next},
+  {"iter_nth_child",(nsp_method *) _wrap_gtk_tree_model_iter_nth_child},
+  {"iter_parent",(nsp_method *) _wrap_gtk_tree_model_iter_parent},
   {"iter_previous",(nsp_method *) _wrap_gtk_tree_model_iter_previous},
   {"ref_node",(nsp_method *) _wrap_gtk_tree_model_ref_node},
   {"row_changed",(nsp_method *) _wrap_gtk_tree_model_row_changed},
@@ -13761,6 +14384,23 @@ NspGtkTreeSortable *gtktreesortable_copy(NspGtkTreeSortable *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 575 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_sortable_get_sort_column_id(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gboolean ret;
+  gint sort_column_id, n=0;
+  GtkSortType order;
+
+  ret = gtk_tree_sortable_get_sort_column_id(GTK_TREE_SORTABLE(self->obj),
+					     &sort_column_id, &order);
+  if (ret) n = 2;
+  if ( nsp_move_doubles(stack,1,1,n,(double) sort_column_id,(double) order) == FAIL) return RET_BUG;
+  return 1;
+}
+#line 14402 "gtk.c"
+
+
 static int _wrap_gtk_tree_sortable_has_default_sort_func(NspGtkTreeSortable *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -13769,6 +14409,33 @@ static int _wrap_gtk_tree_sortable_has_default_sort_func(NspGtkTreeSortable *sel
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 651 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_sortable_set_default_sort_func(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *nsp_func, *nsp_arg = NULL;
+  NspGtkCustomNotify *cunote;
+  CheckRhs(1,2);
+  if (( nsp_func = (NspObject *) GetNspPListCopy(stack,1)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(nsp_func,"tree_foreach")== FAIL)) return RET_BUG;
+  /* extra arguments **/
+  if ( rhs == 2 )
+    {
+      if (( nsp_arg = (NspObject *) GetListCopy(stack,2)) == NULL) return RET_BUG;
+      if ((nsp_object_set_name(nsp_arg,"m")== FAIL)) return RET_BUG;
+    }
+  cunote = g_new(NspGtkCustomNotify, 1);
+  cunote->func = nsp_func;
+  cunote->data = nsp_arg;
+  gtk_tree_sortable_set_default_sort_func(GTK_TREE_SORTABLE(self->obj),
+					  nspgtk_tree_sortable_sort_cb,
+					  cunote,
+					  nspgtk_custom_destroy_notify);
+  return 0;
+}
+#line 14438 "gtk.c"
+
 
 static int _wrap_gtk_tree_sortable_set_sort_column_id(NspGtkTreeSortable *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -13783,6 +14450,69 @@ static int _wrap_gtk_tree_sortable_set_sort_column_id(NspGtkTreeSortable *self,S
   return 0;
 }
 
+#line 590 "codegen-4.0/gtk.override"
+static gint
+nspgtk_tree_sortable_sort_cb(GtkTreeModel *model, GtkTreeIter *iter1,
+			     GtkTreeIter *iter2, gpointer user_data)
+{
+  NspObject *args[4];
+  NspGtkCustomNotify *cunote = user_data;
+  NspObject *nsp_ret;
+  int nret = 0,nargs = 3;
+  gint ret = 0;
+
+  nspg_block_threads();
+
+  args[0] = (NspObject *) gobject_create("model",(GObject *)model,(NspTypeBase *) nsp_type_gtktreemodel );
+  args[1] = (NspObject *) gboxed_create("iter1",GTK_TYPE_TREE_ITER, iter1,TRUE, TRUE,nsp_type_gtktreeiter);
+  args[2] = (NspObject *) gboxed_create("iter2",GTK_TYPE_TREE_ITER, iter2,TRUE, TRUE,nsp_type_gtktreeiter);
+  if ( args[0]== NULL ||args[1]== NULL ||args[2]== NULL ) goto end;
+  if (cunote->data)
+    {
+      args[3]= cunote->data;
+      nargs= 4;
+    }
+  if ( nsp_gtk_eval_function((NspPList *)cunote->func ,args,nargs,&nsp_ret,&nret)== FAIL)
+    goto end;
+
+  if (nret ==1 && IsMat(nsp_ret) && ((NspMatrix *) nsp_ret)->mn==1 && ((NspMatrix *) nsp_ret)->rc_type == 'r' )
+    ret =  ((NspMatrix *) nsp_ret)->R[0];
+  goto end;
+ end:
+  {
+    nspg_unblock_threads();
+    return ret;
+  }
+}
+
+static int
+_wrap_gtk_tree_sortable_set_sort_func(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gint column;
+  NspObject *nsp_func, *nsp_arg = NULL;
+  NspGtkCustomNotify *cunote;
+  CheckRhs(2,3);
+  if ( GetScalarInt(stack,1,&column) == FAIL) return RET_BUG;
+  if (( nsp_func = (NspObject *) GetNspPListCopy(stack,2)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(nsp_func,"tree_foreach")== FAIL)) return RET_BUG;
+  /* extra arguments **/
+  if ( rhs == 3 )
+    {
+      if (( nsp_arg = (NspObject *) GetListCopy(stack,3)) == NULL ) return RET_BUG;
+      if ((nsp_object_set_name(nsp_arg,"m")== FAIL)) return RET_BUG;
+    }
+  cunote = g_new(NspGtkCustomNotify, 1);
+  cunote->func = nsp_func;
+  cunote->data = nsp_arg;
+  gtk_tree_sortable_set_sort_func(GTK_TREE_SORTABLE(self->obj), column,
+				  nspgtk_tree_sortable_sort_cb, cunote,
+				  nspgtk_custom_destroy_notify);
+  return 0;
+}
+
+#line 14514 "gtk.c"
+
+
 static int _wrap_gtk_tree_sortable_sort_column_changed(NspGtkTreeSortable *self,Stack stack,int rhs,int opt,int lhs)
 {
   CheckRhs(0,0);
@@ -13791,8 +14521,11 @@ static int _wrap_gtk_tree_sortable_sort_column_changed(NspGtkTreeSortable *self,
 }
 
 static NspMethods gtktreesortable_methods[] = {
+  {"get_sort_column_id",(nsp_method *) _wrap_gtk_tree_sortable_get_sort_column_id},
   {"has_default_sort_func",(nsp_method *) _wrap_gtk_tree_sortable_has_default_sort_func},
+  {"set_default_sort_func",(nsp_method *) _wrap_gtk_tree_sortable_set_default_sort_func},
   {"set_sort_column_id",(nsp_method *) _wrap_gtk_tree_sortable_set_sort_column_id},
+  {"set_sort_func",(nsp_method *) _wrap_gtk_tree_sortable_set_sort_func},
   {"sort_column_changed",(nsp_method *) _wrap_gtk_tree_sortable_sort_column_changed},
   { NULL, NULL}
 };
@@ -20799,21 +21532,27 @@ static int _wrap_gtk_builder_add_from_resource(NspGtkBuilder *self,Stack stack,i
   return 1;
 }
 
+#line 3944 "codegen-4.0/gtk.override"
+
 static int _wrap_gtk_builder_add_from_string(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {string,s_int, t_end};
-  char *buffer;
-  int length, ret;
-  GError *error = NULL;
-  if ( GetArgs(stack,rhs,opt,T,&buffer, &length) == FAIL) return RET_BUG;
-    ret =gtk_builder_add_from_string(GTK_BUILDER(self->obj),buffer,length,&error);
-  if ( error != NULL ) {
-    Scierror("%s: gtk error\n%s\n",NspFname(stack),error->message);
-    return RET_BUG;
-  }
-  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
-  return 1;
+  int ret;
+  NspSMatrix *S,*S1;
+  CheckRhs(1,1);
+  CheckLhs(0,0);
+  if ((S = GetSMat(stack,1)) == NULLSMAT) return RET_BUG;
+  if ((S1= nsp_smatrix_row_concat(S,"\n",1))  == NULLSMAT) return RET_BUG;
+  ret =gtk_builder_add_from_string(GTK_BUILDER(self->obj),S1->S[0],-1,NULL);
+  nsp_smatrix_destroy(S1);
+  if ( ret == 0 )
+    {
+      Scierror("Error: add_from_string failed for gtk_builder\n");
+      return RET_BUG;
+    }
+  return 0;
 }
+#line 21555 "gtk.c"
+
 
 static int _wrap_gtk_builder_add_objects_from_file(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -20931,17 +21670,25 @@ static int _wrap_gtk_builder_get_current_object(NspGtkBuilder *self,Stack stack,
   return 1;
 }
 
+#line 3926 "codegen-4.0/gtk.override"
+
+/* GObject* in return generate wrong code */
 static int _wrap_gtk_builder_get_object(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)
 {
+  NspObject* nsp_ret;
   int_types T[] = {string, t_end};
   char *name;
   GObject *ret;
   if ( GetArgs(stack,rhs,opt,T,&name) == FAIL) return RET_BUG;
-    ret =gtk_builder_get_object(GTK_BUILDER(self->obj),name);
+  ret =gtk_builder_get_object(GTK_BUILDER(self->obj),name);
   if (ret == NULL ) return RET_BUG;
-  MoveObj(stack,1,NSP_OBJECT(ret));
+  if ((nsp_ret = (NspObject *) nspgobject_new(NVOID,ret))==NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 21691 "gtk.c"
+
 
 static int _wrap_gtk_builder_get_objects(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -21705,38 +22452,6 @@ NspGtkButton *gtkbutton_copy(NspGtkButton *self)
  * Methods
  *-------------------------------------------*/
 static int
-_wrap_gtk_button_new_with_mnemonic (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *label;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&label) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_button_new_with_mnemonic(label))== NULL) return RET_BUG;
-
-  nsp_type_gtkbutton = new_type_gtkbutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
-_wrap_gtk_button_new_with_label (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *label;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&label) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_button_new_with_label(label))== NULL) return RET_BUG;
-
-  nsp_type_gtkbutton = new_type_gtkbutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
 _wrap_gtk_button_new_from_icon_name (Stack stack, int rhs, int opt, int lhs)
 {
   int_types T[] = {string, t_end};
@@ -21752,19 +22467,56 @@ _wrap_gtk_button_new_from_icon_name (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
+#line 2433 "codegen-4.0/gtk.override"
+/* OK */
 static int
-_wrap_gtk_button_new (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_button_new(Stack stack,int rhs,int opt,int lhs)
 {
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_button_new())== NULL) return RET_BUG;
+  GObject *gobj;
+  NspObject *ret;
+  int_types T[] = {new_opts,  t_end} ;
+  nsp_option opts[] = {
+    {"mnemonic",string,NULLOBJ,-1},
+    {"label",string,NULLOBJ,-1},
+    {"stock",string,NULLOBJ,-1},
+    {"icon_name",string,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
 
+  gchar *mnemonic = NULL, *label = NULL, *stock = NULL,*icon_name=NULL;
+
+  if (GetArgs(stack,rhs,opt,T, &opts,&mnemonic, &label, &stock,&icon_name) == FAIL)  return RET_BUG;
+  if ( stock )
+    {
+      /* gobj = (GObject *) gtk_button_new_from_stock(stock); */
+      gobj = (GObject *) gtk_button_new_with_label(stock);
+    }
+  else if (icon_name)
+    {
+      gobj = (GObject *) gtk_button_new_from_icon_name(icon_name);
+    }
+  else if (mnemonic)
+    {
+      gobj = (GObject *) gtk_button_new_with_mnemonic(mnemonic);
+    }
+  else if (label)
+    {
+      gobj = (GObject *) gtk_button_new_with_mnemonic(label);
+    }
+  else
+    {
+      gobj = (GObject *) gtk_button_new();
+    }
+  if (gobj == NULL ) {
+    Scierror( "%s: could not create GtkButton object",NspFname(stack));
+    return RET_BUG;
+  }
   nsp_type_gtkbutton = new_type_gtkbutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
+  if (( ret = (NspObject *) gobject_create(NVOID,gobj ,(NspTypeBase *) nsp_type_gtkbutton))== NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
   return 1;
 }
+#line 22519 "gtk.c"
+
 
 static int _wrap_gtk_button_get_can_shrink(NspGtkButton *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -22123,6 +22875,23 @@ static int _wrap_gtk_calendar_clear_marks(NspGtkCalendar *self,Stack stack,int r
   return 0;
 }
 
+#line 2611 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_calendar_get_date(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* gtk4 returns a GDateTime: month in 0..11 as with gtk3 */
+  guint year, month, day;
+  GDateTime *date = gtk_calendar_get_date(GTK_CALENDAR(self->obj));
+  year = g_date_time_get_year(date);
+  month = g_date_time_get_month(date) - 1;
+  day = g_date_time_get_day_of_month(date);
+  g_date_time_unref(date);
+  if ( nsp_move_doubles(stack,1,1,3,(double) year,(double) month,(double) day) == FAIL) return RET_BUG;
+  return 1;
+}
+#line 22893 "gtk.c"
+
+
 static int _wrap_gtk_calendar_get_day(NspGtkCalendar *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -22261,6 +23030,7 @@ static int _wrap_gtk_calendar_unmark_day(NspGtkCalendar *self,Stack stack,int rh
 
 static NspMethods gtkcalendar_methods[] = {
   {"clear_marks",(nsp_method *) _wrap_gtk_calendar_clear_marks},
+  {"get_date",(nsp_method *) _wrap_gtk_calendar_get_date},
   {"get_day",(nsp_method *) _wrap_gtk_calendar_get_day},
   {"get_day_is_marked",(nsp_method *) _wrap_gtk_calendar_get_day_is_marked},
   {"get_month",(nsp_method *) _wrap_gtk_calendar_get_month},
@@ -23678,6 +24448,35 @@ NspGtkCellRenderer *gtkcellrenderer_copy(NspGtkCellRenderer *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 3730 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_cell_renderer_get_alignment(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gfloat xalign, yalign;
+
+  gtk_cell_renderer_get_alignment(GTK_CELL_RENDERER(self->obj), &xalign, &yalign);
+  if ( nsp_move_doubles(stack,1,1,2,(double) xalign,(double) yalign) == FAIL) return RET_BUG;
+  return 1;
+}
+#line 24462 "gtk.c"
+
+
+#line 3458 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_cell_renderer_get_fixed_size(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gint width, height;
+
+  gtk_cell_renderer_get_fixed_size(GTK_CELL_RENDERER(self->obj),
+				   &width, &height);
+
+  if (  nsp_move_doubles(stack,1,1,2,(double) width,(double) height) == FAIL)
+    return RET_BUG;
+  return 1;
+}
+#line 24478 "gtk.c"
+
+
 static int _wrap_gtk_cell_renderer_get_is_expanded(NspGtkCellRenderer *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -23695,6 +24494,20 @@ static int _wrap_gtk_cell_renderer_get_is_expander(NspGtkCellRenderer *self,Stac
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 3741 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_cell_renderer_get_padding(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gint xpad, ypad;
+
+  gtk_cell_renderer_get_padding(GTK_CELL_RENDERER(self->obj), &xpad, &ypad);
+  if ( nsp_move_doubles(stack,1,1,2,(double) xpad,(double) ypad) == FAIL) return RET_BUG;
+  return 1;
+}
+
+#line 24510 "gtk.c"
+
 
 static int _wrap_gtk_cell_renderer_get_request_mode(NspGtkCellRenderer *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -23820,8 +24633,11 @@ static int _wrap_gtk_cell_renderer_stop_editing(NspGtkCellRenderer *self,Stack s
 }
 
 static NspMethods gtkcellrenderer_methods[] = {
+  {"get_alignment",(nsp_method *) _wrap_gtk_cell_renderer_get_alignment},
+  {"get_fixed_size",(nsp_method *) _wrap_gtk_cell_renderer_get_fixed_size},
   {"get_is_expanded",(nsp_method *) _wrap_gtk_cell_renderer_get_is_expanded},
   {"get_is_expander",(nsp_method *) _wrap_gtk_cell_renderer_get_is_expander},
+  {"get_padding",(nsp_method *) _wrap_gtk_cell_renderer_get_padding},
   {"get_request_mode",(nsp_method *) _wrap_gtk_cell_renderer_get_request_mode},
   {"get_sensitive",(nsp_method *) _wrap_gtk_cell_renderer_get_sensitive},
   {"get_state",(nsp_method *) _wrap_gtk_cell_renderer_get_state},
@@ -25856,38 +26672,6 @@ _wrap_gtk_cell_view_new_with_texture (Stack stack, int rhs, int opt, int lhs)
 }
 
 static int
-_wrap_gtk_cell_view_new_with_text (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *text;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&text) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_cell_view_new_with_text(text))== NULL) return RET_BUG;
-
-  nsp_type_gtkcellview = new_type_gtkcellview(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcellview);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
-_wrap_gtk_cell_view_new_with_markup (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *markup;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&markup) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_cell_view_new_with_markup(markup))== NULL) return RET_BUG;
-
-  nsp_type_gtkcellview = new_type_gtkcellview(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcellview);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
 _wrap_gtk_cell_view_new_with_context (Stack stack, int rhs, int opt, int lhs)
 {
   int_types T[] = {obj_check,obj_check, t_end};
@@ -25903,19 +26687,56 @@ _wrap_gtk_cell_view_new_with_context (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-static int
-_wrap_gtk_cell_view_new (Stack stack, int rhs, int opt, int lhs)
-{
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_cell_view_new())== NULL) return RET_BUG;
+#line 3871 "codegen-4.0/gtk.override"
 
+/* merging gtk_cell_view_new
+ * gtkcomboboxentry_new(text=)
+ * gtkcomboboxentry_new(model=,text_column=)
+ * if both text and column are given text is ignored
+ */
+
+static int
+_wrap_gtk_cell_view_new(Stack stack, int rhs, int opt, int lhs)
+{
+  char *Text=NULL,*Markup=NULL;
+  NspGObject *pixbuf = NULL;
+  GObject *ret; NspObject *nsp_ret;
+  int_types T[] = {new_opts,t_end};
+  nsp_option opts[] = {
+    {"text",string,NULLOBJ,-1},
+    {"markup",string,NULLOBJ,-1},
+    {"pixbuf",obj_check,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
+  if ( GetArgs(stack,rhs,opt,T,opts,&Text,&Markup,&nsp_type_gdkpixbuf,&pixbuf) == FAIL)
+    return RET_BUG;
+  if ( Text != NULL)
+    {
+      if ((ret =(GObject *) gtk_cell_view_new_with_text(Text))== NULL) return RET_BUG;
+    }
+  else if ( Markup != NULL)
+    {
+      if ((ret =(GObject *) gtk_cell_view_new_with_markup(Markup))== NULL) return RET_BUG;
+    }
+  else if ( pixbuf != NULL)
+    {
+      GdkTexture *texture = gdk_texture_new_for_pixbuf(GDK_PIXBUF(pixbuf->obj));
+      ret =(GObject *) gtk_cell_view_new_with_texture(texture);
+      g_object_unref(texture);
+      if ( ret == NULL) return RET_BUG;
+    }
+  else
+    {
+      if ((ret = (GObject *)gtk_cell_view_new())== NULL) return RET_BUG;
+    }
   nsp_type_gtkcellview = new_type_gtkcellview(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcellview);
-  if ( nsp_ret == NULL) return RET_BUG;
+  nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtkcellview );
+   if ( nsp_ret == NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 26739 "gtk.c"
+
 
 static int _wrap_gtk_cell_view_get_displayed_row(NspGtkCellView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -25962,15 +26783,20 @@ static int _wrap_gtk_cell_view_get_model(NspGtkCellView *self,Stack stack,int rh
 
 static int _wrap_gtk_cell_view_set_displayed_row(NspGtkCellView *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj, t_end};
+  int_types T[] = {new_opts, t_end};
+  nsp_option opts[] = {
+	{"path",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   GtkTreePath *path = NULL;
   NspObject *nsp_path = NULL;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_path) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_path, GTK_TYPE_TREE_PATH))
+  if ( GetArgs(stack,rhs,opt,T,opts, &nsp_path) == FAIL) return RET_BUG;
+  if ( nsp_path != NULL ) {
+    if (nspg_boxed_check(nsp_path, GTK_TYPE_TREE_PATH))
       path = nspg_boxed_get(nsp_path, GtkTreePath);
-  else {
-      Scierror( "Error: path should be a GtkTreePath\n");
+    else if (! IsNone(nsp_path)) {
+      Scierror("Error: path should be a GtkTreePath or None\n");
       return RET_BUG;
+    }
   }
     gtk_cell_view_set_displayed_row(GTK_CELL_VIEW(self->obj),path);
   return 0;
@@ -26933,51 +27759,38 @@ NspGtkCheckButton *gtkcheckbutton_copy(NspGtkCheckButton *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 2518 "codegen-4.0/gtk.override"
 static int
-_wrap_gtk_check_button_new_with_mnemonic (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_check_button_new(Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {string, t_end};
-  char *label;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&label) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_check_button_new_with_mnemonic(label))== NULL) return RET_BUG;
+  GObject *gobj;
+  NspObject *ret;
+  int_types T[] = {new_opts,  t_end} ;
+  nsp_option opts[] = {
+    {"mnemonic",string,NULLOBJ,-1},
+    {"label",string,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
 
+  gchar *mnemonic = NULL, *label = NULL;
+
+  if (GetArgs(stack,rhs,opt,T, &opts,&mnemonic, &label) == FAIL)  return RET_BUG;
+  if (mnemonic)
+    gobj = (GObject *)gtk_check_button_new_with_mnemonic(mnemonic);
+  else if (label)
+    gobj = (GObject *)gtk_check_button_new_with_mnemonic(label);
+  else
+    gobj = (GObject *)gtk_check_button_new();
+  if (gobj == NULL ) {
+    Scierror( "%s: could not create GtkCheckButton object",NspFname(stack));
+    return RET_BUG;
+  }
   nsp_type_gtkcheckbutton = new_type_gtkcheckbutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcheckbutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
+  if (( ret = (NspObject *) gobject_create(NVOID,gobj ,(NspTypeBase *) nsp_type_gtkcheckbutton))== NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
   return 1;
 }
+#line 27793 "gtk.c"
 
-static int
-_wrap_gtk_check_button_new_with_label (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *label;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&label) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_check_button_new_with_label(label))== NULL) return RET_BUG;
-
-  nsp_type_gtkcheckbutton = new_type_gtkcheckbutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcheckbutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
-_wrap_gtk_check_button_new (Stack stack, int rhs, int opt, int lhs)
-{
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_check_button_new())== NULL) return RET_BUG;
-
-  nsp_type_gtkcheckbutton = new_type_gtkcheckbutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcheckbutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
 
 static int _wrap_gtk_check_button_get_active(NspGtkCheckButton *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -30414,38 +31227,6 @@ NspGtkComboBox *gtkcombobox_copy(NspGtkComboBox *self)
  * Methods
  *-------------------------------------------*/
 static int
-_wrap_gtk_combo_box_new_with_model_and_entry (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {obj_check, t_end};
-  NspGObject *model;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtktreemodel, &model) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_combo_box_new_with_model_and_entry(GTK_TREE_MODEL(model->obj)))== NULL) return RET_BUG;
-
-  nsp_type_gtkcombobox = new_type_gtkcombobox(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcombobox);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
-_wrap_gtk_combo_box_new_with_model (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {obj_check, t_end};
-  NspGObject *model;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtktreemodel, &model) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_combo_box_new_with_model(GTK_TREE_MODEL(model->obj)))== NULL) return RET_BUG;
-
-  nsp_type_gtkcombobox = new_type_gtkcombobox(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcombobox);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
 _wrap_gtk_combo_box_new_with_entry (Stack stack, int rhs, int opt, int lhs)
 {
   GObject *ret; NspObject *nsp_ret;
@@ -30459,19 +31240,88 @@ _wrap_gtk_combo_box_new_with_entry (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-static int
-_wrap_gtk_combo_box_new (Stack stack, int rhs, int opt, int lhs)
-{
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_combo_box_new())== NULL) return RET_BUG;
+#line 3758 "codegen-4.0/gtk.override"
 
+/* merging gtkcombobox_new, new_with_entry,
+ * new_with_model, new_with_model_and_entry, new_with_area, new_with_area_and_entry
+ * we also build a gtkcomboboxtext when text is given
+ */
+static int
+_wrap_gtk_combo_box_new(Stack stack, int rhs, int opt, int lhs)
+{
+  int with_entry = FALSE;
+  GObject *ret; NspObject *nsp_ret;
+  NspGObject *model = NULL;
+  NspGObject *area = NULL;
+  NspSMatrix *Smat = NULL;
+  int_types T[] = {new_opts,t_end};
+  nsp_option opts[] = {
+	{"model",obj_check,NULLOBJ,-1},
+	{"text",smat,NULLOBJ,-1},
+	{"with_entry",s_bool,NULLOBJ,-1},
+	{"area",obj_check,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
+  if ( GetArgs(stack,rhs,opt,T,opts,&nsp_type_gtktreemodel,&model,&Smat,&with_entry,
+	       &nsp_type_gtkcellarea,&area) == FAIL)
+    return RET_BUG;
+  if ( area != NULL )
+    {
+      /* gtk4: the cell area is a construct property */
+      if ((ret = g_object_new(GTK_TYPE_COMBO_BOX,"cell-area",GTK_CELL_AREA(area->obj),
+			      "has-entry",with_entry,NULL)) == NULL) return RET_BUG;
+    }
+  else if ( model != NULL)
+    {
+      if ( with_entry == FALSE )
+	{
+	  if ((ret = (GObject *) gtk_combo_box_new_with_model(GTK_TREE_MODEL(model->obj)))
+	      == NULL) return RET_BUG;
+	}
+      else
+	{
+	  if ((ret = (GObject *) gtk_combo_box_new_with_model_and_entry(GTK_TREE_MODEL(model->obj)))
+	      == NULL) return RET_BUG;
+	}
+    }
+  else if ( Smat != NULL)
+    {
+      int i;
+      if ( with_entry == TRUE )
+	{
+	  if ((ret = (GObject *) gtk_combo_box_text_new_with_entry()) == NULL) return RET_BUG;
+	}
+      else
+	{
+	  if ((ret = (GObject *) gtk_combo_box_text_new()) == NULL) return RET_BUG;
+	}
+      for ( i = 0 ; i < Smat->mn ; i++)
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(ret),Smat->S[i]);
+      nsp_type_gtkcomboboxtext = new_type_gtkcomboboxtext(T_BASE);
+      nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtkcomboboxtext );
+      if ( nsp_ret == NULL) return RET_BUG;
+      MoveObj(stack,1,nsp_ret);
+      return 1;
+    }
+  else
+    {
+      if ( with_entry == TRUE )
+	{
+	  if ((ret = (GObject *)gtk_combo_box_new_with_entry())== NULL) return RET_BUG;
+	}
+      else
+	{
+	  if ((ret = (GObject *)gtk_combo_box_new())== NULL) return RET_BUG;
+	}
+    }
   nsp_type_gtkcombobox = new_type_gtkcombobox(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkcombobox);
-  if ( nsp_ret == NULL) return RET_BUG;
+  nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtkcombobox );
+   if ( nsp_ret == NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 31324 "gtk.c"
+
 
 static int _wrap_gtk_combo_box_get_active(NspGtkComboBox *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -30490,6 +31340,30 @@ static int _wrap_gtk_combo_box_get_active_id(NspGtkComboBox *self,Stack stack,in
   if ( nsp_move_string(stack,1,(ret) ? ret: "",-1)== FAIL) return RET_BUG;
   return 1;
 }
+
+#line 3843 "codegen-4.0/gtk.override"
+
+static int _wrap_gtk_combo_box_get_active_iter(NspGtkComboBox *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int ret;
+  GtkTreeIter iter;
+  NspObject *nsp_iter;
+  CheckStdRhs(0,0);
+  ret = gtk_combo_box_get_active_iter(GTK_COMBO_BOX(self->obj),&iter);
+  if ( ret == FALSE )
+    {
+      Scierror( "Error: active iter is not set\n");
+      return RET_BUG;
+    }
+  if ((nsp_iter = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,NULL)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,nsp_iter);
+  return 1;
+}
+
+
+#line 31366 "gtk.c"
+
 
 static int _wrap_gtk_combo_box_get_button_sensitivity(NspGtkComboBox *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -30691,6 +31565,7 @@ static int _wrap_gtk_combo_box_set_popup_fixed_width(NspGtkComboBox *self,Stack 
 static NspMethods gtkcombobox_methods[] = {
   {"get_active",(nsp_method *) _wrap_gtk_combo_box_get_active},
   {"get_active_id",(nsp_method *) _wrap_gtk_combo_box_get_active_id},
+  {"get_active_iter",(nsp_method *) _wrap_gtk_combo_box_get_active_iter},
   {"get_button_sensitivity",(nsp_method *) _wrap_gtk_combo_box_get_button_sensitivity},
   {"get_child",(nsp_method *) _wrap_gtk_combo_box_get_child},
   {"get_entry_text_column",(nsp_method *) _wrap_gtk_combo_box_get_entry_text_column},
@@ -33268,19 +34143,58 @@ NspGtkDialog *gtkdialog_copy(NspGtkDialog *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-static int
-_wrap_gtk_dialog_new (Stack stack, int rhs, int opt, int lhs)
-{
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_dialog_new())== NULL) return RET_BUG;
+#line 3270 "codegen-4.0/gtk.override"
 
+/* gtk_dialog_new gtk_dialog_new_with_buttons are mixed here */
+static int
+_wrap_gtk_dialog_new(Stack stack,int rhs,int opt,int lhs)
+{
+  gchar *title = NULL;
+  NspGObject *nsp_window = NULL;
+  GObject *ret;
+  NspSMatrix *nsp_buttons = NULL;
+  NspObject *nsp_ret;
+  GtkDialogFlags flags = 0;
+  int i;
+
+  int_types T[] = {new_opts,  t_end} ;
+  nsp_option opts[] = {
+    {"title",string,NULLOBJ,-1},
+    {"parent",obj,NULLOBJ,-1},
+    {"flags",s_int,NULLOBJ,-1},
+    {"buttons",smat,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
+
+  if (GetArgs(stack,rhs,opt,T,&opts, &title, &nsp_window, &flags, &nsp_buttons)== FAIL) return RET_BUG;
+
+  if ( nsp_window != NULL && ! nspgobject_check(nsp_window, nsp_type_gtkwindow)) {
+    Scierror("window must be a GtkWindow");
+    return RET_BUG;
+  }
+  ret =(GObject *)  gtk_dialog_new_with_buttons(title, (nsp_window != NULL) ? GTK_WINDOW(nsp_window->obj) : NULL,
+						flags, NULL,NULL);
+  if ( ret == NULL) {
+    Scierror("could not create GtkDialog object");
+    return RET_BUG;
+  }
+  if ( nsp_buttons != NULL)
+    {
+      for (i = 0; i < nsp_buttons->mn ; i ++)
+	{
+	  gtk_dialog_add_button(GTK_DIALOG(ret), nsp_buttons->S[i],i+1);
+	}
+    }
+  nspg_block_threads();
   nsp_type_gtkdialog = new_type_gtkdialog(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkdialog);
-  if ( nsp_ret == NULL) return RET_BUG;
+  if ((nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *) ret,(NspTypeBase *) nsp_type_gtkdialog))== NULL)
+    return RET_BUG;
+  nspg_unblock_threads();
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 34197 "gtk.c"
+
 
 static int _wrap_gtk_dialog_add_action_widget(NspGtkDialog *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -36538,19 +37452,23 @@ _wrap_gtk_entry_new_with_buffer (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
+#line 2237 "codegen-4.0/gtk.override"
+
 static int
-_wrap_gtk_entry_new (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_entry_new(Stack stack, int rhs, int opt, int lhs)
 {
   GObject *ret; NspObject *nsp_ret;
   CheckRhs(0,0);
   if ((ret = (GObject *)gtk_entry_new())== NULL) return RET_BUG;
-
   nsp_type_gtkentry = new_type_gtkentry(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkentry);
-  if ( nsp_ret == NULL) return RET_BUG;
+  nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtkentry );
+   if ( nsp_ret == NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 37471 "gtk.c"
+
 
 static int _wrap_gtk_entry_get_activates_default(NspGtkEntry *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -36650,6 +37568,27 @@ static int _wrap_gtk_entry_get_icon_activatable(NspGtkEntry *self,Stack stack,in
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 2253 "codegen-4.0/gtk.override"
+
+static int _wrap_gtk_entry_get_icon_area(NspGtkEntry *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end};
+  GtkEntryIconPosition icon_pos;
+  NspObject *nsp_icon_pos = NULL, *ret;
+  GdkRectangle icon_area = { 0, 0, 0, 0 };
+  if ( GetArgs(stack,rhs,opt,T,&nsp_icon_pos) == FAIL) return RET_BUG;
+  if (nspg_enum_get_value(GTK_TYPE_ENTRY_ICON_POSITION, nsp_icon_pos, &icon_pos)== FAIL)
+      return RET_BUG;
+  gtk_entry_get_icon_area(GTK_ENTRY(self->obj),icon_pos,&icon_area);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &icon_area, TRUE, TRUE,
+					 (NspTypeBase *) nsp_type_gdkrectangle)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+
+#line 37591 "gtk.c"
+
 
 static int _wrap_gtk_entry_get_icon_at_pos(NspGtkEntry *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -37217,6 +38156,7 @@ static NspMethods gtkentry_methods[] = {
   {"get_extra_menu",(nsp_method *) _wrap_gtk_entry_get_extra_menu},
   {"get_has_frame",(nsp_method *) _wrap_gtk_entry_get_has_frame},
   {"get_icon_activatable",(nsp_method *) _wrap_gtk_entry_get_icon_activatable},
+  {"get_icon_area",(nsp_method *) _wrap_gtk_entry_get_icon_area},
   {"get_icon_at_pos",(nsp_method *) _wrap_gtk_entry_get_icon_at_pos},
   {"get_icon_gicon",(nsp_method *) _wrap_gtk_entry_get_icon_gicon},
   {"get_icon_name",(nsp_method *) _wrap_gtk_entry_get_icon_name},
@@ -40431,6 +41371,57 @@ NspGtkFileChooserDialog *gtkfilechooserdialog_copy(NspGtkFileChooserDialog *self
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 3409 "codegen-4.0/gtk.override"
+
+static int
+_wrap_gtk_file_chooser_dialog_new(Stack stack,int rhs,int opt,int lhs)
+{
+  gchar *title = NULL;
+  NspGObject *nsp_window = NULL;
+  GObject *ret;
+  NspSMatrix *nsp_buttons = NULL;
+  NspObject *nsp_ret;
+  GtkFileChooserAction action = 0;
+  int i;
+
+  int_types T[] = {new_opts,  t_end} ;
+  nsp_option opts[] = {
+    {"title",string,NULLOBJ,-1},
+    {"parent",obj,NULLOBJ,-1},
+    {"action",s_int,NULLOBJ,-1},
+    {"buttons",smat,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
+
+  if (GetArgs(stack,rhs,opt,T,&opts, &title, &nsp_window, &action, &nsp_buttons)== FAIL) return RET_BUG;
+
+  if ( nsp_window != NULL && ! nspgobject_check(nsp_window, nsp_type_gtkwindow)) {
+    Scierror("window must be a GtkWindow");
+    return RET_BUG;
+  }
+  ret =(GObject *)  gtk_file_chooser_dialog_new(title, (nsp_window != NULL) ? GTK_WINDOW(nsp_window->obj) : NULL,
+						action, NULL,NULL);
+  if ( ret == NULL) {
+    Scierror("could not create GtkFileChooserDialog object");
+    return RET_BUG;
+  }
+  if ( nsp_buttons != NULL)
+    {
+      for (i = 0; i < nsp_buttons->mn ; i ++)
+	{
+	  gtk_dialog_add_button(GTK_DIALOG(ret), nsp_buttons->S[i],i+1);
+	}
+    }
+
+  if ((nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *) ret,(NspTypeBase *) nsp_type_gtkfilechooserdialog))== NULL)
+    return RET_BUG;
+
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+#line 41423 "gtk.c"
+
+
 static NspMethods *gtkfilechooserdialog_get_methods(void) { return NULL;};
 /*-------------------------------------------
  * Attributes
@@ -46220,14 +47211,20 @@ static int _wrap_gtk_frame_get_label(NspGtkFrame *self,Stack stack,int rhs,int o
   return 1;
 }
 
-static int _wrap_gtk_frame_get_label_align(NspGtkFrame *self,Stack stack,int rhs,int opt,int lhs)
+#line 3472 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_frame_get_label_align(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  double ret;
-  CheckRhs(0,0);
-    ret =gtk_frame_get_label_align(GTK_FRAME(self->obj));
-  if ( nsp_move_double(stack,1,ret)==FAIL) return RET_BUG;
+  /* gtk4: only xalign, the label is vertically centered */
+  gfloat xalign, yalign = 0.5;
+
+  xalign = gtk_frame_get_label_align(GTK_FRAME(self->obj));
+  if ( nsp_move_doubles(stack,1,1,2,(double) xalign,(double) yalign) == FAIL) return RET_BUG;
   return 1;
+
 }
+#line 47227 "gtk.c"
+
 
 static int _wrap_gtk_frame_get_label_widget(NspGtkFrame *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -51474,6 +52471,51 @@ static int _wrap_gtk_im_context_focus_out(NspGtkIMContext *self,Stack stack,int 
   return 0;
 }
 
+#line 3485 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_im_context_get_preedit_string(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /*
+  gchar *str;
+  PangoAttrList *attrs;
+  gint cursor_pos;
+  NspObject *ret;
+
+  gtk_im_context_get_preedit_string(GTK_IM_CONTEXT(self->obj),
+				    &str, &attrs, &cursor_pos);
+
+  ret = Nsp_BuildValue("(sNi)", str, (NspObject *) gboxed_create(NVOID,PANGO_TYPE_ATTR_LIST, attrs,TRUE,TRUE,NULL),
+  cursor_pos);
+  g_free(str);
+
+  return ret;
+  */
+  Scierror(" To be done gtk_im_context_get_preedit_string");
+  return 0;
+}
+#line 52497 "gtk.c"
+
+
+#line 3508 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_im_context_get_surrounding(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[]={string,s_int,t_end};
+  gchar *text;
+  gint cursor_index;
+  int rep;
+  if ( !gtk_im_context_get_surrounding(GTK_IM_CONTEXT(self->obj), &text, &cursor_index))
+    {
+      Scierror("%s: cannot get text\n",NspFname(stack));
+      return RET_BUG;
+    }
+  rep = RetArgs(stack,lhs,T, text, cursor_index);
+  g_free(text);
+  return rep;
+}
+#line 52517 "gtk.c"
+
+
 static int _wrap_gtk_im_context_reset(NspGtkIMContext *self,Stack stack,int rhs,int opt,int lhs)
 {
   CheckRhs(0,0);
@@ -51524,6 +52566,8 @@ static NspMethods gtkimcontext_methods[] = {
   {"filter_key",(nsp_method *) _wrap_gtk_im_context_filter_key},
   {"focus_in",(nsp_method *) _wrap_gtk_im_context_focus_in},
   {"focus_out",(nsp_method *) _wrap_gtk_im_context_focus_out},
+  {"get_preedit_string",(nsp_method *) _wrap_gtk_im_context_get_preedit_string},
+  {"get_surrounding",(nsp_method *) _wrap_gtk_im_context_get_surrounding},
   {"reset",(nsp_method *) _wrap_gtk_im_context_reset},
   {"set_client_widget",(nsp_method *) _wrap_gtk_im_context_set_client_widget},
   {"set_surrounding",(nsp_method *) _wrap_gtk_im_context_set_surrounding},
@@ -52978,46 +54022,59 @@ static int _wrap_gtk_icon_view_create_drag_icon(NspGtkIconView *self,Stack stack
   return 1;
 }
 
-static int _wrap_gtk_icon_view_enable_model_drag_dest(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
+#line 1315 "codegen-4.0/gtk.override"
+
+static int
+_wrap_gtk_icon_view_enable_model_drag_dest(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj, t_end};
-  GdkContentFormats *formats = NULL;
-  NspObject *nsp_formats = NULL, *nsp_actions = NULL;
+  int_types T[] = {list,obj, t_end} ;
+  NspObject *nsp_actions;
+  NspList *nsp_targets;
+  GdkContentFormats *formats;
   GdkDragAction actions;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_formats, &nsp_actions) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_formats, GDK_TYPE_CONTENT_FORMATS))
-      formats = nspg_boxed_get(nsp_formats, GdkContentFormats);
-  else {
-      Scierror( "Error: formats should be a GdkContentFormats\n");
-      return RET_BUG;
-  }
-  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION, nsp_actions, &actions)==FAIL)
-      return RET_BUG;
-    gtk_icon_view_enable_model_drag_dest(GTK_ICON_VIEW(self->obj),formats,actions);
+
+  if (GetArgs(stack,rhs,opt,T,  &nsp_targets, &nsp_actions)   == FAIL) return RET_BUG;;
+  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION, nsp_actions, &actions))
+    return RET_BUG;
+
+  if ((formats = nsp_gtk_content_formats_from_list(stack,nsp_targets)) == NULL) return RET_BUG;
+  gtk_icon_view_enable_model_drag_dest(GTK_ICON_VIEW(self->obj), formats, actions);
+  gdk_content_formats_unref(formats);
   return 0;
 }
 
-static int _wrap_gtk_icon_view_enable_model_drag_source(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
+#line 54047 "gtk.c"
+
+
+#line 1287 "codegen-4.0/gtk.override"
+
+/* similar to gtk_drag_source_set */
+
+
+static int
+_wrap_gtk_icon_view_enable_model_drag_source(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj,obj, t_end};
-  GdkModifierType start_button_mask;
-  NspObject *nsp_start_button_mask = NULL, *nsp_formats = NULL, *nsp_actions = NULL;
-  GdkContentFormats *formats = NULL;
+  int_types T[] = {obj,list,obj, t_end} ;
+  NspList  *nsp_targets;
+  NspObject *nsp_sbmask, *nsp_actions;
+  GdkModifierType sbmask;
+  GdkContentFormats *formats;
   GdkDragAction actions;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_start_button_mask, &nsp_formats, &nsp_actions) == FAIL) return RET_BUG;
-  if (nspg_flags_get_value(GDK_TYPE_MODIFIER_TYPE, nsp_start_button_mask, &start_button_mask)==FAIL)
-      return RET_BUG;
-  if (nspg_boxed_check(nsp_formats, GDK_TYPE_CONTENT_FORMATS))
-      formats = nspg_boxed_get(nsp_formats, GdkContentFormats);
-  else {
-      Scierror( "Error: formats should be a GdkContentFormats\n");
-      return RET_BUG;
-  }
-  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION, nsp_actions, &actions)==FAIL)
-      return RET_BUG;
-    gtk_icon_view_enable_model_drag_source(GTK_ICON_VIEW(self->obj),start_button_mask,formats,actions);
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_sbmask, &nsp_targets, &nsp_actions) == FAIL) return RET_BUG;;
+  if (nspg_flags_get_value(GDK_TYPE_MODIFIER_TYPE,  nsp_sbmask,&sbmask))
+    return RET_BUG;
+  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION,  nsp_actions, &actions))
+    return RET_BUG;
+
+  if ((formats = nsp_gtk_content_formats_from_list(stack,nsp_targets)) == NULL) return RET_BUG;
+  gtk_icon_view_enable_model_drag_source(GTK_ICON_VIEW(self->obj), sbmask, formats, actions);
+  gdk_content_formats_unref(formats);
   return 0;
 }
+
+#line 54077 "gtk.c"
+
 
 static int _wrap_gtk_icon_view_get_activate_on_single_click(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -53127,17 +54184,29 @@ static int _wrap_gtk_icon_view_get_markup_column(NspGtkIconView *self,Stack stac
   return 1;
 }
 
+#line 1254 "codegen-4.0/gtk.override"
+/* I do not want gtk_icon_view_get_model to return a tree model
+ * but a more specific object i.e a liststore or treestore
+ */
+/* XXXX: all the other get_model should be corrected that way */
 static int _wrap_gtk_icon_view_get_model(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
 {
   GtkTreeModel *ret;
   NspObject *nsp_ret;
-  CheckRhs(0,0);
-    ret =gtk_icon_view_get_model(GTK_ICON_VIEW(self->obj));
-  nsp_type_gtktreemodel = new_type_gtktreemodel(T_BASE);
-  if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreemodel))== NULL) return RET_BUG;
+  ret = gtk_icon_view_get_model(GTK_ICON_VIEW(self->obj));
+  if ( ret == NULL)
+    {
+      if ((nsp_ret =(NspObject *) nsp_none_create(NVOID,NULL)) == NULLOBJ) return RET_BUG;
+    }
+  else
+    {
+      if ((nsp_ret =(NspObject *) nspgobject_new(NVOID,(GObject *) ret))==NULLOBJ) return RET_BUG;
+    }
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+#line 54209 "gtk.c"
+
 
 static int _wrap_gtk_icon_view_get_path_at_pos(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -53181,15 +54250,18 @@ static int _wrap_gtk_icon_view_get_row_spacing(NspGtkIconView *self,Stack stack,
   return 1;
 }
 
+#line 1276 "codegen-4.0/gtk.override"
+/* take care that here the glist contain boxed not gobjects */
 static int _wrap_gtk_icon_view_get_selected_items(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GList *ret, *tmp;
   NspList *nsp_list;
-  CheckRhs(0,0);
-    ret =gtk_icon_view_get_selected_items(GTK_ICON_VIEW(self->obj));
-  NSP_LIST_FROM_GLIST(ret,nspgobject_new("lel",(GObject *)tmp->data),g_list_free);
-
+  GList *ret, *tmp;
+  ret = gtk_icon_view_get_selected_items(GTK_ICON_VIEW(self->obj));
+  NSP_LIST_FROM_GLIST(ret,((NspObject *)gboxed_create("lel",GTK_TYPE_TREE_PATH,tmp->data,TRUE, TRUE, (NspTypeBase *) nsp_type_gtktreepath)),g_list_free);
 }
+
+#line 54264 "gtk.c"
+
 
 static int _wrap_gtk_icon_view_get_selection_mode(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -53362,16 +54434,22 @@ static int _wrap_gtk_icon_view_set_cursor(NspGtkIconView *self,Stack stack,int r
 
 static int _wrap_gtk_icon_view_set_drag_dest_item(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj, t_end};
+  int_types T[] = {new_opts, t_end};
+  nsp_option opts[] = {
+	{"path",obj,NULLOBJ,-1},
+	{"pos",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   GtkTreePath *path = NULL;
   NspObject *nsp_path = NULL, *nsp_pos = NULL;
   GtkIconViewDropPosition pos;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_path, &nsp_pos) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_path, GTK_TYPE_TREE_PATH))
+  if ( GetArgs(stack,rhs,opt,T,opts, &nsp_path, &nsp_pos) == FAIL) return RET_BUG;
+  if ( nsp_path != NULL ) {
+    if (nspg_boxed_check(nsp_path, GTK_TYPE_TREE_PATH))
       path = nspg_boxed_get(nsp_path, GtkTreePath);
-  else {
-      Scierror( "Error: path should be a GtkTreePath\n");
+    else if (! IsNone(nsp_path)) {
+      Scierror("Error: path should be a GtkTreePath or None\n");
       return RET_BUG;
+    }
   }
   if (nspg_enum_get_value(GTK_TYPE_ICON_VIEW_DROP_POSITION, nsp_pos, &pos)== FAIL)
       return RET_BUG;
@@ -53946,19 +55024,143 @@ _wrap_gtk_image_new_from_file (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-static int
-_wrap_gtk_image_new (Stack stack, int rhs, int opt, int lhs)
-{
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_image_new())== NULL) return RET_BUG;
+#line 2272 "codegen-4.0/gtk.override"
 
-  nsp_type_gtkimage = new_type_gtkimage(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkimage);
-  if ( nsp_ret == NULL) return RET_BUG;
+static const char *image_table[] = {
+  "file",  "pixbuf",  "animation", "icon_name", "gicon", "resource", "surface", NULL};
+
+typedef enum {
+ FROM_file,
+ FROM_pixbuf,
+ FROM_animation,
+ FROM_icon_name ,
+ FROM_gicon,
+ FROM_resource,
+ FROM_surface}  image_from;
+
+static int _wrap1_gtk_image_new_from_file(Stack stack, int rhs, int opt, int lhs)
+{
+  char *str;
+  int_types T[] = {string,string,t_end};
+  char *filename;
+  NspObject *nsp_ret;
+  GtkWidget *ret;
+  if ( GetArgs(stack,rhs,opt,T,&str,&filename) == FAIL) return RET_BUG;
+  ret = gtk_image_new_from_file(filename);
+  nsp_type_gtkwidget = new_type_gtkwidget(T_BASE);
+  if ((nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkimage))== NULL)
+    return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+static int _wrap1_gtk_image_new_from_pixbuf(Stack stack, int rhs, int opt, int lhs)
+{
+  char *str;
+  int_types T[] = {string,obj_check,t_end};
+  NspGObject *pixbuf;
+  NspObject *nsp_ret;
+  GtkWidget *ret;
+  if ( rhs == 1 )
+    {
+      ret = gtk_image_new_from_pixbuf(NULL);
+    }
+  else
+    {
+      if ( GetArgs(stack,rhs,opt,T,&str,&nsp_type_gdkpixbuf, &pixbuf) == FAIL) return RET_BUG;
+      ret = gtk_image_new_from_pixbuf(GDK_PIXBUF(pixbuf->obj));
+    }
+  nsp_type_gtkwidget = new_type_gtkwidget(T_BASE);
+  if ((nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkimage))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+static int _wrap1_gtk_image_new_from_animation(Stack stack, int rhs, int opt, int lhs)
+{
+  /* gtk4: no animations in GtkImage */
+  Scierror("Error: animation is not supported with gtk4\n");
+  return RET_BUG;
+}
+
+static int _wrap1_gtk_image_new_from_icon_name(Stack stack, int rhs, int opt, int lhs)
+{
+  char *str,*icon_name;
+  /* gtk4: the icon size (gtk3 third argument) is ignored */
+  NspObject *nsp_ret;
+  GtkWidget *ret;
+  CheckRhs(2,3);
+  if ((str = GetString(stack,1)) == (char*)0) return RET_BUG;
+  if ((icon_name = GetString(stack,2)) == (char*)0) return RET_BUG;
+  ret = gtk_image_new_from_icon_name(icon_name);
+  nsp_type_gtkwidget = new_type_gtkwidget(T_BASE);
+  if ((nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkimage))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+static int _wrap1_gtk_image_new_from_gicon(Stack stack, int rhs, int opt, int lhs)
+{
+  Scierror("Error: to be done\n");
+  return RET_BUG;
+}
+
+static int _wrap1_gtk_image_new_from_resource(Stack stack, int rhs, int opt, int lhs)
+{
+  char *str,*resource;
+  int_types T[] = {string,string,t_end};
+  NspObject *nsp_ret;
+  GtkWidget *ret;
+  if ( GetArgs(stack,rhs,opt,T,&str,&resource) == FAIL) return RET_BUG;
+  ret = gtk_image_new_from_resource(resource);
+  nsp_type_gtkwidget = new_type_gtkwidget(T_BASE);
+  if ((nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkimage))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+static int _wrap1_gtk_image_new_from_surface(Stack stack, int rhs, int opt, int lhs)
+{
+  Scierror("Error: to be done\n");
+  return RET_BUG;
+}
+
+static int
+_wrap_gtk_image_new(Stack stack, int rhs, int opt, int lhs)
+{
+  int rep;
+  GObject *ret; NspObject *nsp_ret;
+
+  if ( rhs == 0 )
+    {
+      if ((ret = (GObject *)gtk_image_new())== NULL) return RET_BUG;
+      nsp_type_gtkimage = new_type_gtkimage(T_BASE);
+      nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtkimage );
+      if ( nsp_ret == NULL) return RET_BUG;
+      MoveObj(stack,1,nsp_ret);
+      return 1;
+    }
+  else
+    {
+      if ((rep= GetStringInArray(stack,1,image_table,1)) == -1) return RET_BUG;
+      switch (rep)
+	{
+	case FROM_file:  return _wrap1_gtk_image_new_from_file(stack,rhs,opt,lhs);
+	case FROM_pixbuf:  return _wrap1_gtk_image_new_from_pixbuf(stack,rhs,opt,lhs);
+	case FROM_animation: return _wrap1_gtk_image_new_from_animation(stack,rhs,opt,lhs);
+	case FROM_icon_name : return _wrap1_gtk_image_new_from_icon_name(stack,rhs,opt,lhs);
+	case FROM_gicon: return _wrap1_gtk_image_new_from_gicon(stack,rhs,opt,lhs);
+	case FROM_resource: return _wrap1_gtk_image_new_from_resource(stack,rhs,opt,lhs);
+	case FROM_surface: return _wrap1_gtk_image_new_from_surface(stack,rhs,opt,lhs);
+      }
+    }
+  return RET_BUG;;
+}
+#line 55163 "gtk.c"
+
 
 static int _wrap_gtk_image_clear(NspGtkImage *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -53979,14 +55181,30 @@ static int _wrap_gtk_image_get_gicon(NspGtkImage *self,Stack stack,int rhs,int o
   return 1;
 }
 
+#line 2408 "codegen-4.0/gtk.override"
+
 static int _wrap_gtk_image_get_icon_name(NspGtkImage *self,Stack stack,int rhs,int opt,int lhs)
 {
-  const gchar *ret;
+  NspObject *name;
   CheckRhs(0,0);
-    ret =gtk_image_get_icon_name(GTK_IMAGE(self->obj));
-  if ( nsp_move_string(stack,1,(ret) ? ret: "",-1)== FAIL) return RET_BUG;
-  return 1;
+  CheckLhs(0,2);
+  const gchar *icon_name;
+  GtkIconSize size;
+  icon_name = gtk_image_get_icon_name(GTK_IMAGE(self->obj));
+  size = gtk_image_get_icon_size(GTK_IMAGE(self->obj));
+  name = nsp_new_string_obj(NVOID,icon_name,-1);
+  MoveObj(stack,1,name);
+  if ( lhs == 2 ) {
+    if ( nsp_move_double(stack,2,(double) size) == FAIL)
+      return RET_BUG;
+  }
+  return Max(lhs,1);
 }
+
+
+
+#line 55207 "gtk.c"
+
 
 static int _wrap_gtk_image_get_icon_size(NspGtkImage *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -55415,40 +56633,37 @@ NspGtkLabel *gtklabel_copy(NspGtkLabel *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 271 "codegen-4.0/gtk.override"
 static int
-_wrap_gtk_label_new_with_mnemonic (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_label_new(Stack stack, int rhs, int opt, int lhs)
 {
-  int_types T[] = {new_opts, t_end};
+  int_types T[] = {new_opts,t_end};
   nsp_option opts[] = {
 	{"str",string,NULLOBJ,-1},
+	{"mnemonic",string,NULLOBJ,-1},
 	{NULL,t_end,NULLOBJ,-1} };
-  char *str = NULL;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,opts, &str) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_label_new_with_mnemonic(str))== NULL) return RET_BUG;
 
+  char *str = NULL,  * mnemonic= NULL;
+
+  GObject *ret; NspObject *nsp_ret;
+  if ( GetArgs(stack,rhs,opt,T,opts, &str,&mnemonic) == FAIL) return RET_BUG;
+  if ( mnemonic != NULL)
+    {
+      if ((ret = (GObject *)gtk_label_new_with_mnemonic(mnemonic))== NULL) return RET_BUG;
+    }
+  else
+    {
+      if ((ret = (GObject *)gtk_label_new(str))== NULL) return RET_BUG;
+    }
   nsp_type_gtklabel = new_type_gtklabel(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtklabel);
-  if ( nsp_ret == NULL) return RET_BUG;
+  nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtklabel );
+   if ( nsp_ret == NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
 
-static int
-_wrap_gtk_label_new (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *str;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&str) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_label_new(str))== NULL) return RET_BUG;
+#line 56666 "gtk.c"
 
-  nsp_type_gtklabel = new_type_gtklabel(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtklabel);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
 
 static int _wrap_gtk_label_get_attributes(NspGtkLabel *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -55523,6 +56738,19 @@ static int _wrap_gtk_label_get_layout(NspGtkLabel *self,Stack stack,int rhs,int 
   return 1;
 }
 
+#line 321 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_label_get_layout_offsets(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gint x, y;
+  gtk_label_get_layout_offsets(GTK_LABEL(self->obj), &x, &y);
+  if (  nsp_move_doubles(stack,1,1,2,(double) x,(double) y) == FAIL)
+    return RET_BUG;
+  return 1;
+}
+#line 56752 "gtk.c"
+
+
 static int _wrap_gtk_label_get_lines(NspGtkLabel *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -55579,6 +56807,28 @@ static int _wrap_gtk_label_get_selectable(NspGtkLabel *self,Stack stack,int rhs,
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 301 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_label_get_selection_bounds(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int start, end;
+  CheckRhs(0,0);
+  CheckLhs(0,1);
+  if (!gtk_label_get_selection_bounds(GTK_LABEL(self->obj), &start, &end))
+    {
+      if (  nsp_move_doubles(stack,1,0,0) == FAIL)
+	return RET_BUG;
+    }
+  else
+    {
+      if (  nsp_move_doubles(stack,1,1,2,(double) start, (double) end) == FAIL)
+	return RET_BUG;
+    }
+  return 1;
+}
+#line 56831 "gtk.c"
+
 
 static int _wrap_gtk_label_get_single_line_mode(NspGtkLabel *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -55924,12 +57174,14 @@ static NspMethods gtklabel_methods[] = {
   {"get_justify",(nsp_method *) _wrap_gtk_label_get_justify},
   {"get_label",(nsp_method *) _wrap_gtk_label_get_label},
   {"get_layout",(nsp_method *) _wrap_gtk_label_get_layout},
+  {"get_layout_offsets",(nsp_method *) _wrap_gtk_label_get_layout_offsets},
   {"get_lines",(nsp_method *) _wrap_gtk_label_get_lines},
   {"get_max_width_chars",(nsp_method *) _wrap_gtk_label_get_max_width_chars},
   {"get_mnemonic_keyval",(nsp_method *) _wrap_gtk_label_get_mnemonic_keyval},
   {"get_mnemonic_widget",(nsp_method *) _wrap_gtk_label_get_mnemonic_widget},
   {"get_natural_wrap_mode",(nsp_method *) _wrap_gtk_label_get_natural_wrap_mode},
   {"get_selectable",(nsp_method *) _wrap_gtk_label_get_selectable},
+  {"get_selection_bounds",(nsp_method *) _wrap_gtk_label_get_selection_bounds},
   {"get_single_line_mode",(nsp_method *) _wrap_gtk_label_get_single_line_mode},
   {"get_tabs",(nsp_method *) _wrap_gtk_label_get_tabs},
   {"get_text",(nsp_method *) _wrap_gtk_label_get_text},
@@ -59219,12 +60471,186 @@ NspGtkListStore *gtkliststore_copy(NspGtkListStore *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 4064 "codegen-4.0/gtk.override"
+
+static int
+_wrap_gtk_list_store_new(Stack stack,int rhs,int opt,int lhs)
+{
+  int flag = TRUE;
+  NspObject *ret;
+  GObject *gobj;
+  CheckRhs(1,2);
+  if ( opt != 0 ) {
+    Scierror("GtkListStore do not accept optional named arguments");
+    return RET_BUG;
+  }
+
+  if (rhs == 2)
+    {
+      if ( GetScalarBool(stack,2,&flag) == FAIL) { return FAIL;}
+    }
+
+  if ( IsMatObj(stack,1))
+    {
+      /* building a liststore from a Matrix */
+      NspMatrix *M;
+      if ((M = GetRealMat(stack,1)) == NULLMAT) return RET_BUG;
+      /* we build a list store with M->n doubles */
+      if ((gobj = (GObject *) nsp_gtk_list_store_from_mat(M))== NULL)
+	return RET_BUG;
+    }
+  else if ( IsSMatObj(stack,1))
+    {
+      /* building a liststore from a string matrix  */
+      NspSMatrix *M;
+      if ((M = GetSMat(stack,1)) == NULLSMAT) return RET_BUG;
+      /* we build a list store with M->n doubles */
+      if ((gobj = (GObject *) nsp_gtk_list_store_from_smat(M))== NULL)
+	return RET_BUG;
+    }
+  else if ( IsBMatObj(stack,1))
+    {
+      /* building a liststore from a boolean matrix  */
+      NspBMatrix *M;
+      if ((M = GetBMat(stack,1)) == NULLBMAT) return RET_BUG;
+      /* we build a list store with M->n doubles */
+      if ((gobj = (GObject *) nsp_gtk_list_store_from_bmat(M))== NULL)
+	return RET_BUG;
+    }
+  else if ( IsListObj(stack,1))
+    {
+      /* building a liststore from a list */
+      NspList *l;
+      if ((l = GetList(stack,1)) == NULL) return RET_BUG;
+      if ((gobj = (GObject *) nsp_gtk_list_store_from_list(l,flag))== NULL)
+	return RET_BUG;
+    }
+  else
+    {
+      Scierror("%s: firts argument has a wrong type \n",NspFname(stack));
+      return RET_BUG;
+    }
+  if (( ret = (NspObject *) gobject_create(NVOID,gobj,(NspTypeBase *) nsp_type_gtkliststore))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 60539 "gtk.c"
+
+
+#line 780 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_list_store_append(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+
+  CheckRhs(0,1);
+  gtk_list_store_append(GTK_LIST_STORE(self->obj), &iter);
+
+  if ( rhs == 1 )
+    {
+      if (( row = GetList(stack,1)) == NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,NULL, row) == FAIL)
+	return RET_BUG;
+    }
+
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 60565 "gtk.c"
+
+
 static int _wrap_gtk_list_store_clear(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
 {
   CheckRhs(0,0);
     gtk_list_store_clear(GTK_LIST_STORE(self->obj));
   return 0;
 }
+
+#line 682 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_list_store_insert(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter iter;
+  gint position;
+  NspList *row = NULL;
+  NspObject *ret;
+
+  CheckRhs(1,2);
+  if ( GetScalarInt(stack,1,&position)== FAIL) return RET_BUG;
+  gtk_list_store_insert(GTK_LIST_STORE(self->obj), &iter, position);
+
+  if ( rhs == 2 )
+    {
+      if (( row = GetList(stack,2)) == NULL) return RET_BUG;
+      if (  nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,NULL, row)== FAIL) return RET_BUG;
+    }
+
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 60599 "gtk.c"
+
+
+#line 732 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_list_store_insert_after(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspGtkTreeIter  *sibling;
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+
+  CheckRhs(1,2);
+  if (( sibling = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+  gtk_list_store_insert_after(GTK_LIST_STORE(self->obj), &iter,
+			       nspg_boxed_get(sibling, GtkTreeIter));
+  if ( rhs == 2)
+    {
+      if (( row = GetList(stack,2)) == NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,NULL, row) ==FAIL)
+	return RET_BUG;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 60626 "gtk.c"
+
+
+#line 707 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_list_store_insert_before(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspGtkTreeIter  *sibling;
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+
+  CheckRhs(1,2);
+  if (( sibling = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+  gtk_list_store_insert_before(GTK_LIST_STORE(self->obj), &iter,
+			       nspg_boxed_get(sibling, GtkTreeIter));
+  if ( rhs == 2)
+    {
+      if (( row = GetList(stack,2)) == NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,NULL, row) ==FAIL)
+	return RET_BUG;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 60653 "gtk.c"
+
 
 static int _wrap_gtk_list_store_iter_is_valid(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -59246,21 +60672,26 @@ static int _wrap_gtk_list_store_iter_is_valid(NspGtkListStore *self,Stack stack,
 
 static int _wrap_gtk_list_store_move_after(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj, t_end};
+  int_types T[] = {obj,new_opts, t_end};
+  nsp_option opts[] = {
+	{"position",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   GtkTreeIter *iter = NULL, *position = NULL;
   NspObject *nsp_iter = NULL, *nsp_position = NULL;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_position) == FAIL) return RET_BUG;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, opts, &nsp_position) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_iter, GTK_TYPE_TREE_ITER))
       iter = nspg_boxed_get(nsp_iter, GtkTreeIter);
   else {
       Scierror( "Error: iter should be a GtkTreeIter\n");
       return RET_BUG;
   }
-  if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
+  if ( nsp_position != NULL ) {
+    if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
       position = nspg_boxed_get(nsp_position, GtkTreeIter);
-  else {
-      Scierror( "Error: position should be a GtkTreeIter\n");
+    else if (! IsNone(nsp_position)) {
+      Scierror("Error: position should be a GtkTreeIter or None\n");
       return RET_BUG;
+    }
   }
     gtk_list_store_move_after(GTK_LIST_STORE(self->obj),iter,position);
   return 0;
@@ -59268,25 +60699,55 @@ static int _wrap_gtk_list_store_move_after(NspGtkListStore *self,Stack stack,int
 
 static int _wrap_gtk_list_store_move_before(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj, t_end};
+  int_types T[] = {obj,new_opts, t_end};
+  nsp_option opts[] = {
+	{"position",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   GtkTreeIter *iter = NULL, *position = NULL;
   NspObject *nsp_iter = NULL, *nsp_position = NULL;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_position) == FAIL) return RET_BUG;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, opts, &nsp_position) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_iter, GTK_TYPE_TREE_ITER))
       iter = nspg_boxed_get(nsp_iter, GtkTreeIter);
   else {
       Scierror( "Error: iter should be a GtkTreeIter\n");
       return RET_BUG;
   }
-  if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
+  if ( nsp_position != NULL ) {
+    if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
       position = nspg_boxed_get(nsp_position, GtkTreeIter);
-  else {
-      Scierror( "Error: position should be a GtkTreeIter\n");
+    else if (! IsNone(nsp_position)) {
+      Scierror("Error: position should be a GtkTreeIter or None\n");
       return RET_BUG;
+    }
   }
     gtk_list_store_move_before(GTK_LIST_STORE(self->obj),iter,position);
   return 0;
 }
+
+#line 757 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_list_store_prepend(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+
+  CheckRhs(0,1);
+  gtk_list_store_prepend(GTK_LIST_STORE(self->obj), &iter);
+
+  if ( rhs == 1 )
+    {
+      if (( row = GetList(stack,1)) == NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,NULL, row) == FAIL)
+	return RET_BUG;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 60750 "gtk.c"
+
 
 static int _wrap_gtk_list_store_remove(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -59315,6 +60776,61 @@ static int _wrap_gtk_list_store_reorder(NspGtkListStore *self,Stack stack,int rh
   return 0;
 }
 
+#line 4129 "codegen-4.0/gtk.override"
+/* Usage:
+ *   set[iter,col,value]
+ *   set[iter,list(...)]
+ *   if list gives mores than one row then the list store is extented
+ *   the iterator if given is not changed
+ */
+static int
+_wrap_gtk_list_store_set(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *nsp_iter=NULL;GtkTreeIter *p_iter;
+  gint column;
+  GValue value = { 0 }; NspObject *nsp_value;
+  NspList *list;
+  CheckRhs(1,3);
+  if ( rhs == 1 )
+    {
+      if ((list = GetList(stack,1))== NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj),NULL,NULL,list)== FAIL)
+	return RET_BUG;
+     }
+  else
+    {
+      if (( nsp_iter = (NspObject *) GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+      p_iter = nspg_boxed_get(nsp_iter,GtkTreeIter);
+      if ( rhs == 2 )
+	{
+	  if ((list = GetList(stack,2))== NULL) return RET_BUG;
+	  if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj),p_iter,NULL,list)== FAIL)
+	    return RET_BUG;
+	}
+      else
+	{
+	  int n_cols = gtk_tree_model_get_n_columns(GTK_TREE_MODEL(self->obj));
+	  if (GetScalarInt(stack,2,&column) == FAIL) return RET_BUG;
+	  if ((nsp_value =nsp_get_object(stack,3))== NULLOBJ) return RET_BUG;
+	  if (column < 0 || column >= n_cols)
+	    {
+	      Scierror("column number is out of range [0,%d]",n_cols);
+	      return RET_BUG;
+	    }
+	  g_value_init(&value,gtk_tree_model_get_column_type(GTK_TREE_MODEL(self->obj),column));
+	  if (nspg_value_from_nspobject(&value, nsp_value)) {
+	    Scierror("value (%s) is of the wrong type for column %d\n",nsp_value->type->s_type(),column);
+	    return RET_BUG;
+	  }
+	  gtk_list_store_set_value(GTK_LIST_STORE(self->obj),p_iter,column, &value);
+	  g_value_unset(&value);
+	}
+    }
+  return 0;
+}
+#line 60832 "gtk.c"
+
+
 static int _wrap_gtk_list_store_swap(NspGtkListStore *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj,obj, t_end};
@@ -59338,12 +60854,18 @@ static int _wrap_gtk_list_store_swap(NspGtkListStore *self,Stack stack,int rhs,i
 }
 
 static NspMethods gtkliststore_methods[] = {
+  {"append",(nsp_method *) _wrap_gtk_list_store_append},
   {"clear",(nsp_method *) _wrap_gtk_list_store_clear},
+  {"insert",(nsp_method *) _wrap_gtk_list_store_insert},
+  {"insert_after",(nsp_method *) _wrap_gtk_list_store_insert_after},
+  {"insert_before",(nsp_method *) _wrap_gtk_list_store_insert_before},
   {"iter_is_valid",(nsp_method *) _wrap_gtk_list_store_iter_is_valid},
   {"move_after",(nsp_method *) _wrap_gtk_list_store_move_after},
   {"move_before",(nsp_method *) _wrap_gtk_list_store_move_before},
+  {"prepend",(nsp_method *) _wrap_gtk_list_store_prepend},
   {"remove",(nsp_method *) _wrap_gtk_list_store_remove},
   {"reorder",(nsp_method *) _wrap_gtk_list_store_reorder},
+  {"set",(nsp_method *) _wrap_gtk_list_store_set},
   {"swap",(nsp_method *) _wrap_gtk_list_store_swap},
   { NULL, NULL}
 };
@@ -62102,6 +63624,100 @@ NspGtkMessageDialog *gtkmessagedialog_copy(NspGtkMessageDialog *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 3321 "codegen-4.0/gtk.override"
+/* XXXXX accepter une matrice pour message a concatener */
+static int
+_wrap_gtk_message_dialog_new(Stack stack,int rhs,int opt,int lhs)
+{
+  int markup = FALSE;
+  NspObject *nsp_ret;
+  GObject *gobj;
+  GtkButtonsType buttons = GTK_BUTTONS_NONE;
+  int_types T[] = {new_opts, t_end} ;
+  nsp_option opts[] = {
+    {"parent",obj_check,NULLOBJ,-1},
+    {"flags",obj,NULLOBJ,-1},
+    {"type",obj,NULLOBJ,-1},
+    {"buttons",obj,NULLOBJ,-1},
+    {"message",string,NULLOBJ,-1},
+    {"markup",s_bool,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
+
+  /* static char *kwlist[] = { "parent", "flags", "type", "buttons", "message_format", NULL };*/
+  NspObject *nsp_flags = NULL, *nsp_type = NULL, *nsp_buttons = NULL;
+  GtkDialogFlags flags = 0;
+  GtkWindow *parent = NULL;
+  GtkMessageType type = GTK_MESSAGE_INFO;
+  NspGObject *nsp_parent = NULL;
+  char *message_format = NULL;
+
+  if (GetArgs(stack,rhs,opt,T,&opts,&nsp_type_gtkwindow, &nsp_parent, &nsp_flags, &nsp_type, &nsp_buttons, &message_format,&markup)== FAIL)
+    return RET_BUG;
+  if ( nsp_parent != NULL) parent = GTK_WINDOW(nsp_parent->obj);
+  if (nspg_flags_get_value(GTK_TYPE_DIALOG_FLAGS, nsp_flags, &flags))
+    return RET_BUG;
+  if (nspg_enum_get_value(GTK_TYPE_MESSAGE_TYPE, nsp_type,&type))
+    return RET_BUG;
+  if (nspg_enum_get_value(GTK_TYPE_BUTTONS_TYPE, nsp_buttons, &buttons))
+    return RET_BUG;
+  if ( markup == TRUE )
+    {
+      gobj = (GObject *)gtk_message_dialog_new_with_markup(parent, flags, type, buttons, NULL);
+      if (gobj == NULL ) {
+        Scierror( "could not create GtkMessageDialog object");
+        return RET_BUG;
+      }
+      gtk_message_dialog_set_markup (GTK_MESSAGE_DIALOG (gobj),
+				     message_format);
+    }
+  else
+    {
+      gobj = (GObject *)gtk_message_dialog_new(parent, flags, type, buttons, "%s", message_format);
+      if (gobj == NULL ) {
+        Scierror( "could not create GtkMessageDialog object");
+        return RET_BUG;
+      }
+    }
+  if ((nsp_ret = (NspObject *) gobject_create(NVOID, gobj,(NspTypeBase *) nsp_type_gtkmessagedialog))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
+
+#line 63689 "gtk.c"
+
+
+#line 3395 "codegen-4.0/gtk.override"
+
+static int _wrap_gtk_message_dialog_format_secondary_markup(NspGtkMessageDialog *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *message_format;
+  if ( GetArgs(stack,rhs,opt,T,&message_format) == FAIL) return RET_BUG;
+  gtk_message_dialog_format_secondary_markup(GTK_MESSAGE_DIALOG(self->obj),"%s",message_format);
+  return 0;
+}
+
+
+
+#line 63705 "gtk.c"
+
+
+#line 3383 "codegen-4.0/gtk.override"
+
+static int _wrap_gtk_message_dialog_format_secondary_text(NspGtkMessageDialog *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string, t_end};
+  char *message_format;
+  if ( GetArgs(stack,rhs,opt,T,&message_format) == FAIL) return RET_BUG;
+  gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(self->obj),"%s",message_format);
+  return 0;
+}
+
+#line 63719 "gtk.c"
+
+
 static int _wrap_gtk_message_dialog_get_message_area(NspGtkMessageDialog *self,Stack stack,int rhs,int opt,int lhs)
 {
   GtkWidget *ret;
@@ -62124,6 +63740,8 @@ static int _wrap_gtk_message_dialog_set_markup(NspGtkMessageDialog *self,Stack s
 }
 
 static NspMethods gtkmessagedialog_methods[] = {
+  {"format_secondary_markup",(nsp_method *) _wrap_gtk_message_dialog_format_secondary_markup},
+  {"format_secondary_text",(nsp_method *) _wrap_gtk_message_dialog_format_secondary_text},
   {"get_message_area",(nsp_method *) _wrap_gtk_message_dialog_get_message_area},
   {"set_markup",(nsp_method *) _wrap_gtk_message_dialog_set_markup},
   { NULL, NULL}
@@ -64761,16 +66379,31 @@ _wrap_gtk_notebook_new (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
+#line 2587 "codegen-4.0/gtk.override"
+
 static int _wrap_gtk_notebook_append_page(NspGtkNotebook *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj_check,obj_check, t_end};
+  int_types T1[] = {obj_check, t_end};
+  int_types T2[] = {obj_check,obj_check, t_end};
   NspGObject *child, *tab_label;
   int ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtkwidget, &child, &nsp_type_gtkwidget, &tab_label) == FAIL) return RET_BUG;
-    ret =gtk_notebook_append_page(GTK_NOTEBOOK(self->obj),GTK_WIDGET(child->obj),GTK_WIDGET(tab_label->obj));
+  if ( rhs == 1 )
+    {
+      if ( GetArgs(stack,rhs,opt,T1,&nsp_type_gtkwidget, &child) == FAIL) return RET_BUG;
+      ret =gtk_notebook_append_page(GTK_NOTEBOOK(self->obj),GTK_WIDGET(child->obj),NULL);      
+    }
+  else
+    {
+      if ( GetArgs(stack,rhs,opt,T2,&nsp_type_gtkwidget, &child, &nsp_type_gtkwidget, &tab_label) == FAIL) return RET_BUG;
+      ret =gtk_notebook_append_page(GTK_NOTEBOOK(self->obj),GTK_WIDGET(child->obj),GTK_WIDGET(tab_label->obj));
+    }
+
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 66406 "gtk.c"
+
 
 static int _wrap_gtk_notebook_append_page_menu(NspGtkNotebook *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -69136,6 +70769,39 @@ static int _wrap_gtk_popover_get_mnemonics_visible(NspGtkPopover *self,Stack sta
   return 1;
 }
 
+#line 3964 "codegen-4.0/gtk.override"
+
+#if GTK_CHECK_VERSION(3,12,0)
+static int _wrap_gtk_popover_get_pointing_to(NspGtkPopover *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GdkRectangle rect = { 0, 0, 0, 0 };
+  NspObject *nsp_rect;
+  int ret;
+  CheckRhs(0,0);
+  ret =gtk_popover_get_pointing_to(GTK_POPOVER(self->obj),&rect);
+  if ( ret )
+    {
+      if ((nsp_rect = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &rect, TRUE, TRUE,
+						  (NspTypeBase *) nsp_type_gdkrectangle)) == NULL) return RET_BUG;
+      MoveObj(stack,1,nsp_rect);
+      return 1;
+    }
+  Scierror("Error: failed to get pointing_to rectangle\n");
+  return RET_BUG;
+}
+#else
+int _wrap_gtk_popover_get_pointing_to(Stack stack, int rhs, int opt, int lhs) /* get_pointing_to */
+{
+  Scierror("Error: function gtk_popover_get_pointing_to not available\n");
+  return RET_BUG;
+}
+#endif
+
+
+
+#line 70803 "gtk.c"
+
+
 static int _wrap_gtk_popover_get_position(NspGtkPopover *self,Stack stack,int rhs,int opt,int lhs)
 {
   gint ret;
@@ -69247,6 +70913,7 @@ static NspMethods gtkpopover_methods[] = {
   {"get_child",(nsp_method *) _wrap_gtk_popover_get_child},
   {"get_has_arrow",(nsp_method *) _wrap_gtk_popover_get_has_arrow},
   {"get_mnemonics_visible",(nsp_method *) _wrap_gtk_popover_get_mnemonics_visible},
+  {"get_pointing_to",(nsp_method *) _wrap_gtk_popover_get_pointing_to},
   {"get_position",(nsp_method *) _wrap_gtk_popover_get_position},
   {"popdown",(nsp_method *) _wrap_gtk_popover_popdown},
   {"popup",(nsp_method *) _wrap_gtk_popover_popup},
@@ -79317,33 +80984,7 @@ NspGtkSignalAction *gtksignalaction_copy(NspGtkSignalAction *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-static int
-_wrap_gtk_signal_action_new (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *signal_name;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&signal_name) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_signal_action_new(signal_name))== NULL) return RET_BUG;
-
-  nsp_type_gtksignalaction = new_type_gtksignalaction(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksignalaction);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int _wrap_gtk_signal_action_get_signal_name(NspGtkSignalAction *self,Stack stack,int rhs,int opt,int lhs)
-{
-  const gchar *ret;
-  CheckRhs(0,0);
-    ret =gtk_signal_action_get_signal_name(GTK_SIGNAL_ACTION(self->obj));
-  if ( nsp_move_string(stack,1,(ret) ? ret: "",-1)== FAIL) return RET_BUG;
-  return 1;
-}
-
 static NspMethods gtksignalaction_methods[] = {
-  {"get_signal_name",(nsp_method *) _wrap_gtk_signal_action_get_signal_name},
   { NULL, NULL}
 };
 
@@ -79546,20 +81187,6 @@ NspGtkSignalListItemFactory *gtksignallistitemfactory_copy(NspGtkSignalListItemF
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-static int
-_wrap_gtk_signal_list_item_factory_new (Stack stack, int rhs, int opt, int lhs)
-{
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_signal_list_item_factory_new())== NULL) return RET_BUG;
-
-  nsp_type_gtksignallistitemfactory = new_type_gtksignallistitemfactory(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtksignallistitemfactory);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
 static NspMethods *gtksignallistitemfactory_get_methods(void) { return NULL;};
 /*-------------------------------------------
  * Attributes
@@ -81669,12 +83296,26 @@ _wrap_gtk_spin_button_new (Stack stack, int rhs, int opt, int lhs)
 
 static int _wrap_gtk_spin_button_configure(NspGtkSpinButton *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj_check,s_double,s_int, t_end};
-  NspGObject *adjustment;
+  int_types T[] = {new_opts, t_end};
+  nsp_option opts[] = {
+	{"adjustment",obj,NULLOBJ,-1},
+	{"climb_rate",s_double,NULLOBJ,-1},
+	{"digits",s_int,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
+  GtkAdjustment *adjustment = NULL;
+  NspGObject *nsp_adjustment = NULL;
   double climb_rate;
   int digits;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtkadjustment, &adjustment, &climb_rate, &digits) == FAIL) return RET_BUG;
-    gtk_spin_button_configure(GTK_SPIN_BUTTON(self->obj),GTK_ADJUSTMENT(adjustment->obj),climb_rate,digits);
+  if ( GetArgs(stack,rhs,opt,T,opts, &nsp_adjustment, &climb_rate, &digits) == FAIL) return RET_BUG;
+  if ( nsp_adjustment != NULL ) {
+    if ( IsGtkAdjustment((NspObject *)nsp_adjustment))
+      adjustment = GTK_ADJUSTMENT(nsp_adjustment->obj);
+    else if (! IsNone((NspObject *)nsp_adjustment)) {
+         Scierror( "Error: adjustment should be a GtkAdjustment or None\n");
+         return RET_BUG;
+    }
+  }
+    gtk_spin_button_configure(GTK_SPIN_BUTTON(self->obj),adjustment,climb_rate,digits);
   return 0;
 }
 
@@ -81717,6 +83358,22 @@ static int _wrap_gtk_spin_button_get_digits(NspGtkSpinButton *self,Stack stack,i
   return 1;
 }
 
+#line 332 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_spin_button_get_increments(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gdouble step;
+  gdouble page;
+
+  gtk_spin_button_get_increments(GTK_SPIN_BUTTON(self->obj), &step, &page);
+  if (  nsp_move_doubles(stack,1,1,2,(double) step,(double) page) == FAIL)
+    return RET_BUG;
+  return 1;
+
+}
+#line 83375 "gtk.c"
+
+
 static int _wrap_gtk_spin_button_get_numeric(NspGtkSpinButton *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -81725,6 +83382,21 @@ static int _wrap_gtk_spin_button_get_numeric(NspGtkSpinButton *self,Stack stack,
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 346 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_spin_button_get_range(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gdouble min;
+  gdouble max;
+
+  gtk_spin_button_get_range(GTK_SPIN_BUTTON(self->obj), &min, &max);
+  if (  nsp_move_doubles(stack,1,1,2,(double) min,(double) max) == FAIL)
+    return RET_BUG;
+  return 1;
+}
+#line 83399 "gtk.c"
+
 
 static int _wrap_gtk_spin_button_get_snap_to_ticks(NspGtkSpinButton *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -81899,7 +83571,9 @@ static NspMethods gtkspinbutton_methods[] = {
   {"get_adjustment",(nsp_method *) _wrap_gtk_spin_button_get_adjustment},
   {"get_climb_rate",(nsp_method *) _wrap_gtk_spin_button_get_climb_rate},
   {"get_digits",(nsp_method *) _wrap_gtk_spin_button_get_digits},
+  {"get_increments",(nsp_method *) _wrap_gtk_spin_button_get_increments},
   {"get_numeric",(nsp_method *) _wrap_gtk_spin_button_get_numeric},
+  {"get_range",(nsp_method *) _wrap_gtk_spin_button_get_range},
   {"get_snap_to_ticks",(nsp_method *) _wrap_gtk_spin_button_get_snap_to_ticks},
   {"get_update_policy",(nsp_method *) _wrap_gtk_spin_button_get_update_policy},
   {"get_value",(nsp_method *) _wrap_gtk_spin_button_get_value},
@@ -86809,16 +88483,18 @@ static int _wrap_gtk_text_buffer_create_child_anchor(NspGtkTextBuffer *self,Stac
 
 static int _wrap_gtk_text_buffer_create_mark(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {string,obj,new_opts, t_end};
+  int_types T[] = {new_opts, t_end};
   nsp_option opts[] = {
+	{"mark_name",string,NULLOBJ,-1},
+	{"where",obj,NULLOBJ,-1},
 	{"left_gravity",s_bool,NULLOBJ,-1},
 	{NULL,t_end,NULLOBJ,-1} };
-  char *mark_name;
+  char *mark_name = NULL;
   GtkTextIter *where = NULL;
   NspObject *nsp_where = NULL, *nsp_ret;
   int left_gravity = FALSE;
   GtkTextMark *ret;
-  if ( GetArgs(stack,rhs,opt,T,&mark_name, &nsp_where, opts, &left_gravity) == FAIL) return RET_BUG;
+  if ( GetArgs(stack,rhs,opt,T,opts, &mark_name, &nsp_where, &left_gravity) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_where, GTK_TYPE_TEXT_ITER))
       where = nspg_boxed_get(nsp_where, GtkTextIter);
   else {
@@ -86831,6 +88507,63 @@ static int _wrap_gtk_text_buffer_create_mark(NspGtkTextBuffer *self,Stack stack,
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 2921 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_create_tag(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int i;
+  gchar *tag_name = NULL;
+  GtkTextTag *tag;
+  GtkTextTagTable *table;
+  NspObject *ret;
+
+  if ( rhs -opt != 1 )
+    {
+      Scierror("Expecting a tag name followed by optional named arguments\n");
+      return RET_BUG;
+    }
+
+  if (( tag_name = GetString(stack,1))== NULL) return RET_BUG;
+  table = GTK_TEXT_TAG_TABLE(gtk_text_buffer_get_tag_table(GTK_TEXT_BUFFER(self->obj)));
+  if ( table && gtk_text_tag_table_lookup(table, tag_name))
+    {
+      Scierror("A tag named '%s' is already in the tag table", tag_name);
+      return RET_BUG;
+    }
+
+  tag = gtk_text_buffer_create_tag(GTK_TEXT_BUFFER(self->obj), tag_name, NULL);
+
+  for ( i = rhs -opt + 1; i <= rhs ; i++)
+    {
+      /* set tag properties if any */
+      NspObject *prop = NthObj(i) ;
+      GParamSpec *pspec;
+      GValue value = { 0, };
+      const gchar *prop_str =nsp_object_get_name(NthObj(i));
+
+      pspec = g_object_class_find_property (G_OBJECT_GET_CLASS(tag),  prop_str);
+      if (!pspec) {
+	Scierror( "unsupported tag property `%s'", prop_str);
+	/* XXX: Free tag? */
+	return RET_BUG;
+      }
+      g_value_init(&value, G_PARAM_SPEC_VALUE_TYPE(pspec));
+      if (nspg_value_from_nspobject(&value, prop) < 0) {
+	Scierror( "could not convert tag property '%s' to correct type",  prop_str);
+	/* XXX: Free tag? */
+	return RET_BUG;
+      }
+      g_object_set_property((GObject *)tag, prop_str, &value);
+      g_value_unset(&value);
+    }
+  if ((ret = (NspObject *) gobject_create(NVOID,(GObject *)tag,(NspTypeBase *) nsp_type_gtktexttag))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88566 "gtk.c"
+
 
 static int _wrap_gtk_text_buffer_cut_clipboard(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -86930,6 +88663,26 @@ static int _wrap_gtk_text_buffer_end_user_action(NspGtkTextBuffer *self,Stack st
   return 0;
 }
 
+#line 3069 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_bounds(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *ret1,*ret2;
+  GtkTextIter start, end;
+  CheckRhs(0,0);
+  CheckLhs(2,2);
+  gtk_text_buffer_get_bounds(GTK_TEXT_BUFFER(self->obj), &start, &end);
+  if ((ret1 = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &start,TRUE, TRUE,nsp_type_gtktextiter))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret1);
+  if ((ret2 = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &end,TRUE, TRUE,nsp_type_gtktextiter))==NULL)
+    return RET_BUG;
+  MoveObj(stack,2,ret2);
+  return 2;
+}
+#line 88684 "gtk.c"
+
+
 static int _wrap_gtk_text_buffer_get_can_redo(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -86966,6 +88719,20 @@ static int _wrap_gtk_text_buffer_get_enable_undo(NspGtkTextBuffer *self,Stack st
   return 1;
 }
 
+#line 3057 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_end_iter(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTextIter iter;
+  NspObject *ret;
+  gtk_text_buffer_get_end_iter(GTK_TEXT_BUFFER(self->obj), &iter);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,nsp_type_gtktextiter)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88734 "gtk.c"
+
+
 static int _wrap_gtk_text_buffer_get_has_selection(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -86986,6 +88753,101 @@ static int _wrap_gtk_text_buffer_get_insert(NspGtkTextBuffer *self,Stack stack,i
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 3029 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_iter_at_line(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int line_number;
+  int_types T[] = {s_int, t_end} ;
+  GtkTextIter iter;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T, &line_number) == FAIL) return RET_BUG;;
+  gtk_text_buffer_get_iter_at_line(GTK_TEXT_BUFFER(self->obj), &iter, line_number);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,nsp_type_gtktextiter)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88773 "gtk.c"
+
+
+#line 2994 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_iter_at_line_index(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int,s_int, t_end} ;
+  /* static char *kwlist[] = { "line_number", "byte_offset", NULL };*/
+  GtkTextIter iter;
+  int line_number, byte_offset;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T,&line_number, &byte_offset)  == FAIL) return RET_BUG;;
+
+  gtk_text_buffer_get_iter_at_line_index(GTK_TEXT_BUFFER(self->obj), &iter, line_number, byte_offset);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,nsp_type_gtktextiter)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88793 "gtk.c"
+
+
+#line 2976 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_iter_at_line_offset(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int,s_int, t_end} ;
+  /* static char *kwlist[] = { "line_number", "char_offset", NULL };*/
+  GtkTextIter iter;
+  int line_number, char_offset;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T, &line_number, &char_offset) == FAIL) return RET_BUG;;
+
+  gtk_text_buffer_get_iter_at_line_offset(GTK_TEXT_BUFFER(self->obj), &iter, line_number, char_offset);
+  if ((ret =(NspObject *)  gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88813 "gtk.c"
+
+
+#line 3087 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_iter_at_mark(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspGObject *mark;
+  int_types T[] = {obj_check, t_end} ;
+  GtkTextIter iter;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gtktextmark, &mark) == FAIL) return RET_BUG;;
+  gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(self->obj), &iter, GTK_TEXT_MARK(mark->obj));
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88831 "gtk.c"
+
+
+#line 3012 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_iter_at_offset(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int char_offset;
+  int_types T[] = {s_int, t_end} ;
+  GtkTextIter iter;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T, &char_offset) == FAIL) return RET_BUG;;
+  gtk_text_buffer_get_iter_at_offset(GTK_TEXT_BUFFER(self->obj),  &iter, char_offset);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,nsp_type_gtktextiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88850 "gtk.c"
+
 
 static int _wrap_gtk_text_buffer_get_line_count(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -87040,6 +88902,27 @@ static int _wrap_gtk_text_buffer_get_selection_bound(NspGtkTextBuffer *self,Stac
   return 1;
 }
 
+#line 3114 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_selection_bounds(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *ret1,*ret2;
+  GtkTextIter start, end;
+  CheckRhs(0,0);
+  CheckLhs(2,2);
+  if (!gtk_text_buffer_get_selection_bounds(GTK_TEXT_BUFFER(self->obj),&start, &end))
+    return RET_BUG;
+  if ((ret1 = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &start,TRUE, TRUE,nsp_type_gtktextiter))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret1);
+  if ((ret2 = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &end,TRUE, TRUE,nsp_type_gtktextiter))==NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret2);
+  return 2;
+}
+#line 88924 "gtk.c"
+
+
 static int _wrap_gtk_text_buffer_get_selection_content(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
   GdkContentProvider *ret;
@@ -87082,6 +88965,20 @@ static int _wrap_gtk_text_buffer_get_slice(NspGtkTextBuffer *self,Stack stack,in
   return 1;
 }
 
+#line 3045 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_get_start_iter(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTextIter iter;
+  NspObject *ret;
+  gtk_text_buffer_get_start_iter(GTK_TEXT_BUFFER(self->obj), &iter);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,nsp_type_gtktextiter)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 88980 "gtk.c"
+
+
 static int _wrap_gtk_text_buffer_get_tag_table(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
   GtkTextTagTable *ret;
@@ -87123,39 +89020,36 @@ static int _wrap_gtk_text_buffer_get_text(NspGtkTextBuffer *self,Stack stack,int
   return 1;
 }
 
-static int _wrap_gtk_text_buffer_insert(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
+#line 3133 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_insert(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,string,new_opts, t_end};
-  nsp_option opts[] = {
-	{"len",s_int,NULLOBJ,-1},
-	{NULL,t_end,NULLOBJ,-1} };
+  int_types T[] = {obj_check , string, t_end} ;
+  NspObject *nsp_iter;
+  char *text;
   GtkTextIter *iter = NULL;
-  NspObject *nsp_iter = NULL;
-  char *text;
-  int len = -1;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &text, opts, &len) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_iter, GTK_TYPE_TEXT_ITER))
-      iter = nspg_boxed_get(nsp_iter, GtkTextIter);
-  else {
-      Scierror( "Error: iter should be a GtkTextIter\n");
-      return RET_BUG;
-  }
-    gtk_text_buffer_insert(GTK_TEXT_BUFFER(self->obj),iter,text,len);
-  return 0;
-}
 
-static int _wrap_gtk_text_buffer_insert_at_cursor(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {string,new_opts, t_end};
-  nsp_option opts[] = {
-	{"len",s_int,NULLOBJ,-1},
-	{NULL,t_end,NULLOBJ,-1} };
-  char *text;
-  int len = -1;
-  if ( GetArgs(stack,rhs,opt,T,&text, opts, &len) == FAIL) return RET_BUG;
-    gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(self->obj),text,len);
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gtktextiter,  &nsp_iter, &text)  == FAIL) return RET_BUG;
+  iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  gtk_text_buffer_insert(GTK_TEXT_BUFFER(self->obj), iter, text,strlen(text));
   return 0;
 }
+#line 89038 "gtk.c"
+
+
+#line 3148 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_insert_at_cursor(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = { string, t_end} ;
+  char *text;
+
+  if (GetArgs(stack,rhs,opt,T, &text)  == FAIL) return RET_BUG;
+  gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(self->obj), text,strlen(text));
+  return 0;
+}
+#line 89052 "gtk.c"
+
 
 static int _wrap_gtk_text_buffer_insert_child_anchor(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -87174,35 +89068,40 @@ static int _wrap_gtk_text_buffer_insert_child_anchor(NspGtkTextBuffer *self,Stac
   return 0;
 }
 
-static int _wrap_gtk_text_buffer_insert_interactive(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
+#line 3160 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_insert_interactive(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,string,s_int,s_bool, t_end};
+  int_types T[] = {obj_check ,string,s_bool, t_end} ;
+  /* static char *kwlist[] = { "iter", "text", "default_editable", NULL };*/
+  NspObject *nsp_iter;
+  char *text;
+  int default_editable, ret;
   GtkTextIter *iter = NULL;
-  NspObject *nsp_iter = NULL;
-  char *text;
-  int len, default_editable, ret;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &text, &len, &default_editable) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_iter, GTK_TYPE_TEXT_ITER))
-      iter = nspg_boxed_get(nsp_iter, GtkTextIter);
-  else {
-      Scierror( "Error: iter should be a GtkTextIter\n");
-      return RET_BUG;
-  }
-    ret =gtk_text_buffer_insert_interactive(GTK_TEXT_BUFFER(self->obj),iter,text,len,default_editable);
-  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
-  return 1;
-}
 
-static int _wrap_gtk_text_buffer_insert_interactive_at_cursor(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
-{
-  int_types T[] = {string,s_int,s_bool, t_end};
-  char *text;
-  int len, default_editable, ret;
-  if ( GetArgs(stack,rhs,opt,T,&text, &len, &default_editable) == FAIL) return RET_BUG;
-    ret =gtk_text_buffer_insert_interactive_at_cursor(GTK_TEXT_BUFFER(self->obj),text,len,default_editable);
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gtktextiter,&nsp_iter, &text, &default_editable) == FAIL) return RET_BUG;;
+  iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  ret = gtk_text_buffer_insert_interactive(GTK_TEXT_BUFFER(self->obj), iter, text,strlen(text), default_editable);
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
+#line 89089 "gtk.c"
+
+
+#line 3178 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_insert_interactive_at_cursor(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string,s_bool, t_end} ;
+  char *text;
+  int  default_editable, ret;
+  if (GetArgs(stack,rhs,opt,T, &text, &default_editable) ==  FAIL) return RET_BUG;;
+  ret = gtk_text_buffer_insert_interactive_at_cursor(GTK_TEXT_BUFFER(self->obj), text,strlen(text), default_editable);
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  return 1;
+}
+#line 89104 "gtk.c"
+
 
 static int _wrap_gtk_text_buffer_insert_markup(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -87296,6 +89195,77 @@ static int _wrap_gtk_text_buffer_insert_range_interactive(NspGtkTextBuffer *self
   if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 2854 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_insert_with_tags(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject  *nsp_iter;
+  gint i,  start_offset;
+  gchar *text;
+  GtkTextIter *iter, start;
+
+  if (rhs - opt < 1) {
+    Scierror("GtkTextBuffer.insert_with_tags requires at least one argument (iter)");
+    return RET_BUG;
+  }
+  
+  if (( nsp_iter = (NspObject *) GetGtkTextIter(stack,1)) == NULL) return RET_BUG;
+  iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  
+  if ( rhs >= 2)
+    {
+      if (( text = GetString(stack,2))== NULL) return RET_BUG;
+      start_offset = gtk_text_iter_get_offset(iter);
+      gtk_text_buffer_insert(GTK_TEXT_BUFFER(self->obj), iter, text,strlen(text));
+      gtk_text_buffer_get_iter_at_offset(GTK_TEXT_BUFFER(self->obj), &start, start_offset);
+    }
+  for (i = 3; i <= rhs ; i++)
+    {
+      NspGtkTextTag *Tag;
+      if (( Tag = (NspGtkTextTag *) GetGtkTextTag(stack,i))== NULL) return RET_BUG;
+      gtk_text_buffer_apply_tag(GTK_TEXT_BUFFER(self->obj),
+				GTK_TEXT_TAG(Tag->obj), &start, iter);
+    }
+  return 0;
+}
+#line 89233 "gtk.c"
+
+
+#line 2888 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_insert_with_tags_by_name(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject  *nsp_iter;
+  gint  i, start_offset;
+  gchar *text;
+  GtkTextIter *iter, start;
+
+  if (rhs-opt < 1) {
+    Scierror("GtkTextBuffer.insert_with_tags_by_name requires at least one argument (iter)");
+    return RET_BUG;
+  }
+
+  if (( nsp_iter =(NspObject *)  GetGtkTextIter(stack,1)) == NULL) return RET_BUG;
+  iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  
+  if ( rhs >= 2)
+    {
+      if (( text = GetString(stack,2))== NULL) return RET_BUG;
+      start_offset = gtk_text_iter_get_offset(iter);
+      gtk_text_buffer_insert(GTK_TEXT_BUFFER(self->obj), iter, text,strlen(text));
+      gtk_text_buffer_get_iter_at_offset(GTK_TEXT_BUFFER(self->obj), &start, start_offset);
+    }
+  for (i = 3; i <= rhs ; i++)
+    {
+      char *tagname;
+      if (( tagname = GetString(stack,i))== NULL) return RET_BUG;
+      gtk_text_buffer_apply_tag_by_name(GTK_TEXT_BUFFER(self->obj),tagname, &start, iter);
+    }
+  return 0;
+}
+#line 89268 "gtk.c"
+
 
 static int _wrap_gtk_text_buffer_move_mark(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -87507,15 +89477,18 @@ static int _wrap_gtk_text_buffer_set_modified(NspGtkTextBuffer *self,Stack stack
   return 0;
 }
 
-static int _wrap_gtk_text_buffer_set_text(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
+#line 3103 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_buffer_set_text(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {string,s_int, t_end};
   char *text;
-  int len;
-  if ( GetArgs(stack,rhs,opt,T,&text, &len) == FAIL) return RET_BUG;
-    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(self->obj),text,len);
+  int_types T[] = { string, t_end} ;
+  if (GetArgs(stack,rhs,opt,T, &text) == FAIL) return RET_BUG;
+  gtk_text_buffer_set_text(GTK_TEXT_BUFFER(self->obj), text, strlen(text));
   return 0;
 }
+#line 89491 "gtk.c"
+
 
 static int _wrap_gtk_text_buffer_undo(NspGtkTextBuffer *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -87535,6 +89508,7 @@ static NspMethods gtktextbuffer_methods[] = {
   {"copy_clipboard",(nsp_method *) _wrap_gtk_text_buffer_copy_clipboard},
   {"create_child_anchor",(nsp_method *) _wrap_gtk_text_buffer_create_child_anchor},
   {"create_mark",(nsp_method *) _wrap_gtk_text_buffer_create_mark},
+  {"create_tag",(nsp_method *) _wrap_gtk_text_buffer_create_tag},
   {"cut_clipboard",(nsp_method *) _wrap_gtk_text_buffer_cut_clipboard},
   {"delete",(nsp_method *) _wrap_gtk_text_buffer_delete},
   {"delete_interactive",(nsp_method *) _wrap_gtk_text_buffer_delete_interactive},
@@ -87543,19 +89517,28 @@ static NspMethods gtktextbuffer_methods[] = {
   {"delete_selection",(nsp_method *) _wrap_gtk_text_buffer_delete_selection},
   {"end_irreversible_action",(nsp_method *) _wrap_gtk_text_buffer_end_irreversible_action},
   {"end_user_action",(nsp_method *) _wrap_gtk_text_buffer_end_user_action},
+  {"get_bounds",(nsp_method *) _wrap_gtk_text_buffer_get_bounds},
   {"get_can_redo",(nsp_method *) _wrap_gtk_text_buffer_get_can_redo},
   {"get_can_undo",(nsp_method *) _wrap_gtk_text_buffer_get_can_undo},
   {"get_char_count",(nsp_method *) _wrap_gtk_text_buffer_get_char_count},
   {"get_enable_undo",(nsp_method *) _wrap_gtk_text_buffer_get_enable_undo},
+  {"get_end_iter",(nsp_method *) _wrap_gtk_text_buffer_get_end_iter},
   {"get_has_selection",(nsp_method *) _wrap_gtk_text_buffer_get_has_selection},
   {"get_insert",(nsp_method *) _wrap_gtk_text_buffer_get_insert},
+  {"get_iter_at_line",(nsp_method *) _wrap_gtk_text_buffer_get_iter_at_line},
+  {"get_iter_at_line_index",(nsp_method *) _wrap_gtk_text_buffer_get_iter_at_line_index},
+  {"get_iter_at_line_offset",(nsp_method *) _wrap_gtk_text_buffer_get_iter_at_line_offset},
+  {"get_iter_at_mark",(nsp_method *) _wrap_gtk_text_buffer_get_iter_at_mark},
+  {"get_iter_at_offset",(nsp_method *) _wrap_gtk_text_buffer_get_iter_at_offset},
   {"get_line_count",(nsp_method *) _wrap_gtk_text_buffer_get_line_count},
   {"get_mark",(nsp_method *) _wrap_gtk_text_buffer_get_mark},
   {"get_max_undo_levels",(nsp_method *) _wrap_gtk_text_buffer_get_max_undo_levels},
   {"get_modified",(nsp_method *) _wrap_gtk_text_buffer_get_modified},
   {"get_selection_bound",(nsp_method *) _wrap_gtk_text_buffer_get_selection_bound},
+  {"get_selection_bounds",(nsp_method *) _wrap_gtk_text_buffer_get_selection_bounds},
   {"get_selection_content",(nsp_method *) _wrap_gtk_text_buffer_get_selection_content},
   {"get_slice",(nsp_method *) _wrap_gtk_text_buffer_get_slice},
+  {"get_start_iter",(nsp_method *) _wrap_gtk_text_buffer_get_start_iter},
   {"get_tag_table",(nsp_method *) _wrap_gtk_text_buffer_get_tag_table},
   {"get_text",(nsp_method *) _wrap_gtk_text_buffer_get_text},
   {"insert",(nsp_method *) _wrap_gtk_text_buffer_insert},
@@ -87567,6 +89550,8 @@ static NspMethods gtktextbuffer_methods[] = {
   {"insert_paintable",(nsp_method *) _wrap_gtk_text_buffer_insert_paintable},
   {"insert_range",(nsp_method *) _wrap_gtk_text_buffer_insert_range},
   {"insert_range_interactive",(nsp_method *) _wrap_gtk_text_buffer_insert_range_interactive},
+  {"insert_with_tags",(nsp_method *) _wrap_gtk_text_buffer_insert_with_tags},
+  {"insert_with_tags_by_name",(nsp_method *) _wrap_gtk_text_buffer_insert_with_tags_by_name},
   {"move_mark",(nsp_method *) _wrap_gtk_text_buffer_move_mark},
   {"move_mark_by_name",(nsp_method *) _wrap_gtk_text_buffer_move_mark_by_name},
   {"paste_clipboard",(nsp_method *) _wrap_gtk_text_buffer_paste_clipboard},
@@ -87824,8 +89809,35 @@ static int _wrap_gtk_text_child_anchor_get_deleted(NspGtkTextChildAnchor *self,S
   return 1;
 }
 
+#line 3191 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_child_anchor_get_widgets(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* gtk4 returns an array */
+  guint i, n = 0;
+  NspList *nsp_list;
+  GtkWidget **widgets = gtk_text_child_anchor_get_widgets(GTK_TEXT_CHILD_ANCHOR(self->obj),&n);
+  if (( nsp_list = nsp_list_create(NVOID)) == NULLLIST) { g_free(widgets); return RET_BUG;}
+  for ( i = 0 ; i < n ; i++)
+    {
+      NspObject *O = (NspObject *) nspgobject_new("lel",(GObject *) widgets[i]);
+      if ( O == NULL || nsp_list_end_insert(nsp_list,O) == FAIL)
+	{
+	  g_free(widgets);
+	  nsp_list_destroy(nsp_list);
+	  return RET_BUG;
+	}
+    }
+  g_free(widgets);
+  MoveObj(stack,1,(NspObject *) nsp_list);
+  return 1;
+}
+#line 89836 "gtk.c"
+
+
 static NspMethods gtktextchildanchor_methods[] = {
   {"get_deleted",(nsp_method *) _wrap_gtk_text_child_anchor_get_deleted},
+  {"get_widgets",(nsp_method *) _wrap_gtk_text_child_anchor_get_widgets},
   { NULL, NULL}
 };
 
@@ -88932,6 +90944,28 @@ static int _wrap_gtk_text_view_backward_display_line_start(NspGtkTextView *self,
   return 1;
 }
 
+#line 3228 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_buffer_to_window_coords(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,s_int,s_int, t_end} ;
+  /* static char *kwlist[] = { "win", "buffer_x", "buffer_y", NULL };*/
+  GtkTextWindowType win;
+  gint buffer_x, buffer_y, window_x = 0, window_y = 0;
+  NspObject *nsp_win;
+
+  if (GetArgs(stack,rhs,opt,T, &nsp_win, &buffer_x, &buffer_y) == FAIL) return RET_BUG;;
+  if (nspg_enum_get_value(GTK_TYPE_TEXT_WINDOW_TYPE, nsp_win,&win))
+    return RET_BUG;
+  gtk_text_view_buffer_to_window_coords(GTK_TEXT_VIEW(self->obj), win,
+					buffer_x, buffer_y,
+					&window_x, &window_y);
+  if ( nsp_move_doubles(stack,1,1,2,(double) window_x,(double) window_y) == FAIL) return RET_BUG;
+  return 1;
+}
+#line 90967 "gtk.c"
+
+
 static int _wrap_gtk_text_view_forward_display_line(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj, t_end};
@@ -89071,6 +91105,72 @@ static int _wrap_gtk_text_view_get_input_purpose(NspGtkTextView *self,Stack stac
   return 1;
 }
 
+#line 3582 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_get_iter_at_location(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int,s_int,t_end} ;
+  /* static char *kwlist[] = { "x", "y", NULL };*/
+  GtkTextIter iter;
+  gint x, y;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T, &x, &y)  == FAIL) return RET_BUG;;
+  gtk_text_view_get_iter_at_location(GTK_TEXT_VIEW(self->obj),  &iter, x, y);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+
+#line 91126 "gtk.c"
+
+
+#line 3600 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_get_iter_at_position(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int,s_int,t_end} ;
+  GtkTextIter iter;
+  gint x, y, trailing;
+  NspObject *ret;
+  CheckLhs(0,2);
+  if (GetArgs(stack,rhs,opt,T, &x, &y)  == FAIL) return RET_BUG;;
+  gtk_text_view_get_iter_at_position(GTK_TEXT_VIEW(self->obj), &iter, &trailing,x, y);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter, TRUE, TRUE,NULL)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  if ( lhs == 2 )
+    {
+      if (  nsp_move_doubles(stack,2,1,1,(double) trailing) == FAIL)
+	return RET_BUG;
+    }
+  return Max(lhs,1);
+}
+
+#line 91150 "gtk.c"
+
+
+#line 3526 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_get_iter_location(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj_check, t_end} ;
+  /* static char *kwlist[] = { "iter", NULL };*/
+  NspObject *nsp_iter;
+  GdkRectangle location;
+  GtkTextIter *iter = NULL;
+  NspObject *ret;
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gtktextiter, &nsp_iter)  == FAIL) return RET_BUG;;
+  iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  gtk_text_view_get_iter_location(GTK_TEXT_VIEW(self->obj), iter, &location);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &location, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 91172 "gtk.c"
+
+
 static int _wrap_gtk_text_view_get_justification(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
 {
   gint ret;
@@ -89088,6 +91188,46 @@ static int _wrap_gtk_text_view_get_left_margin(NspGtkTextView *self,Stack stack,
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 3546 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_get_line_at_y(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int, t_end} ;
+  int_types ret_T[] = {obj,s_int, t_end} ;
+  /* static char *kwlist[] = { "y", NULL };*/
+  GtkTextIter iter;
+  gint y, line_top;
+
+  if (GetArgs(stack,rhs,opt,T, &y)   == FAIL) return RET_BUG;;
+  gtk_text_view_get_line_at_y(GTK_TEXT_VIEW(self->obj),  &iter, y, &line_top);
+  return RetArgs(stack,lhs,ret_T,
+		 (NspObject *) gboxed_create(NVOID,GTK_TYPE_TEXT_ITER, &iter,TRUE, TRUE, NULL),
+		 line_top);
+}
+#line 91209 "gtk.c"
+
+
+#line 3563 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_get_line_yrange(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj_check, t_end} ;
+  /* static char *kwlist[] = { "iter", NULL };*/
+  GtkTextIter *iter = NULL;
+  gint y = -1, height = -1;
+  NspObject *nsp_iter;
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_type_gtktextiter, &nsp_iter)  == FAIL) return RET_BUG;;
+  iter = nspg_boxed_get(nsp_iter, GtkTextIter);
+  gtk_text_view_get_line_yrange(GTK_TEXT_VIEW(self->obj),
+				iter, &y, &height);
+  if (  nsp_move_doubles(stack,1,1,2,(double) y,(double) height) == FAIL)
+    return RET_BUG;
+  return 1;
+}
+#line 91230 "gtk.c"
+
 
 static int _wrap_gtk_text_view_get_ltr_context(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -89188,6 +91328,21 @@ static int _wrap_gtk_text_view_get_top_margin(NspGtkTextView *self,Stack stack,i
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 3215 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_get_visible_rect(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GdkRectangle visible_rect;
+  NspObject *ret;
+
+  gtk_text_view_get_visible_rect(GTK_TEXT_VIEW(self->obj), &visible_rect);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &visible_rect, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle)) == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 91345 "gtk.c"
+
 
 static int _wrap_gtk_text_view_get_wrap_mode(NspGtkTextView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -89548,11 +91703,34 @@ static int _wrap_gtk_text_view_starts_display_line(NspGtkTextView *self,Stack st
   return 1;
 }
 
+#line 3248 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_text_view_window_to_buffer_coords(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,s_int,s_int, t_end} ;
+  /* static char *kwlist[] = { "win", "window_x", "window_y", NULL };*/
+  GtkTextWindowType win;
+  gint window_x, window_y, buffer_x = 0, buffer_y = 0;
+  NspObject *nsp_win;
+
+  if (GetArgs(stack,rhs,opt,T, &nsp_win, &window_x, &window_y) == FAIL) return RET_BUG;;
+  if (nspg_enum_get_value(GTK_TYPE_TEXT_WINDOW_TYPE, nsp_win,&win))
+    return RET_BUG;
+  gtk_text_view_window_to_buffer_coords(GTK_TEXT_VIEW(self->obj), win,
+					window_x, window_y,
+					&buffer_x, &buffer_y);
+  if ( nsp_move_doubles(stack,1,1,2,(double) buffer_x,(double) buffer_y) == FAIL) return RET_BUG;
+  return 1;
+}
+#line 91726 "gtk.c"
+
+
 static NspMethods gtktextview_methods[] = {
   {"add_child_at_anchor",(nsp_method *) _wrap_gtk_text_view_add_child_at_anchor},
   {"add_overlay",(nsp_method *) _wrap_gtk_text_view_add_overlay},
   {"backward_display_line",(nsp_method *) _wrap_gtk_text_view_backward_display_line},
   {"backward_display_line_start",(nsp_method *) _wrap_gtk_text_view_backward_display_line_start},
+  {"buffer_to_window_coords",(nsp_method *) _wrap_gtk_text_view_buffer_to_window_coords},
   {"forward_display_line",(nsp_method *) _wrap_gtk_text_view_forward_display_line},
   {"forward_display_line_end",(nsp_method *) _wrap_gtk_text_view_forward_display_line_end},
   {"get_accepts_tab",(nsp_method *) _wrap_gtk_text_view_get_accepts_tab},
@@ -89565,8 +91743,13 @@ static NspMethods gtktextview_methods[] = {
   {"get_indent",(nsp_method *) _wrap_gtk_text_view_get_indent},
   {"get_input_hints",(nsp_method *) _wrap_gtk_text_view_get_input_hints},
   {"get_input_purpose",(nsp_method *) _wrap_gtk_text_view_get_input_purpose},
+  {"get_iter_at_location",(nsp_method *) _wrap_gtk_text_view_get_iter_at_location},
+  {"get_iter_at_position",(nsp_method *) _wrap_gtk_text_view_get_iter_at_position},
+  {"get_iter_location",(nsp_method *) _wrap_gtk_text_view_get_iter_location},
   {"get_justification",(nsp_method *) _wrap_gtk_text_view_get_justification},
   {"get_left_margin",(nsp_method *) _wrap_gtk_text_view_get_left_margin},
+  {"get_line_at_y",(nsp_method *) _wrap_gtk_text_view_get_line_at_y},
+  {"get_line_yrange",(nsp_method *) _wrap_gtk_text_view_get_line_yrange},
   {"get_ltr_context",(nsp_method *) _wrap_gtk_text_view_get_ltr_context},
   {"get_monospace",(nsp_method *) _wrap_gtk_text_view_get_monospace},
   {"get_overwrite",(nsp_method *) _wrap_gtk_text_view_get_overwrite},
@@ -89577,6 +91760,7 @@ static NspMethods gtktextview_methods[] = {
   {"get_rtl_context",(nsp_method *) _wrap_gtk_text_view_get_rtl_context},
   {"get_tabs",(nsp_method *) _wrap_gtk_text_view_get_tabs},
   {"get_top_margin",(nsp_method *) _wrap_gtk_text_view_get_top_margin},
+  {"get_visible_rect",(nsp_method *) _wrap_gtk_text_view_get_visible_rect},
   {"get_wrap_mode",(nsp_method *) _wrap_gtk_text_view_get_wrap_mode},
   {"move_mark_onscreen",(nsp_method *) _wrap_gtk_text_view_move_mark_onscreen},
   {"move_overlay",(nsp_method *) _wrap_gtk_text_view_move_overlay},
@@ -89610,6 +91794,7 @@ static NspMethods gtktextview_methods[] = {
   {"set_top_margin",(nsp_method *) _wrap_gtk_text_view_set_top_margin},
   {"set_wrap_mode",(nsp_method *) _wrap_gtk_text_view_set_wrap_mode},
   {"starts_display_line",(nsp_method *) _wrap_gtk_text_view_starts_display_line},
+  {"window_to_buffer_coords",(nsp_method *) _wrap_gtk_text_view_window_to_buffer_coords},
   { NULL, NULL}
 };
 
@@ -89825,51 +92010,39 @@ NspGtkToggleButton *gtktogglebutton_copy(NspGtkToggleButton *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 2484 "codegen-4.0/gtk.override"
+/* OK */
 static int
-_wrap_gtk_toggle_button_new_with_mnemonic (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_toggle_button_new(Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {string, t_end};
-  char *label;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&label) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_toggle_button_new_with_mnemonic(label))== NULL) return RET_BUG;
+  GObject *gobj;
+  NspObject *ret;
+  int_types T[] = {new_opts,  t_end} ;
+  nsp_option opts[] = {
+    {"mnemonic",string,NULLOBJ,-1},
+    {"label",string,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
 
+  gchar *mnemonic = NULL, *label = NULL;
+
+  if (GetArgs(stack,rhs,opt,T, &opts,&mnemonic, &label) == FAIL)  return RET_BUG;
+  if (mnemonic)
+    gobj = (GObject *)gtk_toggle_button_new_with_mnemonic(mnemonic);
+  else if (label)
+    gobj = (GObject *)gtk_toggle_button_new_with_mnemonic(label);
+  else
+    gobj = (GObject *)gtk_toggle_button_new();
+  if (gobj == NULL ) {
+    Scierror( "%s: could not create GtkToggleButton object",NspFname(stack));
+    return RET_BUG;
+  }
   nsp_type_gtktogglebutton = new_type_gtktogglebutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktogglebutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
+  if (( ret = (NspObject *) gobject_create(NVOID,gobj ,(NspTypeBase *) nsp_type_gtktogglebutton))== NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
   return 1;
 }
+#line 92045 "gtk.c"
 
-static int
-_wrap_gtk_toggle_button_new_with_label (Stack stack, int rhs, int opt, int lhs)
-{
-  int_types T[] = {string, t_end};
-  char *label;
-  GObject *ret; NspObject *nsp_ret;
-  if ( GetArgs(stack,rhs,opt,T,&label) == FAIL) return RET_BUG;
-  if ((ret = (GObject *)gtk_toggle_button_new_with_label(label))== NULL) return RET_BUG;
-
-  nsp_type_gtktogglebutton = new_type_gtktogglebutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktogglebutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
-
-static int
-_wrap_gtk_toggle_button_new (Stack stack, int rhs, int opt, int lhs)
-{
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_toggle_button_new())== NULL) return RET_BUG;
-
-  nsp_type_gtktogglebutton = new_type_gtktogglebutton(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktogglebutton);
-  if ( nsp_ret == NULL) return RET_BUG;
-  MoveObj(stack,1,nsp_ret);
-  return 1;
-}
 
 static int _wrap_gtk_toggle_button_get_active(NspGtkToggleButton *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -92156,6 +94329,63 @@ static int _wrap_gtk_tree_selection_get_mode(NspGtkTreeSelection *self,Stack sta
   return 1;
 }
 
+#line 1879 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_selection_get_selected(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeModel *model;
+  GtkTreeIter iter;
+  GtkSelectionMode mode;
+  NspObject *nsp_ret1,*nsp_ret2=NULL;
+  int rep;
+  mode = gtk_tree_selection_get_mode(GTK_TREE_SELECTION(self->obj));
+  if (mode == GTK_SELECTION_MULTIPLE) {
+    Scierror("GtkTreeSelection.get_selected can not be used when selection mode is gtk.SELECTION_MULTIPLE\n");
+    return RET_BUG;
+  }
+  rep = gtk_tree_selection_get_selected(GTK_TREE_SELECTION(self->obj),&model, &iter);
+  if ( rep )
+    {
+      if ((nsp_ret1 = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter,TRUE, TRUE,(NspTypeBase *)
+						 nsp_type_gtktreeiter ))==NULL)
+	return RET_BUG;
+      if ( lhs == 2)
+	{
+	  if ((nsp_ret2 = (NspObject *) nspgobject_new(NVOID,(GObject *) model) )  == NULL)
+	    return RET_BUG;
+	}
+    }
+  else
+    {
+      if ((nsp_ret1 = (NspObject *)nsp_none_create(NVOID,NULL)) == NULL)
+	return RET_BUG;
+      if ( lhs == 2)
+	{
+	  if ((nsp_ret2 = (NspObject *) nsp_none_create(NVOID,NULL)) == NULL)
+	    return RET_BUG;
+	}
+    }
+
+  MoveObj(stack,1,nsp_ret1);
+  if ( lhs == 2 ) MoveObj(stack,2,nsp_ret2);
+  return Max(lhs,1);
+}
+#line 94374 "gtk.c"
+
+
+#line 2049 "codegen-4.0/gtk.override"
+/* take care that here the glist contain boxed not gobjects */
+static int _wrap_gtk_tree_selection_get_selected_rows(NspGtkIconView *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspList *nsp_list;
+  GList *ret, *tmp;
+  ret = gtk_tree_selection_get_selected_rows(GTK_TREE_SELECTION(self->obj),NULL);
+  NSP_LIST_FROM_GLIST(ret,((NspObject *)gboxed_create("lel",GTK_TYPE_TREE_PATH,tmp->data,TRUE, TRUE, (NspTypeBase *) nsp_type_gtktreepath)),g_list_free);
+}
+
+#line 94387 "gtk.c"
+
+
 static int _wrap_gtk_tree_selection_get_tree_view(NspGtkTreeSelection *self,Stack stack,int rhs,int opt,int lhs)
 {
   GtkTreeView *ret;
@@ -92265,6 +94495,71 @@ static int _wrap_gtk_tree_selection_select_range(NspGtkTreeSelection *self,Stack
   return 0;
 }
 
+#line 1921 "codegen-4.0/gtk.override"
+static void
+nspgtk_tree_selection_foreach_marshal(GtkTreeModel *model, GtkTreePath *path, GtkTreeIter *iter,  gpointer data)
+{
+  NspObject *args[4];
+  NspGtkCustomNotify *cunote = data;
+  NspObject *nsp_ret;
+  int nret = 0,nargs = 3;
+  /* gboolean ret = FALSE;*/
+
+  nspg_block_threads();
+  /* Il faut ici proteger les args avec des noms et
+   * éviter de les construire a chaque itération .... XXXXXX
+   */
+
+  args[0] = (NspObject *) gobject_create("model",(GObject *)model,(NspTypeBase *) nsp_type_gtktreemodel );
+  args[1] = (NspObject *) gboxed_create("path",GTK_TYPE_TREE_PATH,path,TRUE,TRUE,(NspTypeBase *) nsp_type_gtktreepath );
+  args[2] = (NspObject *) gboxed_create("iter",GTK_TYPE_TREE_ITER, iter,TRUE, TRUE,nsp_type_gtktreeiter);
+  if ( args[0]== NULL ||args[1]== NULL ||args[2]== NULL ) goto end;
+  if (cunote->data)
+    {
+      args[3]= cunote->data;
+      nargs= 4;
+    }
+  if ( nsp_gtk_eval_function((NspPList *)cunote->func ,args,nargs,&nsp_ret,&nret)== FAIL)
+    goto end;
+  /*
+  if (nret ==1 && IsBMat(nsp_ret) && ((NspBMatrix *) nsp_ret)->mn==1 )
+    ret =  ((NspBMatrix *) nsp_ret)->B[0];
+  */
+  goto end;
+ end:
+  {
+    nspg_unblock_threads();
+    /*return ret;*/
+  }
+}
+
+static int
+_wrap_gtk_tree_selection_selected_foreach(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *func, *arg = NULL;
+  NspGtkCustomNotify cunote;
+
+  CheckRhs(1,2);
+
+  if (( func = (NspObject *) GetNspPListCopy(stack,1)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(func,"tree_foreach")== FAIL)) return RET_BUG;
+  /* extra arguments **/
+  if ( rhs == 2 )
+    {
+      if (( arg = (NspObject *) GetListCopy(stack,2)) == NULL ) return RET_BUG;
+      if ((nsp_object_set_name(arg,"m")== FAIL)) return RET_BUG;
+    }
+  cunote.func = func;
+  cunote.data = arg;
+  gtk_tree_selection_selected_foreach(GTK_TREE_SELECTION(self->obj),
+				      nspgtk_tree_selection_foreach_marshal,
+				      &cunote);
+  return 0;
+}
+
+#line 94561 "gtk.c"
+
+
 static int _wrap_gtk_tree_selection_set_mode(NspGtkTreeSelection *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj, t_end};
@@ -92276,6 +94571,73 @@ static int _wrap_gtk_tree_selection_set_mode(NspGtkTreeSelection *self,Stack sta
     gtk_tree_selection_set_mode(GTK_TREE_SELECTION(self->obj),type);
   return 0;
 }
+
+#line 1984 "codegen-4.0/gtk.override"
+
+static gboolean
+nspgtk_tree_selection_marshal(GtkTreeSelection *selection,
+			      GtkTreeModel *model,
+			      GtkTreePath *path,
+			      gboolean path_currently_selected,
+			      gpointer data)
+{
+  NspObject *args[2];
+  NspGtkCustomNotify *cunote = data;
+  NspObject *nsp_ret;
+  int nret = 0,nargs = 1;
+  gboolean ret = FALSE;
+
+  nspg_block_threads();
+
+  args[0] = (NspObject *) gboxed_create("path",GTK_TYPE_TREE_PATH,path,TRUE,TRUE,(NspTypeBase *) nsp_type_gtktreepath );
+  if ( args[0]== NULL ) goto end;
+  if (cunote->data)
+    {
+      args[1]= cunote->data;
+      nargs= 2;
+    }
+  if ( nsp_gtk_eval_function((NspPList *)cunote->func ,args,nargs,&nsp_ret,&nret)== FAIL)
+    goto end;
+
+  if (nret ==1 && IsBMat(nsp_ret) && ((NspBMatrix *) nsp_ret)->mn==1 )
+    ret =  ((NspBMatrix *) nsp_ret)->B[0];
+  goto end;
+ end:
+  {
+    nspg_unblock_threads();
+    return ret;
+  }
+}
+
+static int
+_wrap_gtk_tree_selection_set_select_function(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *func, *arg = NULL;
+  NspGtkCustomNotify *cunote;
+
+  CheckRhs(1,2);
+
+  if (( func = (NspObject *) GetNspPListCopy(stack,1)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(func,"tree_foreach")== FAIL)) return RET_BUG;
+  /* extra arguments **/
+  if ( rhs == 2 )
+    {
+      if (( arg = (NspObject *) GetListCopy(stack,2)) == NULL ) return RET_BUG;
+      if ((nsp_object_set_name(arg,"m")== FAIL)) return RET_BUG;
+    }
+
+  cunote = g_new0(NspGtkCustomNotify, 1);
+  cunote->func = func;
+  cunote->data = arg;
+  gtk_tree_selection_set_select_function(GTK_TREE_SELECTION(self->obj),
+					 nspgtk_tree_selection_marshal,
+					 cunote,
+					 nspgtk_custom_destroy_notify);
+  return 0;
+}
+
+#line 94640 "gtk.c"
+
 
 static int _wrap_gtk_tree_selection_unselect_all(NspGtkTreeSelection *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -92341,6 +94703,8 @@ static int _wrap_gtk_tree_selection_unselect_range(NspGtkTreeSelection *self,Sta
 static NspMethods gtktreeselection_methods[] = {
   {"count_selected_rows",(nsp_method *) _wrap_gtk_tree_selection_count_selected_rows},
   {"get_mode",(nsp_method *) _wrap_gtk_tree_selection_get_mode},
+  {"get_selected",(nsp_method *) _wrap_gtk_tree_selection_get_selected},
+  {"get_selected_rows",(nsp_method *) _wrap_gtk_tree_selection_get_selected_rows},
   {"get_tree_view",(nsp_method *) _wrap_gtk_tree_selection_get_tree_view},
   {"iter_is_selected",(nsp_method *) _wrap_gtk_tree_selection_iter_is_selected},
   {"path_is_selected",(nsp_method *) _wrap_gtk_tree_selection_path_is_selected},
@@ -92348,7 +94712,9 @@ static NspMethods gtktreeselection_methods[] = {
   {"select_iter",(nsp_method *) _wrap_gtk_tree_selection_select_iter},
   {"select_path",(nsp_method *) _wrap_gtk_tree_selection_select_path},
   {"select_range",(nsp_method *) _wrap_gtk_tree_selection_select_range},
+  {"selected_foreach",(nsp_method *) _wrap_gtk_tree_selection_selected_foreach},
   {"set_mode",(nsp_method *) _wrap_gtk_tree_selection_set_mode},
+  {"set_select_function",(nsp_method *) _wrap_gtk_tree_selection_set_select_function},
   {"unselect_all",(nsp_method *) _wrap_gtk_tree_selection_unselect_all},
   {"unselect_iter",(nsp_method *) _wrap_gtk_tree_selection_unselect_iter},
   {"unselect_path",(nsp_method *) _wrap_gtk_tree_selection_unselect_path},
@@ -92571,12 +94937,236 @@ NspGtkTreeStore *gtktreestore_copy(NspGtkTreeStore *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+#line 4182 "codegen-4.0/gtk.override"
+/* very similar to liststore :
+ * we build the first level here
+ */
+static int
+_wrap_gtk_tree_store_new(Stack stack,int rhs,int opt,int lhs)
+{
+  int flag = TRUE;
+  NspObject *ret;
+  GObject *gobj;
+  CheckRhs(1,2);
+  if ( opt != 0 ) {
+    Scierror("GtkListStore do not accept optional named arguments");
+    return RET_BUG;
+  }
+
+  if (rhs == 2)
+    {
+      if (  GetScalarBool(stack,2,&flag) == FAIL) {return FAIL;}
+    }
+  if ( IsMatObj(stack,1))
+    {
+      /* building a treestore from a Matrix */
+      NspMatrix *M;
+      if ((M = GetRealMat(stack,1)) == NULLMAT) return RET_BUG;
+      /* we build a tree store with M->n doubles */
+      if ((gobj = (GObject *) nsp_gtk_tree_store_from_mat(M))== NULL)
+	return RET_BUG;
+    }
+  else if ( IsSMatObj(stack,1))
+    {
+      /* building a treestore from a string matrix  */
+      NspSMatrix *M;
+      if ((M = GetSMat(stack,1)) == NULLSMAT) return RET_BUG;
+      /* we build a tree store with M->n doubles */
+      if ((gobj = (GObject *) nsp_gtk_tree_store_from_smat(M))== NULL)
+	return RET_BUG;
+    }
+  else if ( IsBMatObj(stack,1))
+    {
+      /* building a treestore from a boolean matrix  */
+      NspBMatrix *M;
+      if ((M = GetBMat(stack,1)) == NULLBMAT) return RET_BUG;
+      /* we build a tree store with M->n doubles */
+      if ((gobj = (GObject *) nsp_gtk_tree_store_from_bmat(M))== NULL)
+	return RET_BUG;
+    }
+  else if ( IsListObj(stack,1))
+    {
+      /* building a treestore from a list */
+      NspList *l;
+      if ((l = GetList(stack,1)) == NULL) return RET_BUG;
+      if ((gobj = (GObject *) nsp_gtk_tree_store_from_list(l,flag))== NULL)
+	return RET_BUG;
+    }
+  else
+    {
+      Scierror("%s: firts argument has a wrong type \n",NspFname(stack));
+      return RET_BUG;
+    }
+  if (( ret = (NspObject *) gobject_create(NVOID,gobj,(NspTypeBase *) nsp_type_gtktreestore))== NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 95006 "gtk.c"
+
+
+#line 953 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_store_append(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter  *parent=NULL;
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+  NspGtkTreeIter *nsp_parent;
+
+  CheckRhs(0,2);
+  switch (rhs)
+    {
+    case 0: gtk_tree_store_append(GTK_TREE_STORE(self->obj), &iter, parent);
+      break;
+    case 1:
+      if ( IsGtkTreeIterObj(stack,1) )
+	{
+	  /* append a row (tree titer gives the parent position) */
+	  if (( nsp_parent = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+	  parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+	  gtk_tree_store_append(GTK_TREE_STORE(self->obj), &iter, parent);
+	}
+      else
+	{
+	  /* append a row at top level  */
+	  gtk_tree_store_append(GTK_TREE_STORE(self->obj), &iter, parent);
+	  if (( row = GetList(stack,1)) == NULL) return RET_BUG;
+	  /* fill the row (or the rows if more than one row data is given) */
+	  if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,parent, row) ==FAIL)
+	    return RET_BUG;
+	}
+      break;
+    case 2:
+      /* append a row (tree iter gives the parent position ) */
+      if (( nsp_parent = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+      parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+      gtk_tree_store_append(GTK_TREE_STORE(self->obj), &iter, parent);
+      if (( row = GetList(stack,2)) == NULL) return RET_BUG;
+	  /* fill the row (or the rows if more than one row data is given) */
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,parent,row) ==FAIL)
+	return RET_BUG;
+      break;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+
+}
+#line 95059 "gtk.c"
+
+
 static int _wrap_gtk_tree_store_clear(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
 {
   CheckRhs(0,0);
     gtk_tree_store_clear(GTK_TREE_STORE(self->obj));
   return 0;
 }
+
+#line 808 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_store_insert(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter iter, *parent = NULL;
+  gint position;
+  NspList *row = NULL;
+  NspObject *ret;
+  NspGtkTreeIter  *nsp_parent;
+  int pos= 0;
+  CheckRhs(1,3);
+  if ( IsGtkTreeIterObj(stack,1) )
+    {
+      if (( nsp_parent = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+      parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+      pos = 1;
+    }
+  CheckRhs(1+pos,2+pos);
+  if ( GetScalarInt(stack,pos+1,&position)== FAIL) return RET_BUG;
+  gtk_tree_store_insert(GTK_TREE_STORE(self->obj), &iter, parent, position);
+  if ( rhs == 2+pos )
+    {
+      if (( row = GetList(stack,2+pos)) == NULL) return RET_BUG;
+      if (  nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,parent, row)== FAIL) return RET_BUG;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 95099 "gtk.c"
+
+
+#line 872 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_store_insert_after(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter  *sibling=NULL,*parent=NULL;
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+  NspGtkTreeIter *nsp_parent,*nsp_sibling;
+  CheckRhs(2,3);
+  if ( IsGtkTreeIterObj(stack,1) )
+    {
+      if (( nsp_parent = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+      parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+    }
+  if ( IsGtkTreeIterObj(stack,2) )
+    {
+      if (( nsp_sibling = GetGtkTreeIter(stack,2))== NULL) return RET_BUG;
+      sibling = nspg_boxed_get(nsp_sibling, GtkTreeIter);
+    }
+  gtk_tree_store_insert_after(GTK_TREE_STORE(self->obj),&iter,parent,sibling);
+  if ( rhs == 3 )
+    {
+      if (( row = GetList(stack,3)) == NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,parent, row) ==FAIL)
+	return RET_BUG;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 95134 "gtk.c"
+
+
+#line 839 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_store_insert_before(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter  *sibling=NULL,*parent=NULL;
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+  NspGtkTreeIter *nsp_parent,*nsp_sibling;
+  CheckRhs(2,3);
+  if ( IsGtkTreeIterObj(stack,1) )
+    {
+      if (( nsp_parent = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+      parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+    }
+  if ( IsGtkTreeIterObj(stack,2) )
+    {
+      if (( nsp_sibling = GetGtkTreeIter(stack,2))== NULL) return RET_BUG;
+      sibling = nspg_boxed_get(nsp_sibling, GtkTreeIter);
+    }
+  gtk_tree_store_insert_before(GTK_TREE_STORE(self->obj),&iter,parent,sibling);
+  if ( rhs == 3)
+    {
+      if (( row = GetList(stack,3)) == NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,parent, row) ==FAIL)
+	return RET_BUG;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 95169 "gtk.c"
+
 
 static int _wrap_gtk_tree_store_is_ancestor(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -92640,21 +95230,26 @@ static int _wrap_gtk_tree_store_iter_is_valid(NspGtkTreeStore *self,Stack stack,
 
 static int _wrap_gtk_tree_store_move_after(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj, t_end};
+  int_types T[] = {obj,new_opts, t_end};
+  nsp_option opts[] = {
+	{"position",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   GtkTreeIter *iter = NULL, *position = NULL;
   NspObject *nsp_iter = NULL, *nsp_position = NULL;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_position) == FAIL) return RET_BUG;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, opts, &nsp_position) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_iter, GTK_TYPE_TREE_ITER))
       iter = nspg_boxed_get(nsp_iter, GtkTreeIter);
   else {
       Scierror( "Error: iter should be a GtkTreeIter\n");
       return RET_BUG;
   }
-  if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
+  if ( nsp_position != NULL ) {
+    if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
       position = nspg_boxed_get(nsp_position, GtkTreeIter);
-  else {
-      Scierror( "Error: position should be a GtkTreeIter\n");
+    else if (! IsNone(nsp_position)) {
+      Scierror("Error: position should be a GtkTreeIter or None\n");
       return RET_BUG;
+    }
   }
     gtk_tree_store_move_after(GTK_TREE_STORE(self->obj),iter,position);
   return 0;
@@ -92662,25 +95257,80 @@ static int _wrap_gtk_tree_store_move_after(NspGtkTreeStore *self,Stack stack,int
 
 static int _wrap_gtk_tree_store_move_before(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj, t_end};
+  int_types T[] = {obj,new_opts, t_end};
+  nsp_option opts[] = {
+	{"position",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
   GtkTreeIter *iter = NULL, *position = NULL;
   NspObject *nsp_iter = NULL, *nsp_position = NULL;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, &nsp_position) == FAIL) return RET_BUG;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_iter, opts, &nsp_position) == FAIL) return RET_BUG;
   if (nspg_boxed_check(nsp_iter, GTK_TYPE_TREE_ITER))
       iter = nspg_boxed_get(nsp_iter, GtkTreeIter);
   else {
       Scierror( "Error: iter should be a GtkTreeIter\n");
       return RET_BUG;
   }
-  if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
+  if ( nsp_position != NULL ) {
+    if (nspg_boxed_check(nsp_position, GTK_TYPE_TREE_ITER))
       position = nspg_boxed_get(nsp_position, GtkTreeIter);
-  else {
-      Scierror( "Error: position should be a GtkTreeIter\n");
+    else if (! IsNone(nsp_position)) {
+      Scierror("Error: position should be a GtkTreeIter or None\n");
       return RET_BUG;
+    }
   }
     gtk_tree_store_move_before(GTK_TREE_STORE(self->obj),iter,position);
   return 0;
 }
+
+#line 905 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_store_prepend(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeIter *parent=NULL;
+  GtkTreeIter iter;
+  NspList *row = NULL;
+  NspObject *ret;
+  NspGtkTreeIter *nsp_parent;
+
+  CheckRhs(0,2);
+  switch (rhs)
+    {
+    case 0: gtk_tree_store_prepend(GTK_TREE_STORE(self->obj), &iter, parent);
+      break;
+    case 1:
+      if ( IsGtkTreeIterObj(stack,1) )
+	{
+	  /* prepend[parent] */
+	  if (( nsp_parent = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+	  parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+	  gtk_tree_store_prepend(GTK_TREE_STORE(self->obj), &iter, parent);
+	}
+      else
+	{
+	  /* prepend[row] */
+	  gtk_tree_store_prepend(GTK_TREE_STORE(self->obj), &iter, parent);
+	  if (( row = GetList(stack,1)) == NULL) return RET_BUG;
+	  if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,parent, row) ==FAIL)
+	    return RET_BUG;
+	}
+      break;
+    case 2:
+      /* prepend[parent,row] */
+      if (( nsp_parent = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+      parent = nspg_boxed_get(nsp_parent, GtkTreeIter);
+      gtk_tree_store_prepend(GTK_TREE_STORE(self->obj), &iter, parent);
+      if (( row = GetList(stack,2)) == NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj), &iter,parent, row) ==FAIL)
+	return RET_BUG;
+      break;
+    }
+  if ((ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL)
+    return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 95333 "gtk.c"
+
 
 static int _wrap_gtk_tree_store_remove(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -92717,6 +95367,62 @@ static int _wrap_gtk_tree_store_reorder(NspGtkTreeStore *self,Stack stack,int rh
   return 0;
 }
 
+#line 4248 "codegen-4.0/gtk.override"
+
+/* Usage:
+ *   set[iter,col,value]
+ *   set[iter,list(...)]
+ *   if list gives mores than one row then the list store is extented
+ *   the iterator if given is not changed
+ */
+static int
+_wrap_gtk_tree_store_set(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspGtkTreeIter *nsp_iter=NULL;GtkTreeIter *p_iter;
+  gint column;
+  GValue value = { 0 }; NspObject *nsp_value;
+  NspList *list;
+  CheckRhs(1,3);
+  if ( rhs == 1 )
+    {
+      if ((list = GetList(stack,1))== NULL) return RET_BUG;
+      if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj),NULL,NULL,list)== FAIL)
+	return RET_BUG;
+     }
+  else
+    {
+      if (( nsp_iter = GetGtkTreeIter(stack,1))== NULL) return RET_BUG;
+      p_iter = nspg_boxed_get(nsp_iter,GtkTreeIter);
+      if ( rhs == 2 )
+	{
+	  if ((list = GetList(stack,2))== NULL) return RET_BUG;
+	  if ( nsp_gtk_tree_model_set_row(GTK_TREE_MODEL(self->obj),p_iter,NULL,list)== FAIL)
+	    return RET_BUG;
+	}
+      else
+	{
+	  int n_cols = gtk_tree_model_get_n_columns(GTK_TREE_MODEL(self->obj));
+	  if (GetScalarInt(stack,2,&column) == FAIL) return RET_BUG;
+	  if ((nsp_value =nsp_get_object(stack,3))== NULLOBJ) return RET_BUG;
+	  if (column < 0 || column >= n_cols)
+	    {
+	      Scierror("column number is out of range [0,%d]",n_cols);
+	      return RET_BUG;
+	    }
+	  g_value_init(&value,gtk_tree_model_get_column_type(GTK_TREE_MODEL(self->obj),column));
+	  if (nspg_value_from_nspobject(&value, nsp_value)) {
+	    Scierror("value (%s) is of the wrong type for column %d\n",nsp_value->type->s_type(),column);
+	    return RET_BUG;
+	  }
+	  gtk_tree_store_set_value(GTK_TREE_STORE(self->obj),p_iter,column, &value);
+	  g_value_unset(&value);
+	}
+    }
+  return 0;
+}
+#line 95424 "gtk.c"
+
+
 static int _wrap_gtk_tree_store_swap(NspGtkTreeStore *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj,obj, t_end};
@@ -92740,14 +95446,20 @@ static int _wrap_gtk_tree_store_swap(NspGtkTreeStore *self,Stack stack,int rhs,i
 }
 
 static NspMethods gtktreestore_methods[] = {
+  {"append",(nsp_method *) _wrap_gtk_tree_store_append},
   {"clear",(nsp_method *) _wrap_gtk_tree_store_clear},
+  {"insert",(nsp_method *) _wrap_gtk_tree_store_insert},
+  {"insert_after",(nsp_method *) _wrap_gtk_tree_store_insert_after},
+  {"insert_before",(nsp_method *) _wrap_gtk_tree_store_insert_before},
   {"is_ancestor",(nsp_method *) _wrap_gtk_tree_store_is_ancestor},
   {"iter_depth",(nsp_method *) _wrap_gtk_tree_store_iter_depth},
   {"iter_is_valid",(nsp_method *) _wrap_gtk_tree_store_iter_is_valid},
   {"move_after",(nsp_method *) _wrap_gtk_tree_store_move_after},
   {"move_before",(nsp_method *) _wrap_gtk_tree_store_move_before},
+  {"prepend",(nsp_method *) _wrap_gtk_tree_store_prepend},
   {"remove",(nsp_method *) _wrap_gtk_tree_store_remove},
   {"reorder",(nsp_method *) _wrap_gtk_tree_store_reorder},
+  {"set",(nsp_method *) _wrap_gtk_tree_store_set},
   {"swap",(nsp_method *) _wrap_gtk_tree_store_swap},
   { NULL, NULL}
 };
@@ -92980,19 +95692,39 @@ _wrap_gtk_tree_view_new_with_model (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
+#line 1200 "codegen-4.0/gtk.override"
 static int
-_wrap_gtk_tree_view_new (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_tree_view_new(Stack stack, int rhs, int opt, int lhs)
 {
+  NspGObject *nsp_model = NULL;
+  GtkTreeModel *model = NULL;
   GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_tree_view_new())== NULL) return RET_BUG;
+  CheckRhs(0,1);
+  if (rhs == 1)
+    {
+      if (( nsp_model = (NspGObject *) GetGtkTreeModel(stack,1)) == NULL)
+	return RET_BUG;
+      model = GTK_TREE_MODEL(nsp_model->obj);
+      ret = (GObject *)gtk_tree_view_new_with_model(model);
+    }
+  else
+    {
+      ret = (GObject *)gtk_tree_view_new();
+    }
+  if (ret == NULL)
+    {
+      Scierror( "Can't create GtkTreeView");
+      return RET_BUG;
+    }
 
   nsp_type_gtktreeview = new_type_gtktreeview(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreeview);
+  nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtktreeview );
   if ( nsp_ret == NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+#line 95727 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_append_column(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -93058,46 +95790,59 @@ static int _wrap_gtk_tree_view_create_row_drag_icon(NspGtkTreeView *self,Stack s
   return 1;
 }
 
-static int _wrap_gtk_tree_view_enable_model_drag_dest(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
+#line 1808 "codegen-4.0/gtk.override"
+
+static int
+_wrap_gtk_tree_view_enable_model_drag_dest(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj, t_end};
-  GdkContentFormats *formats = NULL;
-  NspObject *nsp_formats = NULL, *nsp_actions = NULL;
+  int_types T[] = {list,obj, t_end} ;
+  NspObject *nsp_actions;
+  NspList *nsp_targets;
+  GdkContentFormats *formats;
   GdkDragAction actions;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_formats, &nsp_actions) == FAIL) return RET_BUG;
-  if (nspg_boxed_check(nsp_formats, GDK_TYPE_CONTENT_FORMATS))
-      formats = nspg_boxed_get(nsp_formats, GdkContentFormats);
-  else {
-      Scierror( "Error: formats should be a GdkContentFormats\n");
-      return RET_BUG;
-  }
-  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION, nsp_actions, &actions)==FAIL)
-      return RET_BUG;
-    gtk_tree_view_enable_model_drag_dest(GTK_TREE_VIEW(self->obj),formats,actions);
+
+  if (GetArgs(stack,rhs,opt,T,  &nsp_targets, &nsp_actions)   == FAIL) return RET_BUG;;
+  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION, nsp_actions, &actions))
+    return RET_BUG;
+
+  if ((formats = nsp_gtk_content_formats_from_list(stack,nsp_targets)) == NULL) return RET_BUG;
+  gtk_tree_view_enable_model_drag_dest(GTK_TREE_VIEW(self->obj), formats, actions);
+  gdk_content_formats_unref(formats);
   return 0;
 }
 
-static int _wrap_gtk_tree_view_enable_model_drag_source(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
+#line 95815 "gtk.c"
+
+
+#line 1780 "codegen-4.0/gtk.override"
+
+/* similar to gtk_drag_source_set */
+
+
+static int
+_wrap_gtk_tree_view_enable_model_drag_source(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  int_types T[] = {obj,obj,obj, t_end};
-  GdkModifierType start_button_mask;
-  NspObject *nsp_start_button_mask = NULL, *nsp_formats = NULL, *nsp_actions = NULL;
-  GdkContentFormats *formats = NULL;
+  int_types T[] = {obj,list,obj, t_end} ;
+  NspList  *nsp_targets;
+  NspObject *nsp_sbmask, *nsp_actions;
+  GdkModifierType sbmask;
+  GdkContentFormats *formats;
   GdkDragAction actions;
-  if ( GetArgs(stack,rhs,opt,T,&nsp_start_button_mask, &nsp_formats, &nsp_actions) == FAIL) return RET_BUG;
-  if (nspg_flags_get_value(GDK_TYPE_MODIFIER_TYPE, nsp_start_button_mask, &start_button_mask)==FAIL)
-      return RET_BUG;
-  if (nspg_boxed_check(nsp_formats, GDK_TYPE_CONTENT_FORMATS))
-      formats = nspg_boxed_get(nsp_formats, GdkContentFormats);
-  else {
-      Scierror( "Error: formats should be a GdkContentFormats\n");
-      return RET_BUG;
-  }
-  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION, nsp_actions, &actions)==FAIL)
-      return RET_BUG;
-    gtk_tree_view_enable_model_drag_source(GTK_TREE_VIEW(self->obj),start_button_mask,formats,actions);
+
+  if (GetArgs(stack,rhs,opt,T,&nsp_sbmask, &nsp_targets, &nsp_actions) == FAIL) return RET_BUG;;
+  if (nspg_flags_get_value(GDK_TYPE_MODIFIER_TYPE,  nsp_sbmask,&sbmask))
+    return RET_BUG;
+  if (nspg_flags_get_value(GDK_TYPE_DRAG_ACTION,  nsp_actions, &actions))
+    return RET_BUG;
+
+  if ((formats = nsp_gtk_content_formats_from_list(stack,nsp_targets)) == NULL) return RET_BUG;
+  gtk_tree_view_enable_model_drag_source(GTK_TREE_VIEW(self->obj), sbmask, formats, actions);
+  gdk_content_formats_unref(formats);
   return 0;
 }
+
+#line 95845 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_expand_all(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -93149,6 +95894,65 @@ static int _wrap_gtk_tree_view_get_activate_on_single_click(NspGtkTreeView *self
   return 1;
 }
 
+#line 1714 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_get_background_area(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,obj_check, t_end} ;
+  /* static char *kwlist[] = { "path", "column", NULL };*/
+  NspObject *nsp_path, *ret;
+  NspGObject *column;
+  GdkRectangle rect;
+  GtkTreePath *path;
+
+  if (GetArgs(stack,rhs,opt,T, &nsp_path, &nsp_type_gtktreeviewcolumn, &column)== FAIL) return RET_BUG;
+
+  path = nsp_gtk_tree_path_from_nspobject(nsp_path);
+  if (!path) {
+    Scierror( "could not convert path to a GtkTreePath");
+    return RET_BUG;
+  }
+  gtk_tree_view_get_background_area(GTK_TREE_VIEW(self->obj), path, GTK_TREE_VIEW_COLUMN(column->obj), &rect);
+  if (path)
+    gtk_tree_path_free(path);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &rect, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle)) == NULL)
+     return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 95924 "gtk.c"
+
+
+#line 1686 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_get_cell_area(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,obj_check, t_end} ;
+  /* static char *kwlist[] = { "path", "column", NULL };*/
+  NspObject *nsp_path, *ret;
+  NspGObject *column;
+  GdkRectangle rect;
+  GtkTreePath *path;
+
+  if (GetArgs(stack,rhs,opt,T, &nsp_path, &nsp_type_gtktreeviewcolumn, &column) == FAIL) return RET_BUG;
+
+  path = nsp_gtk_tree_path_from_nspobject(nsp_path);
+  if (!path) {
+    Scierror( "could not convert path to a GtkTreePath");
+    return RET_BUG;
+  }
+  gtk_tree_view_get_cell_area(GTK_TREE_VIEW(self->obj), path, GTK_TREE_VIEW_COLUMN(column->obj), &rect);
+  if (path)
+    gtk_tree_path_free(path);
+    if ((ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &rect, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle))
+	== NULL)
+     return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 95954 "gtk.c"
+
+
 static int _wrap_gtk_tree_view_get_column(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {s_int, t_end};
@@ -93163,15 +95967,48 @@ static int _wrap_gtk_tree_view_get_column(NspGtkTreeView *self,Stack stack,int r
   return 1;
 }
 
-static int _wrap_gtk_tree_view_get_columns(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
+#line 1768 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_get_columns(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GList *ret, *tmp;
+  GList *list, *tmp;
   NspList *nsp_list;
-  CheckRhs(0,0);
-    ret =gtk_tree_view_get_columns(GTK_TREE_VIEW(self->obj));
-  NSP_LIST_FROM_GLIST(ret,nspgobject_new("lel",(GObject *)tmp->data),g_list_free);
-
+  list = gtk_tree_view_get_columns(GTK_TREE_VIEW(self->obj));
+  NSP_LIST_FROM_GLIST(list,nspgobject_new("lel",G_OBJECT(tmp->data)),g_list_free);
 }
+
+
+#line 95982 "gtk.c"
+
+
+#line 1741 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_get_cursor(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {list_begin,obj,obj,list_end, t_end} ;
+  NspObject *nsp_path;
+  NspObject *nsp_column=NULL;
+  GtkTreePath *path;
+  GtkTreeViewColumn *column;
+
+  gtk_tree_view_get_cursor(GTK_TREE_VIEW(self->obj), &path, &column);
+
+  if (path != NULL) {
+    nsp_path = (NspObject *)nsp_gtk_tree_path_to_nspobject(path);
+  } else {
+    nsp_path = (NspObject *)nsp_none_create(NVOID,NULL);
+  }
+
+  if (column != NULL) {
+    nsp_column =(NspObject *) nspgobject_new(NVOID,(GObject*)column);
+  } else {
+    nsp_path =(NspObject *) nsp_none_create(NVOID,NULL);
+  }
+
+  return RetArgs(stack,lhs,T,nsp_path,nsp_column);
+}
+#line 96011 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_get_enable_search(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -93266,17 +96103,29 @@ static int _wrap_gtk_tree_view_get_level_indentation(NspGtkTreeView *self,Stack 
   return 1;
 }
 
+#line 1232 "codegen-4.0/gtk.override"
+/* I do not want gtk_tree_view_get_model to return a tree model
+ * but a more specific object i.e a liststore or treestore
+ */
+
 static int _wrap_gtk_tree_view_get_model(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
   GtkTreeModel *ret;
   NspObject *nsp_ret;
-  CheckRhs(0,0);
-    ret =gtk_tree_view_get_model(GTK_TREE_VIEW(self->obj));
-  nsp_type_gtktreemodel = new_type_gtktreemodel(T_BASE);
-  if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreemodel))== NULL) return RET_BUG;
+  ret = gtk_tree_view_get_model(GTK_TREE_VIEW(self->obj));
+  if ( ret == NULL)
+    {
+      if ((nsp_ret =(NspObject *) nsp_none_create(NVOID,NULL)) == NULLOBJ) return RET_BUG;
+    }
+  else
+    {
+      if ((nsp_ret =(NspObject *) nspgobject_new(NVOID,(GObject *) ret))==NULLOBJ) return RET_BUG;
+    }
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+#line 96128 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_get_n_columns(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -93286,6 +96135,37 @@ static int _wrap_gtk_tree_view_get_n_columns(NspGtkTreeView *self,Stack stack,in
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 1581 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_get_path_at_pos(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int,s_int, t_end} ;
+  int_types ret_T[] = {obj,obj,s_int,s_int, t_end} ;
+  gint x, y;
+  GtkTreePath *path;
+  GtkTreeViewColumn *column;
+  gint cell_x, cell_y;
+  NspObject *nsp_path,*nsp_column;
+  if (GetArgs(stack,rhs,opt,T, &x, &y) == FAIL) return RET_BUG;
+
+  if (gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(self->obj), x, y,
+				    &path, &column, &cell_x, &cell_y))
+    {
+      if (path != NULL)
+	nsp_path = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_PATH,path,TRUE,TRUE,
+					       (NspTypeBase *) nsp_type_gtktreepath );
+      else
+	nsp_path =(NspObject *) nsp_none_create(NVOID,NULL);
+      if ( nsp_path == NULL) return RET_BUG;
+      if ((nsp_column =(NspObject *) nspgobject_new(NVOID,(GObject *)column)) == NULL) return RET_BUG;
+      return RetArgs(stack,lhs,ret_T, nsp_path,nsp_column,cell_x,cell_y);
+    }
+  Scierror("%s: failed to get path\n",NspFname(stack));
+  return RET_BUG ;
+}
+#line 96168 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_get_reorderable(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -93356,6 +96236,74 @@ static int _wrap_gtk_tree_view_get_tooltip_column(NspGtkTreeView *self,Stack sta
   return 1;
 }
 
+#line 1830 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_get_tooltip_context (NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkTreeModel *g_model;
+  GtkTreePath *path = gtk_tree_path_new();
+  GtkTreeIter iter;
+  NspGObject *model;
+  gint x,y;
+  gboolean keyboard_tip;
+  gboolean ok;
+  int_types T[] = {s_int,s_int,s_bool,obj_check, t_end} ;
+  if (GetArgs(stack,rhs,opt,T, &x,&y,&keyboard_tip,&nsp_type_gtktreemodel, &model)   == FAIL) 
+    return RET_BUG;;
+  g_model= GTK_TREE_MODEL(model->obj);
+  ok = gtk_tree_view_get_tooltip_context(GTK_TREE_VIEW(self->obj),x,y,keyboard_tip,&g_model,&path,&iter);
+  if ( nsp_move_boolean(stack,1,ok)==FAIL) return RET_BUG;
+  if ( lhs >= 2)
+    {
+      if ( nsp_move_double(stack,2,(double)x ) == FAIL) return RET_BUG;
+    }
+  if ( lhs >= 3)
+    {
+      if ( nsp_move_double(stack,3,(double) y ) == FAIL) return RET_BUG;
+    }
+  if ( lhs >= 4)
+    {
+      NspObject *nsp_ret;
+      if (( nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_ITER, &iter, TRUE, TRUE,nsp_type_gtktreeiter)) == NULL) 
+	return RET_BUG;
+      MoveObj(stack,4,nsp_ret);
+    }
+  if ( lhs >= 5)
+    {
+      NspObject *nsp_ret;
+      nsp_type_gtktreepath = new_type_gtktreepath(T_BASE);
+      /* no need to copy path here */
+      nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_TYPE_TREE_PATH,path,FALSE,TRUE,(NspTypeBase *) nsp_type_gtktreepath );
+      if ( nsp_ret == NULL) return RET_BUG;
+      MoveObj(stack,5,nsp_ret);
+    }
+  else
+    {
+      gtk_tree_path_free(path);
+    }
+  return Max(lhs,1);
+}
+
+#line 96288 "gtk.c"
+
+
+#line 1671 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_get_visible_rect(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GdkRectangle visible_rect;
+  NspObject *ret;
+  CheckRhs(1,1);
+  gtk_tree_view_get_visible_rect(GTK_TREE_VIEW(self->obj), &visible_rect);
+
+  if ((ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &visible_rect, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle))
+      == NULL)  return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 96305 "gtk.c"
+
+
 static int _wrap_gtk_tree_view_insert_column(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj_check,s_int, t_end};
@@ -93366,6 +96314,121 @@ static int _wrap_gtk_tree_view_insert_column(NspGtkTreeView *self,Stack stack,in
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 1610 "codegen-4.0/gtk.override"
+/* could it be merged with insert column ? XXXX  */
+static int
+_wrap_gtk_tree_view_insert_column_with_attributes(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = { s_int,string, obj_check, new_opts,t_end};
+  nsp_option opts[] = {
+    {"attrs",hash,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
+
+  gint position, columns, real_position;
+  GtkTreeViewColumn *column;
+  GtkCellRenderer *cell;
+  NspObject *nsp_cell,*nsp_ret;
+  NspHash *h;
+  const char *title;
+
+  if (GetArgs(stack,rhs,opt,T, &position, &title, &nsp_type_gtkcellrenderer,&nsp_cell,&opts,&h) == FAIL)
+    return RET_BUG;
+
+  cell = GTK_CELL_RENDERER(nspgobject_get(nsp_cell));
+
+  columns =  gtk_tree_view_insert_column_with_attributes (GTK_TREE_VIEW(self->obj),
+							  position, title, cell,
+							  NULL);
+  if (position == -1) {
+    real_position = columns - 1;
+  } else {
+    real_position = position;
+  }
+
+  column = gtk_tree_view_get_column (GTK_TREE_VIEW(self->obj),  real_position);
+
+  if (h != NULL)
+    {
+      int i;
+      for ( i =0 ; i < h->hsize ; i++)
+	{
+	  Hash_Entry *loc = ((Hash_Entry *) h->htable) + i;
+	  if ( loc->used )
+	    {
+	      if ( IsMat(loc->data)
+		   && (((NspMatrix *) loc->data)->mn == 1)
+		   && (((NspMatrix *) loc->data)->rc_type == 'r' ))
+		gtk_tree_view_column_add_attribute(column, cell,nsp_object_get_name(loc->data),
+						   ((NspMatrix *) loc->data)->R[0]);
+	      else
+		{
+		  Scierror("%s: attribute %s should be a real scalar\n",NspFname(stack),nsp_object_get_name(loc->data));
+		  return RET_BUG;
+		}
+	    }
+	}
+    }
+  nsp_type_gtktreeviewcolumn = new_type_gtktreeviewcolumn(T_BASE);
+  nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *)column,(NspTypeBase *) nsp_type_gtktreeviewcolumn );
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+#line 96379 "gtk.c"
+
+
+#line 1496 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_insert_column_with_data_func (NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int position;
+  gchar *title;
+  NspObject *nsp_cell,*nsp_func, *nsp_arg = NULL;
+  GtkCellRenderer *cell;
+  NspGtkCustomNotify *cunote;
+  gint retval;
+
+  int_types T4[] = {s_int,string,obj_check,obj_check, t_end} ;
+  int_types T5[] = {s_int,string,obj_check,obj_check,obj_check,t_end} ;
+
+  CheckRhs(4,5) ;
+  if ( rhs == 4 )
+    {
+      if (GetArgs(stack,rhs,opt,T4, &position, &title,&nsp_type_gtkcellrenderer,&nsp_cell,&nsp_type_plist, &nsp_func)== FAIL)
+	return RET_BUG;
+    }
+  else
+    {
+      if (GetArgs(stack,rhs,opt,T5, &position, &title,&nsp_type_gtkcellrenderer,&nsp_cell,&nsp_type_plist, &nsp_func,&nsp_type_list, &nsp_arg)== FAIL)
+	return RET_BUG;
+    }
+  cell = GTK_CELL_RENDERER(nspgobject_get(nsp_cell));
+
+  if (( nsp_func =nsp_object_copy(nsp_func)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(nsp_func,"func")== FAIL)) return RET_BUG;
+  if ( nsp_arg != NULL)
+    {
+      if (( nsp_arg =nsp_object_copy(nsp_arg)) == NULL) return RET_BUG;
+      if ((nsp_object_set_name(nsp_arg,"arg")== FAIL)) return RET_BUG;
+    }
+  cunote = g_new(NspGtkCustomNotify, 1);
+  cunote->func = nsp_func;
+  cunote->data = nsp_arg;
+
+  retval = gtk_tree_view_insert_column_with_data_func (
+						       GTK_TREE_VIEW (self->obj),
+						       position,
+						       title,
+						       cell,
+						       nspgtk_cell_data_func_marshal,
+						       cunote,
+						       nspgtk_custom_destroy_notify);
+  if ( nsp_move_double(stack,1,(double)retval) == FAIL) return RET_BUG;
+  return 1;
+}
+#line 96431 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_is_rubber_banding_active(NspGtkTreeView *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -93802,8 +96865,11 @@ static NspMethods gtktreeview_methods[] = {
   {"expand_row",(nsp_method *) _wrap_gtk_tree_view_expand_row},
   {"expand_to_path",(nsp_method *) _wrap_gtk_tree_view_expand_to_path},
   {"get_activate_on_single_click",(nsp_method *) _wrap_gtk_tree_view_get_activate_on_single_click},
+  {"get_background_area",(nsp_method *) _wrap_gtk_tree_view_get_background_area},
+  {"get_cell_area",(nsp_method *) _wrap_gtk_tree_view_get_cell_area},
   {"get_column",(nsp_method *) _wrap_gtk_tree_view_get_column},
   {"get_columns",(nsp_method *) _wrap_gtk_tree_view_get_columns},
+  {"get_cursor",(nsp_method *) _wrap_gtk_tree_view_get_cursor},
   {"get_enable_search",(nsp_method *) _wrap_gtk_tree_view_get_enable_search},
   {"get_enable_tree_lines",(nsp_method *) _wrap_gtk_tree_view_get_enable_tree_lines},
   {"get_expander_column",(nsp_method *) _wrap_gtk_tree_view_get_expander_column},
@@ -93816,6 +96882,7 @@ static NspMethods gtktreeview_methods[] = {
   {"get_level_indentation",(nsp_method *) _wrap_gtk_tree_view_get_level_indentation},
   {"get_model",(nsp_method *) _wrap_gtk_tree_view_get_model},
   {"get_n_columns",(nsp_method *) _wrap_gtk_tree_view_get_n_columns},
+  {"get_path_at_pos",(nsp_method *) _wrap_gtk_tree_view_get_path_at_pos},
   {"get_reorderable",(nsp_method *) _wrap_gtk_tree_view_get_reorderable},
   {"get_rubber_banding",(nsp_method *) _wrap_gtk_tree_view_get_rubber_banding},
   {"get_search_column",(nsp_method *) _wrap_gtk_tree_view_get_search_column},
@@ -93823,7 +96890,11 @@ static NspMethods gtktreeview_methods[] = {
   {"get_selection",(nsp_method *) _wrap_gtk_tree_view_get_selection},
   {"get_show_expanders",(nsp_method *) _wrap_gtk_tree_view_get_show_expanders},
   {"get_tooltip_column",(nsp_method *) _wrap_gtk_tree_view_get_tooltip_column},
+  {"get_tooltip_context",(nsp_method *) _wrap_gtk_tree_view_get_tooltip_context},
+  {"get_visible_rect",(nsp_method *) _wrap_gtk_tree_view_get_visible_rect},
   {"insert_column",(nsp_method *) _wrap_gtk_tree_view_insert_column},
+  {"insert_column_with_attributes",(nsp_method *) _wrap_gtk_tree_view_insert_column_with_attributes},
+  {"insert_column_with_data_func",(nsp_method *) _wrap_gtk_tree_view_insert_column_with_data_func},
   {"is_rubber_banding_active",(nsp_method *) _wrap_gtk_tree_view_is_rubber_banding_active},
   {"move_column_after",(nsp_method *) _wrap_gtk_tree_view_move_column_after},
   {"remove_column",(nsp_method *) _wrap_gtk_tree_view_remove_column},
@@ -94081,19 +97152,63 @@ _wrap_gtk_tree_view_column_new_with_area (Stack stack, int rhs, int opt, int lhs
   return 1;
 }
 
+#line 1350 "codegen-4.0/gtk.override"
+/* gtktreeviewcolumn_new(title="...",renderer=nsp_type_gtkcellrenderer,options= hash)
+ * options a hash table of int values
+ */
 static int
-_wrap_gtk_tree_view_column_new (Stack stack, int rhs, int opt, int lhs)
+_wrap_gtk_tree_view_column_new(Stack stack,int rhs,int opt,int lhs)
 {
-  GObject *ret; NspObject *nsp_ret;
-  CheckRhs(0,0);
-  if ((ret = (GObject *)gtk_tree_view_column_new())== NULL) return RET_BUG;
+  NspObject *nsp_cell = NULL,*nsp_ret;
+  NspHash *h =NULL;
+  GtkTreeViewColumn *tvc;
+  gchar *title = NULL;
+  GtkCellRenderer *cell = NULL;
+
+  int_types T[] = {new_opts,t_end};
+  nsp_option opts[] = {
+	{"title",string,NULLOBJ,-1},
+	{"renderer",obj_check,NULLOBJ,-1},
+	{"attrs",hash,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
+
+  if (GetArgs(stack,rhs,opt,T, &opts, &title,&nsp_type_gtkcellrenderer,&nsp_cell, &h)== FAIL)
+    return RET_BUG;
+  if ( nsp_cell != NULL) cell = GTK_CELL_RENDERER(nspgobject_get(nsp_cell));
+
+  tvc = gtk_tree_view_column_new();
+  if (title != NULL )  gtk_tree_view_column_set_title(tvc, title);
+  if (cell != NULL )   gtk_tree_view_column_pack_start(tvc, cell, TRUE);
+  if (h != NULL)
+    {
+      int i;
+      for ( i =0 ; i < h->hsize ; i++)
+	{
+	  Hash_Entry *loc = ((Hash_Entry *) h->htable) + i;
+	  if ( loc->used )
+	    {
+	      if ( IsMat(loc->data)
+		   && (((NspMatrix *) loc->data)->mn == 1)
+		   && (((NspMatrix *) loc->data)->rc_type == 'r' ))
+		gtk_tree_view_column_add_attribute(tvc, cell,nsp_object_get_name(loc->data),
+						   ((NspMatrix *) loc->data)->R[0]);
+	      else
+		{
+		  Scierror("%s: attribute %s should be a real scalar\n",NspFname(stack),nsp_object_get_name(loc->data));
+		  return RET_BUG;
+		}
+	    }
+	}
+    }
 
   nsp_type_gtktreeviewcolumn = new_type_gtktreeviewcolumn(T_BASE);
-  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtktreeviewcolumn);
+  nsp_ret = (NspObject *) gobject_create(NVOID,(GObject *) tvc,(NspTypeBase *) nsp_type_gtktreeviewcolumn );
   if ( nsp_ret == NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+#line 97211 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_column_add_attribute(NspGtkTreeViewColumn *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -94105,6 +97220,26 @@ static int _wrap_gtk_tree_view_column_add_attribute(NspGtkTreeViewColumn *self,S
     gtk_tree_view_column_add_attribute(GTK_TREE_VIEW_COLUMN(self->obj),GTK_CELL_RENDERER(cell_renderer->obj),attribute,column);
   return 0;
 }
+
+#line 1406 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_column_cell_get_size(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,s_int,s_int,s_int,s_int,t_end};
+  GdkRectangle cell_area= { 0, 0, 0, 0 };
+  gint x_offset, y_offset, width, height;
+
+  /* gtk4: no cell_area argument, an empty rectangle is returned as with gtk3 */
+  gtk_tree_view_column_cell_get_size(GTK_TREE_VIEW_COLUMN(self->obj),
+				     &x_offset, &y_offset, &width, &height);
+
+  return RetArgs(stack,lhs,T,
+		 (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE,
+					     &cell_area,TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle),
+		 x_offset, y_offset, width, height);
+}
+#line 97242 "gtk.c"
+
 
 static int _wrap_gtk_tree_view_column_cell_is_visible(NspGtkTreeViewColumn *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -94390,6 +97525,117 @@ static int _wrap_gtk_tree_view_column_set_alignment(NspGtkTreeViewColumn *self,S
   return 0;
 }
 
+#line 1546 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_tree_view_column_set_attributes(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspHash *h =NULL;
+  GtkCellRenderer *cell;
+  NspGtkCellRenderer *nsp_cell;
+  gint i = 0;
+
+  CheckRhs(2,2) ;
+  if ((nsp_cell = GetGtkCellRenderer(stack,1)) == NULL) return RET_BUG;
+  cell = GTK_CELL_RENDERER(nspgobject_get(nsp_cell));
+  if ((h = GetHash(stack,2)) == NULL) return RET_BUG;
+  gtk_tree_view_column_clear_attributes(GTK_TREE_VIEW_COLUMN(self->obj),cell);
+
+  for ( i =0 ; i < h->hsize ; i++)
+    {
+      Hash_Entry *loc = ((Hash_Entry *) h->htable) + i;
+      if ( loc->used )
+	{
+	  if ( IsMat(loc->data)
+	       && (((NspMatrix *) loc->data)->mn == 1)
+	       && (((NspMatrix *) loc->data)->rc_type == 'r' ))
+	    gtk_tree_view_column_add_attribute(GTK_TREE_VIEW_COLUMN(self->obj), cell,nsp_object_get_name(loc->data),
+					       ((NspMatrix *) loc->data)->R[0]);
+	  else
+	    {
+	      Scierror("%s: attribute %s should be a real scalar\n",NspFname(stack),nsp_object_get_name(loc->data));
+	      return RET_BUG;
+	    }
+	}
+    }
+  return 0;
+}
+#line 97563 "gtk.c"
+
+
+#line 1424 "codegen-4.0/gtk.override"
+static void
+nspgtk_cell_data_func_marshal (GtkTreeViewColumn *tree_column,
+			       GtkCellRenderer *cell,
+			       GtkTreeModel *tree_model,
+			       GtkTreeIter *iter, gpointer data)
+{
+  NspObject *args[5], *nsp_ret;
+  NspGtkCustomNotify *cunote = data;
+  int nret = 0,nargs = 4;
+  /* gboolean ret = FALSE; */
+
+  g_assert (cunote->func);
+
+  nspg_block_threads();
+
+  args[0] =  (NspObject *) gobject_create("tree_column",(GObject *)tree_column,(NspTypeBase *) nsp_type_gtktreeviewcolumn );
+  /* here we use  nspgobject_new to create the most specific object */
+  args[1] =  (NspObject *) nspgobject_new("cell", (GObject *) cell);
+  args[2] =  (NspObject *) gobject_create("model",(GObject *)tree_model,(NspTypeBase *) nsp_type_gtktreemodel );
+  args[3] =  (NspObject *) gboxed_create("iter",GTK_TYPE_TREE_ITER, iter,TRUE, TRUE,(NspTypeBase *)nsp_type_gtktreeiter);
+
+  if ( args[0]== NULL ||args[1]== NULL ||args[2]== NULL||args[3]== NULL ) goto end;
+  if (cunote->data)
+    {
+      args[4]= cunote->data;
+      nargs= 5;
+    }
+  if ( nsp_gtk_eval_function((NspPList *)cunote->func ,args,nargs,&nsp_ret,&nret)== FAIL)
+    goto end;
+
+  if (nret ==1 && IsBMat(nsp_ret) && ((NspBMatrix *) nsp_ret)->mn==1 )
+    {
+      /* ret =  ((NspBMatrix *) nsp_ret)->B[0]; */
+    }
+  nspg_unblock_threads();
+ end:
+  {
+    nspg_unblock_threads();
+  }
+}
+
+static int
+_wrap_gtk_tree_view_column_set_cell_data_func (NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *nsp_func, *nsp_arg = NULL;
+  GtkCellRenderer *cell;
+  NspGtkCellRenderer *nsp_cell;
+  NspGtkCustomNotify *cunote;
+  CheckRhs(2,3);
+  if ((nsp_cell = GetGtkCellRenderer(stack,1)) == NULL) return RET_BUG;
+  cell = GTK_CELL_RENDERER(nspgobject_get(nsp_cell));
+  if (( nsp_func = (NspObject *) GetNspPListCopy(stack,2)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(nsp_func,"tree_foreach")== FAIL)) return RET_BUG;
+  /* extra arguments **/
+  if ( rhs == 3 )
+    {
+      if (( nsp_arg = (NspObject *) GetListCopy(stack,3)) == NULL ) return RET_BUG;
+      if ((nsp_object_set_name(nsp_arg,"m")== FAIL)) return RET_BUG;
+    }
+  cunote = g_new(NspGtkCustomNotify, 1);
+  cunote->func = nsp_func;
+  cunote->data = nsp_arg;
+
+  gtk_tree_view_column_set_cell_data_func (GTK_TREE_VIEW_COLUMN (self->obj), cell,
+					   nspgtk_cell_data_func_marshal,
+					   cunote,
+					   nspgtk_custom_destroy_notify);
+
+  return 0;
+}
+#line 97637 "gtk.c"
+
+
 static int _wrap_gtk_tree_view_column_set_clickable(NspGtkTreeViewColumn *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {s_bool, t_end};
@@ -94533,6 +97779,7 @@ static int _wrap_gtk_tree_view_column_set_widget(NspGtkTreeViewColumn *self,Stac
 
 static NspMethods gtktreeviewcolumn_methods[] = {
   {"add_attribute",(nsp_method *) _wrap_gtk_tree_view_column_add_attribute},
+  {"cell_get_size",(nsp_method *) _wrap_gtk_tree_view_column_cell_get_size},
   {"cell_is_visible",(nsp_method *) _wrap_gtk_tree_view_column_cell_is_visible},
   {"cell_set_cell_data",(nsp_method *) _wrap_gtk_tree_view_column_cell_set_cell_data},
   {"clear",(nsp_method *) _wrap_gtk_tree_view_column_clear},
@@ -94563,6 +97810,8 @@ static NspMethods gtktreeviewcolumn_methods[] = {
   {"pack_start",(nsp_method *) _wrap_gtk_tree_view_column_pack_start},
   {"queue_resize",(nsp_method *) _wrap_gtk_tree_view_column_queue_resize},
   {"set_alignment",(nsp_method *) _wrap_gtk_tree_view_column_set_alignment},
+  {"set_attributes",(nsp_method *) _wrap_gtk_tree_view_column_set_attributes},
+  {"set_cell_data_func",(nsp_method *) _wrap_gtk_tree_view_column_set_cell_data_func},
   {"set_clickable",(nsp_method *) _wrap_gtk_tree_view_column_set_clickable},
   {"set_expand",(nsp_method *) _wrap_gtk_tree_view_column_set_expand},
   {"set_fixed_width",(nsp_method *) _wrap_gtk_tree_view_column_set_fixed_width},
@@ -96096,6 +99345,63 @@ static int _wrap_gtk_widget_add_mnemonic_label(NspGtkWidget *self,Stack stack,in
   return 0;
 }
 
+#line 3995 "codegen-4.0/gtk.override"
+
+static gboolean nspgtk_add_tick_callback_marshal(GtkWidget *widget, GdkFrameClock *frame_clock, gpointer user_data)
+{
+  gboolean ret = TRUE;
+  NspGtkCustomNotify *cunote = user_data;
+
+  NspObject *args[3], *nsp_ret;
+  int nret = 0, nargs = 2;
+  
+  nspg_block_threads();
+  
+  args[0] =  (NspObject *) gobject_create("widget",(GObject *) widget,(NspTypeBase *) nsp_type_gtkwidget);
+  args[1] =  (NspObject *) gobject_create("fc",(GObject *) frame_clock,(NspTypeBase *) nsp_type_gdkframeclock);
+  if ( args[0]== NULL ||args[1]== NULL ) goto end;
+  if ( cunote->data != NULL)
+    {
+      args[2]= cunote->data;
+      nargs= 3;
+    }
+  if ( nsp_gtk_eval_function( (NspPList *)cunote->func ,args,nargs,&nsp_ret,&nret)== FAIL)
+    goto end;
+  
+  if (nret ==1 && IsBMat(nsp_ret) && ((NspBMatrix *) nsp_ret)->mn==1 )
+    {
+      ret =  ((NspBMatrix *) nsp_ret)->B[0];
+    }
+  nspg_unblock_threads();
+  return ret;
+ end:
+  {
+    nspg_unblock_threads();
+    return TRUE;
+  }
+}
+
+static int _wrap_gtk_widget_add_tick_callback(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  NspObject *nsp_func, *nsp_arg = NULL;
+  NspGtkCustomNotify *cunote;
+  CheckRhs(2,2);
+  if (( nsp_func = (NspObject *) GetNspPListCopy(stack,1)) == NULL) return RET_BUG;
+  if ((nsp_object_set_name(nsp_func,"request_text")== FAIL)) return RET_BUG;
+  if (( nsp_arg = (NspObject *) GetListCopy(stack,2)) == NULL ) return RET_BUG;
+  if ((nsp_object_set_name(nsp_arg,"m")== FAIL)) return RET_BUG;
+  cunote = g_new(NspGtkCustomNotify, 1);
+  cunote->func = nsp_func;
+  cunote->data = nsp_arg;
+  gtk_widget_add_tick_callback(GTK_WIDGET(self->obj),
+			       nspgtk_add_tick_callback_marshal,cunote,nspgtk_custom_destroy_notify);
+  return 0;
+}
+
+
+#line 99403 "gtk.c"
+
+
 static int _wrap_gtk_widget_child_focus(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {obj, t_end};
@@ -96218,6 +99524,21 @@ static int _wrap_gtk_widget_get_allocated_width(NspGtkWidget *self,Stack stack,i
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
   return 1;
 }
+
+#line 239 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_widget_get_allocation(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkAllocation allocation;
+  NspObject *ret;
+  gtk_widget_get_allocation(GTK_WIDGET(self->obj),&allocation);
+  if ((ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE, &allocation, TRUE, TRUE,(NspTypeBase *) nsp_type_gdkrectangle)) == NULL)
+     return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 99541 "gtk.c"
+
 
 static int _wrap_gtk_widget_get_ancestor(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -96590,17 +99911,23 @@ static int _wrap_gtk_widget_get_pango_context(NspGtkWidget *self,Stack stack,int
   return 1;
 }
 
-static int _wrap_gtk_widget_get_parent(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
+#line 252 "codegen-4.0/gtk.override"
+/* the returned value is more specific than nsp_type_gtkwidget */
+static int
+_wrap_gtk_widget_get_parent(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GtkWidget *ret;
   NspObject *nsp_ret;
+  GtkWidget *ret;
   CheckRhs(0,0);
-    ret =gtk_widget_get_parent(GTK_WIDGET(self->obj));
+  ret = gtk_widget_get_parent(GTK_WIDGET(self->obj));
   nsp_type_gtkwidget = new_type_gtkwidget(T_BASE);
-  if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkwidget))== NULL) return RET_BUG;
+  if ((nsp_ret = (NspObject *) nspgobject_new(NVOID,(GObject *)ret))== NULL) return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+
+#line 99930 "gtk.c"
+
 
 static int _wrap_gtk_widget_get_prev_sibling(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -97466,6 +100793,39 @@ static int _wrap_gtk_widget_snapshot_child(NspGtkWidget *self,Stack stack,int rh
   return 0;
 }
 
+#line 208 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_widget_translate_coordinates(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj,s_double,s_double, t_end} ;
+  /* static char *kwlist[] = { "dest_widget", "src_x", "src_y", NULL };*/
+  NspGObject *nsp_dest_widget;
+  double src_x, src_y;
+  GtkWidget *dest_widget = NULL;
+  double dest_x, dest_y;
+
+  if (GetArgs(stack,rhs,opt,T, &nsp_dest_widget, &src_x, &src_y) == FAIL) return RET_BUG;
+
+  if (nspgobject_check( nsp_dest_widget, (NspTypeBase *) nsp_type_gtkwidget)) {
+    dest_widget = GTK_WIDGET(nspgobject_get(nsp_dest_widget));
+  } else if ( ! IsNone((NspObject *)nsp_dest_widget)) {
+    Scierror("dest_widget must be a GtkWidget or None");
+    return RET_BUG;
+  }
+
+  if (!gtk_widget_translate_coordinates(GTK_WIDGET(self->obj),dest_widget,src_x,src_y,&dest_x,&dest_y))
+    {
+      if ( nsp_move_doubles(stack,1,0,0) == FAIL) return RET_BUG;
+    }
+  else
+    {
+      if ( nsp_move_doubles(stack,1,1,2,(double) dest_x,(double) dest_y) == FAIL) return RET_BUG;
+    }
+  return 1;
+}
+#line 100827 "gtk.c"
+
+
 static int _wrap_gtk_widget_trigger_tooltip_query(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
 {
   CheckRhs(0,0);
@@ -97514,6 +100874,7 @@ static NspMethods gtkwidget_methods[] = {
   {"add_controller",(nsp_method *) _wrap_gtk_widget_add_controller},
   {"add_css_class",(nsp_method *) _wrap_gtk_widget_add_css_class},
   {"add_mnemonic_label",(nsp_method *) _wrap_gtk_widget_add_mnemonic_label},
+  {"add_tick_callback",(nsp_method *) _wrap_gtk_widget_add_tick_callback},
   {"child_focus",(nsp_method *) _wrap_gtk_widget_child_focus},
   {"compute_expand",(nsp_method *) _wrap_gtk_widget_compute_expand},
   {"contains",(nsp_method *) _wrap_gtk_widget_contains},
@@ -97525,6 +100886,7 @@ static NspMethods gtkwidget_methods[] = {
   {"get_allocated_baseline",(nsp_method *) _wrap_gtk_widget_get_allocated_baseline},
   {"get_allocated_height",(nsp_method *) _wrap_gtk_widget_get_allocated_height},
   {"get_allocated_width",(nsp_method *) _wrap_gtk_widget_get_allocated_width},
+  {"get_allocation",(nsp_method *) _wrap_gtk_widget_get_allocation},
   {"get_ancestor",(nsp_method *) _wrap_gtk_widget_get_ancestor},
   {"get_baseline",(nsp_method *) _wrap_gtk_widget_get_baseline},
   {"get_can_focus",(nsp_method *) _wrap_gtk_widget_get_can_focus},
@@ -97651,6 +101013,7 @@ static NspMethods gtkwidget_methods[] = {
   {"should_layout",(nsp_method *) _wrap_gtk_widget_should_layout},
   {"show",(nsp_method *) _wrap_gtk_widget_show},
   {"snapshot_child",(nsp_method *) _wrap_gtk_widget_snapshot_child},
+  {"translate_coordinates",(nsp_method *) _wrap_gtk_widget_translate_coordinates},
   {"trigger_tooltip_query",(nsp_method *) _wrap_gtk_widget_trigger_tooltip_query},
   {"unmap",(nsp_method *) _wrap_gtk_widget_unmap},
   {"unparent",(nsp_method *) _wrap_gtk_widget_unparent},
@@ -98200,6 +101563,20 @@ static int _wrap_gtk_window_get_decorated(NspGtkWindow *self,Stack stack,int rhs
   return 1;
 }
 
+#line 370 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_window_get_default_size(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  gint width, height;
+  CheckRhs(0,0);
+  gtk_window_get_default_size(GTK_WINDOW(self->obj), &width, &height);
+  if (  nsp_move_doubles(stack,1,1,2,(double) width,(double) height) == FAIL)
+    return RET_BUG;
+  return 1;
+}
+#line 101578 "gtk.c"
+
+
 static int _wrap_gtk_window_get_default_widget(NspGtkWindow *self,Stack stack,int rhs,int opt,int lhs)
 {
   GtkWidget *ret;
@@ -98655,6 +102032,7 @@ static NspMethods gtkwindow_methods[] = {
   {"get_application",(nsp_method *) _wrap_gtk_window_get_application},
   {"get_child",(nsp_method *) _wrap_gtk_window_get_child},
   {"get_decorated",(nsp_method *) _wrap_gtk_window_get_decorated},
+  {"get_default_size",(nsp_method *) _wrap_gtk_window_get_default_size},
   {"get_default_widget",(nsp_method *) _wrap_gtk_window_get_default_widget},
   {"get_deletable",(nsp_method *) _wrap_gtk_window_get_deletable},
   {"get_destroy_with_parent",(nsp_method *) _wrap_gtk_window_get_destroy_with_parent},
@@ -99691,15 +103069,18 @@ int _wrap_gtk_window_get_toplevels(Stack stack, int rhs, int opt, int lhs) /* gt
   return 1;
 }
 
-int _wrap_gtk_window_list_toplevels(Stack stack, int rhs, int opt, int lhs) /* gtk_window_list_toplevels */
+#line 359 "codegen-4.0/gtk.override"
+static int
+_wrap_gtk_window_list_toplevels(Stack stack,int rhs,int opt,int lhs)
 {
-  GList *ret, *tmp;
+  GList *list, *tmp;
   NspList *nsp_list;
   CheckRhs(0,0);
-    ret =gtk_window_list_toplevels();
-  NSP_LIST_FROM_GLIST(ret,nspgobject_new("lel",(GObject *)tmp->data),g_list_free);
-
+  list = gtk_window_list_toplevels();
+  NSP_LIST_FROM_GLIST(list, nspgobject_new("lel",G_OBJECT(tmp->data)),g_list_free);
 }
+#line 103083 "gtk.c"
+
 
 int _wrap_gtk_window_set_auto_startup_notification(Stack stack, int rhs, int opt, int lhs) /* gtk_window_set_auto_startup_notification */
 {
@@ -100042,22 +103423,6 @@ int _wrap_gtk_get_minor_version(Stack stack, int rhs, int opt, int lhs) /* gtk_g
   CheckRhs(0,0);
     ret =gtk_get_minor_version();
   if ( nsp_move_double(stack,1,(double) ret)==FAIL) return RET_BUG;
-  return 1;
-}
-
-int _wrap_gtk_init(Stack stack, int rhs, int opt, int lhs) /* gtk_init */
-{
-  CheckRhs(0,0);
-    gtk_init();
-  return 0;
-}
-
-int _wrap_gtk_init_check(Stack stack, int rhs, int opt, int lhs) /* gtk_init_check */
-{
-  int ret;
-  CheckRhs(0,0);
-    ret =gtk_init_check();
-  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
   return 1;
 }
 
@@ -100482,9 +103847,7 @@ static OpTab gtk_func[]={
   { "gtkscrollinfo_new", _wrap_gtk_scroll_info_new},
   { "gtk_tree_path_new", _wrap_gtk_tree_path_new},
   { "gtktreepath_new", _wrap_gtk_tree_path_new},
-  { "gtk_tree_path_new_first", _wrap_gtk_tree_path_new_first},
   { "gtk_tree_path_new_from_indicesv", _wrap_gtk_tree_path_new_from_indicesv},
-  { "gtk_tree_path_new_from_string", _wrap_gtk_tree_path_new_from_string},
   { "gtk_tree_row_reference_new", _wrap_gtk_tree_row_reference_new},
   { "gtktreerowreference_new", _wrap_gtk_tree_row_reference_new},
   { "gtk_tree_row_reference_new_proxy", _wrap_gtk_tree_row_reference_new_proxy},
@@ -100535,8 +103898,6 @@ static OpTab gtk_func[]={
   { "gtk_button_new", _wrap_gtk_button_new},
   { "gtkbutton_new", _wrap_gtk_button_new},
   { "gtk_button_new_from_icon_name", _wrap_gtk_button_new_from_icon_name},
-  { "gtk_button_new_with_label", _wrap_gtk_button_new_with_label},
-  { "gtk_button_new_with_mnemonic", _wrap_gtk_button_new_with_mnemonic},
   { "gtk_calendar_new", _wrap_gtk_calendar_new},
   { "gtkcalendar_new", _wrap_gtk_calendar_new},
  /* gtkcallbackaction_new gtk_callback_action_new */
@@ -100561,8 +103922,6 @@ static OpTab gtk_func[]={
   { "gtk_cell_view_new", _wrap_gtk_cell_view_new},
   { "gtkcellview_new", _wrap_gtk_cell_view_new},
   { "gtk_cell_view_new_with_context", _wrap_gtk_cell_view_new_with_context},
-  { "gtk_cell_view_new_with_markup", _wrap_gtk_cell_view_new_with_markup},
-  { "gtk_cell_view_new_with_text", _wrap_gtk_cell_view_new_with_text},
   { "gtk_cell_view_new_with_texture", _wrap_gtk_cell_view_new_with_texture},
   { "gtk_center_box_new", _wrap_gtk_center_box_new},
   { "gtkcenterbox_new", _wrap_gtk_center_box_new},
@@ -100570,8 +103929,6 @@ static OpTab gtk_func[]={
   { "gtkcenterlayout_new", _wrap_gtk_center_layout_new},
   { "gtk_check_button_new", _wrap_gtk_check_button_new},
   { "gtkcheckbutton_new", _wrap_gtk_check_button_new},
-  { "gtk_check_button_new_with_label", _wrap_gtk_check_button_new_with_label},
-  { "gtk_check_button_new_with_mnemonic", _wrap_gtk_check_button_new_with_mnemonic},
   { "gtk_color_button_new", _wrap_gtk_color_button_new},
   { "gtkcolorbutton_new", _wrap_gtk_color_button_new},
   { "gtk_color_button_new_with_rgba", _wrap_gtk_color_button_new_with_rgba},
@@ -100590,8 +103947,6 @@ static OpTab gtk_func[]={
   { "gtk_combo_box_new", _wrap_gtk_combo_box_new},
   { "gtkcombobox_new", _wrap_gtk_combo_box_new},
   { "gtk_combo_box_new_with_entry", _wrap_gtk_combo_box_new_with_entry},
-  { "gtk_combo_box_new_with_model", _wrap_gtk_combo_box_new_with_model},
-  { "gtk_combo_box_new_with_model_and_entry", _wrap_gtk_combo_box_new_with_model_and_entry},
   { "gtk_combo_box_text_new", _wrap_gtk_combo_box_text_new},
   { "gtkcomboboxtext_new", _wrap_gtk_combo_box_text_new},
   { "gtk_combo_box_text_new_with_entry", _wrap_gtk_combo_box_text_new_with_entry},
@@ -100650,6 +104005,8 @@ static OpTab gtk_func[]={
   { "gtk_expander_new", _wrap_gtk_expander_new},
   { "gtkexpander_new", _wrap_gtk_expander_new},
   { "gtk_expander_new_with_mnemonic", _wrap_gtk_expander_new_with_mnemonic},
+  { "gtk_file_chooser_dialog_new", _wrap_gtk_file_chooser_dialog_new},
+  { "gtkfilechooserdialog_new", _wrap_gtk_file_chooser_dialog_new},
   { "gtk_file_chooser_native_new", _wrap_gtk_file_chooser_native_new},
   { "gtkfilechoosernative_new", _wrap_gtk_file_chooser_native_new},
   { "gtk_file_chooser_widget_new", _wrap_gtk_file_chooser_widget_new},
@@ -100741,7 +104098,6 @@ static OpTab gtk_func[]={
   { "gtkkeyvaltrigger_new", _wrap_gtk_keyval_trigger_new},
   { "gtk_label_new", _wrap_gtk_label_new},
   { "gtklabel_new", _wrap_gtk_label_new},
-  { "gtk_label_new_with_mnemonic", _wrap_gtk_label_new_with_mnemonic},
   { "gtk_level_bar_new", _wrap_gtk_level_bar_new},
   { "gtklevelbar_new", _wrap_gtk_level_bar_new},
   { "gtk_level_bar_new_for_interval", _wrap_gtk_level_bar_new_for_interval},
@@ -100752,7 +104108,8 @@ static OpTab gtk_func[]={
   { "gtklistbox_new", _wrap_gtk_list_box_new},
   { "gtk_list_box_row_new", _wrap_gtk_list_box_row_new},
   { "gtklistboxrow_new", _wrap_gtk_list_box_row_new},
- /* gtkliststore_new gtk_list_store_newv */
+  { "gtk_list_store_new", _wrap_gtk_list_store_new},
+  { "gtkliststore_new", _wrap_gtk_list_store_new},
   { "gtk_list_view_new", _wrap_gtk_list_view_new},
   { "gtklistview_new", _wrap_gtk_list_view_new},
   { "gtk_lock_button_new", _wrap_gtk_lock_button_new},
@@ -100768,6 +104125,8 @@ static OpTab gtk_func[]={
   { "gtk_media_file_new_for_resource", _wrap_gtk_media_file_new_for_resource},
   { "gtk_menu_button_new", _wrap_gtk_menu_button_new},
   { "gtkmenubutton_new", _wrap_gtk_menu_button_new},
+  { "gtk_message_dialog_new", _wrap_gtk_message_dialog_new},
+  { "gtkmessagedialog_new", _wrap_gtk_message_dialog_new},
   { "gtk_mnemonic_trigger_new", _wrap_gtk_mnemonic_trigger_new},
   { "gtkmnemonictrigger_new", _wrap_gtk_mnemonic_trigger_new},
   { "gtk_mount_operation_new", _wrap_gtk_mount_operation_new},
@@ -100855,10 +104214,6 @@ static OpTab gtk_func[]={
   { "gtk_shortcut_label_new", _wrap_gtk_shortcut_label_new},
   { "gtkshortcutlabel_new", _wrap_gtk_shortcut_label_new},
   { "gtk_shortcut_trigger_parse_string", _wrap_gtk_shortcut_trigger_parse_string},
-  { "gtk_signal_action_new", _wrap_gtk_signal_action_new},
-  { "gtksignalaction_new", _wrap_gtk_signal_action_new},
-  { "gtk_signal_list_item_factory_new", _wrap_gtk_signal_list_item_factory_new},
-  { "gtksignallistitemfactory_new", _wrap_gtk_signal_list_item_factory_new},
   { "gtk_single_selection_new", _wrap_gtk_single_selection_new},
   { "gtksingleselection_new", _wrap_gtk_single_selection_new},
   { "gtk_size_group_new", _wrap_gtk_size_group_new},
@@ -100913,15 +104268,14 @@ static OpTab gtk_func[]={
   { "gtk_text_view_new_with_buffer", _wrap_gtk_text_view_new_with_buffer},
   { "gtk_toggle_button_new", _wrap_gtk_toggle_button_new},
   { "gtktogglebutton_new", _wrap_gtk_toggle_button_new},
-  { "gtk_toggle_button_new_with_label", _wrap_gtk_toggle_button_new_with_label},
-  { "gtk_toggle_button_new_with_mnemonic", _wrap_gtk_toggle_button_new_with_mnemonic},
   { "gtk_tree_expander_new", _wrap_gtk_tree_expander_new},
   { "gtktreeexpander_new", _wrap_gtk_tree_expander_new},
  /* gtktreelistmodel_new gtk_tree_list_model_new */
   { "gtk_tree_list_row_sorter_new", _wrap_gtk_tree_list_row_sorter_new},
   { "gtktreelistrowsorter_new", _wrap_gtk_tree_list_row_sorter_new},
   { "gtk_tree_model_sort_new_with_model", _wrap_gtk_tree_model_sort_new_with_model},
- /* gtktreestore_new gtk_tree_store_newv */
+  { "gtk_tree_store_new", _wrap_gtk_tree_store_new},
+  { "gtktreestore_new", _wrap_gtk_tree_store_new},
   { "gtk_tree_view_new", _wrap_gtk_tree_view_new},
   { "gtktreeview_new", _wrap_gtk_tree_view_new},
   { "gtk_tree_view_new_with_model", _wrap_gtk_tree_view_new_with_model},
@@ -100994,8 +104348,6 @@ static OpTab gtk_func[]={
   { "gtk_get_major_version", _wrap_gtk_get_major_version},
   { "gtk_get_micro_version", _wrap_gtk_get_micro_version},
   { "gtk_get_minor_version", _wrap_gtk_get_minor_version},
-  { "gtk_init", _wrap_gtk_init},
-  { "gtk_init_check", _wrap_gtk_init_check},
   { "gtk_is_initialized", _wrap_gtk_is_initialized},
   { "gtk_print_run_page_setup_dialog", _wrap_gtk_print_run_page_setup_dialog},
   { "gtk_render_activity", _wrap_gtk_render_activity},
@@ -101482,4 +104834,4 @@ void nsp_initialize_gtk_types(void)
   new_type_gtkwindowhandle(T_BASE);
 }
 
-#line 101486 "gtk.c"
+#line 104838 "gtk.c"
