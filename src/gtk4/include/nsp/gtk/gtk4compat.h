@@ -41,6 +41,11 @@ extern void nsp_gtk_header_bar_set_title(GtkHeaderBar *bar, const char *title);
 extern void nsp_gtk_header_bar_set_subtitle(GtkHeaderBar *bar, const char *subtitle);
 extern GtkBuilder *nsp_gtk_builder_new(void);
 extern GtkWidget *nsp_gtk_widget_get_toplevel(GtkWidget *w);
+
+/* gtk3 stock identifiers used as button labels (gtk-ok -> _OK) */
+extern const char *nsp_gtk4_stock_label(const char *text);
+#define gtk_dialog_add_button(dialog,text,response) \
+  gtk_dialog_add_button(dialog,nsp_gtk4_stock_label(text),response)
 extern void nsp_gtk_widget_reparent(GtkWidget *w, GtkWidget *new_parent);
 
 /* renamed methods and gtk3 methods without effect (gtk-compat.defs) */

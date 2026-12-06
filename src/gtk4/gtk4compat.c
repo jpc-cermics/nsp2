@@ -984,3 +984,37 @@ void nsp_gtk_widget_reparent(GtkWidget *w, GtkWidget *new_parent)
   nsp_gtk_container_add(new_parent, w);
   g_object_unref(w);
 }
+
+/*
+ * gtk3 stock identifiers (gtk-ok, gtk-cancel, ...) used as button labels
+ * by the scripts: stock items do not exist in gtk4, they are replaced by
+ * the mnemonic label of the stock item. Other strings are returned unchanged.
+ */
+
+typedef struct { const char *id; const char *label; } nsp_gtk4_stock;
+
+static const nsp_gtk4_stock nsp_gtk4_stock_items[] = {
+  {"gtk-about", "_About"}, {"gtk-add", "_Add"}, {"gtk-apply", "_Apply"},
+  {"gtk-cancel", "_Cancel"}, {"gtk-clear", "_Clear"}, {"gtk-close", "_Close"},
+  {"gtk-copy", "_Copy"}, {"gtk-cut", "Cu_t"}, {"gtk-delete", "_Delete"},
+  {"gtk-edit", "_Edit"}, {"gtk-execute", "_Execute"}, {"gtk-find", "_Find"},
+  {"gtk-go-back", "_Back"}, {"gtk-go-forward", "_Forward"}, {"gtk-help", "_Help"},
+  {"gtk-new", "_New"}, {"gtk-no", "_No"}, {"gtk-ok", "_OK"}, {"gtk-open", "_Open"},
+  {"gtk-paste", "_Paste"}, {"gtk-preferences", "_Preferences"}, {"gtk-print", "_Print"},
+  {"gtk-properties", "_Properties"}, {"gtk-quit", "_Quit"}, {"gtk-redo", "_Redo"},
+  {"gtk-refresh", "_Refresh"}, {"gtk-remove", "_Remove"},
+  {"gtk-revert-to-saved", "_Revert"}, {"gtk-save", "_Save"},
+  {"gtk-save-as", "Save _As"}, {"gtk-stop", "_Stop"}, {"gtk-undo", "_Undo"},
+  {"gtk-yes", "_Yes"},
+  {NULL, NULL}
+};
+
+const char *nsp_gtk4_stock_label(const char *text)
+{
+  int i;
+  if ( text == NULL || strncmp(text, "gtk-", 4) != 0 ) return text;
+  for ( i = 0 ; nsp_gtk4_stock_items[i].id != NULL ; i++ )
+    if ( strcmp(text, nsp_gtk4_stock_items[i].id) == 0 )
+      return nsp_gtk4_stock_items[i].label;
+  return text;
+}

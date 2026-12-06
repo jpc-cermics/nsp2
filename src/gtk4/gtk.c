@@ -22952,8 +22952,8 @@ _wrap_gtk_button_new(Stack stack,int rhs,int opt,int lhs)
   if (GetArgs(stack,rhs,opt,T, &opts,&mnemonic, &label, &stock,&icon_name) == FAIL)  return RET_BUG;
   if ( stock )
     {
-      /* gobj = (GObject *) gtk_button_new_from_stock(stock); */
-      gobj = (GObject *) gtk_button_new_with_label(stock);
+      /* no stock items in gtk4: the stock mnemonic label is used */
+      gobj = (GObject *) gtk_button_new_with_mnemonic(nsp_gtk4_stock_label(stock));
     }
   else if (icon_name)
     {
