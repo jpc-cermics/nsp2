@@ -34,8 +34,13 @@ function demo_cursors (do_widget)
   endfunction
 
   function add_button (section, css_name)
-    display = section.get_display [];
-    ok=execstr('cursor = gdk_cursor_new_from_name (display, css_name);',errcatch=%t);
+    if gtk_get_major_version() >= 4 then
+      // gtk4: cursors do not depend on the display
+      ok=execstr('cursor = gdk_cursor_new_from_name (css_name);',errcatch=%t);
+    else
+      display = section.get_display [];
+      ok=execstr('cursor = gdk_cursor_new_from_name (display, css_name);',errcatch=%t);
+    end
     if ~ok then 
       lasterror();
       image = gtk_image_new_from_icon_name ("image-missing", GTK.ICON_SIZE_MENU);
@@ -55,8 +60,13 @@ function demo_cursors (do_widget)
     function set_cursor (button, data)
       cursor = data;
       toplevel = button.get_toplevel [];
-      window = toplevel.get_window [];
-      window.set_cursor[cursor=cursor];
+      if gtk_get_major_version() >= 4 then
+        // gtk4: the cursor is a widget property
+        toplevel.set_cursor[cursor];
+      else
+        window = toplevel.get_window [];
+        window.set_cursor[cursor=cursor];
+      end
     endfunction
     
     button.connect[ "clicked", set_cursor, cursor];
