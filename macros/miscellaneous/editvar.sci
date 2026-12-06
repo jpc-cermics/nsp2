@@ -566,18 +566,26 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
     // action similar to double-click
     if event.button == 3 then
       // printf("Button pressed \n");
-      ok=execstr('[path,col]=treeview.get_path_at_pos[event.x,event.y];',errcatch=%t);
+      ex=event.x; ey=event.y;
+      if gtk_get_major_version() >= 4 then
+	// gtk4: event coordinates are widget coordinates
+	[ex,ey]=tree_view.convert_widget_to_bin_window_coords[event.x,event.y];
+      end
+      ok=execstr('[path,col]=tree_view.get_path_at_pos[ex,ey];',errcatch=%t);
       if ~ok then
 	popup_menu=create_menu(list(tree_view,[]),args(1),%f);
-	popup_menu.popup[button=3,activate_time=0];
-	y=%t;
       else
 	sel=tree_view.get_selection[];
 	sel.select_path[path];
 	popup_menu=create_menu(list(tree_view,path),args(1),%t);
-	popup_menu.popup[button=3,activate_time=0];
-	y=%t;
       end
+      if gtk_get_major_version() >= 4 then
+	popup_menu.set_pointing_to[gdk_rectangle_new(event.x,event.y,1,1)];
+	popup_menu.popup[];
+      else
+	popup_menu.popup[button=3,activate_time=0];
+      end
+      y=%t;
     else
       y=%f
     end
@@ -595,7 +603,44 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
     end
   endfunction
 
+  function popover_item_clicked(button,args)
+    // gtk4: a button of the popover menu was clicked
+    menu=args(1);
+    menu.popdown[];
+    menuitem_response(button,args(2));
+  endfunction
+
+  function popover_closed(menu,args)
+    menu.unparent[];
+  endfunction
+
   function menu=create_menu(data,dtype,flag)
+    if gtk_get_major_version() >= 4 then
+      // gtk4: GtkMenu does not exist, a popover with flat buttons
+      if flag then
+	if dtype == 'h' then
+	  items=["_Edit","Insert new","Remove"]; val= [0,2,3];
+	else
+	  items=["_Edit","Insert after","Insert at end","Remove"]; val= [0:3];
+	end
+      else
+	items=["New"]; val=2;
+      end
+      menu = gtk_popover_new(data(1));
+      menu.set_has_arrow[%f];
+      box = gtk_box_new(GTK.ORIENTATION_VERTICAL, spacing=0);
+      for i=1:size(val,'*');
+	button = gtk_button_new(mnemonic=items(i));
+	button.set_has_frame[%f];
+	data1=data;
+	data1(0)=val(i);
+	button.connect["clicked",popover_item_clicked,list(menu,data1)];
+	box.append[button];
+      end
+      menu.set_child[box];
+      menu.connect["closed",popover_closed];
+      return;
+    end
     menu = gtkmenu_new ();
     if flag then
       menuitem = gtkmenuitem_new("_Edit");
@@ -821,12 +866,19 @@ function x=edit_cells(x,with_scroll=%f,title="Edit cell",size_request=[],headers
     // right click on tree view
     if event.button == 3 then
       //printf("Button pressed \n");
-      [path,col]=treeview.get_path_at_pos[event.x,event.y];
+      ex=event.x; ey=event.y;
+      if gtk_get_major_version() >= 4 then
+	// gtk4: event coordinates are widget coordinates
+	[ex,ey]=treeview.convert_widget_to_bin_window_coords[event.x,event.y];
+      end
+      ok=execstr('[path,col]=treeview.get_path_at_pos[ex,ey];',errcatch=%t);
+      if ~ok then lasterror();y=%t;return;end
       colid= col.get_data['id'];
       row= path.get_indices[];
       //printf("we must edit (%d,%d)\n",row+1,colid);
-      val = edit_object(treeview.user_data{row+1,colid},parent=treeview);
-      if ~val.equal[M] then
+      old_val = treeview.user_data{row+1,colid};
+      val = edit_object(old_val,parent=treeview);
+      if ~val.equal[old_val] then
 	treeview.user_data{row+1,colid}=val;
 	xs = cellstostr({val});
 	model=treeview.get_model[];
