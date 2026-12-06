@@ -188,16 +188,17 @@ function window=demo_search_entry (do_widget)
   //  Set up the search icon  
   search_by_name ("", entry);
 
-  //  Set up the clear icon  
-  entry.connect[ "icon-press", icon_press_cb];
   entry.connect[ "activate", activate_cb];
-
-  //  Create the menu  
-  menu = create_search_menu (entry);
-  menu.attach_to_widget[entry];
-
-  //  add accessible alternatives for icon functionality  
-  entry.set_property["populate-all" , %t]
-  entry.connect[ "populate-popup", entry_populate_popup];
+  if gtk_get_major_version() < 4 then
+    // gtk4: a GtkSearchEntry is not a GtkEntry (no icons, no popup menu)
+    //  Set up the clear icon  
+    entry.connect[ "icon-press", icon_press_cb];
+    //  Create the menu  
+    menu = create_search_menu (entry);
+    menu.attach_to_widget[entry];
+    //  add accessible alternatives for icon functionality  
+    entry.set_property["populate-all" , %t]
+    entry.connect[ "populate-popup", entry_populate_popup];
+  end
   window.show_all[];
 endfunction

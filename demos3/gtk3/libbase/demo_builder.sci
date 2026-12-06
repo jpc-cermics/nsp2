@@ -54,21 +54,34 @@ function window= demo_builder(do_widget)
   
   window.insert_action_group[ "win", action_group];
     
-  accel_group = gtk_accel_group_new ();
-  window.add_accel_group[accel_group];
+  if gtk_get_major_version() >= 4 then
+    // gtk4: the menu bar is a GMenu (.ui file), keyboard shortcuts are
+    // given by a shortcut controller
+    accels = ["<Control>q","quit";"F1","help";"F7","about"];
+    sc = gtk_shortcut_controller_new ();
+    for i=1:size(accels,1)
+      sc.add_shortcut[gtk_shortcut_new(gtk_shortcut_trigger_parse_string(accels(i,1)),...
+				       gtk_named_action_new("win."+accels(i,2)))];
+    end
+    window.add_controller[sc];
+  else
+    accel_group = gtk_accel_group_new ();
+    window.add_accel_group[accel_group];
 
-  objects=["new","open","save","quit","copy","cut","paste","help","about"];
+    objects=["new","open","save","quit","copy","cut","paste","help","about"];
 
-  // keys can be found in src/gtk3/codegen-3.0/keysyms.sce 
-  // the last ones are F1 and F7 
-  keys=[ascii('nosqcxv'),0xFFBE,0xFFC4];
-  
-  for i=1:size(objects,'*')
-    item = builder.get_object [ sprintf('%s_item',objects(i))];
-    item.add_accelerator["activate", accel_group, keys(i), ...
-		    GDK.CONTROL_MASK, GTK.ACCEL_VISIBLE];
+    // keys can be found in src/gtk3/codegen-3.0/keysyms.sce 
+    // the last ones are F1 and F7 
+    keys=[ascii('nosqcxv'),0xFFBE,0xFFC4];
+
+    for i=1:size(objects,'*')
+      item = builder.get_object [ sprintf('%s_item',objects(i))];
+      item.add_accelerator["activate", accel_group, keys(i), ...
+  		    GDK.CONTROL_MASK, GTK.ACCEL_VISIBLE];
+    end
+
   end
-        
+  
   window.set_data[builder= builder];
   window.show_all[];
 endfunction

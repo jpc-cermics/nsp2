@@ -110,8 +110,7 @@ function demo_gmenumodel_simple()
   
   function button_clicked (button,data)
     holder = data(1);
-    holder.menu.show_all[];
-    holder.menu.popup[activate_time=0];
+    demo_menu_popup(holder.menu);
   endfunction
   
   function y= on_delete_event (widget, event, data)
@@ -138,10 +137,10 @@ function demo_gmenumodel_simple()
   holder = hash(10);
   holder.model = menu_model;
   holder.group = action_group;
-  holder.menu = gtk_menu_new_from_model(menu_model);
-  holder.menu.insert_action_group["win",action_group]
-  
   button = gtk_button_new(label = "Click here");
+  holder.menu = demo_menu_from_model(menu_model, button);
+  holder.menu.insert_action_group["win",action_group]
+
   button.connect["clicked",button_clicked, list(holder)];
   box.add[button];
   window.show_all[];

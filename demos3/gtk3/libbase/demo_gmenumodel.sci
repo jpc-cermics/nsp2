@@ -585,6 +585,7 @@ function y= on_delete_event (widget, event, data)
 endfunction
 
 function demo_gmenumodel()
+  if demo_gtk3_only("gmenumodel") then return; end
 //  GtkWidget *window;
 //  GtkWidget *box;
 //  GtkWidget *button;

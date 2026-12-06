@@ -24,6 +24,8 @@ function pixbuf = demo_clipboard_get_pixbuf (image)
 endfunction 
 
 function window=demo_clipboard (do_widget)
+  window = [];
+  if demo_gtk3_only("clipboard") then return; end
 
   function y=button_press (widget, button, data)
 

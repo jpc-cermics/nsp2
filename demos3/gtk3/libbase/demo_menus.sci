@@ -20,6 +20,7 @@
 // have submenus.
 
 function demo_menus()
+  if demo_gtk3_only("menus") then return; end
 
   function [menu]=demo_menu(depth)
     if depth < 1 then return; end;

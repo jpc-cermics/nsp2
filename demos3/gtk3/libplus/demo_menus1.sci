@@ -54,6 +54,7 @@ function y=button_popup_pressed(widget,event,args)
 endfunction
 
 function demo_menus1() 
+  if demo_gtk3_only("menus1") then return; end
   window = gtk_window_new();// (GTK.WINDOW_TOPLEVEL);
   //window.set_screen[  screen]
   //window.connect["destroy",hide];

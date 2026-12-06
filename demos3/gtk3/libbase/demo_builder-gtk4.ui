@@ -35,134 +35,13 @@
       <object class="GtkBox" id="vbox1">
         <property name="orientation">vertical</property>
         <child>
-          <object class="GtkMenuBar" id="menubar1">
-            <property name="visible">1</property>
-            <child internal-child="accessible">
-              <object class="AtkObject" id="a11y-menubar">
-                <property name="AtkObject::accessible-name">The menubar</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkMenuItem">
-                <property name="visible">1</property>
-                <property name="label" translatable="1">_File</property>
-                <property name="use-underline">1</property>
-                <child type="submenu">
-                  <object class="GtkMenu">
-                    <child>
-                      <object class="GtkMenuItem" id="new_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_New</property>
-                        <property name="use-underline">1</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="open_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_Open</property>
-                        <property name="use-underline">1</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="save_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_Save</property>
-                        <property name="use-underline">1</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="save_as_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">Save _As</property>
-                        <property name="use-underline">1</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkSeparatorMenuItem">
-                        <property name="visible">1</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="quit_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_Quit</property>
-                        <property name="use-underline">1</property>
-                        <property name="action-name">win.quit</property>
-                      </object>
-                    </child>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkMenuItem">
-                <property name="visible">1</property>
-                <property name="label" translatable="1">_Edit</property>
-                <property name="use-underline">1</property>
-                <child type="submenu">
-                  <object class="GtkMenu">
-                    <child>
-                      <object class="GtkMenuItem" id="copy_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_Copy</property>
-                        <property name="use-underline">1</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="cut_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_Cut</property>
-                        <property name="use-underline">1</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="paste_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_Paste</property>
-                        <property name="use-underline">1</property>
-                      </object>
-                    </child>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkMenuItem">
-                <property name="visible">1</property>
-                <property name="label" translatable="1">_Help</property>
-                <property name="use-underline">1</property>
-                <child type="submenu">
-                  <object class="GtkMenu">
-                    <child>
-                      <object class="GtkMenuItem" id="help_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_Help</property>
-                        <property name="use-underline">1</property>
-                        <property name="action-name">win.help</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="about_item">
-                        <property name="visible">1</property>
-                        <property name="label" translatable="1">_About</property>
-                        <property name="use-underline">1</property>
-                        <property name="action-name">win.about</property>
-                      </object>
-                    </child>
-                  </object>
-                </child>
-              </object>
-            </child>
+          <object class="GtkPopoverMenuBar" id="menubar1">
+            <property name="menu-model">menubar</property>
           </object>
         </child>
         <child>
           <object class="GtkBox" id="toolbar1">
             <property name="css-classes">toolbar</property>
-            <child internal-child="accessible">
-              <object class="AtkObject" id="a11y-toolbar">
-                <property name="AtkObject::accessible-name">The toolbar</property>
-              </object>
-            </child>
             <child>
               <object class="GtkButton">
                 <property name="label" translatable="1">New</property>
@@ -182,7 +61,6 @@
                 <property name="label" translatable="1">Save</property>
                 <property name="tooltip-text" translatable="1">Save a file</property>
                 <property name="icon-name">document-save</property>
-                <property name="is-important">1</property>
               </object>
             </child>
             <child>
@@ -216,19 +94,11 @@
         <child>
           <object class="GtkScrolledWindow" id="scrolledwindow1">
             <property name="vexpand">1</property>
-            <property name="shadow_type">in</property>
+            <property name="has-frame">True</property>
             <property name="child">
               <object class="GtkTreeView" id="treeview1">
                 <property name="model">liststore1</property>
                 <property name="tooltip-column">3</property>
-                <child internal-child="accessible">
-                  <object class="AtkObject" id="a11y-treeview">
-                    <property name="AtkObject::accessible-name">Name list</property>
-                    <property name="AtkObject::accessible-description">
-                                    A list of person with name, surname and age columns
-                                  </property>
-                  </object>
-                </child>
                 <child>
                   <object class="GtkTreeViewColumn" id="column1">
                     <property name="title">Name</property>
@@ -272,4 +142,33 @@
       </object>
     </property>
   </object>
+  <menu id="menubar">
+    <submenu>
+      <attribute name="label" translatable="yes">_File</attribute>
+      <section>
+        <item><attribute name="label" translatable="yes">_New</attribute><attribute name="action">win.new</attribute><attribute name="accel">&lt;Primary&gt;n</attribute></item>
+        <item><attribute name="label" translatable="yes">_Open</attribute><attribute name="action">win.open</attribute><attribute name="accel">&lt;Primary&gt;o</attribute></item>
+        <item><attribute name="label" translatable="yes">_Save</attribute><attribute name="action">win.save</attribute><attribute name="accel">&lt;Primary&gt;s</attribute></item>
+        <item><attribute name="label" translatable="yes">Save _As</attribute><attribute name="action">win.save-as</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="label" translatable="yes">_Quit</attribute><attribute name="action">win.quit</attribute><attribute name="accel">&lt;Primary&gt;q</attribute></item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Edit</attribute>
+      <section>
+        <item><attribute name="label" translatable="yes">_Copy</attribute><attribute name="action">win.copy</attribute><attribute name="accel">&lt;Primary&gt;c</attribute></item>
+        <item><attribute name="label" translatable="yes">C_ut</attribute><attribute name="action">win.cut</attribute><attribute name="accel">&lt;Primary&gt;x</attribute></item>
+        <item><attribute name="label" translatable="yes">_Paste</attribute><attribute name="action">win.paste</attribute><attribute name="accel">&lt;Primary&gt;v</attribute></item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Help</attribute>
+      <section>
+        <item><attribute name="label" translatable="yes">_Help</attribute><attribute name="action">win.help</attribute><attribute name="accel">F1</attribute></item>
+        <item><attribute name="label" translatable="yes">_About</attribute><attribute name="action">win.about</attribute><attribute name="accel">F7</attribute></item>
+      </section>
+    </submenu>
+  </menu>
 </interface>
