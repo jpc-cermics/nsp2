@@ -57,6 +57,15 @@
 #include <nsp/gtkcompat.h>
 #include <gdk/gdkkeysyms.h>
 
+/* gtk3: stop the emission of the key-press-event signal (gtk4 key
+ * controllers stop the propagation by returning TRUE)
+ */
+#if GTK_CHECK_VERSION(4,0,0)
+#define NSPTV_STOP_KEY(widget)
+#else
+#define NSPTV_STOP_KEY(widget) g_signal_stop_emission_by_name (widget, "key_press_event")
+#endif
+
 #ifdef WIN32
 #define sigsetjmp(x,y) setjmp(x)
 #define siglongjmp(x,y) longjmp(x,y)
@@ -97,7 +106,6 @@ struct _View
 {
   GtkWidget *window;
   GtkWidget *text_view;
-  GtkAccelGroup *accel_group;
   Buffer *buffer;
   view_history *view_history;
   gchar *nsp_expr; /* used to store string to pass to nsp interpreter*/
@@ -122,7 +130,7 @@ static void nsptv_insert_text(View *view,const char *text);
 static void nsptv_stdout_drain(View *view);
 static void nsptv_stdout_redirect(void);
 static void nsptv_font_init(View *view);
-static gboolean nsptv_font_key(GdkEventKey *event);
+static gboolean nsptv_font_key(guint keyval, GdkModifierType state);
 static View *nsptv_get_view(const char *str);
 
 static void    nsp_textview_gtk_main(void);
@@ -137,13 +145,24 @@ static void    nsp_textview_gtk_main_quit(void);
  *
  **/
 
+static void nsptv_buffer_insert_pixbuf (GtkTextBuffer *buffer, GtkTextIter *iter, GdkPixbuf *pixbuf)
+{
+#if GTK_CHECK_VERSION(4,0,0)
+  GdkTexture *texture = gdk_texture_new_for_pixbuf (pixbuf);
+  gtk_text_buffer_insert_paintable (buffer, iter, GDK_PAINTABLE (texture));
+  g_object_unref (texture);
+#else
+  gtk_text_buffer_insert_pixbuf (buffer, iter, pixbuf);
+#endif
+}
+
 static void nsptv_insert_logo (View *view)
 {
   GtkTextIter iter,start,end;
   GdkPixbuf *pixbuf;
   if ((pixbuf = nsp_gtksci_pixbuf("nsp-logo.png")) == NULL) return;
   gtk_text_buffer_get_iter_at_offset (view->buffer->buffer, &iter, 0);
-  gtk_text_buffer_insert_pixbuf (view->buffer->buffer, &iter, pixbuf);
+  nsptv_buffer_insert_pixbuf (view->buffer->buffer, &iter, pixbuf);
   gtk_text_buffer_insert (view->buffer->buffer, &iter, "\n",-1);
   gtk_text_buffer_get_bounds (view->buffer->buffer, &start, &end);
   gtk_text_buffer_apply_tag (view->buffer->buffer,
@@ -163,7 +182,11 @@ static void nsptv_insert_logo (View *view)
  * Returns:
  **/
 
+#if GTK_CHECK_VERSION(4,0,0)
+static gboolean nsptv_delete_callback (GtkWindow *window, gpointer data)
+#else
 static gint nsptv_delete_callback (GtkWidget *window, GdkEventAny *event, gpointer data)
+#endif
 {
   /* take care here that we want to quit the gtk_main */
   sci_clear_and_exit(0);
@@ -441,7 +464,7 @@ static void nsptv_key_press_return(View *view,int stop_signal)
 			     &start, &end);
   gtk_text_buffer_place_cursor (view->buffer->buffer,&end);
   if ( stop_signal == TRUE )
-    g_signal_stop_emission_by_name (view->text_view, "key_press_event");
+    NSPTV_STOP_KEY (view->text_view);
   view->nsp_expr= search_string;
   nsp_textview_gtk_main_quit();
 }
@@ -451,7 +474,7 @@ static void nsptv_key_press_return(View *view,int stop_signal)
 
 #define GDK_KEY(name) CNAME(GDK_KEY_,name) 
 
-static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, gpointer xdata)
+static gboolean nsptv_key_press(GtkWidget *widget, guint keyval, GdkModifierType state, gpointer xdata)
 {
   GtkTextIter start, end,iter;
   GtkTextMark *cursor_mark;
@@ -460,13 +483,13 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
   view_history *data  = view->view_history;
 
   /* Ctrl+plus, Ctrl+minus, Ctrl+0: font size */
-  if ( nsptv_font_key(event) ) return TRUE;
+  if ( nsptv_font_key(keyval,state) ) return TRUE;
 
   /* delete extra info added by completion  */
   nsptv_delete_completion_infos(view);
 
   /*fprintf(stderr,"key pressed\n");*/
-  switch ( event->keyval )
+  switch ( keyval )
     {
     case GDK_KEY(Page_Up):
     case GDK_KEY(Page_Down):
@@ -479,47 +502,47 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
       nsptv_key_press_return(view,TRUE);
       return TRUE;
     case GDK_KEY(Up):
-      if ( event->state & GDK_SHIFT_MASK ) {
+      if ( state & GDK_SHIFT_MASK ) {
         return FALSE;
       }
       goto up;
       break;
     case GDK_KEY(Down):
-      if ( event->state & GDK_SHIFT_MASK ) {
+      if ( state & GDK_SHIFT_MASK ) {
         return FALSE;
       }
       goto down;
       break;
     case 'p':
-      if ( event->state & GDK_CONTROL_MASK )
+      if ( state & GDK_CONTROL_MASK )
 	{
 	  goto up;
 	}
       goto def;
       break;
     case 'n':
-      if ( event->state & GDK_CONTROL_MASK )
+      if ( state & GDK_CONTROL_MASK )
 	{
 	  goto down;
 	}
       goto def;
       break;
     case 'c':
-      if ( event->state & GDK_CONTROL_MASK )
+      if ( state & GDK_CONTROL_MASK )
 	{
 	  goto ctrl_c;
 	}
       goto def;
       break;
     case 'l' :
-      if ( event->state & GDK_CONTROL_MASK )
+      if ( state & GDK_CONTROL_MASK )
 	{
 	  goto ctrl_l;
 	}
       goto def;
       break;
     case GDK_KEY(Left ):
-      if ( event->state & GDK_SHIFT_MASK ) {
+      if ( state & GDK_SHIFT_MASK ) {
         return FALSE;
       }
       cursor_mark = gtk_text_buffer_get_insert (view->buffer->buffer);
@@ -542,7 +565,7 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
       }
       return TRUE;
     case 'b' :
-      if ( event->state & GDK_CONTROL_MASK )
+      if ( state & GDK_CONTROL_MASK )
 	{
 	  cursor_mark = gtk_text_buffer_get_insert (view->buffer->buffer);
 	  gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter,cursor_mark);
@@ -559,7 +582,7 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
       goto def;
       break;
     case 'a':
-      if ( event->state & GDK_CONTROL_MASK )
+      if ( state & GDK_CONTROL_MASK )
 	{
 	  if ( view->buffer->mark != NULL)
 	    {
@@ -575,13 +598,13 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
       break;
  case GDK_KEY(KP_Home):
  case GDK_KEY(Home):
-      if ( event->state & GDK_SHIFT_MASK ) {
+      if ( state & GDK_SHIFT_MASK ) {
         gtk_text_buffer_get_selection_bounds(view->buffer->buffer,&start, &end);
       }
       if (view->buffer->mark != NULL) {
         gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter,view->buffer->mark);
         gtk_text_buffer_place_cursor (view->buffer->buffer,&iter);
-        if ( event->state & GDK_SHIFT_MASK ) {
+        if ( state & GDK_SHIFT_MASK ) {
           gtk_text_buffer_select_range(view->buffer->buffer,&iter,&end);
         }
         /*gtk_text_view_scroll_to_mark (GTK_TEXT_VIEW (view->text_view),
@@ -592,13 +615,13 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
       return TRUE;
  case GDK_KEY(KP_End):
  case GDK_KEY(End):
-      if ( event->state & GDK_SHIFT_MASK ) {
+      if ( state & GDK_SHIFT_MASK ) {
         gtk_text_buffer_get_selection_bounds(view->buffer->buffer,&start, &end);
       }
       if (view->buffer->mark != NULL) {
         gtk_text_buffer_get_bounds (view->buffer->buffer, &end, &iter);
         gtk_text_buffer_place_cursor (view->buffer->buffer,&iter);
-        if ( event->state & GDK_SHIFT_MASK ) {
+        if ( state & GDK_SHIFT_MASK ) {
           gtk_text_buffer_select_range(view->buffer->buffer,&iter,&start);
         }
         cursor_mark = gtk_text_buffer_get_insert (view->buffer->buffer);
@@ -634,7 +657,7 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
 				   cursor_mark,
 				   0, TRUE, 1.0, 1.0);
   }
-  g_signal_stop_emission_by_name (widget, "key_press_event");
+  NSPTV_STOP_KEY (widget);
   return TRUE;
  down:
   str = nsptv_history_down(data);
@@ -660,7 +683,7 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
 				0, TRUE, 1.0, 1.0);
     }
   }
-  g_signal_stop_emission_by_name (widget, "key_press_event");
+  NSPTV_STOP_KEY (widget);
   return TRUE;
  ctrl_l :
   /* clear the terminal window */
@@ -696,6 +719,20 @@ static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, 
   return FALSE;
 }
 
+#if GTK_CHECK_VERSION(4,0,0)
+static gboolean nsptv_key_pressed_callback(GtkEventControllerKey *controller, guint keyval,
+					   guint keycode, GdkModifierType state, gpointer xdata)
+{
+  GtkWidget *widget = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
+  return nsptv_key_press(widget, keyval, state, xdata);
+}
+#else
+static gboolean nsptv_key_press_callback(GtkWidget *widget, GdkEventKey *event, gpointer xdata)
+{
+  return nsptv_key_press(widget, event->keyval, event->state, xdata);
+}
+#endif
+
 void nsp_clc(void)
 {
   GtkTextIter start,end;
@@ -716,44 +753,73 @@ void nsp_clc(void)
     }
 }
 
-/* paste with middle button, redefined  */
+/* paste with middle button, redefined: the text is evaluated */
+
+static void nsptv_middle_paste(View *view, const gchar *str, double wx, double wy)
+{
+  GtkTextIter iter;
+  gint x,y;
+  GtkTextView *text_view =GTK_TEXT_VIEW(view->text_view);
+  /* place the cursor mark at clicked position */
+  gtk_text_view_window_to_buffer_coords(text_view,GTK_TEXT_WINDOW_WIDGET,
+					wx,wy,&x,&y);
+  gtk_text_view_get_iter_at_position (text_view,&iter,NULL,x,y);
+  gtk_text_iter_forward_char (&iter);
+  nsptv_delete_completion_infos(view);
+  if ( str ) nsp_eval_pasted_from_clipboard(str,view,0,iter);
+}
+
+#if GTK_CHECK_VERSION(4,0,0)
+
+typedef struct { View *view; double x, y;} nsptv_paste_info;
+
+static void nsptv_primary_text_ready(GObject *source, GAsyncResult *res, gpointer data)
+{
+  nsptv_paste_info *info = data;
+  gchar *str = gdk_clipboard_read_text_finish (GDK_CLIPBOARD (source), res, NULL);
+  if ( str != NULL )
+    {
+      nsptv_middle_paste(info->view, str, info->x, info->y);
+      g_free(str);
+    }
+  g_free(info);
+}
+
+static void nsptv_middle_pressed(GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y,
+				 gpointer xdata)
+{
+  View *view= xdata;
+  nsptv_paste_info *info = g_new(nsptv_paste_info,1);
+  /* the default paste of the text view is not wanted */
+  gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+  gtk_widget_grab_focus (view->text_view);
+  info->view = view; info->x = x; info->y = y;
+  gdk_clipboard_read_text_async (gtk_widget_get_primary_clipboard (view->text_view),
+				 NULL, nsptv_primary_text_ready, info);
+}
+
+#else
 
 static gint
 nsptv_button_press_callback(GtkWidget *widget, GdkEventButton *event,gpointer xdata)
 {
-  GtkTextIter iter;
-  /* GtkTextBuffer *buffer; */
   View *view= xdata;
   GtkTextView *text_view =GTK_TEXT_VIEW(view->text_view);
   gtk_widget_grab_focus (view->text_view);
-
-
   if (event->type == GDK_BUTTON_PRESS && event->button == 2 )
     {
-      gint x,y;
       GtkClipboard *clipboard = gtk_widget_get_clipboard (GTK_WIDGET (text_view),
 							    GDK_SELECTION_PRIMARY);
       gchar *str = gtk_clipboard_wait_for_text(clipboard);
-      /* fprintf(stderr,"A clipboard text: %s\n",str); */
       g_signal_stop_emission_by_name (text_view, "button_press_event");
-      /* place the cursor mark at clicked position */
-      gtk_text_view_window_to_buffer_coords(text_view,GTK_TEXT_WINDOW_WIDGET,
-					    event->x,event->y,&x,&y);
-      gtk_text_view_get_iter_at_position (text_view,&iter,NULL,x,y);
-      gtk_text_iter_forward_char (&iter);
-
-      /* gtk_text_buffer_place_cursor (view->buffer->buffer,&iter); */
-      /* buffer = view->buffer->buffer; */
-      nsptv_delete_completion_infos(view);
-      if ( str )
-	{
-	  nsp_eval_pasted_from_clipboard(str,view,0,iter);
-	  g_free(str);
-	}
+      nsptv_middle_paste(view, str, event->x, event->y);
+      if ( str ) g_free(str);
       return TRUE;
     }
   return FALSE;
 }
+
+#endif
 
 /**
  * Xorgetchar_textview:
@@ -1085,41 +1151,106 @@ static char *readline_textview_internal(const char *prompt)
 
 static void copy_clipboard_callback(GtkTextView *text_view, gpointer  user_data)
 {
-  GtkClipboard *clipboard;
   View *view= user_data;
-  /* set the selection to be editable
-     GtkTextIter start,end;
-     gtk_text_buffer_get_selection_bounds (view->buffer->buffer, &start, &end);
-     gtk_text_buffer_remove_tag(view->buffer->buffer,view->buffer->not_editable_tag,
-			     &start, &end);
-  */
-  clipboard = gtk_widget_get_clipboard (GTK_WIDGET(text_view),GDK_SELECTION_CLIPBOARD);
+#if GTK_CHECK_VERSION(4,0,0)
+  GdkClipboard *clipboard = gtk_widget_get_clipboard (GTK_WIDGET(text_view));
+#else
+  GtkClipboard *clipboard = gtk_widget_get_clipboard (GTK_WIDGET(text_view),GDK_SELECTION_CLIPBOARD);
+#endif
   gtk_text_buffer_copy_clipboard(view->buffer->buffer,clipboard);
 }
 
 /* Note that even if paste_clipboard_callback is called after
  * the default one we do not get the pasted date because
  * gtk_text_buffer_paste_clipboard is asynchronous.
+ * The pasted text is evaluated.
  */
+
+static void nsptv_paste_text(View *view, const gchar *str)
+{
+  GtkTextIter iter;
+  GtkTextMark *mark;
+  if ( str == NULL ) return;
+  mark =  gtk_text_buffer_get_insert (view->buffer->buffer);
+  gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter, mark);
+  nsp_eval_pasted_from_clipboard(str,view,0,iter);
+}
+
+#if GTK_CHECK_VERSION(4,0,0)
+static void nsptv_clipboard_text_ready(GObject *source, GAsyncResult *res, gpointer data)
+{
+  gchar *str = gdk_clipboard_read_text_finish (GDK_CLIPBOARD (source), res, NULL);
+  nsptv_paste_text((View *) data, str);
+  g_free(str);
+}
+#endif
 
 static void paste_clipboard_callback(GtkTextView *text_view, gpointer  user_data)
 {
   View *view= user_data;
+#if GTK_CHECK_VERSION(4,0,0)
+  g_signal_stop_emission_by_name (text_view, "paste-clipboard");
+  gdk_clipboard_read_text_async (gtk_widget_get_clipboard (GTK_WIDGET (text_view)),
+				 NULL, nsptv_clipboard_text_ready, view);
+#else
   GtkClipboard *clipboard = gtk_widget_get_clipboard (GTK_WIDGET (text_view),
 						      GDK_SELECTION_CLIPBOARD);
   gchar *str = gtk_clipboard_wait_for_text(clipboard);
-  /* fprintf(stderr,"A clipboard text: %s\n",str); */
   g_signal_stop_emission_by_name (text_view, "paste_clipboard");
-  if ( str )
-    {
-      GtkTextIter iter;
-      GtkTextMark *mark;
-      mark =  gtk_text_buffer_get_insert (view->buffer->buffer);
-      gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &iter, mark);
-      nsp_eval_pasted_from_clipboard(str,view,0,iter);
-      g_free(str);
-    }
+  nsptv_paste_text(view, str);
+  g_free(str);
+#endif
 }
+
+#if GTK_CHECK_VERSION(4,0,0)
+
+/* gtk4: drop of files (file list) or of text anywhere in the console,
+ * even in non editable zones, the result is inserted at the end.
+ */
+
+static gboolean nsptv_drop(GtkDropTarget *target, const GValue *value, double x, double y,
+			   gpointer data)
+{
+  View *view= (View *) data;
+  if ( G_VALUE_HOLDS (value, GDK_TYPE_FILE_LIST) )
+    {
+      GSList *l, *files = gdk_file_list_get_files (g_value_get_boxed (value));
+      int i = 0, n = g_slist_length (files);
+      gchar **uris = g_new0 (gchar *, n+1);
+      for ( l = files ; l != NULL ; l = l->next ) uris[i++] = g_file_get_uri (G_FILE (l->data));
+      g_slist_free (files);
+      nsptv_drop_lines(view,uris,TRUE,NULL);
+      g_strfreev(uris);
+      return TRUE;
+    }
+  else if ( G_VALUE_HOLDS (value, G_TYPE_STRING) )
+    {
+      /* text from help or from a file manager which gives paths as text */
+      gchar *str = g_strdup (g_value_get_string (value));
+      gchar **lines;
+      if ( str == NULL ) return FALSE;
+      lines = g_strsplit_set(str,"\r\n",-1);
+      g_strchomp(str);
+      nsptv_drop_lines(view,lines,FALSE,str);
+      g_strfreev(lines);
+      g_free (str);
+      return TRUE;
+    }
+  return FALSE;
+}
+
+static void nsptv_set_drop_target(View *view)
+{
+  GType types[] = { GDK_TYPE_FILE_LIST, G_TYPE_STRING };
+  GtkDropTarget *target = gtk_drop_target_new (G_TYPE_INVALID, GDK_ACTION_COPY | GDK_ACTION_MOVE);
+  gtk_drop_target_set_gtypes (target, types, G_N_ELEMENTS (types));
+  /* before the drop target of the text view */
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (target), GTK_PHASE_CAPTURE);
+  g_signal_connect (target, "drop", G_CALLBACK (nsptv_drop), view);
+  gtk_widget_add_controller (view->text_view, GTK_EVENT_CONTROLLER (target));
+}
+
+#else
 
 /* accept lists of files (text/uri-list) before the text targets of
  * the text view: the first matching target of the list is used.
@@ -1337,6 +1468,8 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
   gtk_text_buffer_end_user_action (buffer);
 }
 
+#endif
+
 /**
  * configure_event:
  * @widget:
@@ -1351,12 +1484,41 @@ gtk_text_view_drag_data_received (GtkWidget        *widget,
 static int tv_rows = 24;
 static int tv_cols  = 80;
 
+/* number of rows and columns of a w x h area of the console */
+
+static void nsptv_screen_size(View *view, int w, int h)
+{
+  PangoLayout *layout;
+  int width,height;
+  layout = gtk_widget_create_pango_layout (view->text_view,"abcdefgh");
+  pango_layout_get_pixel_size (layout, &width, &height);
+  g_object_unref(layout);
+  if ( width <= 0 || height <= 0 || w <= 0 || h <= 0 ) return;
+  tv_cols = 8* w/width;
+  tv_rows = h/height;
+}
+
+#if GTK_CHECK_VERSION(4,0,0)
+
+/* gtk4: no configure event, the size of the text view is used when needed */
+
+static View *nsptv_screen_view = NULL;
+
+void  nsp_text_view_screen_size(int *rows,int *cols)
+{
+  View *view = nsptv_screen_view;
+  if ( view != NULL && view->text_view != NULL )
+    nsptv_screen_size(view, gtk_widget_get_width (view->text_view),
+		      gtk_widget_get_height (view->text_view));
+  *rows = tv_rows;
+  *cols = tv_cols;
+}
+
+#else
+
 static gint nsptv_configure_callback(GtkWidget *widget, GdkEventConfigure *event, gpointer xdata)
 {
   View *view= xdata;
-  PangoLayout *layout;
-  /* GdkRectangle rect; */
-  int width,height;
   if ( view->text_view == NULL ) return FALSE;
   /*
   gtk_text_view_get_visible_rect( GTK_TEXT_VIEW(view->text_view),
@@ -1367,21 +1529,17 @@ static gint nsptv_configure_callback(GtkWidget *widget, GdkEventConfigure *event
 					&width, &height);
   Sciprintf("windows %d %d\n", width,height);
   */
-  layout = gtk_widget_create_pango_layout (view->text_view,"abcdefgh");
-  pango_layout_get_pixel_size (layout, &width, &height);
-  g_object_unref(layout);
-  tv_cols = 8* event->width/width;
-  tv_rows = event->height/height;
-  /* Sciprintf(" cols= %d rows = %d\n", tv_cols, tv_rows); */
+  nsptv_screen_size(view, event->width, event->height);
   return FALSE;
 }
-
 
 void  nsp_text_view_screen_size(int *rows,int *cols)
 {
   *rows = tv_rows;
   *cols = tv_cols;
 }
+
+#endif
 
 static View *nsptv_create_view (Buffer *buffer)
 {
@@ -1414,11 +1572,17 @@ static View *nsptv_create_view (Buffer *buffer)
     
   g_object_set_data (G_OBJECT (view->window), "view", view);
 
+#if GTK_CHECK_VERSION(4,0,0)
+  g_signal_connect (view->window, "close-request",
+		    G_CALLBACK (nsptv_delete_callback), NULL);
+  nsptv_screen_view = view;
+#else
   g_signal_connect (view->window, "delete_event",
 		    G_CALLBACK (nsptv_delete_callback), NULL);
 
   g_signal_connect( view->window, "configure_event",
 		    G_CALLBACK(nsptv_configure_callback), view);
+#endif
 
   /*
   view->accel_group = gtk_accel_group_new ();
@@ -1428,11 +1592,11 @@ static View *nsptv_create_view (Buffer *buffer)
 
       vbox =gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 
-  gtk_container_add (GTK_CONTAINER (view->window), vbox);
+  nsp_container_add (view->window, vbox);
   menu = create_main_menu(view->window);
-  gtk_box_pack_start(GTK_BOX(vbox),menu,FALSE,FALSE,0);
+  nsp_box_pack_start(GTK_BOX(vbox),menu,FALSE,FALSE,0);
 
-  sw = gtk_scrolled_window_new (NULL, NULL);
+  sw = nsp_scrolled_window_new ();
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (sw),
 				  GTK_POLICY_AUTOMATIC,
 				  GTK_POLICY_AUTOMATIC);
@@ -1443,8 +1607,23 @@ static View *nsptv_create_view (Buffer *buffer)
 
   gtk_text_view_set_monospace (GTK_TEXT_VIEW (view->text_view), TRUE);
   nsptv_font_init(view);
-  gtk_container_set_border_width (GTK_CONTAINER (view->text_view), 5);
+  nsp_container_set_border_width (view->text_view, 5);
 
+#if GTK_CHECK_VERSION(4,0,0)
+  {
+    /* keys before the text view (capture phase), middle button paste */
+    GtkEventController *key = gtk_event_controller_key_new ();
+    GtkGesture *middle = gtk_gesture_click_new ();
+    gtk_event_controller_set_propagation_phase (key, GTK_PHASE_CAPTURE);
+    g_signal_connect (key, "key-pressed", G_CALLBACK (nsptv_key_pressed_callback), view);
+    gtk_widget_add_controller (view->text_view, key);
+    gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (middle), 2);
+    gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (middle), GTK_PHASE_CAPTURE);
+    g_signal_connect (middle, "pressed", G_CALLBACK (nsptv_middle_pressed), view);
+    gtk_widget_add_controller (view->text_view, GTK_EVENT_CONTROLLER (middle));
+  }
+  nsptv_set_drop_target(view);
+#else
   g_signal_connect (view->text_view,
                     "key_press_event",
                     G_CALLBACK (nsptv_key_press_callback),
@@ -1463,6 +1642,7 @@ static View *nsptv_create_view (Buffer *buffer)
 
   g_signal_connect(view->text_view,"drag_end",G_CALLBACK (gtk_text_view_drag_end),view);
   g_signal_connect(view->text_view,"drag_motion",G_CALLBACK (gtk_text_view_drag_motion),view);
+#endif
 
   g_signal_connect (view->text_view,
                     "copy_clipboard",
@@ -1480,15 +1660,15 @@ static View *nsptv_create_view (Buffer *buffer)
 		    G_CALLBACK (nsptv_cursor_set_callback),
 		    view->text_view);
 
-  gtk_box_pack_start (GTK_BOX (vbox), sw, TRUE, TRUE, 0);
-  gtk_container_add (GTK_CONTAINER (sw), view->text_view);
+  nsp_box_pack_start (GTK_BOX (vbox), sw, TRUE, TRUE, 0);
+  nsp_container_add (sw, view->text_view);
 
   gtk_widget_set_size_request (GTK_WIDGET (view->window),600,400);
   /*   gtk_window_set_default_size (GTK_WINDOW (view->window), 600, 400); */
 
   gtk_widget_grab_focus (view->text_view);
 
-  gtk_widget_show_all (view->window);
+  nsp_widget_show_all (view->window);
 
   nsptv_insert_logo (view);
 
@@ -1781,6 +1961,15 @@ static void nsptv_stdout_drain(View *view) {}
  * Returns: %TRUE when the theme provides such colors.
  **/
 
+#if GTK_CHECK_VERSION(4,0,0)
+/* gtk4 has no widget paths and no way to read a background color from
+ * the style: the theme colors of the text view are used.
+ */
+int nsp_terminal_theme_colors(GdkRGBA *fg, GdkRGBA *bg)
+{
+  return FALSE;
+}
+#else
 int nsp_terminal_theme_colors(GdkRGBA *fg, GdkRGBA *bg)
 {
   GtkWidgetPath *path;
@@ -1813,6 +2002,7 @@ int nsp_terminal_theme_colors(GdkRGBA *fg, GdkRGBA *bg)
   bg->alpha = 1.0;
   return TRUE;
 }
+#endif
 
 /* css colors of the console: the gnome-terminal theme colors when
  * the theme gives them (as zterm), else NULL (theme colors).
@@ -1873,14 +2063,25 @@ static void nsptv_font_apply(void)
   if ( nsptv_font_provider == NULL ) return;
   /* locale independent decimal point */
   g_ascii_formatd(size,sizeof(size),"%.1f",nsptv_font_size);
+#if GTK_CHECK_VERSION(4,0,0)
+  /* the provider is shared by the display: the console text view has
+   * the css class nsp-console */
+#define NSPTV_CSS "textview.nsp-console"
+#else
+#define NSPTV_CSS "textview"
+#endif
   if ( nsptv_color_bg != NULL )
-    css = g_strdup_printf("textview { font-family: \"%s\"; font-size: %spt; }\n"
-			  "textview, textview text { background-color: %s; color: %s; }",
+    css = g_strdup_printf(NSPTV_CSS " { font-family: \"%s\"; font-size: %spt; }\n"
+			  NSPTV_CSS ", " NSPTV_CSS " text { background-color: %s; color: %s; }",
 			  nsptv_font_family,size,nsptv_color_bg,nsptv_color_fg);
   else
-    css = g_strdup_printf("textview { font-family: \"%s\"; font-size: %spt; }",
+    css = g_strdup_printf(NSPTV_CSS " { font-family: \"%s\"; font-size: %spt; }",
 			  nsptv_font_family,size);
+#if GTK_CHECK_VERSION(4,0,0)
+  gtk_css_provider_load_from_data(nsptv_font_provider,css,-1);
+#else
   gtk_css_provider_load_from_data(nsptv_font_provider,css,-1,NULL);
+#endif
   g_free(css);
 }
 
@@ -1920,8 +2121,12 @@ static void nsptv_font_init(View *view)
      * light text color for the view, as the editor does: light themes
      * (Yaru also has an aubergine terminal) keep a light background. */
     GdkRGBA fg, bg, tfg;
+#if GTK_CHECK_VERSION(4,0,0)
+    gtk_widget_get_color(view->text_view,&tfg);
+#else
     gtk_style_context_get_color(gtk_widget_get_style_context(view->text_view),
 				GTK_STATE_FLAG_NORMAL,&tfg);
+#endif
     if ( 0.299*tfg.red + 0.587*tfg.green + 0.114*tfg.blue >= 0.5
 	 && nsp_terminal_theme_colors(&fg,&bg) )
       {
@@ -1930,9 +2135,16 @@ static void nsptv_font_init(View *view)
       }
   }
   nsptv_font_provider = gtk_css_provider_new();
+#if GTK_CHECK_VERSION(4,0,0)
+  gtk_widget_add_css_class(view->text_view,"nsp-console");
+  gtk_style_context_add_provider_for_display(gtk_widget_get_display(view->text_view),
+					     GTK_STYLE_PROVIDER(nsptv_font_provider),
+					     GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+#else
   gtk_style_context_add_provider(gtk_widget_get_style_context(view->text_view),
 				 GTK_STYLE_PROVIDER(nsptv_font_provider),
 				 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+#endif
   nsptv_font_apply();
 }
 
@@ -1971,10 +2183,10 @@ void nsp_console_zoom(int how)
  * decreases and Ctrl+agrave (key 0 without shift) resets).
  */
 
-static gboolean nsptv_font_key(GdkEventKey *event)
+static gboolean nsptv_font_key(guint keyval, GdkModifierType state)
 {
-  if ( !(event->state & GDK_CONTROL_MASK) || nsptv_font_provider == NULL ) return FALSE;
-  switch ( event->keyval )
+  if ( !(state & GDK_CONTROL_MASK) || nsptv_font_provider == NULL ) return FALSE;
+  switch ( keyval )
     {
     case GDK_KEY(plus): case GDK_KEY(equal): case GDK_KEY(KP_Add):
       nsp_console_zoom(1);
@@ -2063,9 +2275,10 @@ int nsp_insert_pixbuf_from_file(char *filename)
   if ( view != NULL)
     {
       pixbuf =  gdk_pixbuf_new_from_file(filename,NULL);
+      if ( pixbuf == NULL ) return 0;
       gtk_text_buffer_get_end_iter(view->buffer->buffer,&start);
       gtk_text_buffer_get_end_iter(view->buffer->buffer,&end);
-      gtk_text_buffer_insert_pixbuf (view->buffer->buffer, &end, pixbuf);
+      nsptv_buffer_insert_pixbuf (view->buffer->buffer, &end, pixbuf);
       gtk_text_buffer_insert (view->buffer->buffer, &end, "\n",-1);
       if ( view->buffer->mark != NULL)
 	gtk_text_buffer_get_iter_at_mark (view->buffer->buffer, &start,view->buffer->mark);
@@ -2209,7 +2422,7 @@ void nsp_textview_destroy_internal(void)
   /* printf("inside nsp_textview_destroy_internal\n"); */
   nsptv_clear_history(view);
   nsptv_buffer_unref (view->buffer);
-  gtk_widget_destroy (view->window);
+  nsp_widget_destroy (view->window);
   g_free (view);
   view = NULL;
 }
