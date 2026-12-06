@@ -336,7 +336,7 @@ function main_demo_gtk3()
   end
   
   function startup (app)
-    main_ui = getenv("NSP")+"/demos3/gtk3/libbase/main_demo_gtk3.ui";
+    main_ui = demo_ui_file("main_demo_gtk3");
     builder = gtk_builder_new_from_file(main_ui);
     appmenu = builder.get_object[ "appmenu"];
     app.set_app_menu[appmenu];
@@ -360,7 +360,7 @@ function main_demo_gtk3()
     
     win_entries = { "run", activate_run, "",""};
     
-    main_ui = getenv("NSP")+"/demos3/gtk3/libbase/main_demo_gtk3.ui";
+    main_ui = demo_ui_file("main_demo_gtk3");
     builder = gtk_builder_new_from_file(main_ui);
 
     window = builder.get_object["window"];
@@ -387,28 +387,31 @@ function main_demo_gtk3()
     sw =builder.get_object[ "source-scrolledwindow"];
     scrollbar = sw.get_vscrollbar [];
 
-    menu = gtk_menu_new ();
-    
-    item = gtk_menu_item_new(label="Start");
-    
-    function start_cb (item, scrollbar)
-      adj = scrollbar.get_adjustment [];
-      adj.set_value[ adj.get_lower[]];
-    endfunction 
-    
-    item.connect[ "activate", start_cb, scrollbar];
-    menu.append[item];
-    
-    function end_cb (item, scrollbar)
-      adj = scrollbar.get_adjustment [];
-      adj.set_value[ adj.get_upper [] - adj.get_page_size []];
-    endfunction 
+    // menu of the source scrollbar (unused, GtkMenu does not exist in gtk4)
+    if gtk_get_major_version() < 4 then
+      menu = gtk_menu_new ();
 
-    item = gtk_menu_item_new(label="End");
-    item.connect[ "activate", end_cb, scrollbar];
-    menu.append[ item];
+      item = gtk_menu_item_new(label="Start");
 
-    menu.show_all[];
+      function start_cb (item, scrollbar)
+        adj = scrollbar.get_adjustment [];
+        adj.set_value[ adj.get_lower[]];
+      endfunction 
+
+      item.connect[ "activate", start_cb, scrollbar];
+      menu.append[item];
+
+      function end_cb (item, scrollbar)
+        adj = scrollbar.get_adjustment [];
+        adj.set_value[ adj.get_upper [] - adj.get_page_size []];
+      endfunction 
+
+      item = gtk_menu_item_new(label="End");
+      item.connect[ "activate", end_cb, scrollbar];
+      menu.append[ item];
+
+      menu.show_all[];
+    end
 
     if %f then 
       function y=scrollbar_popup (scrollbar, menu)

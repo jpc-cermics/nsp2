@@ -90,7 +90,7 @@ function window = demo_font_features (do_widget)
     end
   endfunction
   
-  fname = getenv('NSP')+ "/demos3/gtk3/libbase/demo_font-features/font-features.ui";
+  fname = demo_ui_file("demo_font-features/font-features");
   builder = gtk_builder_new_from_file(fname)
   
   toggles={ builder.get_object[ "kern"];

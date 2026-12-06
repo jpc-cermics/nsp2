@@ -35,8 +35,8 @@ function css_apply_css (widget, L)
   provider=L(1);
   context = widget.get_style_context[];
   context.add_provider[ provider, i2m(intmax(1u))];
-  if is(widget,%types.GtkContainer) then 
-    widget.forall[ css_apply_css, L];
+  for child = demo_widget_children(widget)
+    css_apply_css(child, L);
   end
 endfunction 
 

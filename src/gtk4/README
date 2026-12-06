@@ -67,3 +67,21 @@ build.
 
 Note: toolboxes with C code linked with gtk3 (scicos-4.4: libscicos.so)
 must be rebuilt for gtk4, gtk aborts when gtk3 and gtk4 are both loaded.
+
+Compatibility with the gtk3 scripts
+-----------------------------------
+The nsp scripts written for gtk3 (demos3, scicos, editvar) should run
+with gtk3 and gtk4. gtk3 methods and functions which do not exist in gtk4
+are added to the gtk4 bindings: codegen-4.0/gtk-compat.defs (hand
+written defs, some overrides in gtk.override), implemented in
+gtk4compat.c: add/remove (GtkContainer), pack_start/pack_end with
+expand/fill/padding, show_all, set_border_width, destroy, run
+(GtkDialog), gtk_main, gtk_main_quit, child_set, get_children, paned
+add1/pack1, gtk_button_box_new, header bar title/subtitle, gtk3
+constants (GTK.WINDOW_TOPLEVEL, SHADOW_*, ICON_SIZE_*, ...), and methods
+without effect (set_screen, set_can_default, ...). The gtk3 signals
+delete_event (close-request), draw of a drawing area (draw function)
+and clicked of a check button (toggled) are emulated in connect
+(src/gtk3/gobject.c, NSP_GTK4).
+demos3: the gtk3 .ui files have a -gtk4.ui version (gtk4-builder-tool
+simplify --3to4, then fixed by hand), chosen by demo_ui_file().

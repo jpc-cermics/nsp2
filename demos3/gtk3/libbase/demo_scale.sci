@@ -10,7 +10,7 @@ function window= demo_scale (do_widget)
 // since errors are catched in nsp when using add_from_file 
 //   
   builder = gtk_builder_new();
-  builder.add_from_file[(getenv("NSP")+"/demos3/gtk3/libbase/demo_scale.ui")];
+  builder.add_from_file[(demo_ui_file("demo_scale"))];
   // builder.connect_signals[H,args];
   window = builder.get_object["window1"];
   if nargin >= 1 then window.set_screen[ do_widget.get_screen []];end

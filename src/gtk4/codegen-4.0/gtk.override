@@ -4,6 +4,7 @@ headers
 #include <gdk/gdk.h>
 #include <gtk/gtk.h>
 #include <graphene-gobject.h>
+#include <nsp/gtk/gtk4compat.h>
 
 #include <cairo/cairo.h>
 #include <cairo/cairo-gobject.h>
@@ -280,6 +281,171 @@ _wrap_gtk_widget_get_parent(NspGtkWidget *self,Stack stack,int rhs,int opt,int l
 %%
 ignore gtk_label_new_with_mnemonic
 
+%%
+override gtk_adjustment_new kwargs
+static int
+_wrap_gtk_adjustment_new (Stack stack, int rhs, int opt, int lhs)
+{
+  /* step_incr and page_incr are the gtk3 names */
+  int_types T[] = {new_opts, t_end};
+  nsp_option opts[] = {
+	{"value",s_double,NULLOBJ,-1},
+	{"lower",s_double,NULLOBJ,-1},
+	{"upper",s_double,NULLOBJ,-1},
+	{"step_increment",s_double,NULLOBJ,-1},
+	{"page_increment",s_double,NULLOBJ,-1},
+	{"page_size",s_double,NULLOBJ,-1},
+	{"step_incr",s_double,NULLOBJ,-1},
+	{"page_incr",s_double,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
+  double value = 0, lower = 0, upper = 0, step_increment = 0, page_increment = 0, page_size = 0;
+  double step_incr = 0, page_incr = 0;
+  GObject *ret; NspObject *nsp_ret;
+  if ( GetArgs(stack,rhs,opt,T,opts, &value, &lower, &upper, &step_increment, &page_increment,
+	       &page_size, &step_incr, &page_incr) == FAIL) return RET_BUG;
+  if ( opts[6].obj != NULLOBJ ) step_increment = step_incr;
+  if ( opts[7].obj != NULLOBJ ) page_increment = page_incr;
+  if ((ret = (GObject *)gtk_adjustment_new(value,lower,upper,step_increment,page_increment,page_size))== NULL) return RET_BUG;
+  nsp_type_gtkadjustment = new_type_gtkadjustment(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkadjustment);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override gtk_image_new_from_icon_name kwargs
+static int
+_wrap_gtk_image_new_from_icon_name (Stack stack, int rhs, int opt, int lhs)
+{
+  /* the gtk3 icon size (second argument) is ignored */
+  char *icon_name;
+  GObject *ret; NspObject *nsp_ret;
+  CheckRhs(1,2);
+  if ((icon_name = GetString(stack,1)) == (char*)0) return RET_BUG;
+  if ((ret = (GObject *)gtk_image_new_from_icon_name(icon_name))== NULL) return RET_BUG;
+  nsp_type_gtkimage = new_type_gtkimage(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkimage);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override gtk_button_new_from_icon_name kwargs
+static int
+_wrap_gtk_button_new_from_icon_name (Stack stack, int rhs, int opt, int lhs)
+{
+  /* the gtk3 icon size (second argument) is ignored */
+  char *icon_name;
+  GObject *ret; NspObject *nsp_ret;
+  CheckRhs(1,2);
+  if ((icon_name = GetString(stack,1)) == (char*)0) return RET_BUG;
+  if ((ret = (GObject *)gtk_button_new_from_icon_name(icon_name))== NULL) return RET_BUG;
+  nsp_type_gtkbutton = new_type_gtkbutton(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkbutton);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override nsp_gtk_box_set_layout kwargs
+static int
+_wrap_nsp_gtk_box_set_layout(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* gtk3 GtkButtonBox layout (integer or string): ignored */
+  CheckRhs(1,1);
+  return 0;
+}
+%%
+override gtk_frame_set_label_align kwargs
+static int _wrap_gtk_frame_set_label_align(NspGtkFrame *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* the gtk3 yalign (second argument) is ignored */
+  double xalign;
+  CheckRhs(1,2);
+  if ( GetScalarDouble(stack,1,&xalign) == FAIL) return RET_BUG;
+  gtk_frame_set_label_align(GTK_FRAME(self->obj),xalign);
+  return 0;
+}
+%%
+override gtk_image_new_from_gicon kwargs
+static int
+_wrap_gtk_image_new_from_gicon (Stack stack, int rhs, int opt, int lhs)
+{
+  /* the gtk3 icon size (second argument) is ignored */
+  NspGObject *icon;
+  GObject *ret; NspObject *nsp_ret;
+  CheckRhs(1,2);
+  icon = (NspGObject *) NthObj(1);
+  if ( ! IsGObject((NspObject *) icon) || ! G_IS_ICON(icon->obj) )
+    {
+      Scierror("Error: first argument of %s should be a GIcon\n",NspFname(stack));
+      return RET_BUG;
+    }
+  if ((ret = (GObject *)gtk_image_new_from_gicon(G_ICON(icon->obj)))== NULL) return RET_BUG;
+  nsp_type_gtkimage = new_type_gtkimage(T_BASE);
+  nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkimage);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+%%
+override nsp_gtk_widget_set_focus_chain kwargs
+static int
+_wrap_nsp_gtk_widget_set_focus_chain(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* no focus chain in gtk4: ignored */
+  CheckRhs(1,1);
+  return 0;
+}
+%%
+override nsp_gtk_child_set kwargs
+static int
+_wrap_nsp_gtk_child_set(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
+{
+  /* gtk3 child properties: only expand, fill, padding of box children
+   * are used with gtk4, the others are accepted and ignored */
+  int_types T[] = {obj_check, new_opts, t_end};
+  nsp_option opts[] = {
+	{"expand",s_bool,NULLOBJ,-1},
+	{"fill",s_bool,NULLOBJ,-1},
+	{"padding",s_int,NULLOBJ,-1},
+	{"homogeneous",s_bool,NULLOBJ,-1},
+	{"new_row",s_bool,NULLOBJ,-1},
+	{"title",string,NULLOBJ,-1},
+	{"position",s_int,NULLOBJ,-1},
+	{"resize",s_bool,NULLOBJ,-1},
+	{"shrink",s_bool,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
+  NspGObject *child;
+  int expand = -1, fill = -1, padding = -1, homogeneous, new_row, position, resize, shrink;
+  char *title = NULL;
+  if ( rhs - opt > 1 ) return 0; /* gtk3 name, value pairs: ignored */
+  if ( GetArgs(stack,rhs,opt,T,&nsp_type_gtkwidget, &child, opts, &expand, &fill, &padding,
+	       &homogeneous, &new_row, &title, &position, &resize, &shrink) == FAIL) return RET_BUG;
+  nsp_gtk_child_set_box(GTK_WIDGET(self->obj), GTK_WIDGET(child->obj), expand, fill, padding);
+  return 0;
+}
+%%
+override gtk_window_new kwargs
+static int
+_wrap_gtk_window_new(Stack stack, int rhs, int opt, int lhs)
+{
+  /* the gtk3 type argument is accepted and ignored (popups do not
+   * exist in gtk4) */
+  int_types T[] = {new_opts,t_end};
+  nsp_option opts[] = {
+	{"type",obj,NULLOBJ,-1},
+	{NULL,t_end,NULLOBJ,-1} };
+  NspObject *type = NULL;
+  GObject *ret; NspObject *nsp_ret;
+  if ( GetArgs(stack,rhs,opt,T,opts, &type) == FAIL) return RET_BUG;
+  if ((ret = (GObject *)gtk_window_new())== NULL) return RET_BUG;
+  nsp_type_gtkwindow = new_type_gtkwindow(T_BASE);
+  nsp_ret = (NspObject *) gobject_create(NVOID,ret,(NspTypeBase *) nsp_type_gtkwindow );
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
 %%
 override gtk_label_new noargs
 static int

@@ -1,0 +1,680 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <object class="GtkWindow" id="window">
+    <property name="default-width">600</property>
+    <property name="default-height">500</property>
+    <child type="titlebar">
+      <object class="GtkHeaderBar">
+        <property name="title">Font Features</property>
+        <child>
+          <object class="GtkButton" id="reset">
+            <property name="focusable">1</property>
+            <property name="receives_default">1</property>
+            <property name="tooltip-text">Reset</property>
+            <signal name="clicked" handler="reset" swapped="no"/>
+            <child>
+              <object class="GtkImage" id="image1">
+                <property name="icon_name">view-refresh-symbolic</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <property name="child">
+      <object class="GtkBox" id="box1">
+        <child>
+          <object class="GtkScrolledWindow" id="scrolledwindow1">
+            <property name="focusable">1</property>
+            <property name="hscrollbar_policy">never</property>
+            <property name="child">
+              <object class="GtkViewport" id="viewport1">
+                <property name="child">
+                  <object class="GtkBox" id="box2">
+                    <property name="margin-start">10</property>
+                    <property name="margin-end">10</property>
+                    <property name="margin-top">10</property>
+                    <property name="margin-bottom">10</property>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">6</property>
+                    <child>
+                      <object class="GtkFontButton" id="font">
+                        <property name="focusable">1</property>
+                        <property name="receives_default">1</property>
+                        <property name="font">Sans 12</property>
+                        <signal name="font-set" handler="update" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander1">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box13">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkBox" id="box14">
+                                <child>
+                                  <object class="GtkCheckButton" id="kern_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="kern">
+                                    <property name="label" translatable="1">Enabled</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="kern_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label2">
+                            <property name="label" translatable="1">Kerning</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander2">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box3">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkBox" id="box15">
+                                <child>
+                                  <object class="GtkCheckButton" id="liga_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="liga">
+                                    <property name="label" translatable="1">Common</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="liga_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box16">
+                                <child>
+                                  <object class="GtkCheckButton" id="dlig_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="dlig">
+                                    <property name="label" translatable="1">Discretionary</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="dlig_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box17">
+                                <child>
+                                  <object class="GtkCheckButton" id="hlig_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="hlig">
+                                    <property name="label" translatable="1">Historical</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="hlig_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box18">
+                                <child>
+                                  <object class="GtkCheckButton" id="clig_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="clig">
+                                    <property name="label" translatable="1">Contextual</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="clig_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label3">
+                            <property name="label" translatable="1">Ligatures</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander3">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box4">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkBox" id="box19">
+                                <child>
+                                  <object class="GtkCheckButton" id="smcp_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="smcp">
+                                    <property name="label" translatable="1">Small Caps</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="smcp_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box20">
+                                <child>
+                                  <object class="GtkCheckButton" id="c2sc_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="c2sc">
+                                    <property name="label" translatable="1">Small Caps from Caps</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="c2sc_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label4">
+                            <property name="label" translatable="1">Letter Case</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander7">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box5">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkCheckButton" id="numcasedefault">
+                                <property name="label" translatable="1">Default</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="lnum">
+                                <property name="label" translatable="1">Lining</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <property name="group">numcasedefault</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="onum">
+                                <property name="label" translatable="1">Old-Style</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <property name="group">numcasedefault</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label8">
+                            <property name="label" translatable="1">Number Case</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander8">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box6">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkCheckButton" id="numspacedefault">
+                                <property name="label" translatable="1">Default</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="pnum">
+                                <property name="label" translatable="1">Proportional</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <property name="group">numspacedefault</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="tnum">
+                                <property name="label" translatable="1">Tabular</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <property name="group">numspacedefault</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label9">
+                            <property name="label" translatable="1">Number Spacing</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander9">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box7">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkCheckButton" id="fractiondefault">
+                                <property name="label" translatable="1">Off</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="frac">
+                                <property name="label" translatable="1">Normal</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <property name="group">fractiondefault</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="afrc">
+                                <property name="label" translatable="1">Alternate</property>
+                                <property name="focusable">1</property>
+                                <property name="active">1</property>
+                                <property name="group">fractiondefault</property>
+                                <signal name="notify::active" handler="update" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label10">
+                            <property name="label" translatable="1">Fractions</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander10">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box8">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkBox" id="box21">
+                                <child>
+                                  <object class="GtkCheckButton" id="zero_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="zero">
+                                    <property name="label" translatable="1">Slashed Zero</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="zero_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box22">
+                                <child>
+                                  <object class="GtkCheckButton" id="nalt_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="nalt">
+                                    <property name="label" translatable="1">Alt. Annotation</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="nalt_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label11">
+                            <property name="label" translatable="1">Numeric Extras</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander11">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box9">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkBox" id="box28">
+                                <child>
+                                  <object class="GtkCheckButton" id="swsh_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="swsh">
+                                    <property name="label" translatable="1">Swash</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="swsh_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box29">
+                                <child>
+                                  <object class="GtkCheckButton" id="calt_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="calt">
+                                    <property name="label" translatable="1">Contextual</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="calt_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box30">
+                                <child>
+                                  <object class="GtkCheckButton" id="hist_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="hist">
+                                    <property name="label" translatable="1">Historical</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="hist_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box31">
+                                <child>
+                                  <object class="GtkCheckButton" id="salt_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="salt">
+                                    <property name="label" translatable="1">Stylistic</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="salt_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label12">
+                            <property name="label" translatable="1">Character Alternatives</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkExpander" id="expander12">
+                        <property name="focusable">1</property>
+                        <child>
+                          <object class="GtkBox" id="box10">
+                            <property name="margin_start">20</property>
+                            <property name="margin_end">20</property>
+                            <property name="margin_top">10</property>
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkBox" id="box23">
+                                <child>
+                                  <object class="GtkCheckButton" id="ss01_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="ss01">
+                                    <property name="label" translatable="1">Set 1</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="ss01_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box24">
+                                <child>
+                                  <object class="GtkCheckButton" id="ss02_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="ss02">
+                                    <property name="label" translatable="1">Set 2</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="ss02_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box25">
+                                <child>
+                                  <object class="GtkCheckButton" id="ss03_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="ss03">
+                                    <property name="label" translatable="1">Set 3</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="ss03_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box26">
+                                <child>
+                                  <object class="GtkCheckButton" id="ss04_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="ss04">
+                                    <property name="label" translatable="1">Set 4</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="ss04_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="box27">
+                                <child>
+                                  <object class="GtkCheckButton" id="ss05_dflt">
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="ss05">
+                                    <property name="label" translatable="1">Set 5</property>
+                                    <property name="focusable">1</property>
+                                    <signal name="notify::active" handler="update" swapped="no"/>
+                                    <property name="sensitive" bind-source="ss05_dflt" bind-property="active" bind-flags="sync-create|bidirectional"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="label">
+                          <object class="GtkLabel" id="label13">
+                            <property name="label" translatable="1">Alternative Stylistic Sets</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </property>
+                <style>
+                  <class name="view"/>
+                </style>
+              </object>
+            </property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox" id="box12">
+            <property name="hexpand">1</property>
+            <property name="orientation">vertical</property>
+            <child>
+              <object class="GtkStack" id="stack">
+                <property name="vexpand">1</property>
+                <property name="margin_start">20</property>
+                <property name="margin_end">20</property>
+                <property name="margin_top">20</property>
+                <property name="margin_bottom">20</property>
+                <child>
+                  <object class="GtkStackPage">
+                    <property name="name">label</property>
+                    <property name="child">
+                      <object class="GtkEventBox">
+                        <property name="visible">1</property>
+                        <signal name="button-press-event" handler="switch_to_entry"/>
+                        <child>
+                          <object class="GtkLabel" id="label">
+                            <property name="wrap">1</property>
+                            <property name="xalign">0</property>
+                            <property name="yalign">0</property>
+                            <property name="valign">start</property>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkStackPage">
+                    <property name="name">entry</property>
+                    <property name="child">
+                      <object class="GtkEntry" id="entry">
+                        <property name="text">Lucky affluent actor asks to feast on giant 10.34&quot; cheese-filled quiche in fjord.</property>
+                        <signal name="key-press-event" handler="entry_key_press"/>
+                        <signal name="activate" handler="switch_to_label"/>
+                        <property name="valign">start</property>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="settings">
+                <property name="margin_start">20</property>
+                <property name="margin_end">20</property>
+                <property name="margin_bottom">20</property>
+                <property name="xalign">0</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </property>
+  </object>
+</interface>

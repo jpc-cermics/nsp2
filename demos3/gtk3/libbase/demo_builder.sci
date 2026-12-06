@@ -26,7 +26,7 @@ function window= demo_builder(do_widget)
     printf ("Help not available\n");
   endfunction
   
-  ui_demo = getenv("NSP")+"/demos3/gtk3/libbase/demo_builder.ui";
+  ui_demo = demo_ui_file("demo_builder");
   builder = gtk_builder_new_from_file(ui_demo);
   // builder.connect_signals[table,extra_args]
   window = builder.get_object [ "window1"];

@@ -7,7 +7,7 @@
 
 function demo_stack(do_widget)
   // builder = gtk_builder_new_from_resource ("/stack/stack.ui");
-  ui_stack = getenv("NSP")+"/demos3/gtk3/libbase/demo_stack.ui";
+  ui_stack = demo_ui_file("demo_stack");
   builder = gtk_builder_new_from_file(ui_stack);
   // builder.connect_signals[H,args];
   window = builder.get_object["window1"];

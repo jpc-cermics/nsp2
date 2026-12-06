@@ -20,7 +20,7 @@ function window=demo_modelbutton (do_widget)
     button.set_property[ "active", ~active];
   endfunction 
   
-  fname = getenv('NSP')+"/demos3/gtk3/libbase/demo_modelbutton.ui"
+  fname = demo_ui_file("demo_modelbutton")
   builder = gtk_builder_new_from_file(fname);
 
   if %t then 

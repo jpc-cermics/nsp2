@@ -12,8 +12,8 @@ function demo_flipping ()
 
   function set_direction_recurse (widget, data)
     widget.set_direction[data(1)]
-    if is(widget,%types.GtkContainer) then
-      widget.foreach[ set_direction_recurse,data]
+    for child = demo_widget_children(widget)
+      set_direction_recurse(child, data);
     end
   endfunction
 

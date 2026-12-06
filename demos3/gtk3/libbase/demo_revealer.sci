@@ -39,7 +39,7 @@ function demo_revealer()
     window.set_data[timeout=0];
   endfunction 
   
-  revealer_ui = getenv("NSP")+"/demos3/gtk3/libbase/demo_revealer.ui";
+  revealer_ui = demo_ui_file("demo_revealer");
   builder = gtk_builder_new_from_file(revealer_ui);
   //  builder = gtk_builder_new_from_resource ("/revealer/revealer.ui");
   // gtk_builder_connect_signals (builder, NULL);

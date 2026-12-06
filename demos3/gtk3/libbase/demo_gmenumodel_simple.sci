@@ -128,7 +128,7 @@ function demo_gmenumodel_simple()
   action_group = create_action_group ();
   
   // obtain a menu_model
-  builder = gtk_builder_new_from_file (getenv("NSP")+"/demos3/gtk3/libbase/demo_gmenumodel_simple.ui");
+  builder = gtk_builder_new_from_file (demo_ui_file("demo_gmenumodel_simple"));
   menu_model = builder.get_object["edit-menu"];
 
   // create a menu from model and store data in a hash table 

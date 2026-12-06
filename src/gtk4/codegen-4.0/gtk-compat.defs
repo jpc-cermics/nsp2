@@ -1,0 +1,317 @@
+;; -*- scheme -*-
+;; hand-written: gtk3 methods and functions which do not exist in gtk4,
+;; used by the nsp scripts written for gtk3 (demos3, scicos, editvar).
+;; They are implemented in ../gtk4compat.c.
+
+;; GtkContainer methods (gtk4 has no GtkContainer)
+
+(define-method add
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_container_add")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "widget")
+  )
+)
+
+(define-method remove
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_container_remove")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "widget")
+  )
+)
+
+(define-method set_border_width
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_container_set_border_width")
+  (return-type "none")
+  (parameters
+    '("guint" "border_width")
+  )
+)
+
+(define-method get_border_width
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_container_get_border_width")
+  (return-type "guint")
+)
+
+;; GtkWidget
+
+(define-method destroy
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_destroy")
+  (return-type "none")
+)
+
+(define-method show_all
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_show_all")
+  (return-type "none")
+)
+
+(define-method set_screen
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_set_screen")
+  (return-type "none")
+  (parameters
+    '("GObject*" "screen")
+  )
+)
+
+(define-method set_can_default
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_set_can_default")
+  (return-type "none")
+  (parameters
+    '("gboolean" "can_default")
+  )
+)
+
+(define-method grab_default
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_grab_default")
+  (return-type "none")
+)
+
+(define-method set_shadow_type
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_set_shadow_type")
+  (return-type "none")
+  (parameters
+    '("gint" "type")
+  )
+)
+
+;; GtkBox
+
+(define-method pack_start
+  (of-object "GtkBox")
+  (c-name "nsp_gtk_box_pack_start")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "child")
+    '("gboolean" "expand" (default "TRUE"))
+    '("gboolean" "fill" (default "TRUE"))
+    '("guint" "padding" (default "0"))
+  )
+)
+
+(define-method pack_end
+  (of-object "GtkBox")
+  (c-name "nsp_gtk_box_pack_end")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "child")
+    '("gboolean" "expand" (default "TRUE"))
+    '("gboolean" "fill" (default "TRUE"))
+    '("guint" "padding" (default "0"))
+  )
+)
+
+;; GtkDialog
+
+(define-method run
+  (of-object "GtkDialog")
+  (c-name "nsp_gtk_dialog_run_compat")
+  (return-type "gint")
+)
+
+;; main loops
+
+(define-function gtk_main
+  (c-name "gtk_main")
+  (return-type "none")
+)
+
+(define-function gtk_main_quit
+  (c-name "gtk_main_quit")
+  (return-type "none")
+)
+
+(define-function gtk_main_level
+  (c-name "gtk_main_level")
+  (return-type "gint")
+)
+
+(define-function gtk_events_pending
+  (c-name "gtk_events_pending")
+  (return-type "gboolean")
+)
+
+(define-function gtk_main_iteration
+  (c-name "gtk_main_iteration")
+  (return-type "gboolean")
+)
+
+;; GtkPaned
+
+(define-method add1
+  (of-object "GtkPaned")
+  (c-name "nsp_gtk_paned_add1")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "child")
+  )
+)
+
+(define-method add2
+  (of-object "GtkPaned")
+  (c-name "nsp_gtk_paned_add2")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "child")
+  )
+)
+
+(define-method pack1
+  (of-object "GtkPaned")
+  (c-name "nsp_gtk_paned_pack1")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "child")
+    '("gboolean" "resize" (default "FALSE"))
+    '("gboolean" "shrink" (default "TRUE"))
+  )
+)
+
+(define-method pack2
+  (of-object "GtkPaned")
+  (c-name "nsp_gtk_paned_pack2")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "child")
+    '("gboolean" "resize" (default "TRUE"))
+    '("gboolean" "shrink" (default "TRUE"))
+  )
+)
+
+;; GtkButtonBox: a GtkBox
+
+(define-function gtk_button_box_new
+  (c-name "gtk_button_box_new")
+  (return-type "GtkWidget*")
+  (parameters
+    '("GtkOrientation" "orientation")
+  )
+)
+
+;; set_layout: override in gtk.override (any style, ignored)
+(define-method set_layout
+  (of-object "GtkBox")
+  (c-name "nsp_gtk_box_set_layout")
+  (return-type "none")
+)
+
+;; renamed methods
+
+(define-method set_line_wrap
+  (of-object "GtkLabel")
+  (c-name "nsp_gtk_label_set_line_wrap")
+  (return-type "none")
+  (parameters
+    '("gboolean" "wrap")
+  )
+)
+
+(define-method set_show_close_button
+  (of-object "GtkHeaderBar")
+  (c-name "nsp_gtk_header_bar_set_show_close_button")
+  (return-type "none")
+  (parameters
+    '("gboolean" "setting")
+  )
+)
+
+(define-method set_overlay_pass_through
+  (of-object "GtkOverlay")
+  (c-name "nsp_gtk_overlay_set_overlay_pass_through")
+  (return-type "none")
+  (parameters
+    '("GtkWidget*" "widget")
+    '("gboolean" "pass_through")
+  )
+)
+
+(define-method set_tooltip_window
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_set_tooltip_window")
+  (return-type "none")
+  (parameters
+    '("GObject*" "window")
+  )
+)
+
+(define-method set_local_only
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_set_local_only")
+  (return-type "none")
+  (parameters
+    '("gboolean" "local_only")
+  )
+)
+
+;; child properties (override in gtk.override)
+
+(define-method child_set
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_child_set")
+  (return-type "none")
+)
+
+;; GtkApplication (no application menu in gtk4)
+
+(define-method set_app_menu
+  (of-object "GtkApplication")
+  (c-name "nsp_gtk_application_set_app_menu")
+  (return-type "none")
+  (parameters
+    '("GObject*" "app_menu")
+  )
+)
+
+;; GtkHeaderBar
+
+(define-method set_title
+  (of-object "GtkHeaderBar")
+  (c-name "nsp_gtk_header_bar_set_title")
+  (return-type "none")
+  (parameters
+    '("const-gchar*" "title")
+  )
+)
+
+(define-method set_subtitle
+  (of-object "GtkHeaderBar")
+  (c-name "nsp_gtk_header_bar_set_subtitle")
+  (return-type "none")
+  (parameters
+    '("const-gchar*" "subtitle")
+  )
+)
+
+;; GtkContainer children
+
+(define-method get_children
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_get_children")
+  (caller-owns-return #t)
+  (return-type "GList*")
+)
+
+;; focus chain: override in gtk.override (ignored)
+
+(define-method set_focus_chain
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_set_focus_chain")
+  (return-type "none")
+)
+
+;; GtkIconTheme
+
+(define-function gtk_icon_theme_get_default
+  (c-name "gtk_icon_theme_get_default")
+  (return-type "GtkIconTheme*")
+)

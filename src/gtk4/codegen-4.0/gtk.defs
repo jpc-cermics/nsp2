@@ -17,3 +17,4 @@
 (include "gtk-types.defs")
 (include "gtk-enums.defs")
 (include "gtk-funcs.defs")
+(include "gtk-compat.defs")

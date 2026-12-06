@@ -16,7 +16,7 @@ function demo_theming_style_classes (do_widget)
   window.set_resizable[%f];
   window.set_border_width[12];
   // window.connect [ "destroy",gtk_widget_destroyed, &window);
-  builder= gtk_builder_new_from_file (getenv("NSP")+"/demos3/gtk3/libbase/demo_theming.ui");
+  builder= gtk_builder_new_from_file (demo_ui_file("demo_theming"));
   grid = builder.get_object[ "grid"];
   grid.show_all[];
   window.add[grid];

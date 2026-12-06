@@ -821,6 +821,12 @@ static int nspgobject_set_data(NspGObject *self, Stack stack,int rhs,int opt,int
  *
  */
 
+#ifdef NSP_GTK4
+extern const char *nsp_gtk4_signal_alias(GObject *obj, const char *name);
+extern int nsp_gtk4_signal_is_emulated(GObject *obj, const char *name);
+extern guint nsp_gtk4_signal_connect(GObject *obj, const char *name, GClosure *closure);
+#endif
+
 static int nspgobject_connect_general(NspGObject *self, Stack stack,int rhs,int opt,int lhs,int flag)
 {
   NspPList  *callback;
@@ -855,6 +861,19 @@ static int nspgobject_connect_general(NspGObject *self, Stack stack,int rhs,int 
 #endif
     }
 
+#ifdef NSP_GTK4
+  /* gtk3 signals used by the scripts which are emulated with gtk4
+   * (src/gtk4/gtk4compat.c) */
+  name = (gchar *) nsp_gtk4_signal_alias(self->obj, name);
+  if ( nsp_gtk4_signal_is_emulated(self->obj, name) )
+    {
+      closure = nspg_closure_new(callback, (NspList *) extra_args, NULL);
+      nspgobject_watch_closure((NspObject *)self, closure);
+      handlerid = nsp_gtk4_signal_connect(self->obj, name, closure);
+      if ( nsp_move_double(stack,1,(double) handlerid) == FAIL) return RET_BUG;
+      return 1;
+    }
+#endif
   if (!g_signal_parse_name(name, G_OBJECT_TYPE(self->obj), &sigid, &detail, TRUE)) {
     Scierror("connect: unknown signal name (%s)\n",name);
     return RET_BUG;
