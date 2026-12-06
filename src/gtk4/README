@@ -17,7 +17,7 @@ configure.ac and check each item below (grep -rn NSP_GTK_BINDINGS src):
 - src/gtk3/to_be_done1.c: registration of the gtk, gdk, atk (and webkit2)
   nsp types and of the GTK, GDK, ATK constants (GTK.RESPONSE_OK, ...).
 - src/functions/callfunc.c: interfaces gtk, gdk, atk (all the gtk_*,
-  gdk_*, atk_* functions of nsp).
+  gdk_*, atk_* functions of nsp) and GdkAtom (src/gtk3/gdkatom.c).
 - src/graphics-new/periGtkstd.c: nsp_get_graphic_widget (the graphic
   window as a nsp GtkWindow object).
 - src/graphics-new/Graphics-IN.c: functions xget_pixbuf, xdraw_pixbuf

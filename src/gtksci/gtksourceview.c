@@ -33,6 +33,12 @@
 #include <nsp/nsp.h>
 #include <gtk/gtk.h>
 #include <nsp/gtkcompat.h>
+
+#if GTK_CHECK_VERSION(4,0,0)
+/* gtksourceview-5: irreversible actions of the text buffer */
+#define gtk_source_buffer_begin_not_undoable_action(b) gtk_text_buffer_begin_irreversible_action (GTK_TEXT_BUFFER (b))
+#define gtk_source_buffer_end_not_undoable_action(b) gtk_text_buffer_end_irreversible_action (GTK_TEXT_BUFFER (b))
+#endif
 #include <gdk/gdkkeysyms.h>
 #include <gio/gio.h>
 #include <glib/gstdio.h>
@@ -164,6 +170,36 @@ static const char *edit_accel_for(const char *action)
   return NULL;
 }
 
+#if GTK_CHECK_VERSION(4,0,0)
+
+/* gtk4: shortcuts of a controller of the window activating actions
+ * prefix.* found in @group by name */
+
+static void edit_add_accels (GtkWidget *window, GActionGroup *group, const char *prefix)
+{
+  guint i, len = strlen (prefix);
+  GtkEventController *controller = g_object_get_data (G_OBJECT (window), "accel_controller");
+  if ( controller == NULL )
+    {
+      controller = gtk_shortcut_controller_new ();
+      gtk_shortcut_controller_set_scope (GTK_SHORTCUT_CONTROLLER (controller), GTK_SHORTCUT_SCOPE_MANAGED);
+      gtk_widget_add_controller (window, controller);
+      g_object_set_data (G_OBJECT (window), "accel_controller", controller);
+    }
+  for ( i = 0 ; i < G_N_ELEMENTS (edit_accels) ; i++)
+    {
+      const char *action = edit_accels[i].action;
+      GtkShortcutTrigger *trigger;
+      if ( strncmp (action, prefix, len) != 0 || action[len] != '.') continue;
+      if ( ! g_action_group_has_action (group, action + len + 1)) continue;
+      if ((trigger = gtk_shortcut_trigger_parse_string (edit_accels[i].accel)) == NULL) continue;
+      gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (controller),
+					    gtk_shortcut_new (trigger, gtk_named_action_new (action)));
+    }
+}
+
+#else
+
 typedef struct { GActionGroup *group; gchar *name; } nsp_edit_accel_data;
 
 static gboolean edit_accel_activate (GtkAccelGroup *accel_group, GObject *acceleratable,
@@ -185,8 +221,9 @@ static void edit_accel_data_free (gpointer user_data, GClosure *closure)
 
 /* connect the accelerators of actions prefix.* found in @group */
 
-static void edit_add_accels (GtkAccelGroup *accel_group, GActionGroup *group, const char *prefix)
+static void edit_add_accels (GtkWidget *window, GActionGroup *group, const char *prefix)
 {
+  GtkAccelGroup *accel_group = g_object_get_data (G_OBJECT (window), "accel_group");
   guint i, len = strlen (prefix);
   for ( i = 0 ; i < G_N_ELEMENTS (edit_accels) ; i++)
     {
@@ -206,6 +243,8 @@ static void edit_add_accels (GtkAccelGroup *accel_group, GActionGroup *group, co
 					       edit_accel_data_free));
     }
 }
+
+#endif
 
 /* menu model helpers */
 
@@ -357,7 +396,7 @@ static void error_dialog (GtkWindow *parent, const gchar *msg, ...)
   g_free (tmp);
 
   nsp_gtk_dialog_run (GTK_DIALOG (dialog));
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
 }
 
 static gboolean
@@ -988,7 +1027,7 @@ search_dialog (GtkWidget            *widget,
   GtkToggleButton *case_sensitive;
 
   dialog = gtk_dialog_new_with_buttons (replace ? "Replace" : "Find",
-					GTK_WINDOW (gtk_widget_get_toplevel (widget)),
+					GTK_WINDOW (nsp_widget_get_toplevel (widget)),
 					GTK_DIALOG_MODAL,
 					"_Cancel",
 					GTK_RESPONSE_CANCEL,
@@ -1002,14 +1041,14 @@ search_dialog (GtkWidget            *widget,
 			 "text", search_data.what ? search_data.what : "",
 			 "activates-default", TRUE,
 			 NULL);
-  gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
+  nsp_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
 		      GTK_WIDGET (entry1), TRUE, TRUE, 0);
   entry2 = g_object_new (GTK_TYPE_ENTRY,
 			 "visible", replace,
 			 "text", search_data.replacement ? search_data.replacement : "",
 			 "activates-default", TRUE,
 			 NULL);
-  gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
+  nsp_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
 		      GTK_WIDGET (entry2), TRUE, TRUE, 0);
 
   case_sensitive = g_object_new (GTK_TYPE_CHECK_BUTTON,
@@ -1017,29 +1056,34 @@ search_dialog (GtkWidget            *widget,
 				 "label", "Case sensitive",
 				 "active", !(search_data.flags & GTK_SOURCE_SEARCH_CASE_INSENSITIVE),
 				 NULL);
-  gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
+  nsp_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
 		      GTK_WIDGET (case_sensitive), FALSE, FALSE, 0);
 
   while (TRUE)
     {
       if (nsp_gtk_dialog_run (GTK_DIALOG (dialog)) != GTK_RESPONSE_OK)
 	{
-	  gtk_widget_destroy (dialog);
+	  nsp_widget_destroy (dialog);
 	  return FALSE;
 	}
 
-      if (*gtk_entry_get_text (entry1))
+      if (*nsp_entry_get_text (entry1))
 	break;
     }
 
   g_free (search_data.what);
-  *what_p = search_data.what = g_strdup (gtk_entry_get_text (entry1));
+  *what_p = search_data.what = g_strdup (nsp_entry_get_text (entry1));
   g_free (search_data.replacement);
-  *replacement_p = search_data.replacement = g_strdup (gtk_entry_get_text (entry2));
+  *replacement_p = search_data.replacement = g_strdup (nsp_entry_get_text (entry2));
+#if GTK_CHECK_VERSION(4,0,0)
+  /* gtk4: check buttons are not toggle buttons */
+  *flags_p = search_data.flags = gtk_check_button_get_active (GTK_CHECK_BUTTON (case_sensitive)) ?
+#else
   *flags_p = search_data.flags = gtk_toggle_button_get_active (case_sensitive) ?
+#endif
     0 : GTK_SOURCE_SEARCH_CASE_INSENSITIVE;
 
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
   return TRUE;
 }
 
@@ -1124,7 +1168,7 @@ open_file_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
 					 NULL);
 
   if (last_dir != NULL && g_path_is_absolute (last_dir))
-    gtk_file_chooser_set_current_folder (GTK_FILE_CHOOSER (chooser),
+    nsp_file_chooser_set_current_folder (GTK_FILE_CHOOSER (chooser),
 					 last_dir);
 
   response = nsp_gtk_dialog_run (GTK_DIALOG (chooser));
@@ -1132,16 +1176,16 @@ open_file_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
   if (response == GTK_RESPONSE_OK)
     {
       gchar *filename;
-      filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (chooser));
+      filename = nsp_file_chooser_get_filename (GTK_FILE_CHOOSER (chooser));
       if (filename != NULL)
 	{
 	  g_free (last_dir);
-	  last_dir = gtk_file_chooser_get_current_folder (GTK_FILE_CHOOSER (chooser));
+	  last_dir = nsp_file_chooser_get_current_folder (GTK_FILE_CHOOSER (chooser));
 	  open_file (GTK_SOURCE_BUFFER (user_data), filename);
 	  g_free (filename);
 	}
     }
-  gtk_widget_destroy (chooser);
+  nsp_widget_destroy (chooser);
 }
 
 #define NON_BLOCKING_PAGINATION
@@ -1387,7 +1431,7 @@ static gboolean filechooser_save_run (GtkWindow    *parent,
       int rep = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
       if ( rep ==  GTK_RESPONSE_ACCEPT )
 	{
-	  filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
+	  filename = nsp_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
 	  if ((*func) (filename,data))
 	    {
 	      result = TRUE;
@@ -1399,7 +1443,7 @@ static gboolean filechooser_save_run (GtkWindow    *parent,
 	  break;
 	}
     }
-  gtk_widget_destroy (dialog);
+  nsp_widget_destroy (dialog);
   return result;
 }
 
@@ -1500,7 +1544,7 @@ save_as_ok_func (const char *filename, gpointer data)
 	  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
 	  result = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
 	  g_free (err);
-	  gtk_widget_destroy (dialog);
+	  nsp_widget_destroy (dialog);
 	  if (result != GTK_RESPONSE_ACCEPT ) return FALSE;
 	}
     }
@@ -1572,7 +1616,7 @@ static gboolean check_buffer_saved (gpointer user_data)
       gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
       result = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
       g_free (msg);
-      gtk_widget_destroy (dialog);
+      nsp_widget_destroy (dialog);
       if (result == GTK_RESPONSE_REJECT ) return FALSE;
       save_cb(NULL, NULL, user_data);
     }
@@ -1603,7 +1647,7 @@ close_cb (GSimpleAction *action, GVariant *param, gpointer user_data)
   window =  g_object_get_data (G_OBJECT (buffer), "buffer_window");
   loop = g_object_get_data (G_OBJECT (window), "main_loop");
   if ( loop != NULL) g_main_loop_quit (loop);
-  gtk_widget_destroy (window);
+  nsp_widget_destroy (window);
 }
 
 /* View UI callbacks ------------------------------------------------------------------ */
@@ -1691,9 +1735,16 @@ move_cursor_cb (GtkTextBuffer *buffer,
   update_cursor_position (buffer, user_data);
 }
 
+#if GTK_CHECK_VERSION(4,0,0)
+static gboolean
+window_deleted_cb (GtkWindow *window, gpointer user_data)
+{
+  GtkWidget *widget = GTK_WIDGET (window);
+#else
 static gboolean
 window_deleted_cb (GtkWidget *widget, GdkEvent *ev, gpointer user_data)
 {
+#endif
   GMainLoop *loop=NULL;
   GtkSourceBuffer *buffer;
   GtkSourceView *view = GTK_SOURCE_VIEW (user_data);
@@ -1716,11 +1767,21 @@ window_deleted_cb (GtkWidget *widget, GdkEvent *ev, gpointer user_data)
 }
 
 #ifdef HAVE_GTKSOURCEVIEW_GUTTER
+#if GTK_CHECK_VERSION(4,0,0)
+static void
+line_mark_activated (GtkSourceView   *src,
+                     GtkTextIter     *iter,
+                     guint            button,
+                     GdkModifierType  state,
+                     gint             n_presses,
+                     GtkSourceView   *view)
+#else
 static void
 line_mark_activated (GtkSourceGutter *gutter,
                      GtkTextIter     *iter,
                      GdkEventButton  *ev,
                      GtkSourceView   *view)
+#endif
 {
   GtkSourceBuffer *buffer;
   GSList *mark_list;
@@ -1821,7 +1882,7 @@ static void button_cancel_clicked(GtkWidget *widget, void *user_data)
   window =  g_object_get_data (G_OBJECT (buffer), "buffer_window");
   loop = g_object_get_data (G_OBJECT (window), "main_loop");
   if ( loop != NULL) g_main_loop_quit (loop);
-  gtk_widget_destroy (window);
+  nsp_widget_destroy (window);
 }
 
 /* choose a dark style scheme when the gtk theme is dark: the default
@@ -1902,7 +1963,11 @@ static GtkSourceStyleScheme *edit_default_style_scheme (GtkWidget *view)
   GtkSourceStyleSchemeManager *sm;
   GdkRGBA fg;
   int i;
+#if GTK_CHECK_VERSION(4,0,0)
+  gtk_widget_get_color (view, &fg);
+#else
   gtk_style_context_get_color (gtk_widget_get_style_context (view), GTK_STATE_FLAG_NORMAL, &fg);
+#endif
   /* light text color means dark theme */
   if ( 0.299*fg.red + 0.587*fg.green + 0.114*fg.blue < 0.5 ) return NULL;
   sm = gtk_source_style_scheme_manager_get_default ();
@@ -1923,7 +1988,6 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
 		    int close)
 {
   GtkWidget *window, *sw, *view, *vbox, *pos_label,*descr_label;
-  GtkAccelGroup *accel_group;
   GSimpleActionGroup *view_actions;
   GActionGroup *group;
 
@@ -1932,7 +1996,7 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
 
   /* window */
   window = nsp_window_new ();
-  gtk_container_set_border_width (GTK_CONTAINER (window), 0);
+  nsp_container_set_border_width (window, 0);
   gtk_window_set_title (GTK_WINDOW (window), "GtkSourceView Demo");
   windows = g_list_append (windows, window);
 
@@ -1956,7 +2020,11 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
 		    view);
 #endif
 
+#if GTK_CHECK_VERSION(4,0,0)
+  g_signal_connect (window, "close-request", (GCallback) window_deleted_cb, view);
+#else
   g_signal_connect (window, "delete-event", (GCallback) window_deleted_cb, view);
+#endif
 
   /* view actions: inserted in the window with the "view" prefix */
   view_actions = g_simple_action_group_new ();
@@ -1975,18 +2043,26 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
   g_object_set_data (G_OBJECT (buffer), "buffer_view", view);
 
   /* keyboard accelerators of view actions */
-  accel_group = gtk_accel_group_new ();
-  gtk_window_add_accel_group (GTK_WINDOW (window), accel_group);
-  g_object_set_data_full (G_OBJECT (window), "accel_group",
-			  accel_group, (GDestroyNotify) g_object_unref);
-  edit_add_accels (accel_group, group, "view");
+#if ! GTK_CHECK_VERSION(4,0,0)
+  {
+    GtkAccelGroup *accel_group = gtk_accel_group_new ();
+    gtk_window_add_accel_group (GTK_WINDOW (window), accel_group);
+    g_object_set_data_full (G_OBJECT (window), "accel_group",
+			    accel_group, (GDestroyNotify) g_object_unref);
+  }
+#endif
+  edit_add_accels (window, group, "view");
 
   /* misc widgets: the menu bar is inserted at the top of vbox by create_main_window */
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   g_object_set_data (G_OBJECT (window), "vbox", vbox);
-  sw = gtk_scrolled_window_new (NULL, NULL);
+  sw = nsp_scrolled_window_new ();
+#if GTK_CHECK_VERSION(4,0,0)
+  gtk_scrolled_window_set_has_frame (GTK_SCROLLED_WINDOW (sw), TRUE);
+#else
   gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (sw),
 				       GTK_SHADOW_IN);
+#endif
   pos_label = gtk_label_new ("Position");
   g_object_set_data (G_OBJECT (view), "pos_label", pos_label);
   if ( comment != NULL )
@@ -1995,12 +2071,12 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
       g_object_set_data (G_OBJECT (view), "descr_label", descr_label);
     }
   /* layout widgets */
-  gtk_container_add (GTK_CONTAINER (window), vbox);
+  nsp_container_add (window, vbox);
   if ( comment != NULL )
-    gtk_box_pack_start (GTK_BOX (vbox), descr_label, FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (vbox), sw, TRUE, TRUE, 0);
-  gtk_container_add (GTK_CONTAINER (sw), view);
-  gtk_box_pack_start (GTK_BOX (vbox), pos_label, FALSE, FALSE, 0);
+    nsp_box_pack_start (GTK_BOX (vbox), descr_label, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (vbox), sw, TRUE, TRUE, 0);
+  nsp_container_add (sw, view);
+  nsp_box_pack_start (GTK_BOX (vbox), pos_label, FALSE, FALSE, 0);
 
   if (close )
     {
@@ -2008,11 +2084,11 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
       hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
       button = gtk_button_new_with_mnemonic ("_OK");
       g_signal_connect (button,"clicked",G_CALLBACK (button_ok_clicked),buffer);
-      gtk_box_pack_end (GTK_BOX (hbox), button, FALSE, FALSE, 0);
+      nsp_box_pack_end (GTK_BOX (hbox), button, FALSE, FALSE, 0);
       button = gtk_button_new_with_mnemonic ("_Cancel");
       g_signal_connect (button,"clicked",G_CALLBACK (button_cancel_clicked),buffer);
-      gtk_box_pack_end (GTK_BOX (hbox), button, FALSE, FALSE, 0);
-      gtk_box_pack_start (GTK_BOX (vbox), hbox, FALSE, FALSE, 0);
+      nsp_box_pack_end (GTK_BOX (hbox), button, FALSE, FALSE, 0);
+      nsp_box_pack_start (GTK_BOX (vbox), hbox, FALSE, FALSE, 0);
     }
 
   /* setup view */
@@ -2048,7 +2124,7 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
   /* update the name */
   view_set_title (GTK_TEXT_VIEW (view),FALSE);
 
-  gtk_widget_show_all (vbox);
+  nsp_widget_show_all (vbox);
 
   return window;
 }
@@ -2068,18 +2144,22 @@ create_main_window (GtkSourceBuffer *buffer,int flag,const char *comment,int clo
   g_action_map_add_action_entries (G_ACTION_MAP (buffer_actions), buffer_action_entries,
 				   G_N_ELEMENTS (buffer_action_entries), buffer);
   gtk_widget_insert_action_group (window, "buf", G_ACTION_GROUP (buffer_actions));
-  edit_add_accels (g_object_get_data (G_OBJECT (window), "accel_group"),
-		   G_ACTION_GROUP (buffer_actions), "buf");
+  edit_add_accels (window, G_ACTION_GROUP (buffer_actions), "buf");
   g_object_unref (buffer_actions);
 
   /* menu bar at the top of the window */
   model = edit_menubar_model (flag);
-  menubar = gtk_menu_bar_new_from_model (model);
-  g_object_unref (model);
   vbox = g_object_get_data (G_OBJECT (window), "vbox");
-  gtk_box_pack_start (GTK_BOX (vbox), menubar, FALSE, FALSE, 0);
+#if GTK_CHECK_VERSION(4,0,0)
+  menubar = gtk_popover_menu_bar_new_from_model (model);
+  gtk_box_prepend (GTK_BOX (vbox), menubar);
+#else
+  menubar = gtk_menu_bar_new_from_model (model);
+  nsp_box_pack_start (GTK_BOX (vbox), menubar, FALSE, FALSE, 0);
   gtk_box_reorder_child (GTK_BOX (vbox), menubar, 0);
-  gtk_widget_show_all (menubar);
+#endif
+  g_object_unref (model);
+  nsp_widget_show_all (menubar);
 
   /* preselect menu check items: this also sets up the view */
   view_group = G_ACTION_GROUP (g_object_get_data (G_OBJECT (window), "view_actions"));
@@ -2171,7 +2251,7 @@ NspSMatrix *nsp_edit_smatrix(const char *title,const char *comment, NspSMatrix *
 int nsp_sourceview_cleanup(void)
 {
   /* cleanup
-  g_list_foreach (windows, (GFunc) gtk_widget_destroy, NULL);
+  g_list_foreach (windows, (GFunc) nsp_widget_destroy, NULL);
   g_list_free (windows);
   g_object_unref (buffer);
   g_free (style_scheme_id);
@@ -2255,7 +2335,7 @@ static GtkSourceLanguage *nsp_gtksource_language (void)
       nsp_path_expand("NSP/config/language-specs",nsp_lang,FSIZE);
       lang_dirs[0]= nsp_lang;
       lm = gtk_source_language_manager_new ();
-      gtk_source_language_manager_set_search_path (lm, lang_dirs);
+      gtk_source_language_manager_set_search_path (lm, (void *) lang_dirs);
     }
   nsp = gtk_source_language_manager_get_language(lm,"nsp");
   return nsp;

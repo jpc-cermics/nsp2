@@ -169,6 +169,21 @@ void nsp_file_chooser_set_filename(GtkFileChooser *chooser, const char *filename
   g_object_unref (file);
 }
 
+char *nsp_file_chooser_get_current_folder(GtkFileChooser *chooser)
+{
+  char *name;
+  GFile *file = gtk_file_chooser_get_current_folder (chooser);
+  if ( file == NULL ) return NULL;
+  name = g_file_get_path (file);
+  g_object_unref (file);
+  return name;
+}
+
+GtkWidget *nsp_widget_get_toplevel(GtkWidget *widget)
+{
+  return GTK_WIDGET (gtk_widget_get_root (widget));
+}
+
 void nsp_gtk_lib_init(int *argc, char ***argv)
 {
   gtk_init ();
@@ -252,6 +267,16 @@ void nsp_file_chooser_set_current_folder(GtkFileChooser *chooser, const char *di
 void nsp_file_chooser_set_filename(GtkFileChooser *chooser, const char *filename)
 {
   gtk_file_chooser_set_filename (chooser, filename);
+}
+
+char *nsp_file_chooser_get_current_folder(GtkFileChooser *chooser)
+{
+  return gtk_file_chooser_get_current_folder (chooser);
+}
+
+GtkWidget *nsp_widget_get_toplevel(GtkWidget *widget)
+{
+  return gtk_widget_get_toplevel (widget);
 }
 
 void nsp_gtk_lib_init(int *argc, char ***argv)

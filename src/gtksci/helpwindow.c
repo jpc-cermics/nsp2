@@ -33,7 +33,11 @@
 #include <gtk/gtk.h>
 #include <nsp/gtkcompat.h>
 #include <gdk/gdkkeysyms.h>
+#if GTK_CHECK_VERSION(4,0,0)
+#include <webkit/webkit.h>
+#else
 #include <webkit2/webkit2.h>
+#endif
 
 #include <nsp/nsp.h>
 #include <nsp/sciio.h>
@@ -128,7 +132,7 @@ static void help_zoom_out_cb (GtkWidget *w, nsp_help_window *hw) { help_zoom (hw
 static void help_search (nsp_help_window *hw, gboolean backward)
 {
   WebKitFindController *fc = webkit_web_view_get_find_controller (hw->view);
-  const gchar *text = gtk_entry_get_text (GTK_ENTRY (hw->search));
+  const gchar *text = nsp_entry_get_text (hw->search);
   if ( text == NULL || *text == '\0' )
     {
       webkit_find_controller_search_finish (fc);
@@ -154,19 +158,23 @@ static void help_search_previous_cb (GtkSearchEntry *entry, nsp_help_window *hw)
 
 static void help_search_stop_cb (GtkSearchEntry *entry, nsp_help_window *hw)
 {
-  gtk_entry_set_text (GTK_ENTRY (hw->search), "");
+  nsp_entry_set_text (hw->search, "");
   webkit_find_controller_search_finish (webkit_web_view_get_find_controller (hw->view));
   gtk_widget_grab_focus (GTK_WIDGET (hw->view));
 }
 
 /* keyboard shortcuts */
 
-static gboolean help_key_press_cb (GtkWidget *widget, GdkEventKey *event, nsp_help_window *hw)
+static gboolean help_key (guint keyval, GdkModifierType state, nsp_help_window *hw)
 {
-  guint mods = event->state & gtk_accelerator_get_default_mod_mask ();
+  guint mods = state & gtk_accelerator_get_default_mod_mask ();
+#if GTK_CHECK_VERSION(4,0,0)
+  if ( mods == GDK_ALT_MASK )
+#else
   if ( mods == GDK_MOD1_MASK )
+#endif
     {
-      switch (event->keyval)
+      switch (keyval)
 	{
 	case GDK_KEY_Left: webkit_web_view_go_back (hw->view); return TRUE;
 	case GDK_KEY_Right: webkit_web_view_go_forward (hw->view); return TRUE;
@@ -175,12 +183,12 @@ static gboolean help_key_press_cb (GtkWidget *widget, GdkEventKey *event, nsp_he
     }
   if ( mods == GDK_CONTROL_MASK || mods == (GDK_CONTROL_MASK|GDK_SHIFT_MASK) )
     {
-      switch (event->keyval)
+      switch (keyval)
 	{
 	case GDK_KEY_f: case GDK_KEY_F:
 	  gtk_widget_grab_focus (hw->search); return TRUE;
 	case GDK_KEY_w: case GDK_KEY_W:
-	  gtk_widget_destroy (hw->window); return TRUE;
+	  nsp_widget_destroy (hw->window); return TRUE;
 	case GDK_KEY_plus: case GDK_KEY_equal: case GDK_KEY_KP_Add:
 	  help_zoom (hw, 1.2); return TRUE;
 	case GDK_KEY_minus: case GDK_KEY_KP_Subtract:
@@ -192,6 +200,19 @@ static gboolean help_key_press_cb (GtkWidget *widget, GdkEventKey *event, nsp_he
   return FALSE;
 }
 
+#if GTK_CHECK_VERSION(4,0,0)
+static gboolean help_key_press_cb (GtkEventControllerKey *controller, guint keyval, guint keycode,
+				   GdkModifierType state, nsp_help_window *hw)
+{
+  return help_key (keyval, state, hw);
+}
+#else
+static gboolean help_key_press_cb (GtkWidget *widget, GdkEventKey *event, nsp_help_window *hw)
+{
+  return help_key (event->keyval, event->state, hw);
+}
+#endif
+
 static void help_destroy_cb (GtkWidget *widget, nsp_help_window *hw)
 {
   g_free (hw->home);
@@ -202,11 +223,24 @@ static void help_destroy_cb (GtkWidget *widget, nsp_help_window *hw)
 static GtkWidget *help_button (const gchar *icon, const gchar *tooltip, GCallback cb,
 			       nsp_help_window *hw)
 {
+#if GTK_CHECK_VERSION(4,0,0)
+  GtkWidget *button = gtk_button_new_from_icon_name (icon);
+#else
   GtkWidget *button = gtk_button_new_from_icon_name (icon, GTK_ICON_SIZE_BUTTON);
+#endif
   gtk_widget_set_tooltip_text (button, tooltip);
   gtk_widget_set_focus_on_click (button, FALSE);
   g_signal_connect (button, "clicked", cb, hw);
   return button;
+}
+
+static void help_box_linked (GtkWidget *box)
+{
+#if GTK_CHECK_VERSION(4,0,0)
+  gtk_widget_add_css_class (box, "linked");
+#else
+  gtk_style_context_add_class (gtk_widget_get_style_context (box), GTK_STYLE_CLASS_LINKED);
+#endif
 }
 
 static nsp_help_window *help_window_new (const gchar *home)
@@ -223,37 +257,37 @@ static nsp_help_window *help_window_new (const gchar *home)
 
   /* tool bar */
   bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-  gtk_container_set_border_width (GTK_CONTAINER (bar), 4);
+  nsp_container_set_border_width (bar, 4);
   nav = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_style_context_add_class (gtk_widget_get_style_context (nav), GTK_STYLE_CLASS_LINKED);
+  help_box_linked (nav);
   hw->back = help_button ("go-previous-symbolic", "Back (Alt+Left)", G_CALLBACK (help_back_cb), hw);
   hw->forward = help_button ("go-next-symbolic", "Forward (Alt+Right)", G_CALLBACK (help_forward_cb), hw);
-  gtk_box_pack_start (GTK_BOX (nav), hw->back, FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (nav), hw->forward, FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (bar), nav, FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (bar),
+  nsp_box_pack_start (GTK_BOX (nav), hw->back, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (nav), hw->forward, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (bar), nav, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (bar),
 		      help_button ("go-home-symbolic", "Manual contents (Alt+Home)",
 				   G_CALLBACK (help_home_cb), hw), FALSE, FALSE, 0);
   hw->search = gtk_search_entry_new ();
-  gtk_entry_set_placeholder_text (GTK_ENTRY (hw->search), "Find in page (Ctrl+F)");
-  gtk_box_pack_start (GTK_BOX (bar), hw->search, TRUE, TRUE, 0);
+  g_object_set (hw->search, "placeholder-text", "Find in page (Ctrl+F)", NULL);
+  nsp_box_pack_start (GTK_BOX (bar), hw->search, TRUE, TRUE, 0);
   nav = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_style_context_add_class (gtk_widget_get_style_context (nav), GTK_STYLE_CLASS_LINKED);
-  gtk_box_pack_start (GTK_BOX (nav),
+  help_box_linked (nav);
+  nsp_box_pack_start (GTK_BOX (nav),
 		      help_button ("zoom-out-symbolic", "Zoom out (Ctrl+-)",
 				   G_CALLBACK (help_zoom_out_cb), hw), FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (nav),
+  nsp_box_pack_start (GTK_BOX (nav),
 		      help_button ("zoom-in-symbolic", "Zoom in (Ctrl++)",
 				   G_CALLBACK (help_zoom_in_cb), hw), FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (bar), nav, FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (bar),
+  nsp_box_pack_start (GTK_BOX (bar), nav, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (bar),
 		      help_button ("web-browser-symbolic", "Open this page in the system browser",
 				   G_CALLBACK (help_system_cb), hw), FALSE, FALSE, 0);
 
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_box_pack_start (GTK_BOX (vbox), bar, FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (vbox), GTK_WIDGET (hw->view), TRUE, TRUE, 0);
-  gtk_container_add (GTK_CONTAINER (hw->window), vbox);
+  nsp_box_pack_start (GTK_BOX (vbox), bar, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (vbox), GTK_WIDGET (hw->view), TRUE, TRUE, 0);
+  nsp_container_add (hw->window, vbox);
 
   g_signal_connect (hw->view, "load-changed", G_CALLBACK (help_load_changed), hw);
   g_signal_connect (hw->view, "notify::title", G_CALLBACK (help_title_changed), hw);
@@ -263,11 +297,20 @@ static nsp_help_window *help_window_new (const gchar *home)
   g_signal_connect (hw->search, "next-match", G_CALLBACK (help_search_next_cb), hw);
   g_signal_connect (hw->search, "previous-match", G_CALLBACK (help_search_previous_cb), hw);
   g_signal_connect (hw->search, "stop-search", G_CALLBACK (help_search_stop_cb), hw);
+#if GTK_CHECK_VERSION(4,0,0)
+  {
+    GtkEventController *keys = gtk_event_controller_key_new ();
+    gtk_event_controller_set_propagation_phase (keys, GTK_PHASE_CAPTURE);
+    g_signal_connect (keys, "key-pressed", G_CALLBACK (help_key_press_cb), hw);
+    gtk_widget_add_controller (hw->window, keys);
+  }
+#else
   g_signal_connect (hw->window, "key-press-event", G_CALLBACK (help_key_press_cb), hw);
+#endif
   g_signal_connect (hw->window, "destroy", G_CALLBACK (help_destroy_cb), hw);
 
   help_update_navigation (hw);
-  gtk_widget_show_all (hw->window);
+  nsp_widget_show_all (hw->window);
   gtk_widget_grab_focus (GTK_WIDGET (hw->view));
   return hw;
 }

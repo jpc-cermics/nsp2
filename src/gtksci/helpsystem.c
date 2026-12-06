@@ -90,7 +90,17 @@ int nsp_help_system_browser (const gchar *help_file)
   if ( help_file == NULL || help_file[0] == '\0') return 0;
   if ((uri = nsp_help_file_to_uri(help_file)) == NULL) return 1;
 
+#if GTK_CHECK_VERSION(4,0,0)
+  {
+    /* asynchronous: errors are not reported */
+    GtkUriLauncher *launcher = gtk_uri_launcher_new (uri);
+    gtk_uri_launcher_launch (launcher, NULL, NULL, NULL, NULL);
+    g_object_unref (launcher);
+    ok = TRUE;
+  }
+#else
   ok = gtk_show_uri_on_window(NULL, uri, GDK_CURRENT_TIME, &error);
+#endif
   if ( ! ok )
     {
       Sciprintf("Error: cannot open help page %s in the system browser: %s\n",

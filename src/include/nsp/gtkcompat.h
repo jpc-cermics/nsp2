@@ -38,6 +38,9 @@ extern GtkWidget *nsp_image_new_from_icon_name(const char *name, int pixels);
 extern char *nsp_file_chooser_get_filename(GtkFileChooser *chooser);
 extern void nsp_file_chooser_set_current_folder(GtkFileChooser *chooser, const char *dir);
 extern void nsp_file_chooser_set_filename(GtkFileChooser *chooser, const char *filename);
+extern char *nsp_file_chooser_get_current_folder(GtkFileChooser *chooser);
+/* gtk_widget_get_toplevel (gtk4: the root widget) */
+extern GtkWidget *nsp_widget_get_toplevel(GtkWidget *widget);
 /* gtk_init(&argc,&argv) (gtk4: gtk_init()) */
 extern void nsp_gtk_lib_init(int *argc, char ***argv);
 /* gtk_window_new(GTK_WINDOW_TOPLEVEL) */
