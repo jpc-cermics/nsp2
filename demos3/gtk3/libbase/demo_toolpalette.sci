@@ -260,6 +260,8 @@ endfunction
   
 
 function window = demo_toolpalette (do_widget)
+  window = [];
+  if demo_gtk3_only("toolpalette") then return; end
 
   window = gtk_window_new (type=GTK.WINDOW_TOPLEVEL);
   if nargin >= 1 then 

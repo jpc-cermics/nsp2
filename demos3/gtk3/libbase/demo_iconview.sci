@@ -85,23 +85,15 @@ endfunction
   vbox = gtk_box_new (GTK.ORIENTATION_VERTICAL, spacing= 0);
   window.add[vbox];
 
-  tool_bar = gtk_toolbar_new ();
+  tool_bar = demo_toolbar_new ();
   vbox.pack_start[tool_bar, expand=%f,fill= %f, padding= 0];
   
-  up_button = gtk_tool_button_new ();
-  up_button.set_label["_Up"];
-  up_button.set_use_underline[%t];
-  up_button.set_icon_name[ "go-up"];
-  up_button.set_is_important[%t];
+  up_button = demo_tool_button("go-up","_Up",%t);
   up_button.set_sensitive[%f];
-  tool_bar.insert[ up_button,-1];
+  demo_toolbar_insert(tool_bar, up_button);
   
-  home_button = gtk_tool_button_new ();
-  home_button.set_label[ "_Home"];
-  home_button.set_use_underline[%t];
-  home_button.set_icon_name[ "go-home"];
-  home_button.set_is_important[%t];
-  tool_bar.insert[ home_button,-1];
+  home_button = demo_tool_button("go-home","_Home",%t);
+  demo_toolbar_insert(tool_bar, home_button);
 
   sw = gtk_scrolled_window_new ();
   sw.set_shadow_type[GTK.SHADOW_ETCHED_IN];

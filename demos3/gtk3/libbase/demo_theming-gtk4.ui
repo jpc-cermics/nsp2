@@ -2,7 +2,6 @@
 <interface>
   <requires lib="gtk" version="4.0"/>
   <object class="GtkGrid" id="grid">
-    <property name="visible">0</property>
     <property name="row-spacing">10</property>
     <property name="orientation">vertical</property>
     <child>
@@ -66,29 +65,17 @@
           </object>
         </child>
         <child>
-          <object class="GtkToolItem">
-            <property name="use_action_appearance">0</property>
-            <property name="visible">1</property>
-            <child>
-              <object class="GtkEntry" id="entry1">
+          <object class="GtkEntry" id="entry1">
                 <property name="focusable">1</property>
                 <property name="invisible_char">•</property>
                 <property name="placeholder-text" translatable="1">Search...</property>
                 <property name="secondary-icon-name">edit-find-symbolic</property>
               </object>
-            </child>
-          </object>
         </child>
         <child>
-          <object class="GtkToolItem">
-            <property name="use_action_appearance">0</property>
-            <property name="visible">1</property>
-            <child>
-              <object class="GtkSwitch" id="switch1">
+          <object class="GtkSwitch" id="switch1">
                 <property name="focusable">1</property>
               </object>
-            </child>
-          </object>
         </child>
       </object>
     </child>
@@ -102,28 +89,22 @@
         <child>
           <object class="GtkButton">
             <property name="label" translatable="1">Hi, I am a button</property>
-            <property name="use_action_appearance">0</property>
             <property name="focusable">1</property>
             <property name="receives_default">1</property>
-            <property name="use_action_appearance">0</property>
           </object>
         </child>
         <child>
           <object class="GtkButton">
             <property name="label" translatable="1">And I&apos;m another button</property>
-            <property name="use_action_appearance">0</property>
             <property name="focusable">1</property>
             <property name="receives_default">1</property>
-            <property name="use_action_appearance">0</property>
           </object>
         </child>
         <child>
           <object class="GtkButton">
             <property name="label" translatable="1">This is a button party!</property>
-            <property name="use_action_appearance">0</property>
             <property name="focusable">1</property>
             <property name="receives_default">1</property>
-            <property name="use_action_appearance">0</property>
           </object>
         </child>
       </object>
@@ -132,14 +113,11 @@
       <object class="GtkBox">
         <property name="css-classes">toolbar</property>
         <property name="hexpand">1</property>
-        <property name="icon_size">1</property>
         <style>
           <class name="inline-toolbar"/>
         </style>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Normal</property>
             <property name="use_underline">1</property>
             <property name="icon_name">list-add-symbolic</property>
@@ -147,8 +125,6 @@
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Normal</property>
             <property name="use_underline">1</property>
             <property name="icon_name">list-add-symbolic</property>
@@ -156,8 +132,6 @@
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Active</property>
             <property name="use_underline">1</property>
             <property name="icon_name">list-remove-symbolic</property>
@@ -166,8 +140,6 @@
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Active</property>
             <property name="use_underline">1</property>
             <property name="icon_name">list-remove-symbolic</property>
@@ -176,9 +148,7 @@
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
             <property name="sensitive">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Insensitive</property>
             <property name="use_underline">1</property>
             <property name="icon_name">edit-find-symbolic</property>
@@ -186,9 +156,7 @@
         </child>
         <child>
           <object class="GtkToggleButton">
-            <property name="use_action_appearance">0</property>
             <property name="sensitive">0</property>
-            <property name="use_action_appearance">0</property>
             <property name="label" translatable="1">Insensitive Active</property>
             <property name="use_underline">1</property>
             <property name="icon_name">go-up-symbolic</property>

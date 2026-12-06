@@ -50,20 +50,11 @@ function window=demo_css_shadows (do_widget)
 
   function toolbar=create_toolbar (void)
 
-    toolbar = gtk_toolbar_new ();
+    toolbar = demo_toolbar_new ();
     toolbar.set_valign[GTK.ALIGN_CENTER];
-    
-    item = gtk_tool_button_new ();
-    item.set_icon_name [ "go-next"];
-    toolbar.insert[ item, -1];
-
-    item = gtk_tool_button_new ();
-    item.set_icon_name [ "go-previous"];
-    toolbar.insert[ item, -1];
-    
-    item = gtk_tool_button_new ();//NULL, "Hello World");
-    item.set_is_important[%t];
-    toolbar.insert[ item, -1];
+    demo_toolbar_insert(toolbar, demo_tool_button("go-next",""));
+    demo_toolbar_insert(toolbar, demo_tool_button("go-previous",""));
+    demo_toolbar_insert(toolbar, demo_tool_button("","Hello World",%t));
   endfunction 
 
 

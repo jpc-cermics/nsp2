@@ -1,6 +1,7 @@
 // Toolbar
 
 function demo_toolbar()
+  if demo_gtk3_only("toolbar") then return; end
 
   function [treeview,list_store]=create_items_list()
 

@@ -3582,7 +3582,7 @@ _wrap_gtk_message_dialog_new(Stack stack,int rhs,int opt,int lhs)
   if (GetArgs(stack,rhs,opt,T,&opts,&nsp_type_gtkwindow, &nsp_parent, &nsp_flags, &nsp_type, &nsp_buttons, &message_format,&markup)== FAIL)
     return RET_BUG;
   if ( nsp_parent != NULL) parent = GTK_WINDOW(nsp_parent->obj);
-  if (nspg_flags_get_value(GTK_TYPE_DIALOG_FLAGS, nsp_flags, &flags))
+  if (nsp_flags != NULL && nspg_flags_get_value(GTK_TYPE_DIALOG_FLAGS, nsp_flags, &flags))
     return RET_BUG;
   if (nspg_enum_get_value(GTK_TYPE_MESSAGE_TYPE, nsp_type,&type))
     return RET_BUG;
@@ -3606,6 +3606,7 @@ _wrap_gtk_message_dialog_new(Stack stack,int rhs,int opt,int lhs)
         return RET_BUG;
       }
     }
+  nsp_type_gtkmessagedialog = new_type_gtkmessagedialog(T_BASE);
   if ((nsp_ret = (NspObject *) gobject_create(NVOID, gobj,(NspTypeBase *) nsp_type_gtkmessagedialog))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
