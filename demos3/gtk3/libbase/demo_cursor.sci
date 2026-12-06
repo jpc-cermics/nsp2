@@ -56,7 +56,7 @@ function demo_cursor()
 	     "target","tcross","top_left_arrow","top_left_corner","top_right_corner",...
 	     "top_side","top_tee","trek","ul_angle","umbrella","ur_angle","watch","xterm"];
       name = names(c/2+1);
-      widget.set_cursor[gdk_cursor_new_from_name(name, gdk_cursor_new_from_name("default"))];
+      widget.set_cursor[gdk_cursor_new_from_name(name, fallback=gdk_cursor_new_from_name("default"))];
       cur_name.set_text[name];
     else
       cursor = gdk_cursor_new_for_display(spinner.get_display[],c);
