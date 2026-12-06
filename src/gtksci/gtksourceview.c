@@ -2003,8 +2003,13 @@ create_view_window (GtkSourceBuffer *buffer, GtkSourceView *from, const char *co
   /* view */
   view = gtk_source_view_new_with_buffer (buffer);
 
+  /* gtk4: the color of a widget not yet in a window is not the theme one */
   if (style_scheme == NULL)
+#if GTK_CHECK_VERSION(4,0,0)
+    style_scheme = edit_default_style_scheme (window);
+#else
     style_scheme = edit_default_style_scheme (view);
+#endif
   if (style_scheme)
     gtk_source_buffer_set_style_scheme (buffer, style_scheme);
 

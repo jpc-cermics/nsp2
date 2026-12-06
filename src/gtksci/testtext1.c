@@ -1963,11 +1963,148 @@ static void nsptv_stdout_drain(View *view) {}
 
 #if GTK_CHECK_VERSION(4,0,0)
 /* gtk4 has no widget paths and no way to read a background color from
- * the style: the theme colors of the text view are used.
+ * the style, and gtk4 themes (e.g. Yaru) do not style terminal-window:
+ * the rule is read in the gtk3 css of the theme with the same name
+ * (gtk-3.0/gtk.css or gtk-dark.css, @import of files or of resources
+ * of the theme gtk.gresource are followed).
  */
+
+static gchar *nsptv_theme_css_read(const gchar *dir, GResource *res, const gchar *url, int depth);
+
+/* appends the contents of @css to @str, imported files being expanded */
+
+static void nsptv_theme_css_expand(GString *str, const gchar *dir, GResource *res,
+				   const gchar *css, int depth)
+{
+  const gchar *p = css, *imp;
+  while ( (imp = strstr(p,"@import")) != NULL )
+    {
+      const gchar *start = strchr(imp,'"'), *end = NULL, *semi = strchr(imp,';');
+      g_string_append_len(str,p,imp - p);
+      if ( start != NULL ) end = strchr(start+1,'"');
+      if ( end != NULL && semi != NULL && end < semi && depth < 4 )
+	{
+	  gchar *url = g_strndup(start+1,end - start - 1);
+	  gchar *sub = nsptv_theme_css_read(dir,res,url,depth+1);
+	  if ( sub != NULL ) g_string_append(str,sub);
+	  g_free(sub);
+	  g_free(url);
+	}
+      if ( semi == NULL ) return;
+      p = semi + 1;
+    }
+  g_string_append(str,p);
+}
+
+static gchar *nsptv_theme_css_read(const gchar *dir, GResource *res, const gchar *url, int depth)
+{
+  gchar *contents = NULL;
+  GString *str;
+  if ( g_str_has_prefix(url,"resource://") )
+    {
+      GBytes *bytes;
+      if ( res == NULL ) return NULL;
+      bytes = g_resource_lookup_data(res,url + strlen("resource://"),0,NULL);
+      if ( bytes == NULL ) return NULL;
+      contents = g_strndup(g_bytes_get_data(bytes,NULL),g_bytes_get_size(bytes));
+      g_bytes_unref(bytes);
+    }
+  else
+    {
+      gchar *file = g_path_is_absolute(url) ? g_strdup(url) : g_build_filename(dir,url,NULL);
+      g_file_get_contents(file,&contents,NULL,NULL);
+      g_free(file);
+    }
+  if ( contents == NULL ) return NULL;
+  str = g_string_new(NULL);
+  nsptv_theme_css_expand(str,dir,res,contents,depth);
+  g_free(contents);
+  return g_string_free(str,FALSE);
+}
+
+/* gtk3 css of theme @name (NULL when not found) */
+
+static gchar *nsptv_theme_gtk3_css(const gchar *name, gboolean dark)
+{
+  const gchar * const *sys = g_get_system_data_dirs();
+  GPtrArray *dirs = g_ptr_array_new_with_free_func(g_free);
+  gchar *css = NULL;
+  guint i;
+  g_ptr_array_add(dirs,g_build_filename(g_get_user_data_dir(),"themes",name,"gtk-3.0",NULL));
+  g_ptr_array_add(dirs,g_build_filename(g_get_home_dir(),".themes",name,"gtk-3.0",NULL));
+  for ( ; *sys != NULL ; sys++)
+    g_ptr_array_add(dirs,g_build_filename(*sys,"themes",name,"gtk-3.0",NULL));
+  for ( i = 0 ; i < dirs->len && css == NULL ; i++)
+    {
+      const gchar *dir = g_ptr_array_index(dirs,i);
+      gchar *gres = g_build_filename(dir,"gtk.gresource",NULL);
+      GResource *res = g_resource_load(gres,NULL);
+      if ( dark ) css = nsptv_theme_css_read(dir,res,"gtk-dark.css",0);
+      if ( css == NULL ) css = nsptv_theme_css_read(dir,res,"gtk.css",0);
+      if ( res != NULL ) g_resource_unref(res);
+      g_free(gres);
+    }
+  g_ptr_array_free(dirs,TRUE);
+  return css;
+}
+
+/* colors of the first rule with selector @selector in @css */
+
+static int nsptv_css_rule_colors(const gchar *css, const gchar *selector, GdkRGBA *fg, GdkRGBA *bg)
+{
+  const gchar *p = css, *rule;
+  while ( (rule = strstr(p,selector)) != NULL )
+    {
+      const gchar *q = rule + strlen(selector), *open, *close;
+      while ( *q == ' ' || *q == '\n' || *q == '\t') q++;
+      p = q;
+      if ( *q != '{' ) continue;
+      open = q;
+      if ( (close = strchr(open,'}')) != NULL )
+	{
+	  gchar *body = g_strndup(open+1,close - open - 1), **props = g_strsplit(body,";",-1), **pr;
+	  int has_fg = FALSE, has_bg = FALSE;
+	  for ( pr = props ; *pr != NULL ; pr++)
+	    {
+	      gchar **kv = g_strsplit(*pr,":",2);
+	      if ( kv[0] != NULL && kv[1] != NULL )
+		{
+		  g_strstrip(kv[0]); g_strstrip(kv[1]);
+		  if ( strcmp(kv[0],"background-color") == 0 ) has_bg = gdk_rgba_parse(bg,kv[1]);
+		  else if ( strcmp(kv[0],"color") == 0 ) has_fg = gdk_rgba_parse(fg,kv[1]);
+		}
+	      g_strfreev(kv);
+	    }
+	  g_strfreev(props);
+	  g_free(body);
+	  return has_fg && has_bg && bg->alpha != 0.0;
+	}
+      return FALSE;
+    }
+  return FALSE;
+}
+
 int nsp_terminal_theme_colors(GdkRGBA *fg, GdkRGBA *bg)
 {
-  return FALSE;
+  static int done = FALSE, ok = FALSE;
+  static GdkRGBA sfg, sbg;
+  if ( ! done )
+    {
+      gchar *name = NULL, *css;
+      gboolean dark = FALSE;
+      done = TRUE;
+      g_object_get(gtk_settings_get_default(),"gtk-theme-name",&name,
+		   "gtk-application-prefer-dark-theme",&dark,NULL);
+      if ( name != NULL && (css = nsptv_theme_gtk3_css(name,dark)) != NULL )
+	{
+	  ok = nsptv_css_rule_colors(css,"terminal-window .terminal-screen",&sfg,&sbg);
+	  sbg.alpha = 1.0;
+	  g_free(css);
+	}
+      g_free(name);
+    }
+  if ( ok ) { *fg = sfg; *bg = sbg; }
+  return ok;
 }
 #else
 int nsp_terminal_theme_colors(GdkRGBA *fg, GdkRGBA *bg)
