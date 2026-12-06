@@ -410,3 +410,29 @@ static void _wrap_ensure_connection_condition(NspGIOStream *self,Stack stack,int
   g_main_loop_run (loop);
 }
 
+%%
+override g_list_model_get_object
+/* the item is returned as a nsp GObject with the item type of the model
+ * when its own type is not known by nsp (e.g. GLocalFile for GFile) */
+static int _wrap_g_list_model_get_object(NspGListModel *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {s_int, t_end};
+  int position;
+  GObject *ret;
+  NspObject *nsp_ret;
+  NspTypeBase *type;
+  if ( GetArgs(stack,rhs,opt,T,&position) == FAIL) return RET_BUG;
+  ret =g_list_model_get_object(G_LIST_MODEL(self->obj),position);
+  if (ret == NULL )
+    {
+      Scierror("Error: no item at position %d\n", position);
+      return RET_BUG;
+    }
+  type = nsp_type_from_gtype(g_list_model_get_item_type(G_LIST_MODEL(self->obj)));
+  nsp_ret = (type != NULL) ? (NspObject *) nspgobject_new_with_possible_type(NVOID,ret,type)
+    : (NspObject *) nspgobject_new(NVOID,ret);
+  g_object_unref(ret);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}

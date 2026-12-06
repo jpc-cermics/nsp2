@@ -10714,17 +10714,33 @@ static int _wrap_g_list_model_get_n_items(NspGListModel *self,Stack stack,int rh
   return 1;
 }
 
+#line 415 "codegen-3.0/gio.override"
+/* the item is returned as a nsp GObject with the item type of the model
+ * when its own type is not known by nsp (e.g. GLocalFile for GFile) */
 static int _wrap_g_list_model_get_object(NspGListModel *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {s_int, t_end};
   int position;
   GObject *ret;
+  NspObject *nsp_ret;
+  NspTypeBase *type;
   if ( GetArgs(stack,rhs,opt,T,&position) == FAIL) return RET_BUG;
-    ret =g_list_model_get_object(G_LIST_MODEL(self->obj),position);
-  if (ret == NULL ) return RET_BUG;
-  MoveObj(stack,1,NSP_OBJECT(ret));
+  ret =g_list_model_get_object(G_LIST_MODEL(self->obj),position);
+  if (ret == NULL )
+    {
+      Scierror("Error: no item at position %d\n", position);
+      return RET_BUG;
+    }
+  type = nsp_type_from_gtype(g_list_model_get_item_type(G_LIST_MODEL(self->obj)));
+  nsp_ret = (type != NULL) ? (NspObject *) nspgobject_new_with_possible_type(NVOID,ret,type)
+    : (NspObject *) nspgobject_new(NVOID,ret);
+  g_object_unref(ret);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
   return 1;
 }
+#line 10743 "gio.c"
+
 
 static int _wrap_g_list_model_items_changed(NspGListModel *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -12245,7 +12261,7 @@ static int _wrap_g_input_stream_read(NspGInputStream *self,Stack stack,int rhs,i
   return 1;
 }
 
-#line 12249 "gio.c"
+#line 12265 "gio.c"
 
 
 static int _wrap_g_input_stream_skip(NspGInputStream *self,Stack stack,int rhs,int opt,int lhs)
@@ -15164,7 +15180,7 @@ int _wrap_g_menu_model_get_item_attribute(Stack stack, int rhs, int opt, int lhs
 }
 #endif
 
-#line 15168 "gio.c"
+#line 15184 "gio.c"
 
 
 #if GLIB_CHECK_VERSION(2,32,0)
@@ -15220,7 +15236,7 @@ int _wrap_g_menu_model_get_item_link(Stack stack, int rhs, int opt, int lhs) /* 
 }
 #endif
 
-#line 15224 "gio.c"
+#line 15240 "gio.c"
 
 
 #if GLIB_CHECK_VERSION(2,32,0)
@@ -17875,7 +17891,7 @@ static int _wrap_g_output_stream_write(NspGOutputStream *self,Stack stack,int rh
   return 1;
 }
 
-#line 17879 "gio.c"
+#line 17895 "gio.c"
 
 
 static int _wrap_g_output_stream_splice(NspGOutputStream *self,Stack stack,int rhs,int opt,int lhs)
@@ -30187,7 +30203,7 @@ int _wrap_g_application_get_default(Stack stack, int rhs, int opt, int lhs) /* g
   return 1;
 }
 
-#line 30191 "gio.c"
+#line 30207 "gio.c"
 
 
 int _wrap_g_cancellable_get_current(Stack stack, int rhs, int opt, int lhs) /* g_cancellable_get_current */
@@ -30849,7 +30865,7 @@ int _wrap_g_resource_from_int(Stack stack, int rhs, int opt, int lhs) /* g_resou
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 30853 "gio.c"
+#line 30869 "gio.c"
 
 
 #line 228 "codegen-3.0/gio.override"
@@ -30877,7 +30893,7 @@ int _wrap_g_resource_new_from_data(Stack stack, int rhs, int opt, int lhs) /* g_
   return 1;
 }
 
-#line 30881 "gio.c"
+#line 30897 "gio.c"
 
 
 #line 205 "codegen-3.0/gio.override"
@@ -30902,7 +30918,7 @@ int _wrap_g_resource_load(Stack stack, int rhs, int opt, int lhs) /* g_resource_
   return 1;
 }
 
-#line 30906 "gio.c"
+#line 30922 "gio.c"
 
 
 int _wrap_g_settings_sync(Stack stack, int rhs, int opt, int lhs) /* g_settings_sync */
@@ -31018,7 +31034,7 @@ int _wrap_g_themed_icon_new_from_names(Stack stack, int rhs, int opt, int lhs) /
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 31022 "gio.c"
+#line 31038 "gio.c"
 
 
 int _wrap_g_vfs_get_default(Stack stack, int rhs, int opt, int lhs) /* g_vfs_get_default */
@@ -31407,4 +31423,4 @@ void nsp_initialize_gio_types(void)
   new_type_gnativevolumemonitor(T_BASE);
 }
 
-#line 31411 "gio.c"
+#line 31427 "gio.c"
