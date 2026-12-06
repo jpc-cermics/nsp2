@@ -3506,6 +3506,18 @@ static int int_xclear_new(Stack stack, int rhs, int opt, int lhs)
   return 0;
 }
 
+/* point in axes coordinates of the pixel (ix,iy) of window win; the window
+ * may have been closed during the wait (button -100), Xgc is then freed.
+ */
+
+static void nsp_click_point_axes(BCG *Xgc,int win,int ix,int iy,double *dp)
+{
+  if ( Xgc != NULL && window_list_search_new(win) == Xgc )
+    nsp_get_point_axes(Xgc,ix,iy,dp);
+  else
+    dp[0] = dp[1] = 0;
+}
+
 /**
  * int_xclick:
  * @stack:
@@ -3596,7 +3608,7 @@ static int int_xclick(Stack stack, int rhs, int opt, int lhs)
 	{
 	  /* NspGraphic *G;  */
 	  BCG *Xgc_win =window_list_search_new(iw);
-	  /* G=*/ nsp_get_point_axes(Xgc_win,ixrep,iyrep,drep+1);
+	  nsp_click_point_axes(Xgc_win,iw,ixrep,iyrep,drep+1);
 	}
     }
   else
@@ -3604,7 +3616,7 @@ static int int_xclick(Stack stack, int rhs, int opt, int lhs)
       /* NspGraphic *G;  */
       int ixrep,iyrep;
       Xgc->graphic_engine->xclick(Xgc,buf,&button,&imask,&ixrep,&iyrep,iflag,motion,release,key,istr);
-      /* G=*/ nsp_get_point_axes(Xgc,ixrep,iyrep,drep+1);
+      nsp_click_point_axes(Xgc,win,ixrep,iyrep,drep+1);
       iw=win;
     }
 
@@ -6174,7 +6186,7 @@ static int int_xgetmouse(Stack stack, int rhs, int opt, int lhs)
   BCG *Xgc;
   NspMatrix *M;
   int clearq=FALSE,motion=TRUE,release=FALSE,key=FALSE, iflag;
-  int button,mask;
+  int button,mask,win;
   int cursor = TRUE;
   double drep[2];
   /* NspGraphic *G;  */
@@ -6195,8 +6207,9 @@ static int int_xgetmouse(Stack stack, int rhs, int opt, int lhs)
   iflag = (clearq == TRUE) ? FALSE : TRUE;
   if ( cursor == TRUE ) iflag = iflag | (1 <<2);
 
+  win = Xgc->CurWindow;
   Xgc->graphic_engine->xgetmouse(Xgc,"xv",&button,&mask,&ix,&iy,iflag,motion,release,key);
-  /* G= */ nsp_get_point_axes(Xgc,ix,iy,drep);
+  nsp_click_point_axes(Xgc,win,ix,iy,drep);
   if ((M = nsp_matrix_create(NVOID,'r',1,3))== NULLMAT) return RET_BUG;
   M->R[0] = drep[0];  M->R[1] =drep[1];  M->R[2] = (double) button;
   NSP_OBJECT(M)->ret_pos=1;
