@@ -35,9 +35,17 @@ function demo_tooltips()
       cairo_paint (cr);
       y=%f
     endfunction
-    window = widget.get_tooltip_window [];
-    window.set_app_paintable[%t];
-    window.connect[ "draw", draw_tooltip];
+    if gtk_get_major_version() >= 4 then
+      // gtk4: a custom widget in the tooltip
+      area = gtk_drawing_area_new();
+      area.set_size_request[50,50];
+      area.connect[ "draw", draw_tooltip];
+      tooltip.set_custom[area];
+    else
+      window = widget.get_tooltip_window [];
+      window.set_app_paintable[%t];
+      window.connect[ "draw", draw_tooltip];
+    end
     y=%t;
   endfunction
 

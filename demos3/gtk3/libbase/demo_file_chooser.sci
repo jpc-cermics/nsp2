@@ -255,7 +255,10 @@ function demo_file_chooser()
 
   //  Shortcuts  
   
-  dialog.add_shortcut_folder_uri["file:///usr/share/pixmaps"];
+  if gtk_get_major_version() < 4 then
+    // gtk4: add_shortcut_folder takes a GFile
+    dialog.add_shortcut_folder_uri["file:///usr/share/pixmaps"];
+  end
   //dialog.add_shortcut_folder[ g_get_user_special_dir (G_USER_DIRECTORY_MUSIC)];
   
   //  Initial filename or folder  

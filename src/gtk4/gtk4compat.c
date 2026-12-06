@@ -402,7 +402,7 @@ typedef enum {
   NSP_EV_NONE, NSP_EV_DRAW, NSP_EV_BUTTON_PRESS, NSP_EV_BUTTON_RELEASE,
   NSP_EV_MOTION, NSP_EV_ENTER, NSP_EV_LEAVE, NSP_EV_KEY_PRESS,
   NSP_EV_KEY_RELEASE, NSP_EV_SCROLL, NSP_EV_CONFIGURE, NSP_EV_WINDOW_CONFIGURE,
-  NSP_EV_MONTH_CHANGED, NSP_EV_DOUBLE_CLICK
+  NSP_EV_MONTH_CHANGED, NSP_EV_DOUBLE_CLICK, NSP_EV_IGNORED, NSP_EV_FORMAT_VALUE
 } nsp_gtk4_ev;
 
 static nsp_gtk4_ev nsp_gtk4_signal_kind(GObject *obj, const char *name)
@@ -428,6 +428,14 @@ static nsp_gtk4_ev nsp_gtk4_signal_kind(GObject *obj, const char *name)
   if ( GTK_IS_DRAWING_AREA(obj) && strcmp(buf, "configure-event") == 0 ) return NSP_EV_CONFIGURE;
   if ( GTK_IS_WINDOW(obj) && strcmp(buf, "configure-event") == 0 ) return NSP_EV_WINDOW_CONFIGURE;
   if ( GTK_IS_CALENDAR(obj) && strcmp(buf, "month-changed") == 0 ) return NSP_EV_MONTH_CHANGED;
+  if ( GTK_IS_SCALE(obj) && strcmp(buf, "format-value") == 0 ) return NSP_EV_FORMAT_VALUE;
+  /* gtk3 signals without gtk4 equivalent: accepted, never emitted */
+  if ( GTK_IS_FILE_CHOOSER(obj) && ( strcmp(buf, "selection-changed") == 0
+				    || strcmp(buf, "update-preview") == 0
+				    || strcmp(buf, "file-activated") == 0
+				    || strcmp(buf, "current-folder-changed") == 0
+				    || strcmp(buf, "confirm-overwrite") == 0))
+    return NSP_EV_IGNORED;
   if ( GTK_IS_CALENDAR(obj) && strcmp(buf, "day-selected-double-click") == 0 ) return NSP_EV_DOUBLE_CLICK;
   for ( i = 0 ; tab[i].name != NULL ; i++)
     if ( strcmp(buf, tab[i].name) == 0 ) return tab[i].kind;
@@ -653,6 +661,28 @@ static void nsp_gtk4_double_click(GtkGestureClick *g, int n_press, double x, dou
   if ( n_press == 2 ) nsp_gtk4_invoke_object(data, G_OBJECT(NSP_CTRL_WIDGET(g)));
 }
 
+/* format-value of a scale: the format function of the scale, the
+ * callback gets (scale, value) and returns a string */
+
+static char *nsp_gtk4_format_value(GtkScale *scale, double value, gpointer data)
+{
+  GValue params[2] = { G_VALUE_INIT, G_VALUE_INIT };
+  GValue ret = G_VALUE_INIT;
+  char *str;
+  g_value_init(&params[0], G_OBJECT_TYPE(scale));
+  g_value_set_object(&params[0], scale);
+  g_value_init(&params[1], G_TYPE_DOUBLE);
+  g_value_set_double(&params[1], value);
+  g_value_init(&ret, G_TYPE_STRING);
+  g_closure_invoke(data, &ret, 2, params, NULL);
+  str = (g_value_get_string(&ret) != NULL) ? g_strdup(g_value_get_string(&ret))
+    : g_strdup_printf("%g", value);
+  g_value_unset(&params[0]);
+  g_value_unset(&params[1]);
+  g_value_unset(&ret);
+  return str;
+}
+
 guint nsp_gtk4_signal_connect(GObject *obj, const char *name, GClosure *closure)
 {
   nsp_gtk4_ev kind = nsp_gtk4_signal_kind(obj, name);
@@ -665,6 +695,7 @@ guint nsp_gtk4_signal_connect(GObject *obj, const char *name, GClosure *closure)
   switch ( kind )
     {
     case NSP_EV_NONE:
+    case NSP_EV_IGNORED:
       g_closure_unref(closure);
       return 0;
     case NSP_EV_DRAW:
@@ -681,6 +712,10 @@ guint nsp_gtk4_signal_connect(GObject *obj, const char *name, GClosure *closure)
 			    closure, nsp_gtk4_closure_notify, 0);
       return g_signal_connect_data(obj, "notify::default-width", G_CALLBACK(nsp_gtk4_window_size),
 				   closure, nsp_gtk4_closure_notify, 0);
+    case NSP_EV_FORMAT_VALUE:
+      gtk_scale_set_format_value_func(GTK_SCALE(obj), nsp_gtk4_format_value,
+				      closure, nsp_gtk4_closure_unref);
+      return 0;
     case NSP_EV_MONTH_CHANGED:
       g_closure_ref(closure);
       g_signal_connect_data(obj, "notify::year", G_CALLBACK(nsp_gtk4_month_changed),
@@ -937,4 +972,15 @@ GtkWidget *nsp_gtk_widget_get_toplevel(GtkWidget *w)
 {
   GtkRoot *root = gtk_widget_get_root(w);
   return (root != NULL) ? GTK_WIDGET(root) : w;
+}
+
+/* gtk3 reparent */
+
+void nsp_gtk_widget_reparent(GtkWidget *w, GtkWidget *new_parent)
+{
+  GtkWidget *parent = gtk_widget_get_parent(w);
+  g_object_ref(w);
+  if ( parent != NULL ) nsp_gtk_container_remove(parent, w);
+  nsp_gtk_container_add(new_parent, w);
+  g_object_unref(w);
 }
