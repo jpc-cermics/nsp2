@@ -2451,6 +2451,30 @@ NspGdkPopupLayout *gdkpopuplayout_copy(NspGdkPopupLayout *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
+static int
+_wrap_gdk_popup_layout_new (Stack stack, int rhs, int opt, int lhs)
+{
+  int_types T[] = {obj,obj,obj, t_end};
+  GdkRectangle anchor_rect = { 0, 0, 0, 0 };
+  NspObject *nsp_anchor_rect, *nsp_rect_anchor = NULL, *nsp_surface_anchor = NULL;
+  GdkGravity rect_anchor, surface_anchor;
+  GObject *ret; NspObject *nsp_ret;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_anchor_rect, &nsp_rect_anchor, &nsp_surface_anchor) == FAIL) return RET_BUG;
+  if (!nsp_gdk_rectangle_from_object(nsp_anchor_rect, &anchor_rect))
+      return RET_BUG;
+  if (nspg_enum_get_value(GDK_TYPE_GRAVITY, nsp_rect_anchor, &rect_anchor)== FAIL)
+      return RET_BUG;
+  if (nspg_enum_get_value(GDK_TYPE_GRAVITY, nsp_surface_anchor, &surface_anchor)== FAIL)
+      return RET_BUG;
+  if ((ret = (GObject *)gdk_popup_layout_new(&anchor_rect,rect_anchor,surface_anchor))== NULL) return RET_BUG;
+
+  nsp_type_gdkpopuplayout = new_type_gdkpopuplayout(T_BASE);
+  nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_POPUP_LAYOUT, ret,TRUE,TRUE,(NspTypeBase *) nsp_type_gdkpopuplayout);
+  if ( nsp_ret == NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
 static int _wrap_gdk_popup_layout_copy(NspGdkPopupLayout *self,Stack stack,int rhs,int opt,int lhs)
 {
   GdkPopupLayout *ret;
@@ -2491,6 +2515,19 @@ static int _wrap_gdk_popup_layout_get_anchor_hints(NspGdkPopupLayout *self,Stack
   return 1;
 }
 
+static int _wrap_gdk_popup_layout_get_anchor_rect(NspGdkPopupLayout *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GdkRectangle *ret;
+  NspObject *nsp_ret;
+  CheckRhs(0,0);
+  ret =gdk_popup_layout_get_anchor_rect(NSP_GBOXED_GET(self, GdkPopupLayout));
+  if (ret == NULL) { nsp_move_boolean(stack,1,FALSE); return 1;}
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE,ret, TRUE, TRUE,NULL))==NULL)
+    return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
 #line 306 "codegen-4.0/gdk.override"
 #line 307 "codegen-4.0/gdk-gen.override"
 static int
@@ -2510,7 +2547,7 @@ _wrap_gdk_popup_layout_get_offset(NspGBoxed *self,Stack stack,int rhs,int opt,in
   return Max(lhs,1);
 }
 
-#line 2514 "gdk.c"
+#line 2551 "gdk.c"
 
 
 static int _wrap_gdk_popup_layout_get_rect_anchor(NspGdkPopupLayout *self,Stack stack,int rhs,int opt,int lhs)
@@ -2551,7 +2588,7 @@ _wrap_gdk_popup_layout_get_shadow_width(NspGBoxed *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 2555 "gdk.c"
+#line 2592 "gdk.c"
 
 
 static int _wrap_gdk_popup_layout_get_surface_anchor(NspGdkPopupLayout *self,Stack stack,int rhs,int opt,int lhs)
@@ -2572,6 +2609,18 @@ static int _wrap_gdk_popup_layout_set_anchor_hints(NspGdkPopupLayout *self,Stack
   if (nspg_flags_get_value(GDK_TYPE_ANCHOR_HINTS, nsp_anchor_hints, &anchor_hints)==FAIL)
       return RET_BUG;
   gdk_popup_layout_set_anchor_hints(NSP_GBOXED_GET(self, GdkPopupLayout),anchor_hints);
+  return 0;
+}
+
+static int _wrap_gdk_popup_layout_set_anchor_rect(NspGdkPopupLayout *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end};
+  GdkRectangle anchor_rect = { 0, 0, 0, 0 };
+  NspObject *nsp_anchor_rect;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_anchor_rect) == FAIL) return RET_BUG;
+  if (!nsp_gdk_rectangle_from_object(nsp_anchor_rect, &anchor_rect))
+      return RET_BUG;
+  gdk_popup_layout_set_anchor_rect(NSP_GBOXED_GET(self, GdkPopupLayout),&anchor_rect);
   return 0;
 }
 
@@ -2621,11 +2670,13 @@ static NspMethods gdkpopuplayout_methods[] = {
   {"copy",(nsp_method *) _wrap_gdk_popup_layout_copy},
   {"equal",(nsp_method *) _wrap_gdk_popup_layout_equal},
   {"get_anchor_hints",(nsp_method *) _wrap_gdk_popup_layout_get_anchor_hints},
+  {"get_anchor_rect",(nsp_method *) _wrap_gdk_popup_layout_get_anchor_rect},
   {"get_offset",(nsp_method *) _wrap_gdk_popup_layout_get_offset},
   {"get_rect_anchor",(nsp_method *) _wrap_gdk_popup_layout_get_rect_anchor},
   {"get_shadow_width",(nsp_method *) _wrap_gdk_popup_layout_get_shadow_width},
   {"get_surface_anchor",(nsp_method *) _wrap_gdk_popup_layout_get_surface_anchor},
   {"set_anchor_hints",(nsp_method *) _wrap_gdk_popup_layout_set_anchor_hints},
+  {"set_anchor_rect",(nsp_method *) _wrap_gdk_popup_layout_set_anchor_rect},
   {"set_offset",(nsp_method *) _wrap_gdk_popup_layout_set_offset},
   {"set_rect_anchor",(nsp_method *) _wrap_gdk_popup_layout_set_rect_anchor},
   {"set_shadow_width",(nsp_method *) _wrap_gdk_popup_layout_set_shadow_width},
@@ -2916,7 +2967,50 @@ static NspMethods *gdkrgba_get_methods(void) { return gdkrgba_methods;};
  * Attributes
  *-------------------------------------------*/
 
-static AttrTab gdkrgba_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
+static NspObject *_wrap_gdk_rgba__get_red(NspObject *self,char *attr)
+{
+  double ret;
+  NspObject *nsp_ret;
+  ret = NSP_GBOXED_GET(self, GdkRGBA)->red;
+  nsp_ret=nsp_create_object_from_double(NVOID,(double) ret);
+  return nsp_ret;
+}
+
+static NspObject *_wrap_gdk_rgba__get_green(NspObject *self,char *attr)
+{
+  double ret;
+  NspObject *nsp_ret;
+  ret = NSP_GBOXED_GET(self, GdkRGBA)->green;
+  nsp_ret=nsp_create_object_from_double(NVOID,(double) ret);
+  return nsp_ret;
+}
+
+static NspObject *_wrap_gdk_rgba__get_blue(NspObject *self,char *attr)
+{
+  double ret;
+  NspObject *nsp_ret;
+  ret = NSP_GBOXED_GET(self, GdkRGBA)->blue;
+  nsp_ret=nsp_create_object_from_double(NVOID,(double) ret);
+  return nsp_ret;
+}
+
+static NspObject *_wrap_gdk_rgba__get_alpha(NspObject *self,char *attr)
+{
+  double ret;
+  NspObject *nsp_ret;
+  ret = NSP_GBOXED_GET(self, GdkRGBA)->alpha;
+  nsp_ret=nsp_create_object_from_double(NVOID,(double) ret);
+  return nsp_ret;
+}
+
+static AttrTab gdkrgba_attrs[] = {
+  { "red", (attr_get_function * )_wrap_gdk_rgba__get_red, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { "green", (attr_get_function * )_wrap_gdk_rgba__get_green, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { "blue", (attr_get_function * )_wrap_gdk_rgba__get_blue, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { "alpha", (attr_get_function * )_wrap_gdk_rgba__get_alpha, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { NULL,NULL,NULL,NULL,NULL },
+};
+
 
 
 /* -----------NspGdkRectangle ----------- */
@@ -3120,6 +3214,20 @@ static int _wrap_gdk_rectangle_contains_point(NspGdkRectangle *self,Stack stack,
   return 1;
 }
 
+static int _wrap_gdk_rectangle_equal(NspGdkRectangle *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end};
+  GdkRectangle rect2 = { 0, 0, 0, 0 };
+  NspObject *nsp_rect2;
+  int ret;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_rect2) == FAIL) return RET_BUG;
+  if (!nsp_gdk_rectangle_from_object(nsp_rect2, &rect2))
+      return RET_BUG;
+  ret =gdk_rectangle_equal(NSP_GBOXED_GET(self, GdkRectangle),&rect2);
+  if ( nsp_move_boolean(stack,1,ret)==FAIL) return RET_BUG;
+  return 1;
+}
+
 #line 252 "codegen-4.0/gdk.override"
 static int
 _wrap_gdk_rectangle_intersect(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
@@ -3144,7 +3252,7 @@ _wrap_gdk_rectangle_intersect(NspGObject *self, Stack stack,int rhs,int opt,int 
   return Max(lhs,1);
 }
 
-#line 3148 "gdk.c"
+#line 3256 "gdk.c"
 
 
 #line 277 "codegen-4.0/gdk.override"
@@ -3161,11 +3269,12 @@ _wrap_gdk_rectangle_union(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
   NthObj(1)->ret_pos = 1;
   return 1;
 }
-#line 3165 "gdk.c"
+#line 3273 "gdk.c"
 
 
 static NspMethods gdkrectangle_methods[] = {
   {"contains_point",(nsp_method *) _wrap_gdk_rectangle_contains_point},
+  {"equal",(nsp_method *) _wrap_gdk_rectangle_equal},
   {"intersect",(nsp_method *) _wrap_gdk_rectangle_intersect},
   {"union",(nsp_method *) _wrap_gdk_rectangle_union},
   { NULL, NULL}
@@ -3176,7 +3285,42 @@ static NspMethods *gdkrectangle_get_methods(void) { return gdkrectangle_methods;
  * Attributes
  *-------------------------------------------*/
 
-static AttrTab gdkrectangle_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
+static NspObject *_wrap_gdk_rectangle__get_x(NspObject *self,char *attr)
+{
+  int ret;
+  ret = NSP_GBOXED_GET(self, GdkRectangle)->x;
+  return nsp_new_double_obj((double) ret);
+}
+
+static NspObject *_wrap_gdk_rectangle__get_y(NspObject *self,char *attr)
+{
+  int ret;
+  ret = NSP_GBOXED_GET(self, GdkRectangle)->y;
+  return nsp_new_double_obj((double) ret);
+}
+
+static NspObject *_wrap_gdk_rectangle__get_width(NspObject *self,char *attr)
+{
+  int ret;
+  ret = NSP_GBOXED_GET(self, GdkRectangle)->width;
+  return nsp_new_double_obj((double) ret);
+}
+
+static NspObject *_wrap_gdk_rectangle__get_height(NspObject *self,char *attr)
+{
+  int ret;
+  ret = NSP_GBOXED_GET(self, GdkRectangle)->height;
+  return nsp_new_double_obj((double) ret);
+}
+
+static AttrTab gdkrectangle_attrs[] = {
+  { "x", (attr_get_function * )_wrap_gdk_rectangle__get_x, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { "y", (attr_get_function * )_wrap_gdk_rectangle__get_y, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { "width", (attr_get_function * )_wrap_gdk_rectangle__get_width, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { "height", (attr_get_function * )_wrap_gdk_rectangle__get_height, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
+  { NULL,NULL,NULL,NULL,NULL },
+};
+
 
 
 /* -----------NspGdkTextureDownloader ----------- */
@@ -3763,7 +3907,7 @@ _wrap_gdk_toplevel_layout_get_fullscreen(NspGBoxed *self,Stack stack,int rhs,int
   return Max(lhs,1);
 }
 
-#line 3767 "gdk.c"
+#line 3911 "gdk.c"
 
 
 static int _wrap_gdk_toplevel_layout_get_fullscreen_monitor(NspGdkToplevelLayout *self,Stack stack,int rhs,int opt,int lhs)
@@ -3797,7 +3941,7 @@ _wrap_gdk_toplevel_layout_get_maximized(NspGBoxed *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 3801 "gdk.c"
+#line 3945 "gdk.c"
 
 
 static int _wrap_gdk_toplevel_layout_get_resizable(NspGdkToplevelLayout *self,Stack stack,int rhs,int opt,int lhs)
@@ -4068,7 +4212,7 @@ _wrap_gdk_toplevel_size_get_bounds(NspGBoxed *self,Stack stack,int rhs,int opt,i
   return Max(lhs,1);
 }
 
-#line 4072 "gdk.c"
+#line 4216 "gdk.c"
 
 
 static int _wrap_gdk_toplevel_size_set_min_size(NspGdkToplevelSize *self,Stack stack,int rhs,int opt,int lhs)
@@ -4797,7 +4941,7 @@ _wrap_gdk_paintable_compute_concrete_size(NspGObject *self,Stack stack,int rhs,i
   return Max(lhs,1);
 }
 
-#line 4801 "gdk.c"
+#line 4945 "gdk.c"
 
 
 static int _wrap_gdk_paintable_get_current_image(NspGdkPaintable *self,Stack stack,int rhs,int opt,int lhs)
@@ -6671,7 +6815,7 @@ _wrap_gdk_clipboard_read_finish(NspGObject *self,Stack stack,int rhs,int opt,int
   return Max(lhs,1);
 }
 
-#line 6675 "gdk.c"
+#line 6819 "gdk.c"
 
 
 static int _wrap_gdk_clipboard_read_text_finish(NspGdkClipboard *self,Stack stack,int rhs,int opt,int lhs)
@@ -8270,7 +8414,7 @@ _wrap_gdk_device_get_surface_at_position(NspGObject *self,Stack stack,int rhs,in
   return Max(lhs,1);
 }
 
-#line 8274 "gdk.c"
+#line 8418 "gdk.c"
 
 
 static int _wrap_gdk_device_get_timestamp(NspGdkDevice *self,Stack stack,int rhs,int opt,int lhs)
@@ -9046,7 +9190,7 @@ _wrap_gdk_display_translate_key(NspGObject *self,Stack stack,int rhs,int opt,int
   return Max(lhs,1);
 }
 
-#line 9050 "gdk.c"
+#line 9194 "gdk.c"
 
 
 static NspMethods gdkdisplay_methods[] = {
@@ -10963,7 +11107,7 @@ _wrap_gdk_drop_read_finish(NspGObject *self,Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 10967 "gdk.c"
+#line 11111 "gdk.c"
 
 
 static int _wrap_gdk_drop_status(NspGdkDrop *self,Stack stack,int rhs,int opt,int lhs)
@@ -11276,7 +11420,7 @@ _wrap_gdk_frame_clock_get_refresh_info(NspGObject *self,Stack stack,int rhs,int 
   return Max(lhs,1);
 }
 
-#line 11280 "gdk.c"
+#line 11424 "gdk.c"
 
 
 static int _wrap_gdk_frame_clock_get_timings(NspGdkFrameClock *self,Stack stack,int rhs,int opt,int lhs)
@@ -11586,7 +11730,7 @@ _wrap_gdk_gl_context_get_required_version(NspGObject *self,Stack stack,int rhs,i
   return Max(lhs,1);
 }
 
-#line 11590 "gdk.c"
+#line 11734 "gdk.c"
 
 
 static int _wrap_gdk_gl_context_get_shared_context(NspGdkGLContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -11641,7 +11785,7 @@ _wrap_gdk_gl_context_get_version(NspGObject *self,Stack stack,int rhs,int opt,in
   return Max(lhs,1);
 }
 
-#line 11645 "gdk.c"
+#line 11789 "gdk.c"
 
 
 static int _wrap_gdk_gl_context_is_legacy(NspGdkGLContext *self,Stack stack,int rhs,int opt,int lhs)
@@ -13301,7 +13445,7 @@ _wrap_gdk_monitor_get_geometry(NspGObject *self,Stack stack,int rhs,int opt,int 
   return Max(lhs,1);
 }
 
-#line 13305 "gdk.c"
+#line 13449 "gdk.c"
 
 
 static int _wrap_gdk_monitor_get_height_mm(NspGdkMonitor *self,Stack stack,int rhs,int opt,int lhs)
@@ -14250,7 +14394,7 @@ _wrap_gdk_surface_get_device_position(NspGObject *self,Stack stack,int rhs,int o
   return Max(lhs,1);
 }
 
-#line 14254 "gdk.c"
+#line 14398 "gdk.c"
 
 
 static int _wrap_gdk_surface_get_display(NspGdkSurface *self,Stack stack,int rhs,int opt,int lhs)
@@ -15280,7 +15424,7 @@ _wrap_gdk_pixbuf_new_from_xpm_data(Stack stack,int rhs,int opt,int lhs)
   return 1;
 }
 
-#line 15284 "gdk.c"
+#line 15428 "gdk.c"
 
 
 static int
@@ -15486,7 +15630,7 @@ _wrap_gdk_pixbuf_get_pixels(NspGObject *self, Stack stack,int rhs,int opt,int lh
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 15490 "gdk.c"
+#line 15634 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_get_width(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -15641,7 +15785,7 @@ static NspSMatrix *writable_formats()
   return S;
 }
 
-#line 15645 "gdk.c"
+#line 15789 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_savev(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -15916,7 +16060,7 @@ _wrap_gdk_pixbuf__get_pixel_array(NspGObject *self, char *attr)
   /* array->strides[0] = gdk_pixbuf_get_rowstride(pixbuf);*/
   return (NspObject *)array;
 }
-#line 15920 "gdk.c"
+#line 16064 "gdk.c"
 static AttrTab gdkpixbuf_attrs[] = {
   { "pixel_array", (attr_get_function * )_wrap_gdk_pixbuf__get_pixel_array, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
   { NULL,NULL,NULL,NULL,NULL },
@@ -17047,6 +17191,25 @@ int _wrap_gdk_cairo_draw_from_gl(Stack stack, int rhs, int opt, int lhs) /* gdk_
   return 0;
 }
 
+int _wrap_gdk_cairo_rectangle(Stack stack, int rhs, int opt, int lhs) /* gdk_cairo_rectangle */
+{
+  int_types T[] = {obj,obj, t_end};
+  cairo_t *cr = NULL;
+  NspObject *nsp_cr = NULL, *nsp_rectangle;
+  GdkRectangle rectangle = { 0, 0, 0, 0 };
+  if ( GetArgs(stack,rhs,opt,T,&nsp_cr, &nsp_rectangle) == FAIL) return RET_BUG;
+  if (nspg_boxed_check(nsp_cr, CAIRO_GOBJECT_TYPE_CONTEXT))
+      cr = nspg_boxed_get(nsp_cr, cairo_t);
+  else {
+      Scierror( "Error: cr should be a cairo_t\n");
+      return RET_BUG;
+  }
+  if (!nsp_gdk_rectangle_from_object(nsp_rectangle, &rectangle))
+      return RET_BUG;
+    gdk_cairo_rectangle(cr,&rectangle);
+  return 0;
+}
+
 int _wrap_gdk_cairo_region(Stack stack, int rhs, int opt, int lhs) /* gdk_cairo_region */
 {
   int_types T[] = {obj,obj, t_end};
@@ -17161,7 +17324,7 @@ _wrap_gdk_keyval_convert_case(Stack stack,int rhs,int opt,int lhs)
     }
   return Max(lhs,1);
 }
-#line 17165 "gdk.c"
+#line 17328 "gdk.c"
 
 
 int _wrap_gdk_keyval_from_name(Stack stack, int rhs, int opt, int lhs) /* gdk_keyval_from_name */
@@ -17307,7 +17470,8 @@ static OpTab gdk_func[]={
   { "gdkcontentformatsbuilder_new", _wrap_gdk_content_formats_builder_new},
  /* gdkfilelist_new gdk_file_list_new_from_array */
   { "gdk_file_list_new_from_list", _wrap_gdk_file_list_new_from_list},
- /* gdkpopuplayout_new gdk_popup_layout_new */
+  { "gdk_popup_layout_new", _wrap_gdk_popup_layout_new},
+  { "gdkpopuplayout_new", _wrap_gdk_popup_layout_new},
   { "gdk_texture_downloader_new", _wrap_gdk_texture_downloader_new},
   { "gdktexturedownloader_new", _wrap_gdk_texture_downloader_new},
   { "gdk_toplevel_layout_new", _wrap_gdk_toplevel_layout_new},
@@ -17374,6 +17538,7 @@ static OpTab gdk_func[]={
   { "gdk_color_state_get_srgb_linear", _wrap_gdk_color_state_get_srgb_linear},
   { "gdk_content_formats_parse", _wrap_gdk_content_formats_parse},
   { "gdk_cairo_draw_from_gl", _wrap_gdk_cairo_draw_from_gl},
+  { "gdk_cairo_rectangle", _wrap_gdk_cairo_rectangle},
   { "gdk_cairo_region", _wrap_gdk_cairo_region},
   { "gdk_cairo_region_create_from_surface", _wrap_gdk_cairo_region_create_from_surface},
   { "gdk_cairo_set_source_rgba", _wrap_gdk_cairo_set_source_rgba},
@@ -17513,4 +17678,4 @@ void nsp_initialize_gdk_types(void)
   new_type_gdkpixbufloader(T_BASE);
 }
 
-#line 17517 "gdk.c"
+#line 17682 "gdk.c"

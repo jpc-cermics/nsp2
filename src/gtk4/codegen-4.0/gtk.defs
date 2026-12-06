@@ -9,6 +9,10 @@
 (register "glib-types.defs")
 (register "gdkpixbuf-types.defs")
 (register "cairo-types.defs")
+(register "gsk-types.defs")
+(register "gsk-enums.defs")
+(register "graphene-types.defs")
+(register "graphene-enums.defs")
 
 (include "gtk-types.defs")
 (include "gtk-enums.defs")

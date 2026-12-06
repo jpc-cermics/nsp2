@@ -1,0 +1,52 @@
+GskBlendNode: not a GObject (fundamental type)
+GskBlurNode: not a GObject (fundamental type)
+GskBorderNode: not a GObject (fundamental type)
+GskBroadwayRenderer: excluded header
+GskCairoNode: not a GObject (fundamental type)
+GskClipNode: not a GObject (fundamental type)
+GskColorMatrixNode: not a GObject (fundamental type)
+GskColorNode: not a GObject (fundamental type)
+GskComponentTransferNode: not a GObject (fundamental type)
+GskCompositeNode: not a GObject (fundamental type)
+GskConicGradientNode: not a GObject (fundamental type)
+GskContainerNode: not a GObject (fundamental type)
+GskCopyNode: not a GObject (fundamental type)
+GskCrossFadeNode: not a GObject (fundamental type)
+GskDebugNode: not a GObject (fundamental type)
+GskFillNode: not a GObject (fundamental type)
+GskGLShaderNode: not a GObject (fundamental type)
+GskInsetShadowNode: not a GObject (fundamental type)
+GskIsolationNode: not a GObject (fundamental type)
+GskLinearGradientNode: not a GObject (fundamental type)
+GskMaskNode: not a GObject (fundamental type)
+GskNglRenderer: no TYPE macro (nspbind derives the cast macro from it)
+GskOpacityNode: not a GObject (fundamental type)
+GskOutsetShadowNode: not a GObject (fundamental type)
+GskPasteNode: not a GObject (fundamental type)
+GskRadialGradientNode: not a GObject (fundamental type)
+GskRenderNode: not a GObject (fundamental type)
+GskRepeatNode: not a GObject (fundamental type)
+GskRepeatingLinearGradientNode: not a GObject (fundamental type)
+GskRepeatingRadialGradientNode: not a GObject (fundamental type)
+GskRoundedClipNode: not a GObject (fundamental type)
+GskShadowNode: not a GObject (fundamental type)
+GskStrokeNode: not a GObject (fundamental type)
+GskSubsurfaceNode: not a GObject (fundamental type)
+GskTextNode: not a GObject (fundamental type)
+GskTextureNode: not a GObject (fundamental type)
+GskTextureScaleNode: not a GObject (fundamental type)
+GskTransformNode: not a GObject (fundamental type)
+gsk_gl_shader_format_args: varargs
+gsk_path_get_next: out parameter point
+gsk_path_get_previous: out parameter point
+gsk_rounded_rect_contains_point: method of a type without gtype
+gsk_rounded_rect_contains_rect: method of a type without gtype
+gsk_rounded_rect_init: method of a type without gtype
+gsk_rounded_rect_init_copy: method of a type without gtype
+gsk_rounded_rect_init_from_rect: method of a type without gtype
+gsk_rounded_rect_intersects_rect: method of a type without gtype
+gsk_rounded_rect_is_rectilinear: method of a type without gtype
+gsk_rounded_rect_normalize: method of a type without gtype
+gsk_rounded_rect_offset: method of a type without gtype
+gsk_rounded_rect_shrink: method of a type without gtype
+gsk_stroke_get_dash: out parameter n_dash

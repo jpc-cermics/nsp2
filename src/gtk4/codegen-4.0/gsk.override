@@ -1,0 +1,41 @@
+/* -*- Mode: C -*- */
+%%
+headers
+#include <gtk/gtk.h>
+#include <graphene-gobject.h>
+#include <cairo/cairo.h>
+#include <cairo/cairo-gobject.h>
+#include <nsp/nsp.h>
+#include <nsp/none.h>
+#include <nsp/gtk/gboxed.h>
+#include <nsp/gtk/gobject.h>
+#include <nsp/gtk/gobject-util.h>
+#include <nsp/gtk/cairo_t.h>
+#include <nsp/gtk/cairo_surface_t.h>
+#include <nsp/gtk/cairo_region_t.h>
+%%
+modulename gtk.gsk
+%%
+import gobject.GObject as GObject
+import gdk.GdkDisplay as GdkDisplay
+import gdk.GdkSurface as GdkSurface
+import gdk.GdkTexture as GdkTexture
+import graphene.graphene_matrix_t as graphene_matrix_t
+import graphene.graphene_point3d_t as graphene_point3d_t
+import graphene.graphene_point_t as graphene_point_t
+import graphene.graphene_rect_t as graphene_rect_t
+import graphene.graphene_vec2_t as graphene_vec2_t
+import graphene.graphene_vec3_t as graphene_vec3_t
+import graphene.graphene_vec4_t as graphene_vec4_t
+import pango.PangoFont as PangoFont
+import pango.PangoLayout as PangoLayout
+%%
+init
+
+%%
+ignore-glob
+*_get_type
+_*
+*_ref
+*_unref
+%%

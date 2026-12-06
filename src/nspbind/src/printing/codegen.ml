@@ -1249,6 +1249,10 @@ let write_source fp parser prefix =
   let is_gtk_class =
     if List.length objects <> 0 then
       check_gtk_class (List.hd objects)
+    else if List.length parser.boxes <> 0
+        && (List.hd parser.boxes).or_module = "Graphene" then
+      (* graphene: a module with only boxed types *)
+      true
     else
       false in
 

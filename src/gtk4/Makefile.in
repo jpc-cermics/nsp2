@@ -12,7 +12,7 @@ LIBRARY = nsp.a
 # src/include in the include path (GTK_INCLUDES in configure.ac).
 # Only built with ./configure --with-gtk4 (port in progress).
 
-OBJSC = gtk.o gdk.o
+OBJSC = gtk.o gdk.o gsk.o graphene.o gtksource.o
 
 OBJSF =
 

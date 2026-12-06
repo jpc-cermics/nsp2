@@ -1,0 +1,23 @@
+/* -*- Mode: C -*- */
+%%
+headers
+#include <graphene.h>
+#include <graphene-gobject.h>
+#include <nsp/nsp.h>
+#include <nsp/none.h>
+#include <nsp/gtk/gboxed.h>
+#include <nsp/gtk/gobject.h>
+#include <nsp/gtk/gobject-util.h>
+%%
+modulename gtk.graphene
+%%
+import gobject.GObject as GObject
+%%
+init
+
+%%
+ignore-glob
+*_get_type
+_*
+*_free
+%%

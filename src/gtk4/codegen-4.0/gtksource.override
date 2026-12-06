@@ -1,0 +1,60 @@
+/* -*- Mode: C -*- */
+%%
+headers
+#include <gtk/gtk.h>
+#include <gtksourceview/gtksource.h>
+#include <graphene-gobject.h>
+#include <cairo/cairo.h>
+#include <cairo/cairo-gobject.h>
+#include <nsp/nsp.h>
+#include <nsp/none.h>
+#include <nsp/gtk/gboxed.h>
+#include <nsp/gtk/gobject.h>
+#include <nsp/gtk/gobject-util.h>
+#include <nsp/gtk/cairo_t.h>
+#include <nsp/gtk/gerror.h>
+#include <nsp/all-glib.h>
+#include <nsp/gvariant.h>
+#include <nsp/gvarianttype.h>
+%%
+modulename gtk.gtksource
+%%
+import gobject.GObject as GObject
+import gdk.GdkPaintable as GdkPaintable
+import gdk.GdkRGBA as GdkRGBA
+import gdk.GdkRectangle as GdkRectangle
+import gdkpixbuf.GdkPixbuf as GdkPixbuf
+import gio.GAsyncResult as GAsyncResult
+import gio.GCancellable as GCancellable
+import gio.GFile as GFile
+import gio.GIcon as GIcon
+import gio.GInputStream as GInputStream
+import gio.GListModel as GListModel
+import gio.GSettings as GSettings
+import gtk.GtkAccessible as GtkAccessible
+import gtk.GtkAccessibleText as GtkAccessibleText
+import gtk.GtkActionable as GtkActionable
+import gtk.GtkBuildable as GtkBuildable
+import gtk.GtkButton as GtkButton
+import gtk.GtkConstraintTarget as GtkConstraintTarget
+import gtk.GtkIMContext as GtkIMContext
+import gtk.GtkPrintContext as GtkPrintContext
+import gtk.GtkScrollable as GtkScrollable
+import gtk.GtkTextBuffer as GtkTextBuffer
+import gtk.GtkTextIter as GtkTextIter
+import gtk.GtkTextMark as GtkTextMark
+import gtk.GtkTextTag as GtkTextTag
+import gtk.GtkTextTagTable as GtkTextTagTable
+import gtk.GtkTextView as GtkTextView
+import gtk.GtkWidget as GtkWidget
+import pango.PangoAttrList as PangoAttrList
+%%
+init
+
+%%
+ignore-glob
+*_get_type
+_*
+*_ref
+*_unref
+%%

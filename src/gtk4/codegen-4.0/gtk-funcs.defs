@@ -19682,6 +19682,17 @@
   )
 )
 
+(define-method compute_cursor_extents
+  (of-object "GtkText")
+  (c-name "gtk_text_compute_cursor_extents")
+  (return-type "none")
+  (parameters
+    '("gsize" "position")
+    '("graphene_rect_t*" "strong")
+    '("graphene_rect_t*" "weak")
+  )
+)
+
 (define-method get_activates_default
   (of-object "GtkText")
   (c-name "gtk_text_get_activates_default")
@@ -23872,12 +23883,43 @@
   )
 )
 
+(define-method compute_bounds
+  (of-object "GtkWidget")
+  (c-name "gtk_widget_compute_bounds")
+  (return-type "gboolean")
+  (parameters
+    '("GtkWidget*" "target")
+    '("graphene_rect_t*" "out_bounds")
+  )
+)
+
 (define-method compute_expand
   (of-object "GtkWidget")
   (c-name "gtk_widget_compute_expand")
   (return-type "gboolean")
   (parameters
     '("GtkOrientation" "orientation")
+  )
+)
+
+(define-method compute_point
+  (of-object "GtkWidget")
+  (c-name "gtk_widget_compute_point")
+  (return-type "gboolean")
+  (parameters
+    '("GtkWidget*" "target")
+    '("const-graphene_point_t*" "point")
+    '("graphene_point_t*" "out_point")
+  )
+)
+
+(define-method compute_transform
+  (of-object "GtkWidget")
+  (c-name "gtk_widget_compute_transform")
+  (return-type "gboolean")
+  (parameters
+    '("GtkWidget*" "target")
+    '("graphene_matrix_t*" "out_transform")
   )
 )
 

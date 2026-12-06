@@ -111,6 +111,8 @@ def defs_type(ctype):
         t = 'const-gchar**'
     if t == 'char**':
         t = 'gchar**'
+    if t == 'bool':
+        t = 'gboolean'
     if t in ('int', 'unsigned-int'):
         t = 'gint' if t == 'int' else 'guint'
     return t
@@ -205,7 +207,14 @@ def load_old_defs(path):
 # print: separate pkg-config gtk4-unix-print, not available on Windows)
 
 EXCLUDED_HEADERS = {'gtkpagesetupunixdialog.h', 'gtkprinter.h', 'gtkprintjob.h',
-                    'gtkprintunixdialog.h'}
+                    'gtkprintunixdialog.h',
+                    # broadway backend, not always built
+                    'gskbroadwayrenderer.h'}
+
+# c types of the fields of boxed types which are kept (as defs types)
+FIELD_TYPES = {'int': 'gint', 'gint': 'gint', 'guint': 'guint', 'gint16': 'gint16',
+               'float': 'gfloat', 'gfloat': 'gfloat', 'double': 'gdouble',
+               'gdouble': 'gdouble', 'gboolean': 'gboolean'}
 
 def excluded(e):
     """declared in an excluded header (a type without source position is
@@ -327,7 +336,7 @@ def value_kind(base, stars):
         return 'int'
     if stars == 0 and base in FLOAT_TYPES:
         return 'int'      # pushed as double too
-    if stars == 0 and base == 'gboolean':
+    if stars == 0 and base in ('gboolean', 'bool'):
         return 'bool'
     if stars == 0 and base in known_enums:
         return 'int'
@@ -376,7 +385,7 @@ def gen_override(f, cname, nsname, of_object):
                 decls.append('  int %s;' % n); T.append('s_int'); getargs.append('&' + n); args.append(n)
             elif stars == 0 and base in FLOAT_TYPES:
                 decls.append('  double %s;' % n); T.append('s_double'); getargs.append('&' + n); args.append(n)
-            elif stars == 0 and base == 'gboolean':
+            elif stars == 0 and base in ('gboolean', 'bool'):
                 decls.append('  int %s;' % n); T.append('s_bool'); getargs.append('&' + n); args.append(n)
             elif stars == 0 and base in known_enums:
                 gt, flags = known_enums[base]
@@ -398,7 +407,7 @@ def gen_override(f, cname, nsname, of_object):
             transfer = p.get('transfer-ownership')
             if stars == 1 and (base in INT_TYPES or base in FLOAT_TYPES or base in known_enums):
                 decls.append('  %s %s = 0;' % (base, n)); outs.append(('int', n, base, transfer))
-            elif stars == 1 and base == 'gboolean':
+            elif stars == 1 and base in ('gboolean', 'bool'):
                 decls.append('  gboolean %s = FALSE;' % n); outs.append(('bool', n, base, transfer))
             elif stars == 1 and base in known_boxed and p.get('caller-allocates') == '1':
                 decls.append('  %s %s;' % (base, n)); outs.append(('boxed', n, base, transfer))
@@ -654,6 +663,20 @@ def main(argv):
                 continue
             types.w('(define-boxed %s\n  (in-module "%s")\n  (c-name "%s")\n  (gtype-id "%s")\n'
                     % (ct, nsname, ct, tm))
+            # public numeric fields become attributes (r.x, rgba.red, ...)
+            fields = []
+            for fl in e.findall('core:field', NS):
+                ft = fl.find('core:type', NS)
+                if fl.get('private') == '1' or ft is None:
+                    continue
+                fct = FIELD_TYPES.get(ft.get(C_TYPE))
+                if fct is not None:
+                    fields.append((fct, fl.get('name')))
+            if fields:
+                types.w('  (fields\n')
+                for fct, fname in fields:
+                    types.w('    \'("%s" "%s")\n' % (fct, fname))
+                types.w('  )\n')
             meths = {m.get('name'): m.get(C_ID) for m in e.findall('core:method', NS)}
             copy = meths.get('copy') or meths.get('ref')
             free = meths.get('free') or meths.get('unref')

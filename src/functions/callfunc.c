@@ -76,6 +76,11 @@ extern  sci_interface  GdkAtom_Interf ;extern  interface_info  GdkAtom_Interf_In
 extern  sci_interface  gtk_Interf ;extern  interface_info  gtk_Interf_Info ;
 extern  sci_interface  gdk_Interf ;extern  interface_info  gdk_Interf_Info ;
 #endif
+#ifdef NSP_GTK4 /* generated gsk, graphene and gtksource bindings (src/gtk4) */
+extern  sci_interface  gsk_Interf ;extern  interface_info  gsk_Interf_Info ;
+extern  sci_interface  graphene_Interf ;extern  interface_info  graphene_Interf_Info ;
+extern  sci_interface  gtksource_Interf ;extern  interface_info  gtksource_Interf_Info ;
+#endif
 #ifdef WITH_GTK3 /* no atk with gtk4 */
 extern  sci_interface  atk_Interf ;extern  interface_info  atk_Interf_Info ;
 #endif
@@ -274,6 +279,11 @@ InterfTab Interfaces[]={
 #ifdef NSP_GTK_BINDINGS /* generated gtk/gdk bindings (src/gtk3 or src/gtk4) */
   {gtk_Interf,gtk_Interf_Info,NSP_MAIN_THREAD},
   {gdk_Interf,gdk_Interf_Info,NSP_MAIN_THREAD},
+#endif
+#ifdef NSP_GTK4 /* generated gsk, graphene and gtksource bindings (src/gtk4) */
+  {gsk_Interf,gsk_Interf_Info,NSP_MAIN_THREAD},
+  {graphene_Interf,graphene_Interf_Info},
+  {gtksource_Interf,gtksource_Interf_Info,NSP_MAIN_THREAD},
 #endif
 #ifdef WITH_GTK3 /* no atk with gtk4 */
   {atk_Interf,atk_Interf_Info,NSP_MAIN_THREAD},

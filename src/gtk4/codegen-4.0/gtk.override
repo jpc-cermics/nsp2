@@ -3,6 +3,7 @@
 headers
 #include <gdk/gdk.h>
 #include <gtk/gtk.h>
+#include <graphene-gobject.h>
 
 #include <cairo/cairo.h>
 #include <cairo/cairo-gobject.h>
@@ -86,6 +87,19 @@ init
 %%
 modulename gtk
 %%
+import graphene.graphene_matrix_t as graphene_matrix_t
+import graphene.graphene_point3d_t as graphene_point3d_t
+import graphene.graphene_point_t as graphene_point_t
+import graphene.graphene_rect_t as graphene_rect_t
+import graphene.graphene_size_t as graphene_size_t
+import graphene.graphene_vec3_t as graphene_vec3_t
+import graphene.graphene_vec4_t as graphene_vec4_t
+import gsk.GskComponentTransfer as GskComponentTransfer
+import gsk.GskGLShader as GskGLShader
+import gsk.GskPath as GskPath
+import gsk.GskRenderer as GskRenderer
+import gsk.GskStroke as GskStroke
+import gsk.GskTransform as GskTransform
 import gio.GActionGroup as GActionGroup
 import gio.GActionMap as GActionMap
 import gio.GAppInfo as GAppInfo

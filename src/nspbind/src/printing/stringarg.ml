@@ -205,6 +205,9 @@ let check_gtk_class objinfo =
   objinfo.or_module = "Pango"  ||
   objinfo.or_module = "Gdk" ||
   objinfo.or_module = "Gtk" ||
+  objinfo.or_module = "Gsk" ||
+  objinfo.or_module = "Graphene" ||
+  objinfo.or_module = "GtkSource" ||
   objinfo.or_module = "WebKit" ||
   objinfo.or_module = "Gio" ||
   objinfo.or_module = "G_TYPE" ||
@@ -4816,9 +4819,21 @@ let gdk_rectangle_pointer_arg_write_param _oname params info _byref=
   }
 ;;
 
+(* returned GdkRectangle* (const or not): copied in a boxed *)
+let gdk_rectangle_pointer_arg_write_return _ptype ownsreturn info =
+  let varlist = varlist_add info.varlist "GdkRectangle" ( "*ret") in
+  let varlist = varlist_add varlist "NspObject" ( "*nsp_ret") in
+  let free = if ownsreturn then "  g_free(ret);\n" else "" in
+  let codeafter ="  if (ret == NULL) { nsp_move_boolean(stack,1,FALSE); return 1;}\n"
+    ^ "  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE,ret, TRUE, TRUE,NULL))==NULL)\n"
+    ^ "    return RET_BUG;\n" ^ free ^ "  MoveObj(stack,1,nsp_ret);\n  return 1;" in
+  { info with varlist = varlist ; codeafter = codeafter :: info.codeafter ;}
+;;
+
 let gdk_rectangle_pointer_arg=
   { argtype with
     write_param = gdk_rectangle_pointer_arg_write_param ;
+    write_return = gdk_rectangle_pointer_arg_write_return ;
   }
 ;;
 
@@ -5103,6 +5118,8 @@ let matcher_hash = of_bindings [
   "GError**", gerror_arg;
   "GdkRectangle*", gdk_rectangle_pointer_arg;
   "GtkAllocation*", gdk_rectangle_pointer_arg;
+  "const-GdkRectangle*", gdk_rectangle_pointer_arg;
+  "const-GtkAllocation*", gdk_rectangle_pointer_arg;
   "GdkRectangle", gdk_rectangle_arg;
   "GdkNativeWindow", ulong_arg;
   "@@TreePath", gtk_tree_path_arg; (* example ? *)

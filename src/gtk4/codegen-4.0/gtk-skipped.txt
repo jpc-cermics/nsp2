@@ -32,12 +32,8 @@ gtk_print_settings_get_page_ranges: out parameter num_ranges
 gtk_shortcut_new_with_arguments: varargs
 gtk_snapshot_push_debug: varargs
 gtk_svg_get_state_names: out parameter length
-gtk_text_compute_cursor_extents: out parameter strong
 gtk_tree_store_insert_with_valuesv: out parameter iter
 gtk_tree_view_column_new_with_attributes: varargs
-gtk_widget_compute_bounds: out parameter out_bounds
-gtk_widget_compute_point: out parameter out_point
-gtk_widget_compute_transform: out parameter out_transform
 gtk_actionable_set_action_target: varargs
 gtk_tree_model_get: varargs
 gtk_buildable_parse_context_get_element: method of a type without gtype

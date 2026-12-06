@@ -1,0 +1,10 @@
+;; -*- scheme -*-
+;; hand-written: optional arguments of the gtksource bindings which are
+;; not in the gtk3 defs (read by gir2defs.py -m, make defs)
+
+(define-function gtk_source_buffer_new
+  (c-name "gtk_source_buffer_new")
+  (parameters
+    '("GtkTextTagTable*" "table" (null-ok) (default "NULL"))
+  )
+)

@@ -322,6 +322,12 @@
   (in-module "Gdk")
   (c-name "GdkRGBA")
   (gtype-id "GDK_TYPE_RGBA")
+  (fields
+    '("gfloat" "red")
+    '("gfloat" "green")
+    '("gfloat" "blue")
+    '("gfloat" "alpha")
+  )
   (copy-func "gdk_rgba_copy")
   (release-func "gdk_rgba_free")
 )
@@ -330,6 +336,12 @@
   (in-module "Gdk")
   (c-name "GdkRectangle")
   (gtype-id "GDK_TYPE_RECTANGLE")
+  (fields
+    '("gint" "x")
+    '("gint" "y")
+    '("gint" "width")
+    '("gint" "height")
+  )
 )
 
 (define-boxed GdkTextureDownloader

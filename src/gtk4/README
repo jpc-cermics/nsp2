@@ -9,9 +9,19 @@ GTK4 bindings of nsp (port in progress, used with ./configure --with-gtk4).
   functions left out and why). The (default ...) of the gtk3 defs are
   kept so that optional arguments stay optional. gdk.defs and gtk.defs
   (register/include lines) and the .override files are written by hand.
-- Only the bindings which depend on the gtk version are here (gtk, gdk;
-  later gsk, gtksourceview); glib, gio, cairo, pango, gdkpixbuf are shared
-  with gtk3 (src/gtk3, the codegen-4.0/*-types.defs links).
+- Only the bindings which depend on the gtk version are here: gtk, gdk,
+  gsk, graphene (Graphene-1.0.gir, boxed types: points, rects, matrices,
+  ...) and gtksource (gtksourceview-5, prefix gtksource so that it does
+  not clash with the gtk3 work in progress GTKSOURCEVIEW_WIP); glib, gio,
+  cairo, pango, gdkpixbuf are shared with gtk3 (src/gtk3, the
+  codegen-4.0/*-types.defs links). Constants: GTK, GDK, GSK, GRAPHENE,
+  GTKSOURCE.
+- The import lines of a new override (types of other modules) are given
+  by codegen-4.0/imports.py. gtksource-defaults.defs (hand-written, read
+  with -m) gives optional arguments missing in the gtk3 defs.
+- nspbind is run with -nw: without it, it reports the functions it
+  cannot wrap (matcher missing for a type: async callbacks, GBytes,
+  GValue, GdkEvent, GskRenderNode, ...).
 - With gtk4 there are no atk, GdkAtom and webkit2 bindings (WITH_GTK3).
 
 Left out by gir2defs.py for now (see codegen-4.0/*-skipped.txt):
@@ -21,6 +31,7 @@ Left out by gir2defs.py for now (see codegen-4.0/*-skipped.txt):
 - the fundamental types which are not GObjects (GdkEvent and its
   subclasses, GtkExpression, GskRenderNode): nspbind wraps classes as
   GObjects;
+- the broadway renderer (gsk backend not always built);
 - the unix print classes (gtkunixprint.h, separate pkg-config package).
 Functions with out parameters (nspbind passes pointers as inputs): when
 the types are simple (numbers, enums, strings, boxed, objects) make defs
@@ -45,6 +56,8 @@ gtk3 and gtk4; grep -rn NSP_GTK_BINDINGS src):
   (graphic window content as a GdkPixbuf, drawing of a GdkPixbuf) and
   nsp_graphic_widget.
 - src/include/nsp/menus.h: include of nsp/gtk/gtkcombobox.h.
+With gtk4 only (NSP_GTK4): gsk, graphene, gtksource registration in
+to_be_done1.c and callfunc.c, their constant tables in type.h, Datas.c.
 
 Note: the types registered with gtk4 are not the same as with gtk3 (no
 atk types, other gtk/gdk types), the nsp types get other numeric ids.

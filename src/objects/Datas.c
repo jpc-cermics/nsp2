@@ -99,7 +99,8 @@ void nsp_free_frames(void *user_data)
 			(NspObject *)nsp_gtk_hash_table,(NspObject *)nsp_gdk_hash_table,
 			(NspObject *)nsp_atk_hash_table,(NspObject *)nsp_pango_hash_table,
 			(NspObject *)nsp_cairo_hash_table,(NspObject *)nsp_gio_hash_table,
-			(NspObject *)nsp_glib_hash_table};
+			(NspObject *)nsp_glib_hash_table,(NspObject *)nsp_gsk_hash_table,
+			(NspObject *)nsp_graphene_hash_table,(NspObject *)nsp_gtksource_hash_table};
   int i;
   if ( *data == NULL ) return;
   /* objects shared by all the interpreters must not be destroyed */
@@ -244,6 +245,9 @@ static int nsp_constant_frame(nsp_datas *data,int argc, char **argv)
   nsp_frame_replace_object1(data,(NspObject *)nsp_cairo_hash_table,-1);
   nsp_frame_replace_object1(data,(NspObject *)nsp_gio_hash_table,-1);
   nsp_frame_replace_object1(data,(NspObject *)nsp_glib_hash_table,-1);
+  nsp_frame_replace_object1(data,(NspObject *)nsp_gsk_hash_table,-1);
+  nsp_frame_replace_object1(data,(NspObject *)nsp_graphene_hash_table,-1);
+  nsp_frame_replace_object1(data,(NspObject *)nsp_gtksource_hash_table,-1);
   /* ast */
   if ((O = (NspObject *) nsp_ast_hash_create()) ==NULLOBJ) return FAIL;
   nsp_frame_replace_object1(data,O,-1);
