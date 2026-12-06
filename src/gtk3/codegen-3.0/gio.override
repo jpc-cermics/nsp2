@@ -436,3 +436,16 @@ static int _wrap_g_list_model_get_object(NspGListModel *self,Stack stack,int rhs
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
+%%
+override g_menu_append_section
+/* an empty label is a section without label (a separator in menus) */
+static int _wrap_g_menu_append_section(NspGMenu *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {string,obj_check, t_end};
+  char *label;
+  NspGObject *section;
+  if ( GetArgs(stack,rhs,opt,T,&label, &nsp_type_gmenumodel, &section) == FAIL) return RET_BUG;
+  g_menu_append_section(G_MENU(self->obj),(label[0] == '\0') ? NULL : label,
+			G_MENU_MODEL(section->obj));
+  return 0;
+}

@@ -16219,24 +16219,21 @@ int _wrap_g_menu_prepend_section(Stack stack, int rhs, int opt, int lhs) /* prep
   return RET_BUG;
 }
 #endif
-#if GLIB_CHECK_VERSION(2,32,0)
+#line 441 "codegen-3.0/gio.override"
+/* an empty label is a section without label (a separator in menus) */
 static int _wrap_g_menu_append_section(NspGMenu *self,Stack stack,int rhs,int opt,int lhs)
 {
   int_types T[] = {string,obj_check, t_end};
   char *label;
   NspGObject *section;
   if ( GetArgs(stack,rhs,opt,T,&label, &nsp_type_gmenumodel, &section) == FAIL) return RET_BUG;
-    g_menu_append_section(G_MENU(self->obj),label,G_MENU_MODEL(section->obj));
+  g_menu_append_section(G_MENU(self->obj),(label[0] == '\0') ? NULL : label,
+			G_MENU_MODEL(section->obj));
   return 0;
 }
+#line 16235 "gio.c"
 
-#else
-int _wrap_g_menu_append_section(Stack stack, int rhs, int opt, int lhs) /* append_section */
-{
-  Scierror("Error: function g_menu_append_section not available\n");
-  return RET_BUG;
-}
-#endif
+
 #if GLIB_CHECK_VERSION(2,32,0)
 static int _wrap_g_menu_insert_submenu(NspGMenu *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -17891,7 +17888,7 @@ static int _wrap_g_output_stream_write(NspGOutputStream *self,Stack stack,int rh
   return 1;
 }
 
-#line 17895 "gio.c"
+#line 17892 "gio.c"
 
 
 static int _wrap_g_output_stream_splice(NspGOutputStream *self,Stack stack,int rhs,int opt,int lhs)
@@ -30203,7 +30200,7 @@ int _wrap_g_application_get_default(Stack stack, int rhs, int opt, int lhs) /* g
   return 1;
 }
 
-#line 30207 "gio.c"
+#line 30204 "gio.c"
 
 
 int _wrap_g_cancellable_get_current(Stack stack, int rhs, int opt, int lhs) /* g_cancellable_get_current */
@@ -30865,7 +30862,7 @@ int _wrap_g_resource_from_int(Stack stack, int rhs, int opt, int lhs) /* g_resou
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 30869 "gio.c"
+#line 30866 "gio.c"
 
 
 #line 228 "codegen-3.0/gio.override"
@@ -30893,7 +30890,7 @@ int _wrap_g_resource_new_from_data(Stack stack, int rhs, int opt, int lhs) /* g_
   return 1;
 }
 
-#line 30897 "gio.c"
+#line 30894 "gio.c"
 
 
 #line 205 "codegen-3.0/gio.override"
@@ -30918,7 +30915,7 @@ int _wrap_g_resource_load(Stack stack, int rhs, int opt, int lhs) /* g_resource_
   return 1;
 }
 
-#line 30922 "gio.c"
+#line 30919 "gio.c"
 
 
 int _wrap_g_settings_sync(Stack stack, int rhs, int opt, int lhs) /* g_settings_sync */
@@ -31034,7 +31031,7 @@ int _wrap_g_themed_icon_new_from_names(Stack stack, int rhs, int opt, int lhs) /
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 31038 "gio.c"
+#line 31035 "gio.c"
 
 
 int _wrap_g_vfs_get_default(Stack stack, int rhs, int opt, int lhs) /* g_vfs_get_default */
@@ -31423,4 +31420,4 @@ void nsp_initialize_gio_types(void)
   new_type_gnativevolumemonitor(T_BASE);
 }
 
-#line 31427 "gio.c"
+#line 31424 "gio.c"
