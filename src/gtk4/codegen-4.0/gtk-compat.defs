@@ -343,6 +343,14 @@
   (return-type "GtkIconTheme*")
 )
 
+;; get_toplevel: the root of the widget (the widget itself if it has no root)
+
+(define-method get_toplevel
+  (of-object "GtkWidget")
+  (c-name "nsp_gtk_widget_get_toplevel")
+  (return-type "GtkWidget*")
+)
+
 ;; GdkScreen does not exist in gtk4: the gtk3 screen functions use the
 ;; display (get_screen returns the display of the widget)
 

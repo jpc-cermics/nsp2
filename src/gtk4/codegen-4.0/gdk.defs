@@ -17,3 +17,17 @@
 (include "gdkpixbuf.defs")
 
 (include "gdk-funcs.defs")
+
+;; constructors of boxed types written in gdk.override (as in gtk3)
+
+(define-function gdk_rectangle_new
+  (c-name "gdk_rectangle_new")
+  (is-constructor-of "GdkRectangle")
+  (return-type "GdkRectangle")
+)
+
+(define-function gdk_rgba_new
+  (c-name "gdk_rgba_new")
+  (is-constructor-of "GdkRGBA")
+  (return-type "GdkRGBA")
+)

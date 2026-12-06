@@ -104761,6 +104761,18 @@ _wrap_nsp_gtk_widget_set_focus_chain(NspGObject *self,Stack stack,int rhs,int op
 #line 104762 "gtk.c"
 
 
+static int _wrap_nsp_gtk_widget_get_toplevel(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
+{
+  GtkWidget *ret;
+  NspObject *nsp_ret;
+  CheckRhs(0,0);
+    ret =nsp_gtk_widget_get_toplevel(GTK_WIDGET(self->obj));
+  nsp_type_gtkwidget = new_type_gtkwidget(T_BASE);
+  if ((nsp_ret = (NspObject *) nspgobject_new_with_possible_type(NVOID,(GObject *)ret,(NspTypeBase *) nsp_type_gtkwidget))== NULL) return RET_BUG;
+  MoveObj(stack,1,nsp_ret);
+  return 1;
+}
+
 static int _wrap_nsp_gtk_widget_get_screen(NspGtkWidget *self,Stack stack,int rhs,int opt,int lhs)
 {
   GdkDisplay *ret;
@@ -104952,6 +104964,7 @@ static NspMethods gtkwidget_methods[] = {
   {"child_set",(nsp_method *) _wrap_nsp_gtk_child_set},
   {"get_children",(nsp_method *) _wrap_nsp_gtk_widget_get_children},
   {"set_focus_chain",(nsp_method *) _wrap_nsp_gtk_widget_set_focus_chain},
+  {"get_toplevel",(nsp_method *) _wrap_nsp_gtk_widget_get_toplevel},
   {"get_screen",(nsp_method *) _wrap_nsp_gtk_widget_get_screen},
   { NULL, NULL}
 };
@@ -105440,7 +105453,7 @@ _wrap_gtk_window_new(Stack stack, int rhs, int opt, int lhs)
   MoveObj(stack,1,nsp_ret);
   return 1;
 }
-#line 105444 "gtk.c"
+#line 105457 "gtk.c"
 
 
 static int _wrap_gtk_window_close(NspGtkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -105517,7 +105530,7 @@ _wrap_gtk_window_get_default_size(NspGObject *self,Stack stack,int rhs,int opt,i
     return RET_BUG;
   return 1;
 }
-#line 105521 "gtk.c"
+#line 105534 "gtk.c"
 
 
 static int _wrap_gtk_window_get_default_widget(NspGtkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -105974,7 +105987,7 @@ _wrap_nsp_gtk_window_set_geometry_hints(NspGObject *self,Stack stack,int rhs,int
   /* gtk3 geometry hints (named arguments): ignored with gtk4 */
   return 0;
 }
-#line 105978 "gtk.c"
+#line 105991 "gtk.c"
 
 
 static NspMethods gtkwindow_methods[] = {
@@ -107033,7 +107046,7 @@ _wrap_gtk_window_list_toplevels(Stack stack,int rhs,int opt,int lhs)
   list = gtk_window_list_toplevels();
   NSP_LIST_FROM_GLIST(list, nspgobject_new("lel",G_OBJECT(tmp->data)),g_list_free);
 }
-#line 107037 "gtk.c"
+#line 107050 "gtk.c"
 
 
 int _wrap_gtk_window_set_auto_startup_notification(Stack stack, int rhs, int opt, int lhs) /* gtk_window_set_auto_startup_notification */
@@ -107107,7 +107120,7 @@ _wrap_gtk_bitset_iter_init_at(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107111 "gtk.c"
+#line 107124 "gtk.c"
 
 
 #line 2403 "codegen-4.0/gtk.override"
@@ -107139,7 +107152,7 @@ _wrap_gtk_bitset_iter_init_first(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107143 "gtk.c"
+#line 107156 "gtk.c"
 
 
 #line 2433 "codegen-4.0/gtk.override"
@@ -107171,7 +107184,7 @@ _wrap_gtk_bitset_iter_init_last(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107175 "gtk.c"
+#line 107188 "gtk.c"
 
 
 int _wrap_gtk_paper_size_get_default(Stack stack, int rhs, int opt, int lhs) /* gtk_paper_size_get_default */
@@ -107371,7 +107384,7 @@ _wrap_gtk_accelerator_parse(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107375 "gtk.c"
+#line 107388 "gtk.c"
 
 
 int _wrap_gtk_accelerator_valid(Stack stack, int rhs, int opt, int lhs) /* gtk_accelerator_valid */
@@ -107534,7 +107547,7 @@ _wrap_gtk_hsv_to_rgb(Stack stack,int rhs,int opt,int lhs)
   return Max(lhs,1);
 }
 
-#line 107538 "gtk.c"
+#line 107551 "gtk.c"
 
 
 int _wrap_gtk_is_initialized(Stack stack, int rhs, int opt, int lhs) /* gtk_is_initialized */
@@ -107804,7 +107817,7 @@ _wrap_gtk_rgb_to_hsv(Stack stack,int rhs,int opt,int lhs)
     }
   return Max(lhs,1);
 }
-#line 107808 "gtk.c"
+#line 107821 "gtk.c"
 
 
 int _wrap_gtk_set_debug_flags(Stack stack, int rhs, int opt, int lhs) /* gtk_set_debug_flags */
@@ -108130,7 +108143,7 @@ int _wrap_nsp_graphic_new(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 108134 "gtk.c"
+#line 108147 "gtk.c"
 
 
 /*----------------------------------------------------
@@ -109166,4 +109179,4 @@ void nsp_initialize_gtk_types(void)
   new_type_gtkwindowhandle(T_BASE);
 }
 
-#line 109170 "gtk.c"
+#line 109183 "gtk.c"

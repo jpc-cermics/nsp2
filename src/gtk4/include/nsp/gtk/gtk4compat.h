@@ -40,6 +40,7 @@ extern GList *nsp_gtk_widget_get_children(GtkWidget *w);
 extern void nsp_gtk_header_bar_set_title(GtkHeaderBar *bar, const char *title);
 extern void nsp_gtk_header_bar_set_subtitle(GtkHeaderBar *bar, const char *subtitle);
 extern GtkBuilder *nsp_gtk_builder_new(void);
+extern GtkWidget *nsp_gtk_widget_get_toplevel(GtkWidget *w);
 
 /* renamed methods and gtk3 methods without effect (gtk-compat.defs) */
 #define nsp_gtk_paned_add1 gtk_paned_set_start_child

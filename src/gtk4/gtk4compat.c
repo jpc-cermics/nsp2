@@ -890,3 +890,11 @@ int nsp_gtk_builder_connect_signals(GtkBuilder *builder, NspHash *H, NspObject *
     }
   return OK;
 }
+
+/* gtk3 get_toplevel */
+
+GtkWidget *nsp_gtk_widget_get_toplevel(GtkWidget *w)
+{
+  GtkRoot *root = gtk_widget_get_root(w);
+  return (root != NULL) ? GTK_WIDGET(root) : w;
+}
