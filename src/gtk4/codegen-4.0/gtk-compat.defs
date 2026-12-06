@@ -360,6 +360,13 @@
   )
 )
 
+;; gtk3 radio buttons: check buttons in a group (override in gtk.override)
+
+(define-function gtk_radio_button_new
+  (c-name "gtk_radio_button_new")
+  (return-type "GtkWidget*")
+)
+
 ;; GdkScreen does not exist in gtk4: the gtk3 screen functions use the
 ;; display (get_screen returns the display of the widget)
 

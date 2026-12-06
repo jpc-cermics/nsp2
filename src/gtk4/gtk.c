@@ -5815,7 +5815,7 @@ static int _wrap_gtk_tree_path_get_depth(NspGtkTreePath *self,Stack stack,int rh
   return 1;
 }
 
-#line 4396 "codegen-4.0/gtk.override"
+#line 4431 "codegen-4.0/gtk.override"
 
 static int
 _wrap_gtk_tree_path_get_indices(NspGtkTreePath *self,Stack stack,int rhs,int opt,int lhs)
@@ -21832,7 +21832,7 @@ NspGtkBuilder *gtkbuilder_copy(NspGtkBuilder *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 4242 "codegen-4.0/gtk.override"
+#line 4277 "codegen-4.0/gtk.override"
 static int
 _wrap_gtk_builder_new_from_string (Stack stack, int rhs, int opt, int lhs)
 {
@@ -21863,7 +21863,7 @@ _wrap_gtk_builder_new_from_string (Stack stack, int rhs, int opt, int lhs)
 #line 21864 "gtk.c"
 
 
-#line 4218 "codegen-4.0/gtk.override"
+#line 4253 "codegen-4.0/gtk.override"
 static int
 _wrap_gtk_builder_new_from_resource (Stack stack, int rhs, int opt, int lhs)
 {
@@ -21889,7 +21889,7 @@ _wrap_gtk_builder_new_from_resource (Stack stack, int rhs, int opt, int lhs)
 #line 21890 "gtk.c"
 
 
-#line 4194 "codegen-4.0/gtk.override"
+#line 4229 "codegen-4.0/gtk.override"
 static int
 _wrap_gtk_builder_new_from_file (Stack stack, int rhs, int opt, int lhs)
 {
@@ -21915,7 +21915,7 @@ _wrap_gtk_builder_new_from_file (Stack stack, int rhs, int opt, int lhs)
 #line 21916 "gtk.c"
 
 
-#line 4179 "codegen-4.0/gtk.override"
+#line 4214 "codegen-4.0/gtk.override"
 /* the builders get a nsp scope for gtk3 connect_signals (gtk4compat.c) */
 static int
 _wrap_gtk_builder_new (Stack stack, int rhs, int opt, int lhs)
@@ -21964,7 +21964,7 @@ static int _wrap_gtk_builder_add_from_resource(NspGtkBuilder *self,Stack stack,i
   return 1;
 }
 
-#line 4288 "codegen-4.0/gtk.override"
+#line 4323 "codegen-4.0/gtk.override"
 
 static int _wrap_gtk_builder_add_from_string(NspGtkBuilder *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -22190,7 +22190,7 @@ static int _wrap_gtk_builder_set_translation_domain(NspGtkBuilder *self,Stack st
   return 0;
 }
 
-#line 4271 "codegen-4.0/gtk.override"
+#line 4306 "codegen-4.0/gtk.override"
 /* gtk3 connect_signals: first argument is a hash table of handlers,
  * second argument the extra_args argument (gtk4compat.c) */
 extern int nsp_gtk_builder_connect_signals(GtkBuilder *builder, NspHash *H, NspObject *args);
@@ -62590,7 +62590,7 @@ NspGtkListStore *gtkliststore_copy(NspGtkListStore *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 4408 "codegen-4.0/gtk.override"
+#line 4443 "codegen-4.0/gtk.override"
 
 static int
 _wrap_gtk_list_store_new(Stack stack,int rhs,int opt,int lhs)
@@ -62895,7 +62895,7 @@ static int _wrap_gtk_list_store_reorder(NspGtkListStore *self,Stack stack,int rh
   return 0;
 }
 
-#line 4473 "codegen-4.0/gtk.override"
+#line 4508 "codegen-4.0/gtk.override"
 /* Usage:
  *   set[iter,col,value]
  *   set[iter,list(...)]
@@ -72971,7 +72971,7 @@ _wrap_gtk_popover_get_offset(NspGObject *self,Stack stack,int rhs,int opt,int lh
 #line 72972 "gtk.c"
 
 
-#line 4308 "codegen-4.0/gtk.override"
+#line 4343 "codegen-4.0/gtk.override"
 
 #if GTK_CHECK_VERSION(3,12,0)
 static int _wrap_gtk_popover_get_pointing_to(NspGtkPopover *self,Stack stack,int rhs,int opt,int lhs)
@@ -98100,7 +98100,7 @@ NspGtkTreeStore *gtktreestore_copy(NspGtkTreeStore *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 4526 "codegen-4.0/gtk.override"
+#line 4561 "codegen-4.0/gtk.override"
 /* very similar to liststore :
  * we build the first level here
  */
@@ -98530,7 +98530,7 @@ static int _wrap_gtk_tree_store_reorder(NspGtkTreeStore *self,Stack stack,int rh
   return 0;
 }
 
-#line 4592 "codegen-4.0/gtk.override"
+#line 4627 "codegen-4.0/gtk.override"
 
 /* Usage:
  *   set[iter,col,value]
@@ -102861,7 +102861,7 @@ static int _wrap_gtk_widget_add_mnemonic_label(NspGtkWidget *self,Stack stack,in
   return 0;
 }
 
-#line 4339 "codegen-4.0/gtk.override"
+#line 4374 "codegen-4.0/gtk.override"
 
 static gboolean nspgtk_add_tick_callback_marshal(GtkWidget *widget, GdkFrameClock *frame_clock, gpointer user_data)
 {
@@ -108053,6 +108053,43 @@ int _wrap_gtk_icon_theme_get_default(Stack stack, int rhs, int opt, int lhs) /* 
   return 1;
 }
 
+#line 4179 "codegen-4.0/gtk.override"
+/* gtk3 gtk_radio_button_new(group=,label=): a GtkCheckButton which joins
+ * the group of the check button group */
+static int
+_wrap_gtk_radio_button_new(Stack stack,int rhs,int opt,int lhs)
+{
+  GtkWidget *w;
+  GtkCheckButton *group = NULL;
+  NspObject *ret;
+  int_types T[] = {new_opts,  t_end} ;
+  nsp_option opts[] = {
+    {"group",obj,NULLOBJ,-1},
+    {"label",string,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
+  NspObject *nsp_group = NULL;
+  gchar *label = NULL;
+  if (GetArgs(stack,rhs,opt,T, &opts,&nsp_group, &label) == FAIL)  return RET_BUG;
+  if ( nsp_group != NULL )
+    {
+      if (nspgobject_check(nsp_group,nsp_type_gtkcheckbutton))
+	group = GTK_CHECK_BUTTON(nspgobject_get(nsp_group));
+      else {
+	Scierror("Error: group argument must be a GtkCheckButton\n");
+	return RET_BUG;
+      }
+    }
+  w = (label == NULL) ? gtk_check_button_new() : gtk_check_button_new_with_mnemonic(label);
+  if ( group != NULL ) gtk_check_button_set_group(GTK_CHECK_BUTTON(w), group);
+  nsp_type_gtkcheckbutton = new_type_gtkcheckbutton(T_BASE);
+  ret = (NspObject *) gobject_create(NVOID,(GObject *) w,(NspTypeBase *) nsp_type_gtkcheckbutton);
+  if ( ret == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+#line 108091 "gtk.c"
+
+
 int _wrap_gdk_screen_get_default(Stack stack, int rhs, int opt, int lhs) /* gdk_screen_get_default */
 {
   GdkDisplay *ret;
@@ -108153,7 +108190,7 @@ int _wrap_nsp_graphic_new(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 108157 "gtk.c"
+#line 108194 "gtk.c"
 
 
 /*----------------------------------------------------
@@ -108722,6 +108759,7 @@ static OpTab gtk_func[]={
   { "gtk_main_iteration", _wrap_gtk_main_iteration},
   { "gtk_button_box_new", _wrap_gtk_button_box_new},
   { "gtk_icon_theme_get_default", _wrap_gtk_icon_theme_get_default},
+  { "gtk_radio_button_new", _wrap_gtk_radio_button_new},
   { "gdk_screen_get_default", _wrap_gdk_screen_get_default},
   { "gtk_style_context_add_provider_for_screen", _wrap_gtk_style_context_add_provider_for_screen},
   { "gtk_style_context_remove_provider_for_screen", _wrap_gtk_style_context_remove_provider_for_screen},
@@ -109189,4 +109227,4 @@ void nsp_initialize_gtk_types(void)
   new_type_gtkwindowhandle(T_BASE);
 }
 
-#line 109193 "gtk.c"
+#line 109231 "gtk.c"

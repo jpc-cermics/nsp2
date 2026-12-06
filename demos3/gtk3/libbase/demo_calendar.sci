@@ -58,16 +58,19 @@ function demo_calendar()
   //gtk_style_context_get (context, GTK.STATE_FLAG_NORMAL,GTK.STYLE_PROPERTY_FONT,font_desc);
   //replaced by get_property method 
   
-  context = calendar.get_style_context [];
-  // The GTK_STYLE_PROPERTY_VALUE can be replaced by "value" 
-  // GTK_STYLE_PROPERTY_FONT -> "font"
-  font_desc = context.get_property["font",GTK.STATE_FLAG_NORMAL];
-  // font = pango_font_description_to_string (font_desc);
-  font = font_desc.to_string[];
-  button = gtk_font_button_new_with_font (font);
+  if gtk_get_major_version() >= 4 then
+    // no style property in gtk4
+    button = gtk_font_button_new ();
+  else
+    context = calendar.get_style_context [];
+    // The GTK_STYLE_PROPERTY_VALUE can be replaced by "value" 
+    // GTK_STYLE_PROPERTY_FONT -> "font"
+    font_desc = context.get_property["font",GTK.STATE_FLAG_NORMAL];
+    // font = pango_font_description_to_string (font_desc);
+    font = font_desc.to_string[];
+    button = gtk_font_button_new_with_font (font);
+  end
   button.connect["font-set", calendar_select_font, calendar];
-  
-  button= gtk_font_button_new();
     
   label = gtk_label_new(mnemonic="_Font:");
   label.set_mnemonic_widget[button];
@@ -83,7 +86,8 @@ function demo_calendar()
   //  Build the width entry  
 
   button = gtk_spin_button_new_with_range (0, 127, 1);
-  button.set_value[ calendar.get_detail_width_chars []];
+  // gtk4: no details in a calendar
+  if gtk_get_major_version() < 4 then button.set_value[ calendar.get_detail_width_chars []];end
 
   button.connect[ "value-changed", detail_width_changed, calendar];
   
@@ -101,7 +105,7 @@ function demo_calendar()
   //  Build the height entry  
 
   button = gtk_spin_button_new_with_range (0, 127, 1);
-  button.set_value[ calendar.get_detail_height_rows []];
+  if gtk_get_major_version() < 4 then button.set_value[ calendar.get_detail_height_rows []];end
   button.connect[ "value-changed",detail_height_changed,calendar];
 
   label = gtk_label_new(mnemonic ="Details H_eight:");
@@ -162,11 +166,11 @@ function demo_calendar()
   
   // { %f, "Week Start _Monday" },
   
-  flags = {{ %t,  "Show _Heading"      ,GTK.CALENDAR_SHOW_HEADING},
-	   { %t,  "Show Day _Names"    ,GTK.CALENDAR_SHOW_DAY_NAMES},
-	   { %f,  "No Month _Change"   ,GTK.CALENDAR_NO_MONTH_CHANGE},
-	   { %t,  "Show _Week Numbers" ,GTK.CALENDAR_SHOW_WEEK_NUMBERS},
-	   { %t,  "Show De_tails"      ,GTK.CALENDAR_SHOW_DETAILS}};
+  flags = {{ %t,  "Show _Heading"},
+	   { %t,  "Show Day _Names"},
+	   { %f,  "No Month _Change"},
+	   { %t,  "Show _Week Numbers"},
+	   { %t,  "Show De_tails"}};
   
   settings=[];
   
@@ -243,7 +247,11 @@ endfunction
 
 function calendar_select_font (button, calendar)
 // unchecked 
-  window = calendar.get_window[];
+  if gtk_get_major_version() >= 4 then
+    window = calendar;
+  else
+    window = calendar.get_window[];
+  end
   if window.check_data["css-provider"] then 
     provider = window.get_data["css-provider"];
   else
@@ -272,7 +280,7 @@ function str=calendar_get_detail (calendar, year, month, day)
 endfunction 
 
 function calendar_update_details (calendar)
-  date = calendar.get_date[];
+  date = calendar_get_ymd(calendar);
   detail = calendar_get_detail(calendar, date(1),date(2),date(3));
   details_buffer = calendar.get_data["details_buffer"];
   //g_signal_handler_block (data->details_buffer, data->details_changed);
@@ -291,7 +299,7 @@ function calendar_details_changed (buffer, calendar)
 // callback entered when the textview is changed 
   iter_start = buffer.get_start_iter [];
   iter_end = buffer.get_end_iter[];
-  date = calendar.get_date[];
+  date = calendar_get_ymd(calendar);
   detail = buffer.get_text[iter_start,iter_end];
   calendar_set_detail(calendar, date(1),date(2),date(3),detail);
   calendar.queue_resize[];
@@ -299,7 +307,7 @@ endfunction
 
 function demonstrate_details (button, calendar)
   rainbow = [ "#900", "#980", "#390", "#095", "#059", "#309", "#908" ];
-  date = calendar.get_date[];
+  date = calendar_get_ymd(calendar);
   for day = 0:29
     detail = sprintf ("<span color=''%s''>yadda\\n(%04d-%02d-%02d)</span>",...
 		      rainbow(modulo(day,7)+1), date(1),date(2), day);
@@ -316,6 +324,7 @@ function reset_details (button,calendar)
 endfunction 
 
 function calendar_toggle_details (widget, calendar)
+  if gtk_get_major_version() >= 4 then return;end // no details in gtk4
   if widget.get_active[] then 
     calendar.set_detail_func[calendar_detail_cb];
   else
@@ -343,17 +352,19 @@ function frame= create_frame (caption, child, halign, valign)
 endfunction
 
 function detail_width_changed (button, calendar)
+  if gtk_get_major_version() >= 4 then return;end // no details in gtk4
   value = button.get_value [];
   calendar.set_detail_width_chars[value];
 endfunction 
 
 function detail_height_changed (button, calendar)
+  if gtk_get_major_version() >= 4 then return;end // no details in gtk4
   value = button.get_value [];
   calendar.set_detail_height_rows[value];
 endfunction
 
 function str=calendar_date_to_string(calendar)
-  date = calendar.get_date[]
+  date = calendar_get_ymd(calendar)
   str=sprintf("%2.2d/%d/%d",date(2)+1,date(3),date(1));
 endfunction
 
@@ -379,7 +390,7 @@ endfunction
 function calendar_day_selected_double_click (calendar)
   str= "day_selected_double_click: "  + calendar_date_to_string (calendar)
   calendar_set_signal_strings (str, calendar);
-  date = calendar.get_date[]
+  date = calendar_get_ymd(calendar)
   if calendar.get_day_is_marked[date(3)] then
     calendar.unmark_day[date(3)]
   else
@@ -408,6 +419,13 @@ function calendar_next_year(calendar)
 endfunction
 
 function calendar_set_flags(calendar,settings)
+  if gtk_get_major_version() >= 4 then
+    // gtk4: heading, day names and week numbers only
+    calendar.set_show_heading[m2b(settings(1))];
+    calendar.set_show_day_names[m2b(settings(2))];
+    calendar.set_show_week_numbers[m2b(settings(4))];
+    return;
+  end
   flags=[ GTK.CALENDAR_SHOW_HEADING;
 	  GTK.CALENDAR_SHOW_DAY_NAMES;
 	  GTK.CALENDAR_NO_MONTH_CHANGE;
@@ -427,3 +445,13 @@ function calendar_toggle_flag(toggle, calendar)
 endfunction
 
 
+
+function date=calendar_get_ymd(calendar)
+// the gtk3 date [year, month (0 to 11), day] of the calendar
+  if gtk_get_major_version() >= 4 then
+    date=[calendar.get_property["year"],calendar.get_property["month"],...
+	  calendar.get_property["day"]];
+  else
+    date = calendar.get_date[];
+  end
+endfunction

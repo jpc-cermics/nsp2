@@ -4175,6 +4175,41 @@ static int _wrap_gtk_builder_get_object(NspGtkBuilder *self,Stack stack,int rhs,
 }
 
 %%
+override gtk_radio_button_new kwargs
+/* gtk3 gtk_radio_button_new(group=,label=): a GtkCheckButton which joins
+ * the group of the check button group */
+static int
+_wrap_gtk_radio_button_new(Stack stack,int rhs,int opt,int lhs)
+{
+  GtkWidget *w;
+  GtkCheckButton *group = NULL;
+  NspObject *ret;
+  int_types T[] = {new_opts,  t_end} ;
+  nsp_option opts[] = {
+    {"group",obj,NULLOBJ,-1},
+    {"label",string,NULLOBJ,-1},
+    {NULL,t_end,NULLOBJ,-1} };
+  NspObject *nsp_group = NULL;
+  gchar *label = NULL;
+  if (GetArgs(stack,rhs,opt,T, &opts,&nsp_group, &label) == FAIL)  return RET_BUG;
+  if ( nsp_group != NULL )
+    {
+      if (nspgobject_check(nsp_group,nsp_type_gtkcheckbutton))
+	group = GTK_CHECK_BUTTON(nspgobject_get(nsp_group));
+      else {
+	Scierror("Error: group argument must be a GtkCheckButton\n");
+	return RET_BUG;
+      }
+    }
+  w = (label == NULL) ? gtk_check_button_new() : gtk_check_button_new_with_mnemonic(label);
+  if ( group != NULL ) gtk_check_button_set_group(GTK_CHECK_BUTTON(w), group);
+  nsp_type_gtkcheckbutton = new_type_gtkcheckbutton(T_BASE);
+  ret = (NspObject *) gobject_create(NVOID,(GObject *) w,(NspTypeBase *) nsp_type_gtkcheckbutton);
+  if ( ret == NULL) return RET_BUG;
+  MoveObj(stack,1,ret);
+  return 1;
+}
+%%
 override gtk_builder_new
 /* the builders get a nsp scope for gtk3 connect_signals (gtk4compat.c) */
 static int

@@ -401,7 +401,8 @@ const char *nsp_gtk4_signal_alias(GObject *obj, const char *name)
 typedef enum {
   NSP_EV_NONE, NSP_EV_DRAW, NSP_EV_BUTTON_PRESS, NSP_EV_BUTTON_RELEASE,
   NSP_EV_MOTION, NSP_EV_ENTER, NSP_EV_LEAVE, NSP_EV_KEY_PRESS,
-  NSP_EV_KEY_RELEASE, NSP_EV_SCROLL, NSP_EV_CONFIGURE, NSP_EV_WINDOW_CONFIGURE
+  NSP_EV_KEY_RELEASE, NSP_EV_SCROLL, NSP_EV_CONFIGURE, NSP_EV_WINDOW_CONFIGURE,
+  NSP_EV_MONTH_CHANGED, NSP_EV_DOUBLE_CLICK
 } nsp_gtk4_ev;
 
 static nsp_gtk4_ev nsp_gtk4_signal_kind(GObject *obj, const char *name)
@@ -426,6 +427,8 @@ static nsp_gtk4_ev nsp_gtk4_signal_kind(GObject *obj, const char *name)
   if ( GTK_IS_DRAWING_AREA(obj) && strcmp(buf, "draw") == 0 ) return NSP_EV_DRAW;
   if ( GTK_IS_DRAWING_AREA(obj) && strcmp(buf, "configure-event") == 0 ) return NSP_EV_CONFIGURE;
   if ( GTK_IS_WINDOW(obj) && strcmp(buf, "configure-event") == 0 ) return NSP_EV_WINDOW_CONFIGURE;
+  if ( GTK_IS_CALENDAR(obj) && strcmp(buf, "month-changed") == 0 ) return NSP_EV_MONTH_CHANGED;
+  if ( GTK_IS_CALENDAR(obj) && strcmp(buf, "day-selected-double-click") == 0 ) return NSP_EV_DOUBLE_CLICK;
   for ( i = 0 ; tab[i].name != NULL ; i++)
     if ( strcmp(buf, tab[i].name) == 0 ) return tab[i].kind;
   return NSP_EV_NONE;
@@ -624,6 +627,32 @@ static void nsp_gtk4_window_size(GObject *win, GParamSpec *pspec, gpointer data)
   nsp_gtk4_event_invoke(data, GTK_WIDGET(win), ev);
 }
 
+/* calls the nsp callback with the object only (gtk3 signals without
+ * arguments) */
+
+static void nsp_gtk4_invoke_object(GClosure *closure, GObject *obj)
+{
+  GValue param = G_VALUE_INIT;
+  g_value_init(&param, G_OBJECT_TYPE(obj));
+  g_value_set_object(&param, obj);
+  g_closure_invoke(closure, NULL, 1, &param, NULL);
+  g_value_unset(&param);
+}
+
+/* month-changed of a calendar: notify::month and notify::year */
+
+static void nsp_gtk4_month_changed(GObject *obj, GParamSpec *pspec, gpointer data)
+{
+  nsp_gtk4_invoke_object(data, obj);
+}
+
+/* day-selected-double-click of a calendar: a double click */
+
+static void nsp_gtk4_double_click(GtkGestureClick *g, int n_press, double x, double y, gpointer data)
+{
+  if ( n_press == 2 ) nsp_gtk4_invoke_object(data, G_OBJECT(NSP_CTRL_WIDGET(g)));
+}
+
 guint nsp_gtk4_signal_connect(GObject *obj, const char *name, GClosure *closure)
 {
   nsp_gtk4_ev kind = nsp_gtk4_signal_kind(obj, name);
@@ -652,6 +681,17 @@ guint nsp_gtk4_signal_connect(GObject *obj, const char *name, GClosure *closure)
 			    closure, nsp_gtk4_closure_notify, 0);
       return g_signal_connect_data(obj, "notify::default-width", G_CALLBACK(nsp_gtk4_window_size),
 				   closure, nsp_gtk4_closure_notify, 0);
+    case NSP_EV_MONTH_CHANGED:
+      g_closure_ref(closure);
+      g_signal_connect_data(obj, "notify::year", G_CALLBACK(nsp_gtk4_month_changed),
+			    closure, nsp_gtk4_closure_notify, 0);
+      return g_signal_connect_data(obj, "notify::month", G_CALLBACK(nsp_gtk4_month_changed),
+				   closure, nsp_gtk4_closure_notify, 0);
+    case NSP_EV_DOUBLE_CLICK:
+      ctrl = GTK_EVENT_CONTROLLER(gtk_gesture_click_new());
+      signal = "pressed";
+      cb = G_CALLBACK(nsp_gtk4_double_click);
+      break;
     case NSP_EV_BUTTON_PRESS:
     case NSP_EV_BUTTON_RELEASE:
       ctrl = GTK_EVENT_CONTROLLER(gtk_gesture_click_new());
