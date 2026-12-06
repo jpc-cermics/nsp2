@@ -421,6 +421,24 @@
   )
 )
 
+(define-method get_next
+  (of-object "GskPath")
+  (c-name "gsk_path_get_next")
+  (return-type "gboolean")
+  (parameters
+    '("GskPathPoint*" "point")
+  )
+)
+
+(define-method get_previous
+  (of-object "GskPath")
+  (c-name "gsk_path_get_previous")
+  (return-type "gboolean")
+  (parameters
+    '("GskPathPoint*" "point")
+  )
+)
+
 (define-method get_start_point
   (of-object "GskPath")
   (c-name "gsk_path_get_start_point")

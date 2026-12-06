@@ -134,6 +134,16 @@
   )
 )
 
+(define-method backward_iter_to_source_mark
+  (of-object "GtkSourceBuffer")
+  (c-name "gtk_source_buffer_backward_iter_to_source_mark")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("const-gchar*" "category")
+  )
+)
+
 (define-method change_case
   (of-object "GtkSourceBuffer")
   (c-name "gtk_source_buffer_change_case")
@@ -163,6 +173,16 @@
   (parameters
     '("const-GtkTextIter*" "start")
     '("const-GtkTextIter*" "end")
+  )
+)
+
+(define-method forward_iter_to_source_mark
+  (of-object "GtkSourceBuffer")
+  (c-name "gtk_source_buffer_forward_iter_to_source_mark")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("const-gchar*" "category")
   )
 )
 
@@ -240,6 +260,26 @@
   (of-object "GtkSourceBuffer")
   (c-name "gtk_source_buffer_get_style_scheme")
   (return-type "GtkSourceStyleScheme*")
+)
+
+(define-method iter_backward_to_context_class_toggle
+  (of-object "GtkSourceBuffer")
+  (c-name "gtk_source_buffer_iter_backward_to_context_class_toggle")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("const-gchar*" "context_class")
+  )
+)
+
+(define-method iter_forward_to_context_class_toggle
+  (of-object "GtkSourceBuffer")
+  (c-name "gtk_source_buffer_iter_forward_to_context_class_toggle")
+  (return-type "gboolean")
+  (parameters
+    '("GtkTextIter*" "iter")
+    '("const-gchar*" "context_class")
+  )
 )
 
 (define-method iter_has_context_class
@@ -3588,6 +3628,16 @@
 )
 
 ;; GtkSourceIndenter
+
+(define-method indent
+  (of-object "GtkSourceIndenter")
+  (c-name "gtk_source_indenter_indent")
+  (return-type "none")
+  (parameters
+    '("GtkSourceView*" "view")
+    '("GtkTextIter*" "iter")
+  )
+)
 
 (define-method is_trigger
   (of-object "GtkSourceIndenter")

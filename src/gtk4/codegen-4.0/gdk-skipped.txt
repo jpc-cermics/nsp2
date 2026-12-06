@@ -16,7 +16,6 @@ gdk_content_provider_new_typed: varargs
 gdk_content_provider_get_value: out parameter value
 gdk_display_map_keycode: out parameter keys
 gdk_display_map_keyval: out parameter keys
-gdk_surface_translate_coordinates: out parameter x
 gdk_content_formats_get_gtypes: out parameter n_gtypes
 gdk_content_formats_get_mime_types: out parameter n_mime_types
 gdk_texture_downloader_download_bytes: out parameter out_stride

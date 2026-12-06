@@ -379,6 +379,23 @@ def gen_override(f, cname, nsname, of_object):
         n = 'p_' + p.get('name')
         direction = p.get('direction') or 'in'
         if direction == 'inout':
+            if stars == 1 and base in known_boxed:
+                # modified in place (as GtkTextIter methods)
+                decls.append('  NspGBoxed *%s;' % n); T.append('obj_check')
+                getargs += ['&' + nsp_type(base), '&' + n]; args.append('NSP_GBOXED_GET(%s, %s)' % (n, base))
+                continue
+            if stars == 1 and (base in INT_TYPES or base in FLOAT_TYPES):
+                # given as argument and returned
+                if base in FLOAT_TYPES:
+                    decls.append('  double %s_in;' % n); T.append('s_double')
+                else:
+                    decls.append('  int %s_in;' % n); T.append('s_int')
+                getargs.append('&%s_in' % n)
+                decls.append('  %s %s;' % (base, n))
+                before.append('  %s = %s_in;\n' % (n, n))
+                outs.append(('int', n, base, p.get('transfer-ownership')))
+                args.append('&' + n)
+                continue
             return None
         if direction == 'in':
             if stars == 0 and base in INT_TYPES:

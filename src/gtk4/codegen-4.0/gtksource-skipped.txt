@@ -1,10 +1,5 @@
-gtk_source_buffer_backward_iter_to_source_mark: out parameter iter
 gtk_source_buffer_create_source_tag: varargs
-gtk_source_buffer_forward_iter_to_source_mark: out parameter iter
-gtk_source_buffer_iter_backward_to_context_class_toggle: out parameter iter
-gtk_source_buffer_iter_forward_to_context_class_toggle: out parameter iter
 gtk_source_region_get_start_region_iter: out parameter iter
-gtk_source_indenter_indent: out parameter iter
 gtk_source_region_iter_get_subregion: method of a type without gtype
 gtk_source_region_iter_is_end: method of a type without gtype
 gtk_source_region_iter_next: method of a type without gtype

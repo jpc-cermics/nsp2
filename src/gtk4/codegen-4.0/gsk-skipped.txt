@@ -37,8 +37,6 @@ GskTextureNode: not a GObject (fundamental type)
 GskTextureScaleNode: not a GObject (fundamental type)
 GskTransformNode: not a GObject (fundamental type)
 gsk_gl_shader_format_args: varargs
-gsk_path_get_next: out parameter point
-gsk_path_get_previous: out parameter point
 gsk_rounded_rect_contains_point: method of a type without gtype
 gsk_rounded_rect_contains_rect: method of a type without gtype
 gsk_rounded_rect_init: method of a type without gtype

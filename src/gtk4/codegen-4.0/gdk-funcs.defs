@@ -2390,6 +2390,17 @@
   )
 )
 
+(define-method translate_coordinates
+  (of-object "GdkSurface")
+  (c-name "gdk_surface_translate_coordinates")
+  (return-type "gboolean")
+  (parameters
+    '("GdkSurface*" "to")
+    '("double*" "x")
+    '("double*" "y")
+  )
+)
+
 ;; GdkTexture
 
 (define-function gdk_texture_new_for_pixbuf
