@@ -19,6 +19,8 @@ extern void nsp_box_pack_start(gpointer box, GtkWidget *child, gboolean expand, 
 extern void nsp_box_pack_end(gpointer box, GtkWidget *child, gboolean expand, gboolean fill, guint padding);
 /* gtk_container_add (gtk4: set_child or append according to the container type) */
 extern void nsp_container_add(gpointer container, GtkWidget *child);
+/* gtk_container_remove (gtk4: removal from a box or unparent) */
+extern void nsp_container_remove(gpointer container, GtkWidget *child);
 /* gtk_container_set_border_width (gtk4: margins) */
 extern void nsp_container_set_border_width(gpointer widget, guint width);
 /* gtk_widget_destroy (gtk4: gtk_window_destroy or removal from its parent) */

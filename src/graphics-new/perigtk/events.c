@@ -91,11 +91,45 @@ static void nsp_gtk_main_quit(void)
  * The modifier state is the one of the event being dispatched.
  */
 
-static GdkModifierType nsp_current_state(void)
+#if GTK_CHECK_VERSION(4,0,0)
+#define GtkGestureMultiPress GtkGestureClick
+#define GDK_MOD1_MASK GDK_ALT_MASK
+#define nsp_current_state(c) gtk_event_controller_get_current_event_state (GTK_EVENT_CONTROLLER (c))
+#else
+#define nsp_current_state(c) nsp_current_state_gtk3()
+static GdkModifierType nsp_current_state_gtk3(void)
 {
   GdkModifierType state = 0;
   gtk_get_current_event_state (&state);
   return state;
+}
+#endif
+
+/* position of the pointer in the drawing area @drawing */
+
+static void nsp_drawing_pointer_position(GtkWidget *drawing, GdkDevice *device, int *x, int *y)
+{
+#if GTK_CHECK_VERSION(4,0,0)
+  double sx=0,sy=0;
+  GtkNative *native = gtk_widget_get_native (drawing);
+  graphene_point_t p, q;
+  *x = *y = 0;
+  if ( native == NULL ) return;
+  gdk_surface_get_device_position (gtk_native_get_surface (native), device, &sx, &sy, NULL);
+  /* surface coordinates to drawing area coordinates */
+  {
+    double nx, ny;
+    gtk_native_get_surface_transform (native, &nx, &ny);
+    p.x = sx - nx; p.y = sy - ny;
+  }
+  if ( gtk_widget_compute_point (GTK_WIDGET (native), drawing, &p, &q) )
+    {
+      *x = q.x; *y = q.y;
+    }
+#else
+  GdkModifierType pstate;
+  gdk_window_get_device_position(gtk_widget_get_window(drawing), device, x, y, &pstate);
+#endif
 }
 
 /* a button press: id is the button number - 1, +3 for a double click
@@ -149,7 +183,7 @@ static void locator_button_press(GtkGestureMultiPress *gesture, gint n_press,
 {
   int id = gtk_gesture_single_get_current_button (GTK_GESTURE_SINGLE (gesture)) -1;
   int n = (n_press - 1) % 3;
-  guint state = nsp_current_state();
+  guint state = nsp_current_state(gesture);
   /* the event is not propagated to the parents (drag source) */
   gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
   nsp_locator_press(gc, x, y, id, state);
@@ -171,7 +205,7 @@ static void locator_button_release(GtkGestureMultiPress *gesture, gint n_press,
 				   gdouble x, gdouble y, BCG *gc)
 {
   int button = gtk_gesture_single_get_current_button (GTK_GESTURE_SINGLE (gesture));
-  guint state = nsp_current_state();
+  guint state = nsp_current_state(gesture);
   if ( nsp_event_info.sci_click_activated == FALSE )
     {
       /* here we are not in an xclick or xgetmouse
@@ -207,7 +241,7 @@ static void locator_button_release(GtkGestureMultiPress *gesture, gint n_press,
 static void locator_button_motion(GtkEventControllerMotion *controller,
 				  gdouble x, gdouble y, BCG *gc)
 {
-  guint state = nsp_current_state();
+  guint state = nsp_current_state(controller);
   if ( nsp_event_info.sci_click_activated == FALSE )
     {
       /* here we are not in an xclick or xgetmouse
@@ -257,7 +291,6 @@ static gboolean key_press_event_new (GtkEventControllerKey *controller, guint ke
 				     guint keycode, GdkModifierType state, BCG *gc)
 {
   gint x,y;
-  GdkModifierType pstate;
   static GdkDevice *device= NULL;
   if ( device == NULL )
     {
@@ -269,7 +302,7 @@ static gboolean key_press_event_new (GtkEventControllerKey *controller, guint ke
       /* since Alt-keys and Ctrl-keys are stored in menus I want to ignore them here */
       if ( (state & GDK_CONTROL_MASK) || (state & GDK_MOD1_MASK ))
 	return FALSE;
-      gdk_window_get_device_position(gtk_widget_get_window(gc->private->drawing), device, &x, &y, &pstate);
+      nsp_drawing_pointer_position(gc->private->drawing, device, &x, &y);
       if ( nsp_event_info.sci_click_activated == FALSE )
 	{
 	  /* here we are not in an xclick or xgetmouse
@@ -299,21 +332,32 @@ static void nsp_graphic_controllers_new(BCG *dd)
   GtkGesture *press;
   GtkEventController *motion, *key;
 
+#if GTK_CHECK_VERSION(4,0,0)
+  /* gtk4: the widgets own their controllers, plain data pointers are kept */
+  press = gtk_gesture_click_new ();
+  gtk_widget_add_controller (dd->private->drawing, GTK_EVENT_CONTROLLER (press));
+  motion = gtk_event_controller_motion_new ();
+  gtk_widget_add_controller (dd->private->drawing, motion);
+  key = gtk_event_controller_key_new ();
+  gtk_widget_add_controller (dd->private->window, key);
+  g_object_set_data (G_OBJECT (dd->private->drawing), "nsp-press", press);
+  g_object_set_data (G_OBJECT (dd->private->drawing), "nsp-motion", motion);
+  g_object_set_data (G_OBJECT (dd->private->window), "nsp-key", key);
+#else
   press = gtk_gesture_multi_press_new (dd->private->drawing);
+  motion = gtk_event_controller_motion_new (dd->private->drawing);
+  key = gtk_event_controller_key_new (dd->private->window);
+  g_object_set_data_full (G_OBJECT (dd->private->drawing), "nsp-press", press, g_object_unref);
+  g_object_set_data_full (G_OBJECT (dd->private->drawing), "nsp-motion", motion, g_object_unref);
+  g_object_set_data_full (G_OBJECT (dd->private->window), "nsp-key", key, g_object_unref);
+#endif
   gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (press), 0); /* all buttons */
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (press), GTK_PHASE_BUBBLE);
   g_signal_connect (press, "pressed", G_CALLBACK (locator_button_press), dd);
   g_signal_connect (press, "released", G_CALLBACK (locator_button_release), dd);
-  g_object_set_data_full (G_OBJECT (dd->private->drawing), "nsp-press", press, g_object_unref);
-
-  motion = gtk_event_controller_motion_new (dd->private->drawing);
   g_signal_connect (motion, "motion", G_CALLBACK (locator_button_motion), dd);
-  g_object_set_data_full (G_OBJECT (dd->private->drawing), "nsp-motion", motion, g_object_unref);
-
-  key = gtk_event_controller_key_new (dd->private->window);
   gtk_event_controller_set_propagation_phase (key, GTK_PHASE_CAPTURE);
   g_signal_connect (key, "key-pressed", G_CALLBACK (key_press_event_new), dd);
-  g_object_set_data_full (G_OBJECT (dd->private->window), "nsp-key", key, g_object_unref);
 }
 
 static int nsp_graphic_controllers_disconnect(BCG *dd)
@@ -428,7 +472,7 @@ static void nsp_change_cursor(BCG *Xgc, int win,int wincount, int flag )
 	  if ( bcg  != NULL)
 	    {
 	      cursor =  ( flag == 0 ) ? bcg->private->ccursor : bcg->private->gcursor;
-	      gdk_window_set_cursor(gtk_widget_get_window(bcg->private->drawing),cursor);
+	      nsp_drawing_set_cursor(bcg,cursor);
 	    }
 	}
     }
@@ -436,7 +480,7 @@ static void nsp_change_cursor(BCG *Xgc, int win,int wincount, int flag )
     {
       if ( Xgc != (BCG *) 0 && Xgc->private != NULL &&  Xgc->private->drawing != NULL ) {
 	cursor =  ( flag == 0 ) ? Xgc->private->ccursor : Xgc->private->gcursor;
-	gdk_window_set_cursor (gtk_widget_get_window(Xgc->private->drawing),cursor);
+	nsp_drawing_set_cursor(Xgc,cursor);
       }
     }
 }
@@ -652,7 +696,14 @@ static void sci_destroy_window (GtkWidget *widget,  BCG *gc)
 
 /* ici avec la valeur renvoyée on peut décider de detruire ou pas */
 
+#if GTK_CHECK_VERSION(4,0,0)
+/* "close-request": the window is destroyed by delete_window, TRUE is
+ * returned to stop the default handler.
+ */
+static gboolean sci_delete_window (GtkWindow *widget, BCG *gc)
+#else
 static gboolean sci_delete_window (GtkWidget *widget, GdkEventKey *event,  BCG *gc)
+#endif
 {
   if ( gc->private->protect == TRUE )
     {
@@ -668,7 +719,11 @@ static gboolean sci_delete_window (GtkWidget *widget, GdkEventKey *event,  BCG *
     }
   else
     delete_window(gc,gc->CurWindow);
+#if GTK_CHECK_VERSION(4,0,0)
+  return TRUE;
+#else
   return FALSE;
+#endif
 }
 
 /*
@@ -750,18 +805,18 @@ static void delete_window(BCG *dd,int intnum)
     {
       if ( winxgc->private->window != NULL)
 	{
-	  gtk_widget_destroy(winxgc->private->window);
+	  nsp_widget_destroy(winxgc->private->window);
 	}
     }
   else
     {
       GtkWidget *father;
-      gtk_widget_hide(GTK_WIDGET(winxgc->private->drawing));
-      gtk_widget_hide(GTK_WIDGET(winxgc->private->scrolled));
-      gtk_widget_hide(GTK_WIDGET(winxgc->private->CinfoW));
-      gtk_widget_hide(GTK_WIDGET(winxgc->private->vbox));
+      gtk_widget_set_visible (GTK_WIDGET(winxgc->private->drawing), FALSE);
+      gtk_widget_set_visible (GTK_WIDGET(winxgc->private->scrolled), FALSE);
+      gtk_widget_set_visible (GTK_WIDGET(winxgc->private->CinfoW), FALSE);
+      gtk_widget_set_visible (GTK_WIDGET(winxgc->private->vbox), FALSE);
       father = gtk_widget_get_parent(GTK_WIDGET(winxgc->private->vbox));
-      gtk_container_remove(GTK_CONTAINER(father),GTK_WIDGET(winxgc->private->vbox));
+      nsp_container_remove (father,GTK_WIDGET(winxgc->private->vbox));
     }
   /* free gui private area */
   if ( winxgc->private->q_colors != NULL)
@@ -823,8 +878,13 @@ static void scig_deconnect_handlers(BCG *winxgc)
   int n=0;
   if ( winxgc->private->window == NULL ) return;
 
+#if GTK_CHECK_VERSION(4,0,0)
+  n+=g_signal_handlers_disconnect_by_func(winxgc->private->drawing,
+					  G_CALLBACK( resize_event), (gpointer) winxgc);
+#else
   n+=g_signal_handlers_disconnect_by_func(winxgc->private->drawing,
 					  G_CALLBACK( configure_event), (gpointer) winxgc);
+#endif
   n+=g_signal_handlers_disconnect_by_func((winxgc->private->window),
 					  G_CALLBACK(  sci_destroy_window ), (gpointer) winxgc);
   n+=g_signal_handlers_disconnect_by_func((winxgc->private->window),
@@ -868,6 +928,81 @@ static void nsp_event_pause(int number)
   signal(SIGINT,controlC_handler);
 }
 
+/* a scicos palette block (a tree model row with 4 columns: icon, name
+ * and two ids) dropped at position (x1,y1) of the drawing area @widget.
+ * Returns %TRUE if the drop is accepted.
+ */
+
+static int nsp_drop_tree_row(GtkWidget *widget, GtkTreeModel *tree_model, GtkTreePath *path,
+			     int x1, int y1)
+{
+  GtkTreeIter iter;
+  BCG *Xgc;
+  static char buf[512];
+  const gchar *bname;
+  gchar name[256];
+  int ids[2],winnum;
+  double pt[2];
+  GType mtype;
+  GValue value = { 0, };
+  int col=1;
+  if ( gtk_tree_model_get_n_columns(tree_model) != 4 ) return FALSE;
+  if ( ! gtk_tree_model_get_iter(tree_model, &iter, path)) return FALSE;
+  /* column one is the block name */
+  gtk_tree_model_get_value(tree_model,&iter ,col, &value);
+  mtype = G_TYPE_FUNDAMENTAL(G_VALUE_TYPE(&value));
+  if ( mtype != G_TYPE_STRING )
+    {
+      g_value_unset(&value);
+      return FALSE;
+    }
+  bname = g_value_get_string(&value);
+  strncpy(name,bname,255); name[255]='\0';
+  g_value_unset(&value);
+  for (col = 2 ; col < 4; col++)
+    {
+      gtk_tree_model_get_value(tree_model,&iter ,col, &value);
+      mtype = G_TYPE_FUNDAMENTAL(G_VALUE_TYPE(&value));
+      if ( mtype != G_TYPE_DOUBLE )
+	{
+	  g_value_unset(&value);
+	  return FALSE;
+	}
+      ids[col-2] = g_value_get_double(&value);
+      g_value_unset(&value);
+    }
+  winnum = window_list_search_from_drawing(widget);
+  if ( winnum == -1 ) return FALSE;
+  Xgc = window_list_search(winnum);
+  if ( nsp_new_graphics() == TRUE)
+    nsp_get_point_axes(Xgc,x1,y1,pt);
+  else
+    scale_i2f(Xgc->scales,pt,pt+1,&x1,&y1,1);
+  sprintf(buf,"PlaceDropped_info([%5.3f,%5.3f],%d,%d,%d,'%s')\n",
+	  pt[0],pt[1],ids[0],ids[1],winnum,name);
+  enqueue_nsp_command(buf);
+  return TRUE;
+}
+
+#if GTK_CHECK_VERSION(4,0,0)
+
+static gboolean target_drop (GtkDropTarget *target, const GValue *value,
+			     double x, double y, gpointer data)
+{
+  GtkTreeModel *tree_model;
+  GtkTreePath *path;
+  GtkWidget *widget = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (target));
+  int ok = FALSE;
+  if ( gtk_tree_get_row_drag_data (value, &tree_model, &path) )
+    {
+      ok = nsp_drop_tree_row (widget, tree_model, path, (int) x, (int) y);
+      gtk_tree_path_free (path);
+    }
+  return ok;
+}
+
+#else
+
 static void
 target_drag_data_received  (GtkWidget          *widget,
 			    GdkDragContext     *context,
@@ -878,15 +1013,12 @@ target_drag_data_received  (GtkWidget          *widget,
 			    guint               time)
 {
   GdkAtom data_target = gtk_selection_data_get_target(data);
-  /* Sciprintf("In target_drag_data_received\n"); */
   if (gtk_drag_get_source_widget (context) == widget)
     {
       /* we stop if the drag was initiated by us */
       g_signal_stop_emission_by_name (widget, "drag-data-received");
       return;
     }
-
-  /* if (data->target == gdk_atom_intern_static_string ("GTK_TREE_MODEL_ROW")) */
   if (data_target == gdk_atom_intern ("GTK_TREE_MODEL_ROW",FALSE ))
     {
       /* used when draging an icon from a scicos palette
@@ -896,80 +1028,18 @@ target_drag_data_received  (GtkWidget          *widget,
       GtkTreePath      *path;
       if ( gtk_tree_get_row_drag_data (data,&tree_model,&path))
 	{
-	  int ncols;
-	  GtkTreeIter iter;
-	  ncols= gtk_tree_model_get_n_columns(tree_model);
-	  if ( ncols != 4 )
-	    {
-	      gtk_drag_finish (context, FALSE, FALSE, time);
-	      return;
-	    }
-	  if (gtk_tree_model_get_iter(tree_model, &iter, path))
-	    {
-	      gint x1,y1;
-	      GdkModifierType state;
-	      BCG *Xgc;
-	      static char buf[512];
-	      const gchar *bname;
-	      gchar name[256];
-	      int ids[2],winnum;
-	      double pt[2];
-	      GType mtype;
-	      GValue value = { 0, };
-	      int col=1;
-	      /* column one is the block name */
-	      gtk_tree_model_get_value(tree_model,&iter ,col, &value);
-	      mtype = G_TYPE_FUNDAMENTAL(G_VALUE_TYPE(&value));
-	      if ( mtype != G_TYPE_STRING )
-		{
-		  gtk_drag_finish (context, FALSE, FALSE, time);
-		  return;
-		}
-	      bname = g_value_get_string(&value);
-	      strcpy(name,bname);
-	      g_value_unset(&value);
-	      for (col = 2 ; col < 4; col++)
-		{
-		  gtk_tree_model_get_value(tree_model,&iter ,col, &value);
-		  mtype = G_TYPE_FUNDAMENTAL(G_VALUE_TYPE(&value));
-		  if ( mtype != G_TYPE_DOUBLE )
-		    {
-		      gtk_drag_finish (context, FALSE, FALSE, time);
-		      return;
-		    }
-		  ids[col-2] = g_value_get_double(&value);
-		  g_value_unset(&value);
-		}
-	      winnum = window_list_search_from_drawing(widget);
-	      if ( winnum == -1 )
-		{
-		  gtk_drag_finish (context, FALSE, FALSE, time);
-		  return;
-		}
-	      /* Sciprintf("You have draged a block from palette [%d,%d] to window %d\n",
-	       *  ids[0],ids[1],winnum);
-	       */
-	      Xgc = window_list_search(winnum);
-	      gdk_window_get_device_position(gtk_widget_get_window(Xgc->private->drawing),
-					     gdk_drag_context_get_device (context),
-					     &x1, &y1, &state);
-
-	      if ( nsp_new_graphics() == TRUE)
-		nsp_get_point_axes(Xgc,x1,y1,pt);
-	      else
-		scale_i2f(Xgc->scales,pt,pt+1,&x1,&y1,1);
-	      /* Sciprintf("PlaceDropped_info([%5.3f,%5.3f],[%d,%d],[%d,%d],%d,%d,%d)\n",
-	       * pt[0],pt[1],x,y,x1,y1,ids[0],ids[1],winnum);
-	       */
-	      sprintf(buf,"PlaceDropped_info([%5.3f,%5.3f],%d,%d,%d,'%s')\n",
-		      pt[0],pt[1],ids[0],ids[1],winnum,name);
-	      enqueue_nsp_command(buf);
-	      gtk_drag_finish (context, TRUE, FALSE, time);
-	    }
+	  int x1,y1,ok;
+	  nsp_drawing_pointer_position(widget, gdk_drag_context_get_device (context), &x1, &y1);
+	  ok = nsp_drop_tree_row (widget, tree_model, path, x1, y1);
+	  gtk_tree_path_free (path);
+	  gtk_drag_finish (context, ok, FALSE, time);
+	  return;
 	}
     }
   gtk_drag_finish (context, FALSE, FALSE, time);
 }
+
+#endif
 
 #if 0
 static gboolean

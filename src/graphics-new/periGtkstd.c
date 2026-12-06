@@ -49,12 +49,45 @@
 #include <nsp/gtk/gtkwindow.h>
 #endif
 #include <nsp/gtksci.h>
+#include <nsp/gtkcompat.h>
 
 /* #define DEBUG_GRAPHICS(x) = x */
 #define DEBUG_GRAPHICS(x) 
 
+/* gtk3/gtk4: surfaces and cursors of the drawing widget */
+
+static cairo_surface_t *nsp_drawing_create_surface(BCG *dd,int width,int height)
+{
+#if GTK_CHECK_VERSION(4,0,0)
+  return cairo_image_surface_create (CAIRO_FORMAT_RGB24, width, height);
+#else
+  return gdk_window_create_similar_surface (gtk_widget_get_window(dd->private->drawing),
+					    CAIRO_CONTENT_COLOR, width,height);
+#endif
+}
+
+static void nsp_drawing_set_cursor(BCG *dd, GdkCursor *cursor)
+{
+#if GTK_CHECK_VERSION(4,0,0)
+  gtk_widget_set_cursor (dd->private->drawing, cursor);
+#else
+  gdk_window_set_cursor (gtk_widget_get_window(dd->private->drawing), cursor);
+#endif
+}
+
+G_GNUC_UNUSED static GdkCursor *nsp_drawing_cursor_new(BCG *dd, const char *name)
+{
+#if GTK_CHECK_VERSION(4,0,0)
+  return gdk_cursor_new_from_name (name, NULL);
+#else
+  return gdk_cursor_new_from_name (gtk_widget_get_display(dd->private->drawing), name);
+#endif
+}
+
 static gint realize_event(GtkWidget *widget, gpointer data);
+#if ! GTK_CHECK_VERSION(4,0,0)
 static gint configure_event(GtkWidget *widget, GdkEventConfigure *event, gpointer data);
+#endif
 static void nsp_gtk_widget_get_size(GtkWidget *widget, gint *width, gint *height);
 static void nsp_set_graphic_geometry_hints(GtkWidget *widget,int x,int y);
 static void nsp_configure_wait(BCG *dd);
@@ -70,9 +103,17 @@ static void unrealize_gtk3gl (GtkWidget *widget);
 static gint render_callback(GtkGLArea    *area, GdkGLContext *context,  gpointer data);
 #else
 static gint draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
+#if GTK_CHECK_VERSION(4,0,0)
+static gint resize_event(GtkWidget *widget, int width, int height, gpointer data);
+static void nsp_drawing_draw_func(GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data);
+#endif
 #endif 
+#if ! GTK_CHECK_VERSION(4,0,0)
 static gint scrolled_draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
+#endif
+#if ! GTK_CHECK_VERSION(4,0,0)
 static void nsp_drawing_invalidate_handler(GdkWindow *window, cairo_region_t *region);
+#endif
 #endif 
 
 
@@ -100,9 +141,15 @@ static void invalidate(BCG *Xgc,void *rect)
   if ( rect == NULL )
     {
       gtk_widget_get_allocation (Xgc->private->drawing,&Xgc->private->invalidated);
+#if GTK_CHECK_VERSION(4,0,0)
+      /* the allocation is relative to the parent */
+      Xgc->private->invalidated.x = Xgc->private->invalidated.y = 0;
+      gtk_widget_queue_draw (Xgc->private->drawing);
+#else
       gdk_window_invalidate_rect(gtk_widget_get_window(Xgc->private->drawing),
 				 &Xgc->private->invalidated,
 				 FALSE);
+#endif
     }
   else
     {
@@ -120,7 +167,11 @@ static void invalidate(BCG *Xgc,void *rect)
 	{
 	  Xgc->private->invalidated = *grect;
 	}
+#if GTK_CHECK_VERSION(4,0,0)
+      gtk_widget_queue_draw (Xgc->private->drawing);
+#else
       gdk_window_invalidate_rect(gtk_widget_get_window(Xgc->private->drawing),rect, FALSE);
+#endif
     }
 }
 
@@ -134,7 +185,12 @@ static void invalidate(BCG *Xgc,void *rect)
 static void process_updates(BCG *Xgc)
 {
   if ( Xgc->private->drawing == NULL) return;
+#if GTK_CHECK_VERSION(4,0,0)
+  /* no synchronous drawing in gtk4: the frame clock draws */
+  nsp_gtk_flush_events();
+#else
   gdk_window_process_updates (gtk_widget_get_window(Xgc->private->drawing), FALSE);
+#endif
 }
 
 /*---------------------------------------------------------
@@ -173,12 +229,14 @@ static void xset_show(BCG *Xgc)
     {
       /* we copy the extra_pixmap to the window and to the backing store pixmap
        */
+#if ! GTK_CHECK_VERSION(4,0,0)
       cr = gdk_cairo_create (gtk_widget_get_window(Xgc->private->drawing));
       cairo_set_source_surface(cr,Xgc->private->extra_pixmap,0,0);
       cairo_pattern_set_extend (cairo_get_source (cr), CAIRO_EXTEND_REPEAT);
       cairo_rectangle (cr, 0, 0, Xgc->CWindowWidth, Xgc->CWindowHeight);
       cairo_fill (cr);
       cairo_destroy (cr);
+#endif
       /* copy extra_pixmap to pixmap */
       cr = cairo_create (Xgc->private->pixmap); /* pixmap is a surface */
       cairo_set_source_surface(cr,Xgc->private->extra_pixmap,0,0);
@@ -186,13 +244,18 @@ static void xset_show(BCG *Xgc)
       cairo_rectangle (cr, 0, 0,Xgc->CWindowWidth, Xgc->CWindowHeight);
       cairo_fill (cr);
       cairo_destroy (cr);
+#if GTK_CHECK_VERSION(4,0,0)
+      /* the window is drawn from pixmap by the draw function */
+      gtk_widget_queue_draw (Xgc->private->drawing);
+      nsp_gtk_flush_events();
+#endif
     }
   else
     {
       /* if we do not have an extra pixmap
        * we just make a gdk_window_process_updates
        */
-      gdk_window_process_updates (gtk_widget_get_window(Xgc->private->drawing), FALSE);
+      process_updates(Xgc);
     }
 }
 
@@ -214,7 +277,11 @@ static void xselgraphic(BCG *Xgc)
   /* Test not really usefull: see sciwin in matdes.f */
   if ( Xgc == (BCG *)0 || Xgc->private->window ==  NULL)
     initgraphic("",NULL,NULL,NULL,NULL,NULL,'e',NULL,NULL);
+#if GTK_CHECK_VERSION(4,0,0)
+  gtk_window_present (GTK_WINDOW (Xgc->private->window));
+#else
   gdk_window_show(gtk_widget_get_window(Xgc->private->window));
+#endif
   gdk_display_sync(gdk_display_get_default());
 }
 
@@ -270,8 +337,11 @@ static void xset_recording(BCG *Xgc, int val)
 
 static void xget_windowpos(BCG *Xgc,int *x,int *y)
 {
-  gint xx,yy;
+  gint xx=0,yy=0;
+#if ! GTK_CHECK_VERSION(4,0,0)
+  /* gtk4: the position of a window is not known */
   gdk_window_get_position (gtk_widget_get_window(Xgc->private->window),&xx,&yy);
+#endif
   *x = xx; *y =yy;
 }
 
@@ -290,7 +360,10 @@ static void xset_windowpos(BCG *Xgc, int x, int y)
 {
   if (Xgc == NULL || Xgc->private->window ==  NULL)
     initgraphic("",NULL,NULL,NULL,NULL,NULL,'e',NULL,NULL);
+#if ! GTK_CHECK_VERSION(4,0,0)
+  /* gtk4: windows cannot be moved */
   gdk_window_move (gtk_widget_get_window(Xgc->private->window), x,y);
+#endif
 }
 
 /**
@@ -340,8 +413,13 @@ static void xget_windowdim(BCG *Xgc,int *width, int *height)
 
 static void nsp_gtk_widget_get_size(GtkWidget *widget, gint *width, gint *height)
 {
+#if GTK_CHECK_VERSION(4,0,0)
+  *width = gtk_widget_get_width (widget);
+  *height = gtk_widget_get_height (widget);
+#else
   *width = gtk_widget_get_allocated_width (widget);
   *height = gtk_widget_get_allocated_height (widget);
+#endif
 }
 
 /**
@@ -356,9 +434,11 @@ static void nsp_remove_hints(BCG *Xgc,int width,int height)
   DEBUG_GRAPHICS(Sciprintf("nsp_remove_hints size=(%d,%d)",width,height));
   Xgc->private->configured = TRUE;
   gtk_widget_set_size_request (Xgc->private->window,-1,-1);
+#if ! GTK_CHECK_VERSION(4,0,0)
   gtk_window_set_geometry_hints (GTK_WINDOW (Xgc->private->window),
 				 Xgc->private->window,
 				 NULL,0);
+#endif
   if ( Xgc->CurResizeStatus == 1 ) 
     {
       DEBUG_GRAPHICS(Sciprintf(" drawing hints removed "));
@@ -396,6 +476,13 @@ static void nsp_remove_hints(BCG *Xgc,int width,int height)
  * by setting min and max hints.
  **/
 
+#if GTK_CHECK_VERSION(4,0,0)
+/* gtk4: no geometry hints, the default size of a shown window resizes it */
+static void _nsp_set_geometry_hints(GtkWidget *widget,int x,int y)
+{
+  gtk_window_set_default_size (GTK_WINDOW(widget), x, y);
+}
+#else
 static void _nsp_set_geometry_hints(GtkWidget *widget,GdkWindowHints geometry_mask,int x,int y)
 {
   GdkGeometry geometry;
@@ -403,6 +490,7 @@ static void _nsp_set_geometry_hints(GtkWidget *widget,GdkWindowHints geometry_ma
   geometry.max_height =	geometry.min_height = y;
   gtk_window_set_geometry_hints (GTK_WINDOW(widget),widget,&geometry, geometry_mask);
 }
+#endif
 
 static void nsp_set_geometry_hints(BCG *Xgc,int x,int y)
 {
@@ -415,9 +503,13 @@ static void nsp_set_geometry_hints(BCG *Xgc,int x,int y)
        * because the hints will be removed by a configure event 
        * and no configure event will be generated if the size is not changed
        */
+#if GTK_CHECK_VERSION(4,0,0)
+      _nsp_set_geometry_hints(Xgc->private->window,x,y);
+#else
       GdkWindowHints geometry_mask= GDK_HINT_MAX_SIZE |GDK_HINT_MIN_SIZE ;
       DEBUG_GRAPHICS(Sciprintf("fix hints on window (%d,%d)->(%d,%d)\n",w,h,x,y));
       _nsp_set_geometry_hints(Xgc->private->window,geometry_mask,x,y);
+#endif
     }
 }
 /**
@@ -1569,7 +1661,7 @@ static void xset_default(BCG *Xgc)
  *  gdk_screen_width_mm();
  *  height = gdk_screen_height();
  *  heightMM = gdk_screen_height_mm();
- *  gtk_widget_destroy(dd->private->window);
+ *  nsp_widget_destroy(dd->private->window);
  *  gdk_private->pixmap_unref(dd->private->pixmap);
  *
  */
@@ -1581,10 +1673,15 @@ static gint realize_event_common(GtkWidget *widget, gpointer data)
   g_return_val_if_fail(dd != NULL, FALSE);
   g_return_val_if_fail(dd->private->drawing != NULL, FALSE);
   g_return_val_if_fail(GTK_IS_DRAWING_AREA(dd->private->drawing), FALSE);
+#if GTK_CHECK_VERSION(4,0,0)
+  dd->private->gcursor = nsp_drawing_cursor_new(dd,"crosshair");
+  dd->private->ccursor = nsp_drawing_cursor_new(dd,"default");
+#else
   dd->private->gcursor = gdk_cursor_new_for_display(gtk_widget_get_display(dd->private->drawing),GDK_CROSSHAIR);
   dd->private->ccursor = gdk_cursor_new_for_display(gtk_widget_get_display(dd->private->drawing),GDK_TOP_LEFT_ARROW);
+#endif
   dd->private->extra_cursor = NULL;
-  gdk_window_set_cursor(gtk_widget_get_window(dd->private->drawing), dd->private->ccursor);
+  nsp_drawing_set_cursor(dd, dd->private->ccursor);
   return TRUE;
 }
 
@@ -1634,6 +1731,7 @@ static void size_allocate_event (GtkWidget *widget, GdkRectangle *allocation, gp
  * Returns:
  **/
 
+#if ! GTK_CHECK_VERSION(4,0,0)
 static gint configure_event(GtkWidget *widget, GdkEventConfigure *event, gpointer data)
 {
   int width, height;
@@ -1712,12 +1810,12 @@ static gint configure_event(GtkWidget *widget, GdkEventConfigure *event, gpointe
 
   return FALSE;
 }
+#endif
 
+#if defined(PERIGTK3GL) || GTK_CHECK_VERSION(4,0,0)
 
-#ifdef PERIGTK3GL
-
-/* configure_event is not called on gtk_gl_area 
- * we use the resize event 
+/* configure_event is not called on gtk_gl_area (and does not exist
+ * in gtk4): we use the resize signal
  */
 
 static gint resize_event(GtkWidget *widget, int width, int height, gpointer data)
@@ -1803,6 +1901,16 @@ static gint resize_event(GtkWidget *widget, int width, int height, gpointer data
 static gint timeout_configured (void *data)
 {
   BCG *dd = (BCG *) data;
+#if GTK_CHECK_VERSION(4,0,0)
+  /* gtk4: the requested size may be refused by the compositor
+   * and no resize is then emitted: stop waiting after 2 seconds.
+   */
+  static int count = 0;
+  if ( dd->private->configured == FALSE && ++count < 20 ) return TRUE;
+  count = 0;
+  nsp_gtk_main_quit();
+  return FALSE;
+#else
   if ( dd->private->configured == TRUE ) 
     {
       DEBUG_GRAPHICS(Sciprintf("TIMEOUT: Configured\n"));
@@ -1814,6 +1922,7 @@ static gint timeout_configured (void *data)
       DEBUG_GRAPHICS(Sciprintf("TIMEOUT: Not configured\n"));
       return TRUE;
     }
+#endif
 }
 
 extern void controlC_handler (int sig);
@@ -1843,9 +1952,7 @@ static void nsp_drawing_surface_resize(BCG *dd,int width,int height,int extra_su
   cairo_surface_t *surface = (extra_surface) ? dd->private->pixmap : dd->private->extra_pixmap;
   cairo_t *cr = (extra_surface) ? dd->private->cairo_pixmap_cr : dd->private->cairo_extra_pixmap_cr;
   if ( surface ) g_object_unref(G_OBJECT(surface));
-  surface = gdk_window_create_similar_surface (gtk_widget_get_window(dd->private->drawing),
-					       CAIRO_CONTENT_COLOR,
-					       width,height);
+  surface = nsp_drawing_create_surface (dd, width, height);
   if ( cr != NULL) cairo_destroy (cr);
   cr = cairo_create (surface);
   dd->private->cairo_drawable_cr = cr;
@@ -1874,6 +1981,7 @@ static void nsp_drawing_resize(BCG *dd,int width, int height)
 }
 
 
+#if ! GTK_CHECK_VERSION(4,0,0)
 static void nsp_drawing_invalidate_handler(GdkWindow *window, cairo_region_t *region)
 {
   GQuark quark = g_quark_from_string("xgc");
@@ -1888,6 +1996,7 @@ static void nsp_drawing_invalidate_handler(GdkWindow *window, cairo_region_t *re
   else
     Sciprintf("Inside the nsp_drawing_invalidate_handler dd is null [%d,%d,%d,%d]\n",r.x,r.y,r.width,r.height);
 }
+#endif
 
 
 
@@ -2008,6 +2117,19 @@ static gint draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data)
   
   return FALSE;
 }
+
+#if GTK_CHECK_VERSION(4,0,0)
+/* gtk4 draw function of the drawing area */
+static void nsp_drawing_draw_func(GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data)
+{
+  BCG *dd = (BCG *) data;
+  /* no invalidate handler in gtk4: the whole area */
+  dd->private->invalidated_r.x = dd->private->invalidated_r.y = 0;
+  dd->private->invalidated_r.width = width;
+  dd->private->invalidated_r.height = height;
+  draw_callback(GTK_WIDGET(area), cr, data);
+}
+#endif
 #endif
 
 #if defined(PERIGTK3GL) 
@@ -2123,10 +2245,12 @@ static gint render_callback(GtkGLArea    *area, GdkGLContext *context,  gpointer
 }
 #endif
 
+#if ! GTK_CHECK_VERSION(4,0,0)
 static gint scrolled_draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data)
 {
   return FALSE;
 }
+#endif
 #endif
 
 
@@ -2170,8 +2294,7 @@ void nsp_set_cursor(BCG *Xgc,const char *name)
   GdkCursor *cursor;
   if ( name == NULL )
     {
-      gdk_window_set_cursor (gtk_widget_get_window(Xgc->private->drawing),
-			     Xgc->private->ccursor);
+      nsp_drawing_set_cursor (Xgc, Xgc->private->ccursor);
       if (Xgc->private->extra_cursor != NULL)
 	{
 	  g_object_unref (G_OBJECT(Xgc->private->extra_cursor));
@@ -2180,11 +2303,10 @@ void nsp_set_cursor(BCG *Xgc,const char *name)
     }
   else
     {
-      cursor = gdk_cursor_new_from_name(gtk_widget_get_display(Xgc->private->drawing),name);
+      cursor = nsp_drawing_cursor_new(Xgc,name);
       if ( cursor != NULL)
 	{
-	  gdk_window_set_cursor (gtk_widget_get_window(Xgc->private->drawing),
-				 cursor);
+	  nsp_drawing_set_cursor (Xgc, cursor);
 	  if (Xgc->private->extra_cursor != NULL)
 	    {
 	      g_object_unref (G_OBJECT(Xgc->private->extra_cursor));
@@ -2304,13 +2426,18 @@ GdkPixbuf* nsp_get_pixbuf(BCG *Xgc)
   int width, height;
   cairo_t *cr;
   if (  Xgc->private->drawing == NULL ) return NULL;
-  width = gtk_widget_get_allocated_width (graphic_widget);
-  height = gtk_widget_get_allocated_height (graphic_widget);
+  nsp_gtk_widget_get_size (graphic_widget, &width, &height);
   
   surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, width, height);
 
   cr = cairo_create (surface);
+#if GTK_CHECK_VERSION(4,0,0)
+  /* the backing store */
+  cairo_set_source_surface (cr, Xgc->private->pixmap, 0, 0);
+  cairo_paint (cr);
+#else
   gtk_widget_draw (graphic_widget, cr);
+#endif
   cairo_destroy (cr);
   
   pixbuf = gdk_pixbuf_get_from_surface (surface, 0, 0,width, height);

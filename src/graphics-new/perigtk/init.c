@@ -193,7 +193,7 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
    */
   /* Default value is without Pixmap */
   NewXgc->CurPixmapStatus = 0;
-#if defined(PERIGTK3GL)
+#if defined(PERIGTK3GL) && ! GTK_CHECK_VERSION(4,0,0)
   NewXgc->private->drawable = gtk_widget_get_window(NewXgc->private->drawing);
 #endif
   /* initialize a pango_layout */
@@ -235,6 +235,7 @@ static NspFigure *nsp_initgraphic(const char *string,GtkWidget *win,GtkWidget *b
  * if is_top == FALSE a partial widget (vbox) is created
  */
 
+#if ! GTK_CHECK_VERSION(4,0,0)
 static GtkTargetEntry target_table[] = {
   { "GTK_TREE_MODEL_ROW",1,10},
   { "STRING",    1, 11},
@@ -242,6 +243,7 @@ static GtkTargetEntry target_table[] = {
 };
 
 static guint n_targets = sizeof(target_table) / sizeof(target_table[0]);
+#endif
 
 
 static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win,GtkWidget *box,
@@ -294,7 +296,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
       gtk_window_set_resizable(GTK_WINDOW(dd->private->window), TRUE);
       gtk_widget_realize(dd->private->window);
       vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-      gtk_container_add (GTK_CONTAINER (dd->private->window), vbox);
+      nsp_container_add (dd->private->window, vbox);
     }
   else
     {
@@ -311,11 +313,11 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 	{
 	  gtk_widget_set_size_request (vbox,iw,ih);
 	}
-      gtk_box_pack_start (GTK_BOX (box), vbox, TRUE, TRUE, 0);
+      nsp_box_pack_start (GTK_BOX (box), vbox, TRUE, TRUE, 0);
     }
   
   dd->private->vbox = nsp_gtk_vbox_new();
-  gtk_box_pack_start (GTK_BOX (vbox), dd->private->vbox, FALSE, TRUE, 0);
+  nsp_box_pack_start (GTK_BOX (vbox), dd->private->vbox, FALSE, TRUE, 0);
   
   /* menu will be inserted in private->vbox */
   dd->private->menu_entries = graphic_initial_menu(dd->CurWindow );
@@ -327,11 +329,11 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
    */
   /* status bar in vbox */
   dd->private->CinfoW = gtk_statusbar_new ();
-  gtk_box_pack_start (GTK_BOX (vbox), dd->private->CinfoW, FALSE, TRUE, 0);
+  nsp_box_pack_start (GTK_BOX (vbox), dd->private->CinfoW, FALSE, TRUE, 0);
   
   /* create a new scrolled window. */
-  dd->private->scrolled = scrolled_window = gtk_scrolled_window_new (NULL, NULL);
-  gtk_container_set_border_width (GTK_CONTAINER (scrolled_window),0);
+  dd->private->scrolled = scrolled_window = nsp_scrolled_window_new ();
+  nsp_container_set_border_width (scrolled_window,0);
   gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scrolled_window),FALSE);
   /* fix min size of the scrolled window */
   if ( wpdim != NULL)
@@ -348,12 +350,12 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
     }
 
   /* place and realize the scrolled window  */
-  gtk_box_pack_start (GTK_BOX (vbox), scrolled_window, TRUE, TRUE, 0);
+  nsp_box_pack_start (GTK_BOX (vbox), scrolled_window, TRUE, TRUE, 0);
   
   if ( is_top == TRUE )
     gtk_widget_realize(scrolled_window);
   else
-    gtk_widget_show(scrolled_window);
+    gtk_widget_set_visible (scrolled_window, TRUE);
   
   /* create private->drawingarea */
   
@@ -366,8 +368,10 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   dd->private->drawing = gtk_drawing_area_new();
 #endif
     
+#if ! GTK_CHECK_VERSION(4,0,0)
   /* we use our own double buffer */
   gtk_widget_set_double_buffered (dd->private->drawing , FALSE);
+#endif
 
 
   /* gtk_widget_set_usize (GTK_WIDGET (dd->private->cairo_drawing),600,400); */
@@ -382,12 +386,22 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 		    G_CALLBACK( target_drag_drop), NULL);
 #endif
 
+#if GTK_CHECK_VERSION(4,0,0)
+  {
+    /* drop of a scicos palette block (a tree model row) */
+    GtkDropTarget *target = gtk_drop_target_new (GTK_TYPE_TREE_ROW_DATA,
+						 GDK_ACTION_COPY | GDK_ACTION_MOVE | GDK_ACTION_LINK);
+    g_signal_connect (target, "drop", G_CALLBACK (target_drop), NULL);
+    gtk_widget_add_controller (dd->private->drawing, GTK_EVENT_CONTROLLER (target));
+  }
+#else
   g_signal_connect ((dd->private->drawing), "drag_data_received",
 		    G_CALLBACK (target_drag_data_received), NULL);
 
   gtk_drag_dest_set (dd->private->drawing,GTK_DEST_DEFAULT_ALL,
 		     target_table, n_targets ,GDK_ACTION_COPY
 		     | GDK_ACTION_MOVE |GDK_ACTION_LINK);
+#endif
 
 #if defined(PERIGTK3GL)
   g_signal_connect ((dd->private->drawing), "realize",
@@ -401,28 +415,30 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   
   /* mouse and keyboard: event controllers (see events.c) */
   nsp_graphic_controllers_new(dd);
+#if ! GTK_CHECK_VERSION(4,0,0)
   gtk_widget_add_events(dd->private->drawing, GDK_BUTTON_PRESS_MASK
 			| GDK_BUTTON_RELEASE_MASK
 			| GDK_POINTER_MOTION_MASK
 			| GDK_LEAVE_NOTIFY_MASK );
+#endif
 
   /* private->drawingarea properties */
   /* min size of the graphic window */
   gtk_widget_set_size_request(GTK_WIDGET (dd->private->drawing), iw, ih);
 
   /* insert drawing area in the scrolled window */
-  gtk_container_add(GTK_CONTAINER(scrolled_window),GTK_WIDGET (dd->private->drawing));
+  nsp_container_add (scrolled_window,GTK_WIDGET (dd->private->drawing));
   if ( is_top == TRUE )
     {
       gtk_widget_realize(dd->private->drawing);
     }
   else
     {
-      gtk_widget_show(dd->private->drawing);
+      gtk_widget_set_visible (dd->private->drawing, TRUE);
     }
   
   /* connect to signal handlers, etc */
-#if defined(PERIGTK3GL)
+#if defined(PERIGTK3GL) || GTK_CHECK_VERSION(4,0,0)
   g_signal_connect(dd->private->drawing, "resize",
 		   G_CALLBACK(resize_event), (gpointer) dd);
 #else
@@ -437,8 +453,12 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 #if defined(PERIGTK3GL)
   g_signal_connect((dd->private->drawing), "render",
 		   G_CALLBACK(render_callback), (gpointer) dd);
+#if ! GTK_CHECK_VERSION(4,0,0)
   g_signal_connect((dd->private->scrolled), "draw",
 		   G_CALLBACK(scrolled_draw_callback), (gpointer) dd);
+#endif
+#elif GTK_CHECK_VERSION(4,0,0)
+  gtk_drawing_area_set_draw_func (GTK_DRAWING_AREA (dd->private->drawing), nsp_drawing_draw_func, dd, NULL);
 #else
   g_signal_connect((dd->private->drawing), "draw",
 		   G_CALLBACK(draw_callback), (gpointer) dd);
@@ -454,8 +474,13 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
   g_signal_connect((dd->private->window), "destroy",
 		   G_CALLBACK(sci_destroy_window), (gpointer) dd);
 
+#if GTK_CHECK_VERSION(4,0,0)
+  g_signal_connect((dd->private->window), "close-request",
+		   G_CALLBACK(sci_delete_window), (gpointer) dd);
+#else
   g_signal_connect((dd->private->window), "delete_event",
 		   G_CALLBACK(sci_delete_window), (gpointer) dd);
+#endif
 
 
   /* show everything */
@@ -464,10 +489,13 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
     {
       /* create offscreen drawable : Already done in the realize_event
        */
+#if ! GTK_CHECK_VERSION(4,0,0)
+      /* gtk4: windows cannot be moved */
       if ( wpos != NULL )
 	gtk_window_move (GTK_WINDOW(dd->private->window),wpos[0],wpos[1]);
+#endif
       gtk_widget_realize(dd->private->window);
-      gtk_widget_show_all(dd->private->window);
+      nsp_widget_show_all(dd->private->window);
     }
   else
     {
@@ -479,6 +507,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
     }
 
 
+#if ! GTK_CHECK_VERSION(4,0,0)
   {
     /* need dd->private->window to be realized */
     GQuark quark = g_quark_from_string("xgc");
@@ -488,6 +517,7 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
 				       gtk_widget_get_window(dd->private->drawing),
 				       nsp_drawing_invalidate_handler);
   }
+#endif
   
   if ( viewport_pos != NULL )
     {

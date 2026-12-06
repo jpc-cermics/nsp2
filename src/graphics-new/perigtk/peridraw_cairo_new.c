@@ -681,9 +681,7 @@ static void pixmap_resize(BCG *Xgc)
       int width, height;
       cairo_surface_t *temp;
       nsp_gtk_widget_get_size(Xgc->private->drawing,&width,&height);
-      temp = gdk_window_create_similar_surface (gtk_widget_get_window(Xgc->private->drawing),
-						CAIRO_CONTENT_COLOR,
-						width,height);
+      temp = nsp_drawing_create_surface (Xgc, width, height);
       if ( temp  == NULL )
 	{
 	  xinfo(Xgc,"No more space to create cairo surface");
@@ -716,9 +714,7 @@ static void xset_pixmapOn(BCG *Xgc,int num)
       int width, height;
       cairo_surface_t *temp;
       nsp_gtk_widget_get_size(Xgc->private->drawing,&width,&height);
-      temp = gdk_window_create_similar_surface (gtk_widget_get_window(Xgc->private->drawing),
-						CAIRO_CONTENT_COLOR,
-						width,height);
+      temp = nsp_drawing_create_surface (Xgc, width, height);
       if ( temp  == NULL )
 	{
 	  xinfo(Xgc,"Not enough space to switch to Animation mode");

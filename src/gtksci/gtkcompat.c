@@ -86,6 +86,14 @@ void nsp_container_add(gpointer container, GtkWidget *child)
     g_warning ("nsp_container_add: unsupported container %s", G_OBJECT_TYPE_NAME (container));
 }
 
+void nsp_container_remove(gpointer container, GtkWidget *child)
+{
+  if ( GTK_IS_BOX (container) )
+    gtk_box_remove (GTK_BOX (container), child);
+  else
+    gtk_widget_unparent (child);
+}
+
 void nsp_container_set_border_width(gpointer widget, guint width)
 {
   gtk_widget_set_margin_start (widget, width);
@@ -186,6 +194,11 @@ void nsp_box_pack_end(gpointer box, GtkWidget *child, gboolean expand, gboolean 
 void nsp_container_add(gpointer container, GtkWidget *child)
 {
   gtk_container_add (GTK_CONTAINER (container), child);
+}
+
+void nsp_container_remove(gpointer container, GtkWidget *child)
+{
+  gtk_container_remove (GTK_CONTAINER (container), child);
 }
 
 void nsp_container_set_border_width(gpointer widget, guint width)

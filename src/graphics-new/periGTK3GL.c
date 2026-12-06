@@ -27,7 +27,14 @@
 #define WITH_EPOXY
 
 #include <stdbool.h>
+#include <nsp/config.h>
+#ifdef NSP_GTK4
+/* gtk4 includes graphene: use it */
+#include <graphene.h>
+#else
+/* a local copy of the needed part of graphene */
 #include "graphene-matrix.h"
+#endif
 
 #include "periGtkstd.c" 
 

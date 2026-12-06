@@ -1323,7 +1323,12 @@ if test "$with_gtk" = yes; then
 	  GTK_PKGS_LIBS="$GTK_PKGS_LIBS epoxy"
           GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
           GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
- 	  PERIGLEXT="periGTK3GL.o graphene-matrix.o "
+	  if test "$with_gtk4" = yes; then
+	    # gtk4 brings the real graphene library
+	    PERIGLEXT="periGTK3GL.o "
+	  else
+	    PERIGLEXT="periGTK3GL.o graphene-matrix.o "
+	  fi
 	else
          AC_MSG_WARN([you should install epoxy library to enable opengl support with gtk3: install libepoxy-dev (Debian/Ubuntu)])
         fi 
