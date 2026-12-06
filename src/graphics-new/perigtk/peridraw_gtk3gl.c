@@ -1287,17 +1287,53 @@ void nsp_ogl_set_view(BCG *Xgc)
     }
 }
 
+/* view matrix (as gluLookAt, transposed as all the graphene matrices
+ * used here). graphene_matrix_init_look_at of the graphene library does
+ * not give this matrix (the nsp copy graphene-matrix.c used with gtk3
+ * did), it is computed here so that the gtk3 and gtk4 builds give the
+ * same views.
+ */
+
+static void nsp_matrix_init_look_at(graphene_matrix_t *m, const float eye[3],
+				    const float center[3], const float up[3])
+{
+  float z[3], x[3], y[3], v[16], n;
+  int i;
+  for ( i = 0 ; i < 3 ; i++) z[i] = center[i] - eye[i];
+  n = sqrtf(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]);
+  if ( n > 0 ) for ( i = 0 ; i < 3 ; i++) z[i] /= n;
+  /* x = z ^ up */
+  x[0] = z[1]*up[2] - z[2]*up[1];
+  x[1] = z[2]*up[0] - z[0]*up[2];
+  x[2] = z[0]*up[1] - z[1]*up[0];
+  n = sqrtf(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]);
+  if ( n > 0 ) for ( i = 0 ; i < 3 ; i++) x[i] /= n;
+  /* y = x ^ z */
+  y[0] = x[1]*z[2] - x[2]*z[1];
+  y[1] = x[2]*z[0] - x[0]*z[2];
+  y[2] = x[0]*z[1] - x[1]*z[0];
+  for ( i = 0 ; i < 3 ; i++)
+    {
+      v[4*i+0] = x[i];
+      v[4*i+1] = y[i];
+      v[4*i+2] = -z[i];
+      v[4*i+3] = 0.f;
+    }
+  v[12] = -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]);
+  v[13] = -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]);
+  v[14] = z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2];
+  v[15] = 1.f;
+  graphene_matrix_init_from_float(m, v);
+}
+
 void compute_nsp_mvp2d(BCG *Xgc, float v[])
 {
   int width = gtk_widget_get_allocated_width (Xgc->private->drawing);
   int height = gtk_widget_get_allocated_height (Xgc->private->drawing);
   graphene_matrix_t o, mv, mvp;
-  graphene_vec3_t eye, center, up;
+  const float eye[3]={0.f,0.f,1.f}, center[3]={0.f,0.f,-1.f}, up[3]={0.f,1.f,0.f};
   /* view */
-  graphene_vec3_init (&eye,0.f,0.f, 1.f);
-  graphene_vec3_init (&center,0.f,0.f, -1.f);
-  graphene_vec3_init (&up,0.f, 1.f,0.f);
-  graphene_matrix_init_look_at (&mv, &eye, &center, &up);
+  nsp_matrix_init_look_at (&mv, eye, center, up);
   /* projection  */
   // graphene_matrix_init_ortho (&o, -width, width, height, -height, -4.f, 4.f);
   graphene_matrix_init_ortho (&o, 0.f, width, height, 0,-4.f,4.f);
@@ -1341,12 +1377,10 @@ void compute_nsp_mvp3d(BCG *Xgc, float v[])
   double dz=Xgc->scales->bbox1[5]-Xgc->scales->bbox1[4];
   double R= (double) sqrt(dx*dx + dy*dy + dz*dz)/2;
   graphene_matrix_t o, mv, mvp;
-  graphene_vec3_t eye, center, up;
+  const float eye[3]={cx+R*cost*sina,cy+R*sint*sina,cz+R*cosa}, center[3]={cx,cy,cz};
+  const float up[3]={0,0,(sina >= 0.0 ) ? 1 : -1};
   /* view */
-  graphene_vec3_init (&eye,cx+R*cost*sina,cy+R*sint*sina,cz+R*cosa);
-  graphene_vec3_init (&center,cx,cy,cz);
-  graphene_vec3_init (&up,0,0,(sina >= 0.0 ) ? 1 : -1);
-  graphene_matrix_init_look_at (&mv, &eye, &center, &up);
+  nsp_matrix_init_look_at (&mv, eye, center, up);
   /* projection  */
   graphene_matrix_init_ortho (&o,
 			      XPi2R(Xgc->scales,0),XPi2R(Xgc->scales,Xgc->scales->wdim[0]),

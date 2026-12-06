@@ -361,6 +361,29 @@ graphene_matrix_to_float (const graphene_matrix_t *m,
  *
  * Since: 1.0
  */
+/**
+ * graphene_matrix_init_from_float:
+ * @m: a #graphene_matrix_t
+ * @v: (array fixed-size=16): an array of at least 16 floating
+ *   point values
+ *
+ * Initializes a #graphene_matrix_t with the given array of floating
+ * point values (rows of the matrix).
+ *
+ * Returns: (transfer none): the initialized matrix
+ */
+
+graphene_matrix_t *
+graphene_matrix_init_from_float (graphene_matrix_t *m,
+                                 const float       *v)
+{
+  m->value.x = graphene_simd4f_init (v[0], v[1], v[2], v[3]);
+  m->value.y = graphene_simd4f_init (v[4], v[5], v[6], v[7]);
+  m->value.z = graphene_simd4f_init (v[8], v[9], v[10], v[11]);
+  m->value.w = graphene_simd4f_init (v[12], v[13], v[14], v[15]);
+  return m;
+}
+
 graphene_matrix_t *
 graphene_matrix_init_ortho (graphene_matrix_t *m,
                             float              left,
