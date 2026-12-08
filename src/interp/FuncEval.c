@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /* Nsp
  * Copyright (C) 1998-2019 Jean-Philippe Chancelier Enpc/Cermics
  *
@@ -19,6 +20,7 @@
  * Caling functions or extractions for variables 
  *--------------------------------------------------------------------------*/
 
+#include <pthread.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -622,10 +624,44 @@ static void FuncEvalErrorMess(const char *str,Stack *stack,int first,int msuffix
 
 /* #define NSP_PROFILING */
 
+/* Protection against infinite recursion: we check, for each nsp function call,
+ * that the C stack of the current thread is not almost exhausted.
+ * The limit of the stack is obtained once per thread (main thread: ulimit -s,
+ * other threads: size given at pthread_create).
+ */
+
+static __thread char *stack_low = NULL; /* lowest usable address of the C stack */
+
+static int nsp_c_stack_exhausted(void)
+{
+  char here;
+  if ( stack_low == NULL )
+    {
+      pthread_attr_t attr;
+      void *addr = NULL; size_t size = 0;
+      if ( pthread_getattr_np(pthread_self(),&attr) == 0 )
+	{
+	  pthread_attr_getstack(&attr,&addr,&size);
+	  pthread_attr_destroy(&attr);
+	}
+      /* keep a 20% margin (at least 256Ko) for C code called below */
+      if ( addr == NULL ) stack_low = (char *) 1; /* unknown: no check */
+      else stack_low = ((char *) addr) + Max(size/5,(size_t) 262144);
+    }
+  return &here < stack_low;
+}
+
 int nsp_eval_macro(NspObject *OF, Stack stack, int first, int rhs, int opt, int lhs)
 {
   const char *name_def="datas",*name= NSP_OBJECT(OF)->name;
   int rep;
+  if ( nsp_c_stack_exhausted() )
+    {
+      Scierror("Error: stack exhausted (infinite recursion?) in function %s\n"
+	       "\tIf the recursion is legitimate, the stack size can be increased "
+	       "before starting nsp (e.g. ulimit -s 65536)\n",name);
+      return RET_BUG;
+    }
   /* new data frame for function evaluation */
 #ifdef NSP_PROFILING
   double cpu = nsp_cputime();
