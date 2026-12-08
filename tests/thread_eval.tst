@@ -92,3 +92,28 @@ if or(sort(got,'g','i') <> ids0) then pause;end
 
 if execstr('thread_wait_any([])', errcatch=%t) then pause;end
 if execstr('thread_cancel(-1)', errcatch=%t) then pause;end
+
+// thread_join and thread_wait_any used as instructions
+
+thread_join(thread_eval('x=1;'));
+thread_wait_any(thread_eval('x=1;'));
+
+// nsp_ncpus and parallel_map
+
+if nsp_ncpus() < 1 then pause;end
+function y=sq(x); y=x^2; endfunction
+L = parallel_map(sq, list(1,2,3,4,5,6,7,8,9,10), nthreads=3);
+for i=1:10, if L(i) <> i^2 then pause;end; end
+L = parallel_map(sq, 1:5);
+if length(L) <> 5 || L(5) <> 25 then pause;end
+if length(parallel_map(sq, list())) <> 0 then pause;end
+function y=g(x); y=h(x)+1; endfunction
+function y=h(x); y=10*x; endfunction
+L = parallel_map(g, list(1,2), env=hash(h=h));
+if L(1) <> 11 || L(2) <> 21 then pause;end
+
+// an error stops parallel_map and cancels the other evaluations
+
+function y=bad(x); if x==3 then error('boom'); end; y=x; while x==5, end; endfunction
+if execstr('L=parallel_map(bad, 1:6)', errcatch=%t) then pause;end
+if strindex(catenate(lasterror()),'evaluation 3 failed') == [] then pause;end

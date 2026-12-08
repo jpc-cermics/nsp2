@@ -24,6 +24,7 @@
  *   b = thread_done(ids)
  *   [id, H, ok, err, out] = thread_wait_any(ids)
  *   thread_cancel(ids)
+ *   n = nsp_ncpus()
  *
  * - code is a string matrix evaluated as with execstr.
  * - env is an optional hash table whose contents are copied
@@ -283,6 +284,7 @@ static int nsp_thread_finish(Stack stack,int first,int lhs,nsp_thread_job *job)
 {
   NspObject *H, *Err, *Out;
   int ok = ( job->rep >= 0 );
+  lhs = Max(lhs,1);
   pthread_join(job->thread,NULL);
   H = (job->vars != NULL) ? NSP_OBJECT(job->vars) : NSP_OBJECT(nsp_hash_create(NVOID,1));
   Err = (job->err != NULL) ? NSP_OBJECT(job->err) : NSP_OBJECT(nsp_smatrix_create(NVOID,0,0,NULL,0));
@@ -292,7 +294,7 @@ static int nsp_thread_finish(Stack stack,int first,int lhs,nsp_thread_job *job)
   if ( lhs >= first+1 ) nsp_move_boolean(stack,first+1, ok);
   if ( lhs >= first+2 ) MoveObj(stack,first+2,Err); else nsp_object_destroy(&Err);
   if ( lhs >= first+3 ) MoveObj(stack,first+3,Out); else nsp_object_destroy(&Out);
-  return Max(lhs,1);
+  return lhs;
 }
 
 /* waits for one of the jobs given at position 1, joins it and
@@ -406,4 +408,16 @@ int int_thread_cancel(Stack stack, int rhs, int opt, int lhs)
   g_mutex_unlock(&nsp_thread_lock);
   g_free(jobs);
   return 0;
+}
+
+/*
+ * n = nsp_ncpus(): number of processors available to the process
+ */
+
+int int_nsp_ncpus(Stack stack, int rhs, int opt, int lhs)
+{
+  CheckRhs(0,0);
+  CheckLhs(0,1);
+  if ( nsp_move_double(stack,1,(double) g_get_num_processors()) == FAIL) return RET_BUG;
+  return 1;
 }

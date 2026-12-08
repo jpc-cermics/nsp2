@@ -941,6 +941,7 @@ extern function int_thread_join;
 extern function int_thread_done;
 extern function int_thread_wait_any;
 extern function int_thread_cancel;
+extern function int_nsp_ncpus;
 
 static OpTab Parse_func[]={
   {"parse_s" , int_parse }, /* for ast */
@@ -972,6 +973,7 @@ static OpTab Parse_func[]={
   {"thread_done",int_thread_done},
   {"thread_wait_any",int_thread_wait_any},
   {"thread_cancel",int_thread_cancel},
+  {"nsp_ncpus",int_nsp_ncpus},
   {(char *) 0, NULL}
 };
 
