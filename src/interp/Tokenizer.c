@@ -143,7 +143,7 @@ void nsp_tokenizer_strings(Tokenizer *T,char **S)
 
 static int next_token(Tokenizer *T)
 {
-  static int chcnt;
+  int chcnt;
  
   if ( T->IgnoreWSpaces(T) == FAIL ) return FAIL;
   T->curline.lpt1 = T->curline.lpt2;

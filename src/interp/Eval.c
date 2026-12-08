@@ -2683,19 +2683,6 @@ int EvalRhsList(PList L, Stack stack, int first, int rhs, int lhs, int display)
 	       */
 	      L=L->next; 
 	      j++;  
-	      /*
-	       * evaluation of method arguments 
-	       */
-	      if ((n =nsp_eval_arg(L,&stack,first+nargs,1,1,0)) < 0)  
-		{
-		  nsp_void_seq_object_destroy(stack,first,first+nargs);
-		  SHOWBUG(stack,n,L);
-		}
-	      nargs += n;
-	      /*
-	       * counting method optional arguments 
-	       */
-	      opt=0; for ( k = 0 ; k < nargs ; k++ ) if ( IsHopt(stack.val->S[first+k]) ) opt++;
 	      /* since a method can change the object it is applied to 
 	       * we have to check if object is a pointer and copy the object if 
 	       * necessary. 
@@ -2728,6 +2715,23 @@ int EvalRhsList(PList L, Stack stack, int first, int rhs, int lhs, int display)
 			}
 		    }
 		}
+	      /* the copy above must be done before the evaluation of the method arguments:
+	       * they can contain a method call on the same variable (a.m1[a.m2[]])
+	       * which replaces and destroys the pointer stored in stack.val->S[first].
+	       */
+	      /*
+	       * evaluation of method arguments 
+	       */
+	      if ((n =nsp_eval_arg(L,&stack,first+nargs,1,1,0)) < 0)  
+		{
+		  nsp_void_seq_object_destroy(stack,first,first+nargs);
+		  SHOWBUG(stack,n,L);
+		}
+	      nargs += n;
+	      /*
+	       * counting method optional arguments 
+	       */
+	      opt=0; for ( k = 0 ; k < nargs ; k++ ) if ( IsHopt(stack.val->S[first+k]) ) opt++;
 	      /*
 	       * call the method and return 
 	       */
