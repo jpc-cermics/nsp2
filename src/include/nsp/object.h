@@ -232,6 +232,7 @@ struct _Stack_ref {
   int pause;
   NspObject *symbols; /* table of symbols of functions */
   char *current_exec_dir ; /* current exec directory */
+  int interrupt;      /* set by thread_cancel: loops stop evaluation */
 } ;
 
 struct _Stack {

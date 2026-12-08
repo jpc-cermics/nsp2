@@ -21,6 +21,9 @@
  *
  *   id = thread_eval(code, env=H, display=%f, stack_size=64)
  *   [H, ok, err, out] = thread_join(id)
+ *   b = thread_done(ids)
+ *   [id, H, ok, err, out] = thread_wait_any(ids)
+ *   thread_cancel(ids)
  *
  * - code is a string matrix evaluated as with execstr.
  * - env is an optional hash table whose contents are copied
@@ -30,6 +33,16 @@
  *   the variables of the top level frame of the thread (H), a
  *   boolean (ok), the error message (err) and the output (out)
  *   produced by the thread.
+ *
+ * - thread_done is non blocking: it returns for each identifier
+ *   true if the evaluation is finished.
+ * - thread_wait_any waits until one of the given threads is finished
+ *   and joins it.
+ * - thread_cancel asks the threads to stop: while and for loops of
+ *   the thread interpreter stop with an error which cannot be caught
+ *   by try/catch. Long computations inside a C function and calls
+ *   executed by the main thread are not interrupted. The threads must
+ *   still be joined.
  *
  * Graphics and gtk functions, methods and attributes can be used
  * in the thread: they are executed by the gtk main thread on behalf
@@ -69,12 +82,19 @@ struct _nsp_thread_job {
   NspHash *vars;
   NspSMatrix *err;
   NspSMatrix *out;
-  gint done;          /* set to 1 when the evaluation is finished */
+  int done;           /* set to 1 when the evaluation is finished */
+  int claimed;        /* a thread is waiting for this job */
+  int cancel;         /* thread_cancel was called */
+  Stack_ref *val;     /* stack of the job interpreter while it runs */
 };
 
+/* the job table and the fields done, claimed, cancel and val
+ * are protected by nsp_thread_lock.
+ */
 static GHashTable *nsp_thread_jobs = NULL;
 static int nsp_thread_job_count = 0;
-G_LOCK_DEFINE_STATIC(nsp_thread_jobs);
+static GMutex nsp_thread_lock;
+static GCond nsp_thread_cond;
 
 static void nsp_thread_eval_job(nsp_thread_job *job);
 
@@ -82,14 +102,18 @@ static void *nsp_thread_eval_run(void *args)
 {
   nsp_thread_job *job = args;
   nsp_thread_eval_job(job);
+  g_mutex_lock(&nsp_thread_lock);
+  job->done = 1;
+  g_cond_broadcast(&nsp_thread_cond);
+  g_mutex_unlock(&nsp_thread_lock);
   /* wake up the main thread if it waits in thread_join */
-  g_atomic_int_set(&job->done,1);
   g_main_context_wakeup(NULL);
   return NULL;
 }
 
 static void nsp_thread_eval_job(nsp_thread_job *job)
 {
+  int cancelled;
 #ifndef _WIN32
   /* signals (Ctrl-C) are handled by the main thread
    * (on Windows Ctrl-C is not delivered to threads)
@@ -104,6 +128,11 @@ static void nsp_thread_eval_job(nsp_thread_job *job)
       job->err = nsp_smatrix_create(NVOID,1,1,"Error: too many nsp interpreters\n",1);
       return;
     }
+  /* make the interpreter visible to thread_cancel */
+  g_mutex_lock(&nsp_thread_lock);
+  job->val = nsp_get_stack()->val;
+  if ( job->cancel ) g_atomic_int_set(&job->val->interrupt,1);
+  g_mutex_unlock(&nsp_thread_lock);
   /* output of the thread is collected in a string matrix */
   SetScilabIO(nsp_print_capture);
   if ( job->env != NULL )
@@ -114,8 +143,17 @@ static void nsp_thread_eval_job(nsp_thread_job *job)
       job->env = NULL;
     }
   job->rep = nsp_parse_eval_from_smat(job->code,job->display,FALSE,TRUE,FALSE);
+  g_mutex_lock(&nsp_thread_lock);
+  cancelled = g_atomic_int_get(&job->val->interrupt);
+  job->val = NULL;
+  g_mutex_unlock(&nsp_thread_lock);
   job->vars = nsp_current_frame_to_hash();
   job->err = nsp_lasterror_steal();
+  if ( cancelled && job->rep < 0 )
+    {
+      if ( job->err != NULL ) nsp_smatrix_destroy(job->err);
+      job->err = nsp_smatrix_create(NVOID,1,1,"Error: evaluation cancelled by thread_cancel\n",1);
+    }
   job->out = nsp_print_capture_reset();
   /* the output state is released with the interpreter */
   nsp_free_interp();
@@ -155,19 +193,19 @@ int int_thread_eval(Stack stack, int rhs, int opt, int lhs)
   if ( E != NULL && (job->env = nsp_hash_copy(E)) == NULLHASH) goto fail;
   pthread_attr_init(&attr);
   pthread_attr_setstacksize(&attr,((size_t) stack_size)*1024*1024);
-  G_LOCK(nsp_thread_jobs);
+  g_mutex_lock(&nsp_thread_lock);
   if ( nsp_thread_jobs == NULL)
     nsp_thread_jobs = g_hash_table_new(g_direct_hash,g_direct_equal);
   job->id = ++nsp_thread_job_count;
   g_hash_table_insert(nsp_thread_jobs,GINT_TO_POINTER(job->id),job);
-  G_UNLOCK(nsp_thread_jobs);
+  g_mutex_unlock(&nsp_thread_lock);
   err = pthread_create(&job->thread,&attr,nsp_thread_eval_run,job);
   pthread_attr_destroy(&attr);
   if ( err != 0 )
     {
-      G_LOCK(nsp_thread_jobs);
+      g_mutex_lock(&nsp_thread_lock);
       g_hash_table_remove(nsp_thread_jobs,GINT_TO_POINTER(job->id));
-      G_UNLOCK(nsp_thread_jobs);
+      g_mutex_unlock(&nsp_thread_lock);
       Scierror("Error: %s: thread creation failed (%s)\n",NspFname(stack),g_strerror(err));
       goto fail;
     }
@@ -180,45 +218,192 @@ int int_thread_eval(Stack stack, int rhs, int opt, int lhs)
   return RET_BUG;
 }
 
+/* lookup of job identifiers given at position pos of stack.
+ * Must be called with nsp_thread_lock held. Returns an array of
+ * n jobs (to be freed with g_free) or NULL.
+ */
+
+static nsp_thread_job **nsp_thread_lookup(Stack stack,int pos,int *n)
+{
+  nsp_thread_job **jobs;
+  NspMatrix *M;
+  int i;
+  if ((M = GetRealMat(stack,pos)) == NULLMAT) return NULL;
+  *n = M->mn;
+  jobs = g_new0(nsp_thread_job *,Max(M->mn,1));
+  for ( i = 0 ; i < M->mn ; i++)
+    {
+      int id = (int) M->R[i];
+      jobs[i] = (nsp_thread_jobs == NULL || id != M->R[i]) ? NULL
+	: g_hash_table_lookup(nsp_thread_jobs,GINT_TO_POINTER(id));
+      if ( jobs[i] == NULL )
+	{
+	  Scierror("Error: %s: %g is not a running thread_eval identifier\n",NspFname(stack),M->R[i]);
+	  g_free(jobs);
+	  return NULL;
+	}
+    }
+  return jobs;
+}
+
+/* waits until one of the n jobs is done. Must be called with
+ * nsp_thread_lock held; returns with the lock held.
+ */
+
+static nsp_thread_job *nsp_thread_wait(nsp_thread_job **jobs,int n)
+{
+  int i;
+  int main_thread = ( g_thread_self() == nsp_interp_main_thread() );
+  while (1)
+    {
+      for ( i = 0 ; i < n ; i++)
+	if ( jobs[i]->done ) return jobs[i];
+      if ( main_thread )
+	{
+	  /* the threads can send calls to the main thread
+	   * (see nsp_executed_in_main_thread): the main
+	   * loop must run while we are waiting.
+	   */
+	  g_mutex_unlock(&nsp_thread_lock);
+	  g_main_context_iteration(NULL,TRUE);
+	  g_mutex_lock(&nsp_thread_lock);
+	}
+      else
+	{
+	  g_cond_wait(&nsp_thread_cond,&nsp_thread_lock);
+	}
+    }
+}
+
+/* joins a finished job (already removed from the table),
+ * returns [H, ok, err, out] at position first of stack and frees job.
+ */
+
+static int nsp_thread_finish(Stack stack,int first,int lhs,nsp_thread_job *job)
+{
+  NspObject *H, *Err, *Out;
+  int ok = ( job->rep >= 0 );
+  pthread_join(job->thread,NULL);
+  H = (job->vars != NULL) ? NSP_OBJECT(job->vars) : NSP_OBJECT(nsp_hash_create(NVOID,1));
+  Err = (job->err != NULL) ? NSP_OBJECT(job->err) : NSP_OBJECT(nsp_smatrix_create(NVOID,0,0,NULL,0));
+  Out = (job->out != NULL) ? NSP_OBJECT(job->out) : NSP_OBJECT(nsp_smatrix_create(NVOID,0,0,NULL,0));
+  free(job);
+  if ( lhs >= first ) MoveObj(stack,first,H); else nsp_object_destroy(&H);
+  if ( lhs >= first+1 ) nsp_move_boolean(stack,first+1, ok);
+  if ( lhs >= first+2 ) MoveObj(stack,first+2,Err); else nsp_object_destroy(&Err);
+  if ( lhs >= first+3 ) MoveObj(stack,first+3,Out); else nsp_object_destroy(&Out);
+  return Max(lhs,1);
+}
+
+/* waits for one of the jobs given at position 1, joins it and
+ * returns its results at position first.
+ */
+
+static int nsp_thread_wait_and_join(Stack stack,int first,int lhs)
+{
+  nsp_thread_job **jobs, *job;
+  int i, n;
+  g_mutex_lock(&nsp_thread_lock);
+  if ((jobs = nsp_thread_lookup(stack,1,&n)) == NULL) goto fail;
+  if ( n == 0 )
+    {
+      Scierror("Error: %s: no thread identifier given\n",NspFname(stack));
+      goto fail;
+    }
+  for ( i = 0 ; i < n ; i++)
+    if ( jobs[i]->claimed )
+      {
+	Scierror("Error: %s: thread %d is already waited for\n",NspFname(stack),jobs[i]->id);
+	goto fail;
+      }
+  for ( i = 0 ; i < n ; i++) jobs[i]->claimed = 1;
+  job = nsp_thread_wait(jobs,n);
+  for ( i = 0 ; i < n ; i++) jobs[i]->claimed = 0;
+  g_hash_table_remove(nsp_thread_jobs,GINT_TO_POINTER(job->id));
+  g_mutex_unlock(&nsp_thread_lock);
+  g_free(jobs);
+  if ( first == 2 && nsp_move_double(stack,1,(double) job->id) == FAIL) return RET_BUG;
+  return nsp_thread_finish(stack,first,lhs,job);
+ fail:
+  g_mutex_unlock(&nsp_thread_lock);
+  g_free(jobs);
+  return RET_BUG;
+}
+
 /*
  * [H, ok, err, out] = thread_join(id)
  */
 
 int int_thread_join(Stack stack, int rhs, int opt, int lhs)
 {
-  nsp_thread_job *job;
-  NspObject *H, *Err, *Out;
   int id;
   CheckRhs(1,1);
   CheckLhs(0,4);
   if ( GetScalarInt(stack,1,&id) == FAIL) return RET_BUG;
-  G_LOCK(nsp_thread_jobs);
-  job = (nsp_thread_jobs == NULL) ? NULL
-    : g_hash_table_lookup(nsp_thread_jobs,GINT_TO_POINTER(id));
-  if ( job != NULL) g_hash_table_remove(nsp_thread_jobs,GINT_TO_POINTER(id));
-  G_UNLOCK(nsp_thread_jobs);
-  if ( job == NULL )
+  return nsp_thread_wait_and_join(stack,1,lhs);
+}
+
+/*
+ * [id, H, ok, err, out] = thread_wait_any(ids)
+ */
+
+int int_thread_wait_any(Stack stack, int rhs, int opt, int lhs)
+{
+  CheckRhs(1,1);
+  CheckLhs(0,5);
+  return nsp_thread_wait_and_join(stack,2,lhs);
+}
+
+/*
+ * b = thread_done(ids)
+ */
+
+int int_thread_done(Stack stack, int rhs, int opt, int lhs)
+{
+  nsp_thread_job **jobs;
+  NspMatrix *M;
+  NspBMatrix *B;
+  int i, n;
+  CheckRhs(1,1);
+  CheckLhs(0,1);
+  if ((M = GetRealMat(stack,1)) == NULLMAT) return RET_BUG;
+  if ((B = nsp_bmatrix_create(NVOID,M->m,M->n)) == NULLBMAT) return RET_BUG;
+  g_mutex_lock(&nsp_thread_lock);
+  if ((jobs = nsp_thread_lookup(stack,1,&n)) == NULL)
     {
-      Scierror("Error: %s: %d is not a running thread_eval identifier\n",NspFname(stack),id);
+      g_mutex_unlock(&nsp_thread_lock);
+      nsp_bmatrix_destroy(B);
       return RET_BUG;
     }
-  if ( g_thread_self() == nsp_interp_main_thread() )
+  for ( i = 0 ; i < n ; i++) B->B[i] = jobs[i]->done;
+  g_mutex_unlock(&nsp_thread_lock);
+  g_free(jobs);
+  MoveObj(stack,1,NSP_OBJECT(B));
+  return 1;
+}
+
+/*
+ * thread_cancel(ids)
+ */
+
+int int_thread_cancel(Stack stack, int rhs, int opt, int lhs)
+{
+  nsp_thread_job **jobs;
+  int i, n;
+  CheckRhs(1,1);
+  CheckLhs(0,1);
+  g_mutex_lock(&nsp_thread_lock);
+  if ((jobs = nsp_thread_lookup(stack,1,&n)) == NULL)
     {
-      /* the thread can send calls to the main thread
-       * (see nsp_interface_executed_in_main_thread): the main
-       * loop must run while we are waiting.
-       */
-      while ( g_atomic_int_get(&job->done) == 0 )
-	g_main_context_iteration(NULL,TRUE);
+      g_mutex_unlock(&nsp_thread_lock);
+      return RET_BUG;
     }
-  pthread_join(job->thread,NULL);
-  H = (job->vars != NULL) ? NSP_OBJECT(job->vars) : NSP_OBJECT(nsp_hash_create(NVOID,1));
-  Err = (job->err != NULL) ? NSP_OBJECT(job->err) : NSP_OBJECT(nsp_smatrix_create(NVOID,0,0,NULL,0));
-  Out = (job->out != NULL) ? NSP_OBJECT(job->out) : NSP_OBJECT(nsp_smatrix_create(NVOID,0,0,NULL,0));
-  MoveObj(stack,1,H);
-  if ( lhs >= 2 ) nsp_move_boolean(stack,2, job->rep >= 0);
-  if ( lhs >= 3 ) MoveObj(stack,3,Err); else nsp_object_destroy(&Err);
-  if ( lhs >= 4 ) MoveObj(stack,4,Out); else nsp_object_destroy(&Out);
-  free(job);
-  return Max(lhs,1);
+  for ( i = 0 ; i < n ; i++)
+    {
+      jobs[i]->cancel = 1;
+      if ( jobs[i]->val != NULL ) g_atomic_int_set(&jobs[i]->val->interrupt,1);
+    }
+  g_mutex_unlock(&nsp_thread_lock);
+  g_free(jobs);
+  return 0;
 }

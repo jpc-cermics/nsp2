@@ -19,6 +19,7 @@
  * evaluation of nsp expression
  *--------------------------------------------------------------------------*/
 
+#include <glib.h>
 #include <nsp/nsp.h> 
 #include <nsp/plist.h> 
 #include <nsp/plistc.h> 
@@ -78,6 +79,12 @@ static int nsp_store_result_in_symb_table(int position, const char *str, Stack s
 static void nsp_set_dollar(Stack *stack,NspObject *O, int j);
 
 #define SHOWBUG(stack,n,L) return show_eval_bug(stack,n,L)
+
+/* evaluation of a thread interpreter can be interrupted by
+ * thread_cancel: the flag is checked at each loop iteration.
+ */
+
+#define NSP_EVAL_INTERRUPTED(stack) (g_atomic_int_get(&(stack).val->interrupt) != 0)
 
 /*
  * This flag is used to prevent search of operators 
@@ -639,6 +646,7 @@ int nsp_eval(PList L1, Stack stack, int first, int rhs, int lhs, int display)
 	  while (1) 
 	    {
 	      int rep;
+	      if ( NSP_EVAL_INTERRUPTED(stack) ) return RET_CTRLC;
 	      /* swallow potential comments */
 	      /* while (L1->type == COMMENT ) L1 = L1->next; */
 	      /* if (L1->type == COMMENT ) Scierror("L1 is a comment \n"); */
@@ -772,6 +780,11 @@ int nsp_eval(PList L1, Stack stack, int first, int rhs, int lhs, int display)
 	      }
 	    if ( nargs < 0 ) 
 	      {
+		if ( nargs == RET_CTRLC && NSP_EVAL_INTERRUPTED(stack) )
+		  {
+		    /* thread_cancel cannot be caught */
+		    return RET_CTRLC;
+		  }
 		if ( nargs == RET_RETURN )
 		  {
 		    return_ = RET_RETURN;
@@ -1439,6 +1452,11 @@ static int EvalFor(PList L1, Stack stack, int first)
   /* if (nsp_object_set_name(stack.val->S[first],"loop")== FAIL) return RET_BUG;  */
   while (1) 
     {
+      if ( NSP_EVAL_INTERRUPTED(stack) ) 
+	{
+	  rep = RET_CTRLC;
+	  break;
+	}
       iloop++;
       /* On first call O is a nullobject 
        * must be sure that the object cannot be changed while looping 

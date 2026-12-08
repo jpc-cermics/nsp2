@@ -46,3 +46,49 @@ if ~ok || H.z <> 2000 then pause;end
 // unknown identifier
 
 if execstr('thread_join(-1)', errcatch=%t) then pause;end
+
+// thread_done, thread_wait_any and thread_cancel
+
+id1 = thread_eval('while %t, end');
+id2 = thread_eval('x=1;');
+[id,H,ok] = thread_wait_any([id1,id2]);
+if id <> id2 || ~ok || H.x <> 1 then pause;end
+if thread_done(id1) then pause;end
+if execstr('thread_done(id2)', errcatch=%t) then pause;end
+thread_cancel(id1);
+[H,ok,err] = thread_join(id1);
+if ok then pause;end
+if strindex(catenate(err),'thread_cancel') == [] then pause;end
+
+// cancel cannot be caught by try/catch or execstr in the thread
+
+id = thread_eval(['k=0;';
+		  'try; while %t, k=k+1; end; catch; z=1; end;';
+		  'ok2=execstr(''while %t, end'', errcatch=%t);';
+		  'z=2;']);
+while ~thread_done(id), thread_cancel(id); end
+[H,ok] = thread_join(id);
+if ok || H.iskey['z'] then pause;end
+
+// a for loop is cancelled, also before the thread is started
+
+id = thread_eval('for i=1:%inf, end');
+thread_cancel(id);
+[H,ok] = thread_join(id);
+if ok then pause;end
+
+// thread_done on several threads, thread_wait_any on all of them
+
+ids0 = []; for k=1:4, ids0(k) = thread_eval(sprintf('y=%d;',k)); end
+ids = ids0; got = [];
+for k=1:4
+  [id,H,ok] = thread_wait_any(ids);
+  if ~ok || H.y <> find(ids0==id) then pause;end
+  got(k) = id; ids(ids==id) = [];
+end
+if or(sort(got,'g','i') <> ids0) then pause;end
+
+// errors
+
+if execstr('thread_wait_any([])', errcatch=%t) then pause;end
+if execstr('thread_cancel(-1)', errcatch=%t) then pause;end
