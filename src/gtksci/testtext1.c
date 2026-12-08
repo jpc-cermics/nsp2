@@ -474,6 +474,68 @@ static void nsptv_key_press_return(View *view,int stop_signal)
 
 #define GDK_KEY(name) CNAME(GDK_KEY_,name) 
 
+#if GTK_CHECK_VERSION(4,0,0)
+/* gtk4 has no key themes: emulate the bindings of the gtk3 Emacs key theme
+ * (share/themes/Emacs/gtk-3.0/gtk-keys.css, text entry and text view sets)
+ * which are not handled by nsptv_key_press (Ctrl+p,n,a,b,c,l are).
+ * Deletions through "delete-from-cursor" are interactive: non editable
+ * text (prompt, previous output) is kept.
+ */
+
+static void nsptv_emacs_move(GtkWidget *tv, GtkMovementStep step, int count, gboolean extend)
+{
+  g_signal_emit_by_name (tv, "move-cursor", step, count, extend);
+}
+
+static void nsptv_emacs_delete(GtkWidget *tv, GtkDeleteType type, int count)
+{
+  g_signal_emit_by_name (tv, "delete-from-cursor", type, count);
+}
+
+static gboolean nsptv_emacs_key(GtkWidget *tv, guint keyval, GdkModifierType state)
+{
+  GdkModifierType mods = state & (GDK_CONTROL_MASK|GDK_ALT_MASK|GDK_SHIFT_MASK);
+  gboolean extend = (mods & GDK_SHIFT_MASK) != 0;
+  mods &= ~GDK_SHIFT_MASK;
+  keyval = gdk_keyval_to_lower (keyval);
+  if ( mods == GDK_CONTROL_MASK )
+    {
+      switch ( keyval )
+	{
+	case GDK_KEY_f: nsptv_emacs_move (tv, GTK_MOVEMENT_LOGICAL_POSITIONS, 1, extend); return TRUE;
+	case GDK_KEY_e: nsptv_emacs_move (tv, GTK_MOVEMENT_PARAGRAPH_ENDS, 1, extend); return TRUE;
+	case GDK_KEY_d: nsptv_emacs_delete (tv, GTK_DELETE_CHARS, 1); return TRUE;
+	case GDK_KEY_h: nsptv_emacs_delete (tv, GTK_DELETE_CHARS, -1); return TRUE;
+	case GDK_KEY_k: nsptv_emacs_delete (tv, GTK_DELETE_PARAGRAPH_ENDS, 1); return TRUE;
+	case GDK_KEY_u:
+	  nsptv_emacs_move (tv, GTK_MOVEMENT_PARAGRAPH_ENDS, -1, FALSE);
+	  nsptv_emacs_delete (tv, GTK_DELETE_PARAGRAPH_ENDS, 1);
+	  return TRUE;
+	case GDK_KEY_w: nsptv_emacs_delete (tv, GTK_DELETE_WORD_ENDS, -1); return TRUE;
+	case GDK_KEY_y: g_signal_emit_by_name (tv, "paste-clipboard"); return TRUE;
+	case GDK_KEY_space:
+	case GDK_KEY_KP_Space: g_signal_emit_by_name (tv, "set-anchor"); return TRUE;
+	}
+    }
+  else if ( mods == GDK_ALT_MASK )
+    {
+      switch ( keyval )
+	{
+	case GDK_KEY_b: nsptv_emacs_move (tv, GTK_MOVEMENT_WORDS, -1, extend); return TRUE;
+	case GDK_KEY_f: nsptv_emacs_move (tv, GTK_MOVEMENT_WORDS, 1, extend); return TRUE;
+	case GDK_KEY_d: nsptv_emacs_delete (tv, GTK_DELETE_WORD_ENDS, 1); return TRUE;
+	case GDK_KEY_backslash: nsptv_emacs_delete (tv, GTK_DELETE_WHITESPACE, 1); return TRUE;
+	case GDK_KEY_space:
+	case GDK_KEY_KP_Space:
+	  nsptv_emacs_delete (tv, GTK_DELETE_WHITESPACE, 1);
+	  g_signal_emit_by_name (tv, "insert-at-cursor", " ");
+	  return TRUE;
+	}
+    }
+  return FALSE;
+}
+#endif
+
 static gboolean nsptv_key_press(GtkWidget *widget, guint keyval, GdkModifierType state, gpointer xdata)
 {
   GtkTextIter start, end,iter;
@@ -487,6 +549,11 @@ static gboolean nsptv_key_press(GtkWidget *widget, guint keyval, GdkModifierType
 
   /* delete extra info added by completion  */
   nsptv_delete_completion_infos(view);
+
+#if GTK_CHECK_VERSION(4,0,0)
+  /* emacs bindings of the gtk3 key theme */
+  if ( nsptv_emacs_key (view->text_view, keyval, state) ) return TRUE;
+#endif
 
   /*fprintf(stderr,"key pressed\n");*/
   switch ( keyval )
@@ -719,11 +786,43 @@ static gboolean nsptv_key_press(GtkWidget *widget, guint keyval, GdkModifierType
   return FALSE;
 }
 
+#if GTK_CHECK_VERSION(4,0,0) && defined(G_OS_WIN32)
+/* from <windows.h> (not included here to avoid name clashes) */
+__declspec(dllimport) short __stdcall GetKeyState (int nVirtKey);
+#ifndef VK_SHIFT
+#define VK_SHIFT   0x10
+#define VK_CONTROL 0x11
+#define VK_MENU    0x12
+#endif
+#endif
+
 #if GTK_CHECK_VERSION(4,0,0)
 static gboolean nsptv_key_pressed_callback(GtkEventControllerKey *controller, guint keyval,
 					   guint keycode, GdkModifierType state, gpointer xdata)
 {
   GtkWidget *widget = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
+  /* XXX temporary debug: NSP_DEBUG_KEYS=1 prints the key events */
+  if ( g_getenv ("NSP_DEBUG_KEYS") != NULL )
+    fprintf (stderr, "key: keyval=0x%x (%s) keycode=0x%x state=0x%x\n",
+	     keyval, gdk_keyval_name (keyval) ? gdk_keyval_name (keyval) : "?",
+	     keycode, (unsigned) state);
+#ifdef G_OS_WIN32
+  /* When gdk cannot load the Windows keyboard layout dll (e.g. under wine:
+   * "Failed to load keyboard layout DLL") letters come with keyval
+   * VoidSymbol and the modifiers are lost (state 0), but the keycode is
+   * still the virtual-key code ('A'..'Z' for letters). Ctrl+letter and
+   * Alt+letter are then rebuilt with the modifier state asked to Windows;
+   * plain letters are left unchanged (inserted through the input method).
+   */
+  if ( keyval == GDK_KEY_VoidSymbol && keycode >= 'A' && keycode <= 'Z'
+       && ((GetKeyState (VK_CONTROL) & 0x8000) || (GetKeyState (VK_MENU) & 0x8000)) )
+    {
+      keyval = GDK_KEY_a + (keycode - 'A');
+      if ( GetKeyState (VK_CONTROL) & 0x8000 ) state |= GDK_CONTROL_MASK;
+      if ( GetKeyState (VK_MENU) & 0x8000 ) state |= GDK_ALT_MASK;
+      if ( GetKeyState (VK_SHIFT) & 0x8000 ) state |= GDK_SHIFT_MASK;
+    }
+#endif
   return nsptv_key_press(widget, keyval, state, xdata);
 }
 #else

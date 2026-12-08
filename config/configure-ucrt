@@ -1,6 +1,7 @@
 #!/bin/bash
 # comme config/configure-msys2 mais avec le runtime UCRT (à lancer depuis
-# la racine de nsp : ./config/configure-ucrt) :
+# la racine de nsp : ./config/configure-ucrt [options de configure],
+# par exemple ./config/configure-ucrt --with-gtk4 pour gtk4) :
 #  - gcc croisé UCRT de /opt/mingw-ucrt
 #    (voir /usr/local/src/mingw64-build/ucrt-toolchain)
 #  - paquets MSYS2 ucrt64 de /opt/msys2-ucrt

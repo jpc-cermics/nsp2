@@ -428,7 +428,10 @@ static void nsp_unset_gtk_error(int no_log)
  * When the windows version of nsp runs under wine, the default
  * pango font backend (win32/DirectWrite) displays garbage glyphs.
  * In that case we select the fontconfig/freetype backend of pango,
- * unless PANGOCAIRO_BACKEND is already set. Must be called before
+ * unless PANGOCAIRO_BACKEND is already set. With gtk4, the client side
+ * decorations (title bar and shadow drawn by gtk) show a thick black
+ * border under wine: GTK_CSD=0 is set (unless already set) to get the
+ * decorations of the window manager. Must be called before
  * gtk_init(). Nothing is done on native windows or other systems.
  **/
 
@@ -444,10 +447,13 @@ static void nsp_wine_font_backend(void)
 #ifdef WIN32
   HMODULE ntdll = GetModuleHandleA("ntdll.dll");
   /* wine_get_version is only exported by the ntdll of wine */
-  if ( ntdll != NULL && GetProcAddress(ntdll, "wine_get_version") != NULL
-       && g_getenv("PANGOCAIRO_BACKEND") == NULL )
-    {
-      g_setenv("PANGOCAIRO_BACKEND", "fontconfig", TRUE);
-    }
+  if ( ntdll == NULL || GetProcAddress(ntdll, "wine_get_version") == NULL )
+    return;
+  if ( g_getenv("PANGOCAIRO_BACKEND") == NULL )
+    g_setenv("PANGOCAIRO_BACKEND", "fontconfig", TRUE);
+#if GTK_CHECK_VERSION(4,0,0)
+  if ( g_getenv("GTK_CSD") == NULL )
+    g_setenv("GTK_CSD", "0", TRUE);
+#endif
 #endif
 }

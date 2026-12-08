@@ -58,19 +58,24 @@ cp -R "$M/lib/gdk-pixbuf-2.0" lib/
 cp -R "$M/lib/gtk-3.0" lib/
 find lib -name '*.dll.a' -delete
 cp -R "$M/etc/fonts" "$M/etc/gtk-3.0" etc/
-for d in glib-2.0 gtksourceview-4 themes fontconfig; do
+mkdir -p etc/gtk-4.0
+# gtksourceview-4 for gtk3, gtksourceview-5 for gtk4 (--with-gtk4)
+for d in glib-2.0 gtksourceview-4 gtksourceview-5 themes fontconfig; do
     [ -d "$M/share/$d" ] && cp -R "$M/share/$d" share/
 done
 for d in Adwaita hicolor; do
     [ -d "$M/share/icons/$d" ] && cp -R "$M/share/icons/$d" share/icons/
 done
-cat > etc/gtk-3.0/settings.ini <<EOF
+# font settings, read by gtk3 (etc/gtk-3.0) and gtk4 (etc/gtk-4.0)
+for v in 3.0 4.0; do
+    cat > etc/gtk-$v/settings.ini <<EOF
 [Settings]
 gtk-xft-antialias=1
 gtk-xft-hinting=1
 gtk-xft-hintstyle=hintfull
 gtk-xft-rgba=rgb
 EOF
+done
 # compiled schemas (the format does not depend on the platform)
 glib-compile-schemas share/glib-2.0/schemas
 
