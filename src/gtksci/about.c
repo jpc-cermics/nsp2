@@ -83,7 +83,7 @@ void create_nsp_about(void)
 			 "version", PACKAGE_VERSION,
 			 "copyright", "(C) 2004-2017 The Nsp Team",
 			 "license", license,
-			 "website", "http://cermics.enpc.fr/~jpc/nsp-tiddly/",
+			 "website", "https://jpc-cermics.github.io/nsp",
 			 "authors", authors,
 			 "documenters", documentors,
 			 "logo", logo,
