@@ -632,18 +632,50 @@ static void FuncEvalErrorMess(const char *str,Stack *stack,int first,int msuffix
 
 static __thread char *stack_low = NULL; /* lowest usable address of the C stack */
 
+#if defined(_WIN64)
+/* from <windows.h> (kernel32, Windows 8 or later), not included here */
+__declspec(dllimport) void __stdcall GetCurrentThreadStackLimits(unsigned long long *low,
+								 unsigned long long *high);
+#endif
+
+/* lowest address @addr and @size of the C stack of the current thread,
+ * @addr is left to NULL when they cannot be obtained.
+ */
+
+static void nsp_c_stack_limits(void **addr, size_t *size)
+{
+#if defined(_WIN64)
+  unsigned long long low = 0, high = 0;
+  GetCurrentThreadStackLimits(&low,&high);
+  if ( low != 0 && high > low )
+    {
+      *addr = (void *) low; *size = (size_t) (high - low);
+    }
+#elif defined(__APPLE__)
+  /* pthread_get_stackaddr_np returns the top of the stack */
+  char *top = pthread_get_stackaddr_np(pthread_self());
+  size_t sz = pthread_get_stacksize_np(pthread_self());
+  if ( top != NULL && sz != 0 )
+    {
+      *addr = top - sz; *size = sz;
+    }
+#elif defined(__GLIBC__)
+  pthread_attr_t attr;
+  if ( pthread_getattr_np(pthread_self(),&attr) == 0 )
+    {
+      pthread_attr_getstack(&attr,addr,size);
+      pthread_attr_destroy(&attr);
+    }
+#endif
+}
+
 static int nsp_c_stack_exhausted(void)
 {
   char here;
   if ( stack_low == NULL )
     {
-      pthread_attr_t attr;
       void *addr = NULL; size_t size = 0;
-      if ( pthread_getattr_np(pthread_self(),&attr) == 0 )
-	{
-	  pthread_attr_getstack(&attr,&addr,&size);
-	  pthread_attr_destroy(&attr);
-	}
+      nsp_c_stack_limits(&addr,&size);
       /* keep a 20% margin (at least 256Ko) for C code called below */
       if ( addr == NULL ) stack_low = (char *) 1; /* unknown: no check */
       else stack_low = ((char *) addr) + Max(size/5,(size_t) 262144);
