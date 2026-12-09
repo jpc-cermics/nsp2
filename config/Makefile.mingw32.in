@@ -18,8 +18,11 @@ unexport GTK_MODULES
 # relinked when an nsp library (or lsci.o) changed. scilex-lib (which
 # updates the libraries) is an order-only prerequisite.
 
-bin/scilex: bin/nsp-win.exe bin/nsp-nowin.exe 
-	@cp bin/nsp-win.exe bin/scilex
+# bin/scilex is a script running bin/nsp-win.exe with wine (or directly
+# under MSYS2), see config/scilex-cross; it is not installed (nsp.iss).
+bin/scilex: bin/nsp-win.exe bin/nsp-nowin.exe config/scilex-cross
+	@cp config/scilex-cross bin/scilex
+	@chmod +x bin/scilex
 
 bin/nsp-win.exe : bin/libnsp.dll.a src/interp/lsci.o $(RES) | scilex-lib
 	@$(RM) $@;

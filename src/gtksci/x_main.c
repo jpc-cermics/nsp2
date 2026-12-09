@@ -88,9 +88,12 @@ void nsp_gtk_init(int argc, char **argv,int no_window,int use_textview)
       setlocale(LC_ALL,"");
 #endif
       nsp_wine_font_backend();
-      nsp_gtk_lib_init (&argc, &argv);
-      /* TRUE: means no log, this is for production */
+      /* TRUE: means no log, this is for production. Done before the
+       * initialisation of gtk which also emits warnings (e.g. gdk on
+       * windows/wine: keyboard layout, clipboard, device properties).
+       */
       nsp_unset_gtk_error(TRUE);
+      nsp_gtk_lib_init (&argc, &argv);
       /*
 	g_object_set (gtk_settings_get_default (),
 		    "gtk-enable-mnemonics", TRUE,

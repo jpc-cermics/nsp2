@@ -1,0 +1,19 @@
+#!/bin/sh
+# bin/scilex of the windows nsp (copied by config/Makefile.mingw32):
+# used during the build (macros, toolboxes, ...) to run bin/nsp-win.exe.
+# On windows (MSYS2 shell) nsp-win.exe is run directly, elsewhere
+# (cross-compilation) with wine, without relying on binfmt_misc.
+# It is not part of the windows installation (excluded in nsp.iss).
+dir=$(dirname "$0")
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) exec "$dir/nsp-win.exe" "$@";;
+esac
+if ! command -v wine >/dev/null 2>&1; then
+    echo "bin/scilex: error: wine not found in PATH, it is needed to run" >&2
+    echo "  bin/nsp-win.exe during the cross-compilation (macros, toolboxes, ...)" >&2
+    exit 127
+fi
+# hide the wine fixme messages unless WINEDEBUG is set by the user
+WINEDEBUG=${WINEDEBUG-fixme-all}
+export WINEDEBUG
+exec wine "$dir/nsp-win.exe" "$@"
