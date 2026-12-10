@@ -1,5 +1,5 @@
 #!/bin/bash
-# comme config/configure-msys2 mais avec le runtime UCRT (à lancer depuis
+# configuration de cross-compilation avec le runtime UCRT (à lancer depuis
 # la racine de nsp : ./config/configure-ucrt [options de configure],
 # par exemple ./config/configure-ucrt --with-gtk4 pour gtk4) :
 #  - gcc croisé UCRT de /opt/mingw-ucrt

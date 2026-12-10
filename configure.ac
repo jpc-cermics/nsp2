@@ -676,7 +676,7 @@ fi
 
 CROSS_COPIER=crosscopy-gtk3.sh
 # MSYS2 packages installed in a sysroot (PKG_CONFIG_SYSROOT_DIR, see
-# config/configure-msys2 and config/configure-ucrt). MSYS2_PREFIX is the msys2
+# config/configure-ucrt). MSYS2_PREFIX is the msys2
 # environment directory: $PKG_CONFIG_SYSROOT_DIR/ucrt64 (ucrt runtime)
 # or $PKG_CONFIG_SYSROOT_DIR/mingw64 (msvcrt runtime), it can also be
 # given in the environment (exported by withmsys2 and withmsys2-ucrt).

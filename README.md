@@ -89,14 +89,12 @@ Changes made for the GTK4 port which may concern scripts or toolboxes:
 
 Nsp for Windows (64 bits) is cross-compiled on Linux: no Windows machine is
 needed, the result is tested with `wine` and packaged with Inno Setup.
-Three configurations are available, all producing `x86_64-w64-mingw32`
-binaries (32-bit Windows is obsolete and no longer built):
+The `x86_64-w64-mingw32` binaries (32-bit Windows is obsolete and no longer
+built) are produced with a single configuration:
 
 | Script | C runtime | Compiler | Libraries |
 |---|---|---|---|
-| `config/configure-ucrt` (**recommended**) | UCRT | gcc 16.2.0 built locally in `/opt/mingw-ucrt` | MSYS2 `ucrt64` packages in `/opt/msys2-ucrt` |
-| `config/configure-msys2` | msvcrt | gcc 13 of Ubuntu (`gcc-mingw-w64`) | MSYS2 `mingw64` packages in `/opt/msys2` |
-| `config/configure-opensuze` | msvcrt | gcc 13 of Ubuntu | old openSUSE `windows:mingw` rpms in `/usr/x86_64-w64-mingw32` (stale, no gtksourceview-4) |
+| `config/configure-ucrt` | UCRT | gcc 16.2.0 built locally in `/opt/mingw-ucrt` | MSYS2 `ucrt64` packages in `/opt/msys2-ucrt` |
 
 UCRT is the default environment of MSYS2: its `mingw64` (msvcrt) repository
 is shrinking (about 950 packages against about 4000 for `ucrt64`;
@@ -166,7 +164,7 @@ msys2_ucrt_pacman -Sy --needed mingw-w64-ucrt-x86_64-{gtk3,gtksourceview4,libepo
 ### 3. Configure and build
 
 ```bash
-./config/configure-ucrt     # or ./config/configure-msys2
+./config/configure-ucrt
 make
 ```
 
