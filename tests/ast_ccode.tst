@@ -73,6 +73,31 @@ if ~fails('k_c(x,5)','out of range') then pause,end
 ast_cbuild(k,dir+'_nobounds',hash(x=[3,1]),bounds=%f);
 if Err(k(x,3)-k_c(x,3)) > 10*%eps then pause,end
 
+// sub matrices, size and length
+function [y,z,w,v,B,n,s]=m(A,j)
+  y = A(:,j);
+  z = A(2:3,1);
+  w = A(:);
+  v = A(2,:);
+  B = zeros(3,3);
+  B(:,2) = y;
+  B(1,:) = 7;
+  B(2:3,3) = z + 1;
+  for i=1:size(A,1) do
+    B(i,1) = A(i,i) + B(i,1);
+  end
+  B(2,:) = v;
+  n = size(A,1)*10 + size(A,2) + length(A);
+  s = size(A);
+endfunction
+ast_cbuild(m,dir,hash(A=[3,3]));
+[y1,z1,w1,v1,B1,n1,s1]=m(A,2);
+[y2,z2,w2,v2,B2,n2,s2]=m_c(A,2);
+if Err(y1-y2)+Err(z1-z2)+Err(w1-w2)+Err(v1-v2)+Err(B1-B2)+Err(s1-s2) > 100*%eps then pause,end
+if n1<>n2 | or(size(v2)<>[1,3]) | or(size(w2)<>[9,1]) then pause,end
+// column index out of range at run time
+if ~fails('m_c(A,5)','out of range') then pause,end
+
 // errors detected when compiling
 function y=e1(A), y = A*A; endfunction
 if ~fails('ast_ccode(e1,hash(A=[2,3]))','product of') then pause,end
@@ -88,5 +113,12 @@ function y=e6(x), y = 0; while x > 0 do x = x-1; end; endfunction
 if ~fails('ast_ccode(e6)','not supported') then pause,end
 function y=e7(x), y = 0; for i=1:3 do i = 2; end; endfunction
 if ~fails('ast_ccode(e7)','loop variable') then pause,end
+
+function y=e8(A), y = A(2:5,1); endfunction
+if ~fails('ast_ccode(e8,hash(A=[3,3]))','out of range') then pause,end
+function y=e9(A,j), y = A(1:j,1); endfunction
+if ~fails('ast_ccode(e9,hash(A=[3,3]))','constants') then pause,end
+function y=e10(A), y = A; y(:,1) = A(1:2,1); endfunction
+if ~fails('ast_ccode(e10,hash(A=[3,3]))','cannot assign') then pause,end
 
 system('rm -rf '+dir+' '+dir+'_nobounds');

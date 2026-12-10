@@ -6,9 +6,11 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
 // (an input which is not in shapes is a scalar). The sizes of the
 // other variables are inferred and must not change.
 // Supported: = , for a:b, if/else, + - * / .* ./ ' unary -, comparisons
-// on scalars, a(i), a(i,j) (read and write), zeros(m,n), ones(m,n), and
-// sin cos sqrt abs exp log (elementwise). Anything else raises an
-// error with the line number.
+// on scalars, zeros(m,n), ones(m,n), size(A,1), size(A,2), size(A),
+// length(A), and sin cos sqrt abs exp log (elementwise). Indexing, for
+// reading and writing: a(i), a(i,j), a(:), a(:,j), a(i,:), a(:,:) and
+// ranges with constant bounds a(2:3,1) (size(A,k) is a constant).
+// Anything else raises an error with the line number.
 // Matrices are stored by columns, like in nsp.
 // bounds=%t (default): the C code checks at run time that the indices
 // are in range and returns an error message through err__ (the check is
@@ -51,14 +53,88 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
     cc_pre=[cc_pre;lines];
   endfunction
 
+  function v=cval(ast)
+  // value of a compile time constant: a number or size(A,k); [] otherwise
+    global cc_env
+    v=[];
+    if ast.is['NUMBER'] then v=evstr(ast.get_str[]);return;end
+    if ast.get_opname[]=='PARENTH' then v=cval(ast.get_args[](1));return;end
+    if ast.get_opname[]=='CALLEVAL' then
+      L=ast.get_args[];
+      if L(1).get_opname[]=='NAME' then
+	if L(1).get_str[]=='size' then
+	  a=L(2).get_args[];
+	  if length(a)==2 then
+	    if a(1).is['NAME'] & a(2).is['NUMBER'] then
+	      if cc_env.iskey[a(1).get_str[]] then
+		k=evstr(a(2).get_str[]);
+		if k==1 | k==2 then sh=cc_env(a(1).get_str[]);v=sh(k);end
+	      end
+	    end
+	  end
+	end
+      end
+    end
+  endfunction
+
+  function [kind,cnt,start]=idxspec(ast,name,node,lim)
+  // one index of a(..): a scalar expression, ':' or a range lo:hi with
+  // constant bounds. cnt is the number of selected elements and start the
+  // C expression of the first one (counted from 0).
+    if node.get_opname[]==':' then
+      r=node.get_args[];
+      if length(r)==0 then
+	kind='all';cnt=lim;start='0';return;
+      end
+      if length(r)<>2 then reject(ast,'a:b:c is not supported in an index');end
+      lo=cval(r(1));hi=cval(r(2));
+      if isempty(lo) | isempty(hi) then reject(ast,'bounds of a range used as an index must be constants');end
+      if lo < 1 | hi > lim | hi < lo then
+	reject(ast,sprintf('range %d:%d out of range [1,%d] for %s',lo,hi,lim,name));
+      end
+      kind='range';cnt=hi-lo+1;start=string(lo-1);return;
+    end
+    [shk,sk]=ce(node);
+    if ~isscal(shk) then reject(ast,'index must be a scalar');end
+    checkidx(ast,node,name,sk,lim);
+    kind='scalar';cnt=1;start='((int)('+sk+')-1)';
+  endfunction
+
+  function [sh,s]=cindex(ast,name,args)
+  // a(i), a(:), a(r), a(i,j), a(:,j), a(i,:), ... : read access
+    global cc_env
+    sa=cc_env(name);
+    n=length(args);
+    if n < 1 | n > 2 then reject(ast,'a(i) or a(i,j) expected');end
+    if n==1 then
+      [k1,c1,s1]=idxspec(ast,name,args(1),sa(1)*sa(2));
+      if k1=='scalar' then sh=[1,1];s=name+'['+s1+']';return;end
+      if k1=='all' then sh=[c1,1];
+      elseif sa(2)==1 then sh=[c1,1]; else sh=[1,c1];end
+      t=newtmp(sh);
+      addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s[%s+k__];',c1,t,name,s1));
+      s=t;
+    else
+      [k1,c1,s1]=idxspec(ast,name,args(1),sa(1));
+      [k2,c2,s2]=idxspec(ast,name,args(2),sa(2));
+      if k1=='scalar' & k2=='scalar' then
+	sh=[1,1];s=name+'['+s1+'+'+s2+'*'+string(sa(1))+']';return;
+      end
+      sh=[c1,c2];t=newtmp(sh);
+      addpre(sprintf('for ( j__ = 0 ; j__ < %d ; j__++ ) for ( i__ = 0 ; i__ < %d ; i__++ ) %s[i__+j__*%d] = %s[(%s+i__)+(%s+j__)*%d];',...
+		     c2,c1,t,c1,name,s1,s2,sa(1)));
+      if isscal(sh) then s=t+'[0]';else s=t;end
+    end
+  endfunction
+
   function checkidx(ast,node,name,sk,lim)
   // add a run time check that index sk (C expression, ast node node)
   // is in [1,lim] when it cannot be verified at compile time.
     global cc_bounds cc_range
-    if node.is['NUMBER'] then
-      v=evstr(node.get_str[]);
+    v=cval(node);
+    if ~isempty(v) then
       if v < 1 | v > lim | v<>int(v) then
-	reject(ast,sprintf('index %s out of range [1,%d] for %s',node.get_str[],lim,name));
+	reject(ast,sprintf('index %g out of range [1,%d] for %s',v,lim,name));
       end
       return;
     end
@@ -117,21 +193,21 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
       name=L(1).get_str[];
       args=L(2).get_args[];
       if cc_env.iskey[name] then
-	// indexing a(i) or a(i,j) gives a scalar
-	sa=cc_env(name);
-	idx=m2s([]);
-	for k=1:length(args) do
-	  [shk,sk]=ce(args(k));
-	  if ~isscal(shk) then reject(ast,'index must be a scalar');end
-	  lim=sa(1)*sa(2);if length(args)==2 then lim=sa(k);end
-	  checkidx(ast,args(k),name,sk,lim);
-	  idx=[idx;'((int)('+sk+')-1)'];
+	[sh,s]=cindex(ast,name,args);
+      elseif name=='size' | name=='length' then
+	if length(args)<1 | length(args)>2 then reject(ast,name+' needs one or two arguments');end
+	[sa,a]=ce(args(1));
+	if name=='length' then
+	  sh=[1,1];s=string(sa(1)*sa(2));
+	elseif length(args)==2 then
+	  v=cval(ast);
+	  if isempty(v) then reject(ast,'size(A,k): k must be 1 or 2');end
+	  sh=[1,1];s=string(v);
+	else
+	  sh=[1,2];t=newtmp(sh);
+	  addpre(sprintf('%s[0] = %d; %s[1] = %d;',t,sa(1),t,sa(2)));
+	  s=t;
 	end
-	select size(idx,'*')
-	 case 1 then s=name+'['+idx(1)+']';
-	 case 2 then s=name+'['+idx(1)+'+'+idx(2)+'*'+string(sa(1))+']';
-	else reject(ast,'a(i) or a(i,j) expected');end
-	sh=[1,1];
       elseif or(name==['zeros','ones']) then
 	if length(args)<>2 | ~args(1).is['NUMBER'] | ~args(2).is['NUMBER'] then
 	  reject(ast,name+' needs two numeric constants');
@@ -246,21 +322,39 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
 	name=lhs.get_args[](1).get_str[];
 	if ~cc_env.iskey[name] then reject(ast,'variable '+name+' used before being defined');end
 	if or(name==cc_ro) then reject(ast,'matrix input '+name+' is read only');end
-	if ~isscal(sh) then reject(ast,'a(i)=expr: expr must be a scalar');end
 	args=lhs.get_args[](2).get_args[];
 	sa=cc_env(name);
-	idx=m2s([]);
-	for k=1:length(args) do
-	  [shk,sk]=ce(args(k));
-	  if ~isscal(shk) then reject(ast,'index must be a scalar');end
-	  lim=sa(1)*sa(2);if length(args)==2 then lim=sa(k);end
-	  checkidx(ast,args(k),name,sk,lim);
-	  idx=[idx;'((int)('+sk+')-1)'];
+	n=length(args);
+	if n < 1 | n > 2 then reject(ast,'a(i) or a(i,j) expected');end
+	if n==1 then
+	  [k1,c1,s1]=idxspec(ast,name,args(1),sa(1)*sa(2));
+	  c2=1;c=c1;
+	  ok = isscal(sh) | (sh(1)*sh(2)==c1);
+	  tgt=sprintf('%s[%s+k__]',name,s1);
+	  if k1=='scalar' then tgt=name+'['+s1+']';end
+	else
+	  [k1,c1,s1]=idxspec(ast,name,args(1),sa(1));
+	  [k2,c2,s2]=idxspec(ast,name,args(2),sa(2));
+	  c=c1*c2;
+	  ok = isscal(sh) | and(sh==[c1,c2]) | (sh(1)*sh(2)==c & min(sh)==1 & min([c1,c2])==1);
+	  tgt=sprintf('%s[(%s+i__)+(%s+j__)*%d]',name,s1,s2,sa(1));
+	  if k1=='scalar' & k2=='scalar' then tgt=name+'['+s1+'+'+s2+'*'+string(sa(1))+']';end
 	end
-	select size(idx,'*')
-	 case 1 then C=flush(ind,name+'['+idx(1)+'] = '+s+';');
-	 case 2 then C=flush(ind,name+'['+idx(1)+'+'+idx(2)+'*'+string(sa(1))+'] = '+s+';');
-	else reject(ast,'a(i) or a(i,j) expected');end
+	if ~ok then
+	  reject(ast,sprintf('cannot assign a (%d,%d) matrix to %d element(s) of %s',sh(1),sh(2),c,name));
+	end
+	if c==1 then
+	  if isscal(sh) then C=flush(ind,tgt+' = '+s+';');
+	  else C=flush(ind,tgt+' = '+s+'[0];');end
+	else
+	  rhs=s;if ~isscal(sh) then rhs=s+'[k__]';end
+	  if n==1 then
+	    C=flush(ind,sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s = %s;',c,tgt,rhs));
+	  else
+	    if ~isscal(sh) then rhs=s+'[i__+j__*'+string(c1)+']';end
+	    C=flush(ind,sprintf('for ( j__ = 0 ; j__ < %d ; j__++ ) for ( i__ = 0 ; i__ < %d ; i__++ ) %s = %s;',c2,c1,tgt,rhs));
+	  end
+	end
       else
 	reject(ast,'unsupported left hand side');
       end
@@ -273,7 +367,8 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
       if ~cc_env.iskey[v] then declare(v,[1,1]);end
       if or(v==cc_loopv) then reject(ast,'loop variable '+v+' already used by an enclosing loop');end
       cc_range(v)=[];
-      if r(1).is['NUMBER'] & r(2).is['NUMBER'] then cc_range(v)=[evstr(a),evstr(b)];end
+      ra=cval(r(1));rb=cval(r(2));
+      if ~isempty(ra) & ~isempty(rb) then cc_range(v)=[ra,rb];end
       cc_loopv=[cc_loopv;v];
       head=flush(ind,sprintf('for ( %s = %s ; %s <= %s ; %s++ ) {',v,a,v,b,v));
       C=[head;stmts(L(3),ind+'  ');ind+'}'];
