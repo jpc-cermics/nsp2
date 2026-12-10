@@ -6,9 +6,115 @@
 // the Free Software Foundation; either version 2 of the License, or
 // (at your option) any later version.
 
-// test of ast_ccode and ast_cbuild: compilation to C of a subset of nsp
-// (real scalars and matrices of fixed size). Each compiled function
-// f_c must give the same result as the nsp function f.
+//=========================================================================
+// MANUAL: compilation of a subset of nsp to C (macros/ast/ast_ccode.sci)
+//=========================================================================
+//
+// 1. Purpose
+// ----------
+// ast_ccode and ast_cbuild translate a nsp function written in a restricted
+// subset (real scalars and real matrices/vectors of fixed size) into C code.
+// The translation works on the ast of the function (pl2ast) and the C code
+// is compiled and loaded with the tools used for dynamic interfaces
+// (ilib_build). The compiled function must give the same result as the nsp
+// function: this is what this file checks.
+//
+// 2. Usage
+// --------
+//   ast_cbuild(f, dir, shapes, bounds=%t)
+//       generates in directory dir the files f_c.c (kernel + interface),
+//       Makelib, loader.sce..., builds the shared library, loads it, and
+//       creates the nsp function  f_c  with the same calling sequence as f.
+//       shapes is a hash giving the sizes [m,n] of the matrix inputs, for
+//       example hash(A=[3,3],x=[3,1]). An input which is not in shapes is a
+//       scalar. When dir is omitted $TMPDIR/ast_cbuild is used.
+//       A library cannot be rebuilt in place while it is loaded: use another
+//       directory to compile a function a second time under the same name.
+//
+//   [code,ins,outs,shin,shout]=ast_ccode(f, shapes, bounds=%t)
+//       only generates the C code (a string column) with the names of the
+//       inputs/outputs and their sizes. Useful to look at the C code.
+//
+//   Example:
+//     function y=g(A,x), y = A*x + 2*x; endfunction
+//     ast_cbuild(g,'/tmp/essai',hash(A=[3,3],x=[3,1]));
+//     y = g_c(A,x);          // same as g(A,x)
+//
+// After a modification of macros/ast/ast_ccode.sci run  make -C macros/ast
+// (the macros are loaded from the .bin files).
+//
+// 3. Supported subset
+// -------------------
+//   - Variables: real scalars and real matrices. The size (m,n) of every
+//     variable is inferred at compile time from the sizes of the inputs and
+//     can not change: y = zeros(2,2); y = zeros(3,1) is an error.
+//     Matrices are stored by columns, like in nsp. A matrix input is read
+//     only (it can be used but not modified).
+//   - Statements: assignment, for i=a:b do ... end, if ... else ... end.
+//     A loop variable can not be modified in the body of its loop.
+//   - Operators: + - * / .* ./ ' unary - ; comparisons and & | on scalars
+//     only. A scalar is broadcast in elementwise operations
+//     (2*x, x+1, z./(1+abs(z))). * between two matrices is the matrix
+//     product (sizes are checked), / needs a scalar denominator.
+//   - Functions: sin cos sqrt abs exp log (elementwise), zeros(m,n) and
+//     ones(m,n) (m and n numeric constants), size(A,1), size(A,2) (compile
+//     time constants), size(A) (1x2 vector), length(A).
+//   - Indexing, for reading and for writing: a(i), a(i,j), a(:), a(:,j),
+//     a(i,:), a(:,:) and ranges with constant bounds a(2:3,1). size(A,k) is
+//     a constant: for i=1:size(A,1) has constant bounds.
+//   - Matrix literals: [1,2;3,4], [a,b], [x;y], [A,B] (blocks, sizes checked).
+//   - Calls of other nsp functions: y=g(x) and [a,b]=g(x). g is found by its
+//     name and is compiled for the sizes of the arguments (one C function
+//     per function and per set of sizes). Recursive calls are rejected.
+//   Anything else is rejected at compile time by an error giving the line
+//   in the function (while, select, strings, cells, a:b:c, ranges with
+//   non constant bounds, empty matrices [] ...).
+//
+// 4. Run time checks of the indices (bounds=%t, the default)
+// -----------------------------------------------------------
+// The C code checks that each index is in range and the interface returns
+// an error such as  x: index 4 out of range [1,3] (line 19)  (the line is
+// the line in the function). The check is not generated when it can be done
+// at compile time: a constant index out of range is rejected when compiling,
+// and a loop variable whose bounds are constants does not need a check.
+// With bounds=%f no check is generated (faster, but an index out of range
+// writes or reads out of the arrays).
+//
+// 5. Structure of the generated code
+// ----------------------------------
+// For a function f the file f_c.c contains, in this order: the kernels of the
+// called functions, the kernel of f
+//     static int f_kernel(inputs, double *out_, ..., char *err__)
+// (inputs: double x for a scalar, const double *A for a matrix; outputs by
+// pointer; the result is 0, or 1 with a message in err__ when an index is out
+// of range) and the interface int int_f_c(Stack,rhs,opt,lhs) which checks the
+// number and the sizes of the arguments, calls the kernel and returns the
+// outputs. Every operation on matrices works on a temporary array t1__,
+// t2__... (no optimization of the temporaries for the moment).
+//
+// 6. What is tested below
+// -----------------------
+//   scalars, loop, if/else, math function; matrices and vectors; wrong size
+//   of an argument at call; non square product, transposition; sub matrices,
+//   size and length; matrix literals and calls of other functions (several
+//   sizes, several outputs, error in a called function); run time check of
+//   the indices with bounds=%t and bounds=%f; errors detected when compiling.
+//   Each compiled function is compared with the nsp function and each
+//   expected error is checked on its message with fails(code,pattern).
+//
+// 7. Not done yet
+// ---------------
+//   while, eye, diag, a:b:c, ranges with non constant bounds in an index,
+//   concatenation with [], optimization of the temporaries (an operation
+//   could write directly in its destination), complex numbers, integer
+//   or boolean variables.
+//
+// To look at the generated C code:  code = ast_ccode(g, hash(A=[3,3],x=[3,1]));
+//                                   printf("%s\n",code);
+//=========================================================================
+
+// test of ast_ccode and ast_cbuild: each compiled function f_c must give
+// the same result as the nsp function f.
 
 function r=Err(x),r=norm(x,1),endfunction
 
