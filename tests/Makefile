@@ -90,6 +90,7 @@ TESTS= \
 	scale_rc.dia \
 	percenta.dia \
 	ast.dia \
+	ast_temp.dia \
 	ast_ccode.dia \
 	error_stack.dia \
 	persistent.dia \
