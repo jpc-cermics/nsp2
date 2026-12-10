@@ -165,6 +165,18 @@ static void nsp_locator_press(BCG *gc, double x, double y, int id, guint state)
     }
 }
 
+typedef struct { BCG *gc; int win; double x, y; int id; guint state; } nsp_delayed_press;
+
+static gboolean nsp_delayed_press_cb(gpointer data)
+{
+  nsp_delayed_press *dp = data;
+  /* the graphic window may have been destroyed meanwhile */
+  if ( window_list_search_new(dp->win) == dp->gc )
+    nsp_locator_press(dp->gc, dp->x, dp->y, dp->id, dp->state);
+  g_free (dp);
+  return G_SOURCE_REMOVE;
+}
+
 /**
  * locator_button_press:
  * @gesture: a #GtkGestureMultiPress
@@ -187,7 +199,19 @@ static void locator_button_press(GtkGestureMultiPress *gesture, gint n_press,
   /* the event is not propagated to the parents (drag source) */
   gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
   nsp_locator_press(gc, x, y, id, state);
-  if ( n > 0 ) nsp_locator_press(gc, x, y, id + 3*n, state);
+  if ( n > 0 )
+    {
+      /* the double (resp. triple) press is sent after the return of the
+       * callback: when a xgetmouse is waiting the first press would be
+       * overwritten if both were sent here, and it has to be seen by the
+       * next xgetmouse (which can clear the queue) as a separate event
+       * as it was with the former GDK_2BUTTON_PRESS.
+       */
+      nsp_delayed_press *dp = g_new (nsp_delayed_press, 1);
+      dp->gc = gc; dp->win = gc->CurWindow; dp->x = x; dp->y = y;
+      dp->id = id + 3*n; dp->state = state;
+      g_idle_add_full (G_PRIORITY_HIGH, nsp_delayed_press_cb, dp, NULL);
+    }
 }
 
 /**
