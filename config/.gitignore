@@ -11,3 +11,14 @@ summary.txt
 Makefile.incl.mak
 missing 
 Make.ocaml
+
+# generes par autogen.sh (libtoolize, automake --add-missing)
+compile
+install-sh
+missing
+ltoptions.m4
+ltsugar.m4
+ltversion.m4
+lt~obsolete.m4
+am-dummy
+am-dummy.in

@@ -1,0 +1,2 @@
+# Fichier vide : permet a "automake --add-missing" de fonctionner (installe
+# config.guess, config.sub, install-sh, compile, missing) sans Makefile.am reel.
