@@ -165,17 +165,21 @@ static void nsp_locator_press(BCG *gc, double x, double y, int id, guint state)
     }
 }
 
-typedef struct { BCG *gc; int win; double x, y; int id; guint state; } nsp_delayed_press;
+/* A double (resp. triple) press received while a xgetmouse/xclick is waiting
+ * is kept here and given to the next xgetmouse/xclick, after it has cleared
+ * its queue: with the former GDK_2BUTTON_PRESS it was a separate event which
+ * came after the simple press had been handled. It is forgotten after one
+ * second.
+ */
 
-static gboolean nsp_delayed_press_cb(gpointer data)
-{
-  nsp_delayed_press *dp = data;
-  /* the graphic window may have been destroyed meanwhile */
-  if ( window_list_search_new(dp->win) == dp->gc )
-    nsp_locator_press(dp->gc, dp->x, dp->y, dp->id, dp->state);
-  g_free (dp);
-  return G_SOURCE_REMOVE;
-}
+static struct {
+  int valid;
+  BCG *gc;
+  int win, id;
+  double x, y;
+  guint state;
+  gint64 time;
+} nsp_pending_press = { FALSE };
 
 /**
  * locator_button_press:
@@ -201,16 +205,18 @@ static void locator_button_press(GtkGestureMultiPress *gesture, gint n_press,
   nsp_locator_press(gc, x, y, id, state);
   if ( n > 0 )
     {
-      /* the double (resp. triple) press is sent after the return of the
-       * callback: when a xgetmouse is waiting the first press would be
-       * overwritten if both were sent here, and it has to be seen by the
-       * next xgetmouse (which can clear the queue) as a separate event
-       * as it was with the former GDK_2BUTTON_PRESS.
-       */
-      nsp_delayed_press *dp = g_new (nsp_delayed_press, 1);
-      dp->gc = gc; dp->win = gc->CurWindow; dp->x = x; dp->y = y;
-      dp->id = id + 3*n; dp->state = state;
-      g_idle_add_full (G_PRIORITY_HIGH, nsp_delayed_press_cb, dp, NULL);
+      if ( nsp_event_info.sci_click_activated == FALSE )
+	{
+	  nsp_locator_press(gc, x, y, id + 3*n, state);
+	}
+      else
+	{
+	  nsp_pending_press.valid = TRUE;
+	  nsp_pending_press.gc = gc; nsp_pending_press.win = gc->CurWindow;
+	  nsp_pending_press.x = x; nsp_pending_press.y = y;
+	  nsp_pending_press.id = id + 3*n; nsp_pending_press.state = state;
+	  nsp_pending_press.time = g_get_monotonic_time ();
+	}
     }
 }
 
@@ -583,6 +589,20 @@ static void nsp_event_wait(BCG *Xgc,int *ibutton,int *imask, int *x1, int *yy1,i
     {
       /* clear the queue */
       window_list_clear_queue((win == -1 ) ? NULL: Xgc);
+    }
+
+  if ( nsp_pending_press.valid )
+    {
+      /* a double press which was received while we were not waiting */
+      nsp_pending_press.valid = FALSE;
+      if ( g_get_monotonic_time () - nsp_pending_press.time < 1000000
+	   && window_list_search_new(nsp_pending_press.win) == nsp_pending_press.gc
+	   && ( win == -1 || nsp_pending_press.win == win ) )
+	{
+	  *iwin = nsp_pending_press.win; *x1 = nsp_pending_press.x; *yy1 = nsp_pending_press.y;
+	  *ibutton = nsp_pending_press.id; *imask = nsp_pending_press.state;
+	  goto end;
+	}
     }
 
   if ( change_cursor ) nsp_change_cursor(Xgc,win,wincount,1);
