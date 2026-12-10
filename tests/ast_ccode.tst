@@ -109,6 +109,48 @@
 //   could write directly in its destination), complex numbers, integer
 //   or boolean variables.
 //
+// 8. Possible extensions (proposed, not decided; list of 2026-12-10)
+// ---------------------------------------------------------------
+// Language:
+//   - while loops (the bounds can not be checked at compile time, but the
+//     index checks of section 4 still apply) and break/continue;
+//   - eye(n), diag(v) and diag(A), rand-free constructors like linspace;
+//   - a:b:c in for loops and in indices, ranges with non constant bounds
+//     in an index (the size of the result is then not known at compile
+//     time: it could be accepted when the size can be deduced from the
+//     bounds, or rejected as now);
+//   - the empty matrix [] to initialize and [x,[]] concatenations;
+//   - [m,n]=size(A) (several outputs for size) and size(A,'*');
+//   - more elementwise functions: tan atan asin acos sinh cosh tanh sign
+//     floor ceil round mod; and reductions: sum, prod, min, max, norm,
+//     mean (with an optional argument for the dimension), A\b for small
+//     fixed sizes (unrolled solvers);
+//   - a variable assigned only in one branch of an if and used after is
+//     accepted today (it is initialized to zero): a warning or an error
+//     "may be used before being defined" would be safer;
+//   - complex numbers, integer and boolean variables, strings are
+//     out of reach for the moment.
+// Interface:
+//   - sizes of the inputs deduced from example values, e.g.
+//     ast_cbuild(f,dir,list(A,x)), instead of the hash of sizes;
+//   - an option to keep the C file and to show the warnings of the C
+//     compiler when the compilation succeeds (see ilib_compile);
+//   - a cache: do not rebuild when the function and the sizes are the same;
+//   - generation of a C function usable directly by a scicos computational
+//     function (the real purpose of this work), without the nsp interface.
+// Quality of the generated code:
+//   - optimization of the temporaries: an operation could write directly
+//     in the destination of the assignment (y = A*x + 2*x needs 3 temporary
+//     arrays today), fusion of the elementwise loops, unrolling of the
+//     loops on small constant sizes;
+//   - calls to BLAS (dgemm, dgemv) for the large matrix products;
+//   - checks of the indices can be hoisted out of the loops when the
+//     bounds of the loop are known.
+// To measure before going further:
+//   - the speed up on real functions (for example the functions of scicos
+//     blocks) compared to the interpreted nsp: it will tell which of the
+//     items above matter.
+//
 // To look at the generated C code:  code = ast_ccode(g, hash(A=[3,3],x=[3,1]));
 //                                   printf("%s\n",code);
 //=========================================================================
