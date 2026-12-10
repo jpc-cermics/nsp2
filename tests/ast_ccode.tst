@@ -98,6 +98,30 @@ if n1<>n2 | or(size(v2)<>[1,3]) | or(size(w2)<>[9,1]) then pause,end
 // column index out of range at run time
 if ~fails('m_c(A,5)','out of range') then pause,end
 
+// matrix literals and calls of other functions (compiled for the sizes of
+// the arguments: sp is used with vectors, sq with scalars)
+function y=sq(x), y = x*x; endfunction
+function [s,p]=sp(a,b), s = a+b; p = a.*b; endfunction
+function r=dot3(u,v), r = u'*v; endfunction
+function [r,B2,c]=top(A,x)
+  B = [1,2;3,4];
+  v = [x(1); x(2)];
+  w = [v', x(3)];
+  [s,p] = sp(v,v);
+  c = [A, [1;2;3]];
+  r = sq(3) + dot3(s,p) + sq(x(1)) + w(3);
+  B2 = [B; v'];
+endfunction
+ast_cbuild(top,dir,hash(A=[3,3],x=[3,1]));
+[r1,B1,c1]=top(A,x);
+[r2,B2,c2]=top_c(A,x);
+if abs(r1-r2) > 100*%eps | Err(B1-B2) > 100*%eps | Err(c1-c2) > 100*%eps then pause,end
+// an index error in a called function is reported
+function y=idx(x,i), y = x(i); endfunction
+function y=callidx(x,i), y = idx(x,i); endfunction
+ast_cbuild(callidx,dir,hash(x=[3,1]));
+if ~fails('callidx_c(x,7)','out of range') then pause,end
+
 // errors detected when compiling
 function y=e1(A), y = A*A; endfunction
 if ~fails('ast_ccode(e1,hash(A=[2,3]))','product of') then pause,end
@@ -120,5 +144,12 @@ function y=e9(A,j), y = A(1:j,1); endfunction
 if ~fails('ast_ccode(e9,hash(A=[3,3]))','constants') then pause,end
 function y=e10(A), y = A; y(:,1) = A(1:2,1); endfunction
 if ~fails('ast_ccode(e10,hash(A=[3,3]))','cannot assign') then pause,end
+
+function y=rec(x), y = rec(x); endfunction
+if ~fails('ast_ccode(rec)','recursive') then pause,end
+function y=badcall(x), y = sq(x,x); endfunction
+if ~fails('ast_ccode(badcall)','wrong number') then pause,end
+function y=badlit(x), y = [x, [1;2]]; endfunction
+if ~fails('ast_ccode(badlit)','numbers of rows') then pause,end
 
 system('rm -rf '+dir+' '+dir+'_nobounds');

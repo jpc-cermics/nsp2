@@ -1,4 +1,38 @@
 function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
+// generate the C code of nsp function f (see ast_ccode_gen for the
+// supported subset). The functions called by f are compiled too: their
+// C code is put before the code of f, in the returned string column.
+// ast_ccode_gen cannot call itself (the nested functions it defines are
+// shared by the active calls). When it meets a call to a function not yet
+// compiled it stops with an error and puts the work to be done in cc_need:
+// the function is compiled here, with a stack of pending compilations, and
+// the compilation of the caller is started again.
+  if nargin < 2 then shapes=hash(1);end
+  global cc_funs cc_cache cc_stack cc_nk cc_need
+  cc_funs=m2s([]);cc_cache=hash(10);cc_nk=0;cc_need=hash(1);
+  ast0=pl2ast(f);
+  tname=ast0.get_args[](1).get_args[](2).get_args[](1).get_str[];
+  tasks=list(hash(f=f,shapes=shapes,kname='',key='',name=tname));
+  nt=1;cc_stack=tname;
+  while %t do
+    t=tasks(nt);
+    tf=t('f');tshapes=t('shapes');tk=t('kname');
+    ok=execstr('[code,ins,outs,shin,shout]=ast_ccode_gen(tf,tshapes,bounds,tk);',errcatch=%t);
+    if ok then
+      if nt==1 then break;end
+      cc_cache(t('key'))=hash(kname=t('kname'),shout=shout);
+      cc_funs=[cc_funs;code;''];
+      nt=nt-1;cc_stack=cc_stack(1:nt);
+    else
+      msg=catenate(lasterror(),sep=' ');
+      if isempty(strindex(msg,'ast_ccode_need')) then error(msg);end
+      nt=nt+1;tasks(nt)=cc_need;cc_stack=[cc_stack;cc_need('name')];
+    end
+  end
+  code=[cc_funs;code];
+endfunction
+
+function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 // prototype: generate a C kernel from a nsp function f restricted to
 // real scalars and real matrices/vectors of fixed size.
 //   [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
@@ -10,6 +44,10 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
 // length(A), and sin cos sqrt abs exp log (elementwise). Indexing, for
 // reading and writing: a(i), a(i,j), a(:), a(:,j), a(i,:), a(:,:) and
 // ranges with constant bounds a(2:3,1) (size(A,k) is a constant).
+// Matrix literals [1,2;3,4], [a,b], [x;y], [A,B] (blocks) are supported.
+// A call y=g(x) or [a,b]=g(x) to another nsp function g (found by its
+// name when compiling) compiles g for the sizes of the arguments; a
+// recursive call is rejected. 
 // Anything else raises an error with the line number.
 // Matrices are stored by columns, like in nsp.
 // bounds=%t (default): the C code checks at run time that the indices
@@ -165,6 +203,105 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
     s=t;
   endfunction
 
+  function [sh,s]=cmatrix(ast,top)
+  // matrix literal: rows separated by ';' made of elements (scalars or
+  // blocks) separated by ','
+    if top.get_opname[]==';' then rows=top.get_args[]; else rows=list(top);end
+    nr=length(rows);
+    SH=[];ST=m2s([]);RI=[];hs=zeros(1,nr);W=-1;
+    for r=1:nr do
+      row=rows(r);
+      if row.get_opname[]==',' then els=row.get_args[]; else els=list(row);end
+      h=-1;w=0;
+      for k=1:length(els) do
+	[shk,sk]=ce(els(k));
+	if h==-1 then h=shk(1); elseif h<>shk(1) then
+	  reject(ast,'horizontal concatenation of matrices with different numbers of rows');
+	end
+	w=w+shk(2);
+	SH=[SH;shk(:)'];ST=[ST;sk];RI=[RI;r];
+      end
+      if W==-1 then W=w; elseif W<>w then
+	reject(ast,'vertical concatenation of matrices with different numbers of columns');
+      end
+      hs(r)=h;
+    end
+    H=sum(hs);sh=[H,W];
+    if H==1 & W==1 then s=ST(1);return;end
+    t=newtmp(sh);
+    rstart=[0,cumsum(hs)];
+    cur=0;co=0;
+    for e=1:size(RI,1) do
+      if RI(e)<>cur then cur=RI(e);co=0;end
+      ro=rstart(cur);
+      if SH(e,1)==1 & SH(e,2)==1 then
+	addpre(sprintf('%s[%d] = %s;',t,ro+co*H,ST(e)));
+      else
+	addpre(sprintf('for ( j__ = 0 ; j__ < %d ; j__++ ) for ( i__ = 0 ; i__ < %d ; i__++ ) %s[%d+i__+(%d+j__)*%d] = %s[i__+j__*%d];',...
+		       SH(e,2),SH(e,1),t,ro,co,H,ST(e),SH(e,1)));
+      end
+      co=co+SH(e,2);
+    end
+    s=t;
+  endfunction
+
+  function [shs,ss]=ccall(ast,name,args,nout)
+  // call of a nsp function: it is compiled for the sizes of the arguments
+  // and called with the outputs in temporaries.
+    global cc_env cc_pre cc_decl cc_n cc_ro cc_range cc_loopv cc_bounds
+    global cc_funs cc_cache cc_stack cc_nk cc_need
+    ok=execstr('gobj='+name+';',errcatch=%t);
+    if ~ok then reject(ast,'function '+name+' not supported');end
+    if type(gobj,'short')<>'pl' then reject(ast,'function '+name+' not supported');end
+    if or(name==cc_stack) then reject(ast,'recursive call of '+name+' is not supported');end
+    gast=pl2ast(gobj);
+    gh=gast.get_args[](1).get_args[](2).get_args[];
+    gins=m2s([]);
+    for k=2:length(gh) do gins=[gins;gh(k).get_str[]];end
+    if length(args) <> size(gins,'*') then reject(ast,'wrong number of arguments in the call of '+name);end
+    as=m2s([]);gshapes=hash(10);key=name;
+    for k=1:length(args) do
+      [shk,sk]=ce(args(k));
+      as=[as;sk];
+      if ~isscal(shk) then gshapes(gins(k))=shk;end
+      key=key+sprintf(':%dx%d',shk(1),shk(2));
+    end
+    if cc_cache.iskey[key] then
+      info=cc_cache(key);
+    else
+      // not yet compiled: see ast_ccode
+      cc_nk=cc_nk+1;kname=sprintf('%s_k%d',name,cc_nk);
+      cc_need=hash(f=gobj,shapes=gshapes,kname=kname,key=key,name=name);
+      error('ast_ccode_need');
+    end
+    gshout=info('shout');
+    if nout > size(gshout,1) then reject(ast,name+' has fewer than '+string(nout)+' outputs');end
+    call=as;shs=[];ss=m2s([]);
+    for k=1:size(gshout,1) do
+      sh=gshout(k,:);t=newtmp(sh);
+      call=[call;t];
+      shs=[shs;sh];
+      if isscal(sh) then ss=[ss;t+'[0]'];else ss=[ss;t];end
+    end
+    addpre('if ( '+info('kname')+'('+catenate([call;'err__'],sep=', ')+') ) return 1;');
+  endfunction
+
+  function C=assign_name(ast,ind,name,sh,s)
+  // name = s where s has size sh
+    global cc_env cc_ro cc_loopv
+    if or(name==cc_loopv) then reject(ast,'loop variable '+name+' cannot be modified');end
+    if cc_env.iskey[name] then
+      if or(cc_env(name)<>sh) then
+	reject(ast,sprintf('size of %s cannot change: (%d,%d) -> (%d,%d)',name,cc_env(name)(1),cc_env(name)(2),sh(1),sh(2)));
+      end
+      if ~isscal(sh) & or(name==cc_ro) then reject(ast,'matrix input '+name+' is read only');end
+    else
+      declare(name,sh);
+    end
+    if isscal(sh) then C=flush(ind,name+' = '+s+';');
+    else C=flush(ind,sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s[k__];',sh(1)*sh(2),name,s));end
+  endfunction
+
   function [sh,s]=ce(ast)
   // returns the size sh and the C expression (scalar) or array name (matrix)
     global cc_env cc_pre cc_decl cc_n
@@ -230,8 +367,11 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
 	  s=t;
 	end
       else
-	reject(ast,'function '+name+' not supported');
+	[shs,ss]=ccall(ast,name,args,1);
+	sh=shs(1,:);s=ss(1);
       end
+     case 'MATRIX' then
+      [sh,s]=cmatrix(ast,L(1));
      case 'ARGS' then
       reject(ast,'unexpected arguments list');
      else
@@ -302,22 +442,26 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
     select op
      case '=' then
       mlhs=L(1).get_args[];
-      if length(mlhs)<>1 then reject(ast,'only one left hand side supported');end
+      if length(mlhs)>1 then
+	// [a,b]=g(x): g must be a nsp function
+	rhs=L(2);
+	if rhs.get_opname[]<>'CALLEVAL' then reject(ast,'several left hand sides need a function call');end
+	fname=rhs.get_args[](1).get_str[];
+	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones']) | FUNS.iskey[fname] then
+	  reject(ast,'several left hand sides need a call to a nsp function');
+	end
+	[shs,ss]=ccall(ast,fname,rhs.get_args[](2).get_args[],length(mlhs));
+	C=m2s([]);
+	for k=1:length(mlhs) do
+	  if mlhs(k).get_opname[]<>'NAME' then reject(ast,'indexed left hand side not supported with several outputs');end
+	  C=[C;assign_name(ast,ind,mlhs(k).get_str[],shs(k,:),ss(k))];
+	end
+	return;
+      end
       lhs=mlhs(1);
       [sh,s]=ce(L(2));
       if lhs.get_opname[]=='NAME' then
-	name=lhs.get_str[];
-	if or(name==cc_loopv) then reject(ast,'loop variable '+name+' cannot be modified');end
-	if cc_env.iskey[name] then
-	  if or(cc_env(name)<>sh) then
-	    reject(ast,sprintf('size of %s cannot change: (%d,%d) -> (%d,%d)',name,cc_env(name)(1),cc_env(name)(2),sh(1),sh(2)));
-	  end
-	  if ~isscal(sh) & or(name==cc_ro) then reject(ast,'matrix input '+name+' is read only');end
-	else
-	  declare(name,sh);
-	end
-	if isscal(sh) then C=flush(ind,name+' = '+s+';');
-	else C=flush(ind,sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s[k__];',sh(1)*sh(2),name,s));end
+	C=assign_name(ast,ind,lhs.get_str[],sh,s);
       elseif lhs.get_opname[]=='CALLEVAL' then
 	name=lhs.get_args[](1).get_str[];
 	if ~cc_env.iskey[name] then reject(ast,'variable '+name+' used before being defined');end
@@ -430,7 +574,8 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
   end
   idecl=m2s([]);
   if ~isempty(used) then idecl='  int '+catenate(used,sep=', ')+';';end
-  code=['static int '+name+'_kernel('+catenate(args,sep=', ')+')';'{';
+  if kname=='' then kname=name+'_kernel';end
+  code=['static int '+kname+'('+catenate(args,sep=', ')+')';'{';
 	idecl;decl;body;tail;'  return 0;';'}'];
 endfunction
 
