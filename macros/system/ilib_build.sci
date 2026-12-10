@@ -513,11 +513,11 @@ function [libn,ok]=ilib_compile(lib_name,makename,files,verbose=%t)
 	if length(stdout)<>0 then 
 	  printf('   '+stdout + '\n');
 	end
-	if length(stderr)<>0 then 
+	if or(length(stderr)<>0) then 
 	  stderr = catenate(stderr,sep="\n   ");
 	  printf('   '+stderr + '\n');
 	end
-	if length(msgerr)<>0 then
+	if or(length(msgerr)<>0) then
 	  msgerr = catenate(msgerr,sep="\n   ");
 	  printf('   '+ msgerr + '\n');
 	end
