@@ -24,6 +24,13 @@ dnl Get system type
 dnl use "config.guess" and "config.sub" from directory "config"
 AC_CANONICAL_HOST
 
+dnl native build (no --host) with the environment of a cross compilation
+dnl (source of withmsys2-ucrt, ...): the libraries of the sysroot would be used
+dnl by the native compiler and the tests fail in a misleading way
+if test -z "$host_alias" && test -n "$PKG_CONFIG_SYSROOT_DIR$MSYS2_PREFIX"; then
+  AC_MSG_WARN([native build but the environment of a cross compilation is set (PKG_CONFIG_SYSROOT_DIR='$PKG_CONFIG_SYSROOT_DIR', MSYS2_PREFIX='$MSYS2_PREFIX'): the libraries of this sysroot will be searched by the native compiler. Use a new shell, or config/configure-ucrt to cross compile])
+fi
+
 # default prefix
 ac_default_prefix=/usr/local
 
