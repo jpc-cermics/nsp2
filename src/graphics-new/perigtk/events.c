@@ -541,6 +541,7 @@ static void nsp_event_wait(BCG *Xgc,int *ibutton,int *imask, int *x1, int *yy1,i
   guint timer_tk;
 #endif
   GTK_locator_info rec_info ;
+  int found_menu = FALSE;
   int win=*iwin,wincount=0,/* win1,*/ change_cursor;
 
   if ( Xgc == (BCG *) 0 || Xgc->private->drawing == NULL )
@@ -628,13 +629,26 @@ static void nsp_event_wait(BCG *Xgc,int *ibutton,int *imask, int *x1, int *yy1,i
       nsp_event_info.lstr  = lstr; /* on entry it gives the size of str buffer */
     }
 
+  /* A menu command which is already waiting is taken now: when mouse motion
+   * events are asked for (xclick(getmotion=%t) in scicos) xclick is called
+   * again after each motion event and the 100 ms timer above is destroyed
+   * before it can fire, so a command could wait as long as the mouse moves.
+   */
+  if ( nsp_event_info.getmen == TRUE && dequeue_nsp_command(str,lstr) == OK )
+    {
+      nsp_event_info.ok = 1 ; nsp_event_info.x = 0 ; nsp_event_info.y = 0;
+      nsp_event_info.button = -2; nsp_event_info.mask = 0;
+      nsp_event_info.win = Xgc->CurWindow;
+      found_menu = TRUE;
+    }
+
 #ifdef WITH_TK
   timer_tk=  g_timeout_add(100,  (GSourceFunc) timeout_tk , NULL);
 #endif
 #ifdef  DEBUG_T
   Sciprintf("enter the while \n");
 #endif
-  while (1)
+  while ( found_menu == FALSE )
     {
       /* enter the gtk_main */
       nsp_gtk_main();
