@@ -717,6 +717,11 @@ int nsp_eval_macro(NspObject *OF, Stack stack, int first, int rhs, int opt, int 
 	 * [C;f(x)] where f fails) can remain on the stack above first.
 	 * Such a slot may point to an object which is destroyed when the
 	 * frame is deleted below, we must not keep a dangling pointer.
+	 * The slots are only reset to NULL and the objects are not destroyed:
+	 * a slot can point to a local variable (owned by the frame) and
+	 * destroying it here would give a double free. As a consequence a
+	 * temporary object (name NVOID) still waiting on the stack at the time
+	 * of the error is not freed (small leak, only when an error occurs).
 	 */
 	NspObject **p;
 	for ( p = stack.val->S + first ; p < stack.val->L ; p++ ) *p = NULL;
