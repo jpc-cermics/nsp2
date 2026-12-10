@@ -233,7 +233,7 @@ case "$host" in
     # activate brew if brew is not selected but found and ports is not selected 
     if test "$with_brew" = "no"; then
       # checks if anyway brew is accessible
-      which -s brew
+      command -v brew >/dev/null 2>&1
       if [[ $? = 0 ]] ; then
          # brew is found and not used. If macports is not used we force brew
          if test "$with_macports" = "no"; then
@@ -246,7 +246,7 @@ case "$host" in
     # activate macports if macports is not selected but found and brew is not selected 
     if test "$with_macports" = "no"; then
       # checks if anyway ports is accessible
-      which -s port
+      command -v port >/dev/null 2>&1
       if [[ $? = 0 ]] ; then
          # macports is found and not used. If brew is not used we force macports
          if test "$with_brew" = "no"; then
