@@ -157,7 +157,13 @@ char *nsp_file_chooser_get_filename(GtkFileChooser *chooser)
 
 void nsp_file_chooser_set_current_folder(GtkFileChooser *chooser, const char *dir)
 {
-  GFile *file = g_file_new_for_path (dir);
+  GFile *file;
+  /* gtk3 ignores an empty or non existing folder (scicos gives '' when it
+   * has no folder yet) but with gtk4 the chooser then tries to display it,
+   * is very slow and shows "folder content cannot be displayed".
+   */
+  if ( dir == NULL || dir[0] == '\0' || ! g_file_test (dir, G_FILE_TEST_IS_DIR) ) return;
+  file = g_file_new_for_path (dir);
   gtk_file_chooser_set_current_folder (chooser, file, NULL);
   g_object_unref (file);
 }
