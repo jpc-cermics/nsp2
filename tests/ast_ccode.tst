@@ -73,26 +73,20 @@ if ~fails('k_c(x,5)','out of range') then pause,end
 ast_cbuild(k,dir+'_nobounds',hash(x=[3,1]),bounds=%f);
 if Err(k(x,3)-k_c(x,3)) > 10*%eps then pause,end
 
-// errors detected when compiling.
-// XXX: only one rejection is tested. Two successive errors raised by
-// ast_ccode corrupt the memory of the interpreter (invalid free reported
-// by valgrind when the frames are destroyed);
-// the other checks are disabled until this is fixed.
+// errors detected when compiling
 function y=e1(A), y = A*A; endfunction
 if ~fails('ast_ccode(e1,hash(A=[2,3]))','product of') then pause,end
-if %f then
-  function y=e2(x), y = x(4); endfunction
-  if ~fails('ast_ccode(e2,hash(x=[3,1]))','out of range') then pause,end
-  function y=e3(x), y = zeros(2,2); y = zeros(3,1); endfunction
-  if ~fails('ast_ccode(e3)','cannot change') then pause,end
-  function y=e4(x), x(1) = 2; y = x; endfunction
-  if ~fails('ast_ccode(e4,hash(x=[3,1]))','read only') then pause,end
-  function y=e5(x), y = foo(x); endfunction
-  if ~fails('ast_ccode(e5)','not supported') then pause,end
-  function y=e6(x), y = 0; while x > 0 do x = x-1; end; endfunction
-  if ~fails('ast_ccode(e6)','not supported') then pause,end
-  function y=e7(x), y = 0; for i=1:3 do i = 2; end; endfunction
-  if ~fails('ast_ccode(e7)','loop variable') then pause,end
-end
+function y=e2(x), y = x(4); endfunction
+if ~fails('ast_ccode(e2,hash(x=[3,1]))','out of range') then pause,end
+function y=e3(x), y = zeros(2,2); y = zeros(3,1); endfunction
+if ~fails('ast_ccode(e3)','cannot change') then pause,end
+function y=e4(x), x(1) = 2; y = x; endfunction
+if ~fails('ast_ccode(e4,hash(x=[3,1]))','read only') then pause,end
+function y=e5(x), y = foo(x); endfunction
+if ~fails('ast_ccode(e5)','not supported') then pause,end
+function y=e6(x), y = 0; while x > 0 do x = x-1; end; endfunction
+if ~fails('ast_ccode(e6)','not supported') then pause,end
+function y=e7(x), y = 0; for i=1:3 do i = 2; end; endfunction
+if ~fails('ast_ccode(e7)','loop variable') then pause,end
 
 system('rm -rf '+dir+' '+dir+'_nobounds');

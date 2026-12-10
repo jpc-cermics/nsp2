@@ -91,6 +91,7 @@ TESTS= \
 	percenta.dia \
 	ast.dia \
 	ast_ccode.dia \
+	error_stack.dia \
 	persistent.dia \
 	stochdec.dia \
 	linmeq.dia \
