@@ -2287,9 +2287,83 @@ typedef enum {PF_C,PF_S,PF_D, PF_LD, PF_LLD, PF_F, PF_LLF, PF_UD, PF_LUD, PF_LLU
 
 /* Buffer for printf **/
 
+/* The buffer used by sprintf grows when needed: it starts as the static
+ * array sprintf_static and a bigger buffer is allocated when a conversion
+ * or a literal text does not fit (a result longer than the buffer used to
+ * overwrite the stack).
+ */
+
 #define MAX_SPRINTF_SIZE  4096
-static __thread char sprintf_buff[MAX_SPRINTF_SIZE];
-#define sprintf_limit (sprintf_buff + MAX_SPRINTF_SIZE)
+static __thread char sprintf_static[MAX_SPRINTF_SIZE];
+static __thread char *sprintf_buff = NULL;
+static __thread size_t sprintf_size = 0;
+
+/* returns the start of the buffer, which is initialized if necessary */
+
+static char *sprintf_buffer_start(void)
+{
+  if ( sprintf_buff == NULL )
+    {
+      sprintf_buff = sprintf_static;
+      sprintf_size = MAX_SPRINTF_SIZE;
+    }
+  return sprintf_buff;
+}
+
+/* checks that the buffer can receive @need more characters (and the
+ * final null character) after position *s_target which is updated if the
+ * buffer is moved. Returns FAIL when the memory is exhausted.
+ */
+
+static int sprintf_ensure(char **s_target, size_t need)
+{
+  size_t used = *s_target - sprintf_buff;
+  if ( used + need + 1 > sprintf_size )
+    {
+      size_t n = sprintf_size;
+      char *b;
+      while ( used + need + 1 > n ) n *= 2;
+      if ( sprintf_buff == sprintf_static )
+	{
+	  if ( (b = malloc(n)) != NULL ) memcpy(b,sprintf_static,used);
+	}
+      else
+	b = realloc(sprintf_buff,n);
+      if ( b == NULL )
+	{
+	  Scierror("Error: sprintf: out of memory\n");
+	  return FAIL;
+	}
+      sprintf_buff = b;
+      sprintf_size = n;
+      *s_target = b + used;
+    }
+  return OK;
+}
+
+/* upper bound of the number of characters written by a conversion p
+ * (a format, null terminated, which contains one conversion) with the
+ * argument sval for the string conversions and the values ast[] used by
+ * the '*' in the format.
+ */
+
+static size_t sprintf_conversion_size(const char *p, int pf_type, const char *sval, int ast_cnt, const int *ast)
+{
+  size_t need = 512;
+  int k;
+  if ( pf_type == PF_S || pf_type == PF_SS || pf_type == PF_C ) need += strlen(sval);
+  /* widths and precisions found in the format */
+  for ( ; *p != '\0' ; p++ )
+    if ( isdigit((unsigned char) *p) )
+      {
+	size_t n = 0;
+	while ( isdigit((unsigned char) *p) && n < 100000000 ) { n = 10*n + (*p - '0'); p++;}
+	need += n;
+	if ( *p == '\0' ) break;
+      }
+  for ( k = 0 ; k < ast_cnt ; k++ ) need += ( ast[k] < 0 ) ? - (size_t) ast[k] : (size_t) ast[k];
+  return need;
+}
 
 static int P_count_columns(Stack stack,int first_arg,int n_args)
 {
@@ -2467,7 +2541,7 @@ int do_printf (char *fname, FILE *fp, char *format, Stack stack, int nargs, int 
   if (fp == (FILE *) 0)		
     {
       /* doing sprintf */
-      target = s_target =  sprintf_buff;
+      target = s_target =  sprintf_buffer_start();
 #ifdef WIN32
       printer = (PRINTER) __mingw_sprintf;
 #else
@@ -2518,21 +2592,14 @@ int do_printf (char *fname, FILE *fp, char *format, Stack stack, int nargs, int 
 	    {
 	      if (*q == 0)
 		{
-		  if ( (s_target) > sprintf_limit)	/* damaged */
-		    {
-		      Scierror("Error: sprintf problem, buffer too small");
-		      return RET_BUG;
-		    }
-		  else
-		    {
-		      /* really done */
-		      *(s_target) = '\0';
-		      *strv = sprintf_buff;
-		      return (retval);
-		    }
+		  /* really done */
+		  *(s_target) = '\0';
+		  *strv = sprintf_buff;
+		  return (retval);
 		}
 	      else
 		{
+		  if ( sprintf_ensure(&s_target,1) == FAIL ) return RET_BUG;
 		  *(s_target)++ = *q++;
 		  retval++;
 		}
@@ -2551,6 +2618,7 @@ int do_printf (char *fname, FILE *fp, char *format, Stack stack, int nargs, int 
 	    }
 	  else
 	    {
+	      if ( sprintf_ensure(&s_target,1) == FAIL ) return RET_BUG;
 	      *(s_target)++ = *q;
 	    }
 	  q++;
@@ -2781,11 +2849,12 @@ int do_printf (char *fname, FILE *fp, char *format, Stack stack, int nargs, int 
        * ast:      array with asterisk values
        */
 
-      if (! fp) target = s_target ;
-
-      /* XXXX: to be done, when target is s_target we should detect 
-       * overflow !
-       */
+      if (! fp)
+	{
+	  /* the buffer must be big enough for the conversion */
+	  if ( sprintf_ensure(&s_target,sprintf_conversion_size(p,pf_type,sval,ast_cnt,ast)) == FAIL ) return RET_BUG;
+	  target = s_target ;
+	}
             
       switch (AST (ast_cnt, pf_type))
 	{
