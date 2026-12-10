@@ -1,4 +1,4 @@
-function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
+function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
 // prototype: generate a C kernel from a nsp function f restricted to
 // real scalars and real matrices/vectors of fixed size.
 //   [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
@@ -9,11 +9,17 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
 // on scalars, a(i), a(i,j) (read and write), zeros(m,n), ones(m,n), and
 // sin cos sqrt abs exp log (elementwise). Anything else raises an
 // error with the line number.
-// Matrices are stored by columns, like in nsp. No bound checking is done.
+// Matrices are stored by columns, like in nsp.
+// bounds=%t (default): the C code checks at run time that the indices
+// are in range and returns an error message through err__ (the check is
+// omitted when the index is a constant or a loop variable whose range
+// is known; a constant index out of range is rejected when compiling).
+// The kernel returns 0 when everything is fine and 1 on an index error.
 
   if nargin < 2 then shapes=hash(1);end
-  global cc_env cc_pre cc_decl cc_n cc_ro
+  global cc_env cc_pre cc_decl cc_n cc_ro cc_bounds cc_range cc_loopv
   cc_env=hash(10);cc_pre=m2s([]);cc_decl=m2s([]);cc_n=0;cc_ro=m2s([]);
+  cc_bounds=bounds;cc_range=hash(10);cc_loopv=m2s([]);
 
   OPS=hash(10);
   OPS('+')='+';OPS('-')='-';OPS('*')='*';OPS('/')='/';
@@ -43,6 +49,29 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
   function addpre(lines)
     global cc_pre
     cc_pre=[cc_pre;lines];
+  endfunction
+
+  function checkidx(ast,node,name,sk,lim)
+  // add a run time check that index sk (C expression, ast node node)
+  // is in [1,lim] when it cannot be verified at compile time.
+    global cc_bounds cc_range
+    if node.is['NUMBER'] then
+      v=evstr(node.get_str[]);
+      if v < 1 | v > lim | v<>int(v) then
+	reject(ast,sprintf('index %s out of range [1,%d] for %s',node.get_str[],lim,name));
+      end
+      return;
+    end
+    if ~cc_bounds then return;end
+    if node.is['NAME'] then
+      if cc_range.iskey[sk] then
+	r=cc_range(sk);
+	if ~isempty(r) then
+	  if r(1)>=1 & r(2)<=lim then return;end
+	end
+      end
+    end
+    addpre('if ( (int)('+sk+') < 1 || (int)('+sk+') > '+string(lim)+' ) { snprintf(err__,128,""'+name+': index %d out of range [1,'+string(lim)+'] (line '+string(ast.get_line[])+')"",(int)('+sk+')); return 1; }');
   endfunction
 
   function s=elt(a,sh)
@@ -94,6 +123,8 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
 	for k=1:length(args) do
 	  [shk,sk]=ce(args(k));
 	  if ~isscal(shk) then reject(ast,'index must be a scalar');end
+	  lim=sa(1)*sa(2);if length(args)==2 then lim=sa(k);end
+	  checkidx(ast,args(k),name,sk,lim);
 	  idx=[idx;'((int)('+sk+')-1)'];
 	end
 	select size(idx,'*')
@@ -185,7 +216,7 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
   endfunction
 
   function C=stmt(ast,ind)
-    global cc_env cc_pre cc_ro
+    global cc_env cc_pre cc_ro cc_range cc_loopv
     op=ast.get_opname[];
     L=ast.get_args[];
     if or(ast.get_op[]==[%ast.SEMICOLON_OP,%ast.COMMA_OP,%ast.RETURN_OP,%ast.SEMICOLON_RET_OP,%ast.COMMA_RET_OP]) then
@@ -200,6 +231,7 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
       [sh,s]=ce(L(2));
       if lhs.get_opname[]=='NAME' then
 	name=lhs.get_str[];
+	if or(name==cc_loopv) then reject(ast,'loop variable '+name+' cannot be modified');end
 	if cc_env.iskey[name] then
 	  if or(cc_env(name)<>sh) then
 	    reject(ast,sprintf('size of %s cannot change: (%d,%d) -> (%d,%d)',name,cc_env(name)(1),cc_env(name)(2),sh(1),sh(2)));
@@ -221,6 +253,8 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
 	for k=1:length(args) do
 	  [shk,sk]=ce(args(k));
 	  if ~isscal(shk) then reject(ast,'index must be a scalar');end
+	  lim=sa(1)*sa(2);if length(args)==2 then lim=sa(k);end
+	  checkidx(ast,args(k),name,sk,lim);
 	  idx=[idx;'((int)('+sk+')-1)'];
 	end
 	select size(idx,'*')
@@ -237,8 +271,13 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
       [s1,a]=ce(r(1));[s2,b]=ce(r(2));
       if ~isscal(s1) | ~isscal(s2) then reject(ast,'for bounds must be scalars');end
       if ~cc_env.iskey[v] then declare(v,[1,1]);end
+      if or(v==cc_loopv) then reject(ast,'loop variable '+v+' already used by an enclosing loop');end
+      cc_range(v)=[];
+      if r(1).is['NUMBER'] & r(2).is['NUMBER'] then cc_range(v)=[evstr(a),evstr(b)];end
+      cc_loopv=[cc_loopv;v];
       head=flush(ind,sprintf('for ( %s = %s ; %s <= %s ; %s++ ) {',v,a,v,b,v));
       C=[head;stmts(L(3),ind+'  ');ind+'}'];
+      cc_loopv=setdiff(cc_loopv,v);cc_range(v)=[];
      case 'if' then
       [sc,c]=ce(L(1));
       if ~isscal(sc) then reject(ast,'condition must be a scalar');end
@@ -287,23 +326,25 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
   end
   decl=m2s([]);
   for k=1:size(cc_decl,'*') do decl=[decl;'  '+cc_decl(k)];end
-  code=['static void '+name+'_kernel('+catenate(args,sep=', ')+')';'{';
-	'  int i__, j__, k__, l__;';decl;body;tail;'}'];
+  args=[args;'char *err__'];
+  code=['static int '+name+'_kernel('+catenate(args,sep=', ')+')';'{';
+	'  int i__, j__, k__, l__;';decl;body;tail;'  return 0;';'}'];
 endfunction
 
-function [name]=ast_cbuild(f,dir,shapes)
+function [name]=ast_cbuild(f,dir,shapes,bounds=%t)
 // prototype: compile a nsp function f (real scalars/matrices of fixed size)
 // to C, build an interface with ilib_build in directory dir and load it.
 // The new function is available under the name  <f>_c.
 // shapes is a hash giving the sizes [m,n] of the matrix inputs,
 // e.g. hash(A=[3,3],x=[3,1]).
+// bounds=%t (default) generates run time checks of the indices.
   if nargin < 2 then dir=file('join',[getenv('TMPDIR','/tmp'),'ast_cbuild']);end
   if nargin < 3 then shapes=hash(1);end
-  [code,ins,outs,shin,shout]=ast_ccode(f,shapes);
+  [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=bounds);
   ast=pl2ast(f);
   name=ast.get_args[](1).get_args[](2).get_args[](1).get_str[];
   nin=size(ins,'*');nout=size(outs,'*');
-  W=['#include <math.h>';'#include <nsp/nsp.h>';'#include <nsp/objects.h>';'#include <nsp/interf.h>';'';
+  W=['#include <math.h>';'#include <stdio.h>';'#include <nsp/nsp.h>';'#include <nsp/objects.h>';'#include <nsp/interf.h>';'';
      code;'';
      'int int_'+name+'_c(Stack stack, int rhs, int opt, int lhs)';'{'];
   call=m2s([]);
@@ -330,7 +371,8 @@ function [name]=ast_cbuild(f,dir,shapes)
     end
   end
   W=[W;sprintf('  CheckRhs(%d,%d);CheckLhs(%d,%d);',nin,nin,nout,nout)];
-  W=[W;'  '+name+'_kernel('+catenate(call,sep=', ')+');'];
+  W=[W;'  char err[128];';
+     '  if ( '+name+'_kernel('+catenate([call;'err'],sep=', ')+') ) { Scierror(""Error: %s\\n"",err); return RET_BUG; }'];
   for k=1:nout do
     if shout(k,1)==1 & shout(k,2)==1 then
       W=[W;sprintf('  if ( nsp_move_double(stack,%d,y%d) == FAIL ) return RET_BUG;',k,k)];
