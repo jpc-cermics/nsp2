@@ -53,7 +53,7 @@ menu_answer nsp_choose_(const char *title,char **Items,int nItems,char **but_nam
   if ( n_but != 0 )
     {
       window = gtk_dialog_new_with_buttons ("Nsp choose",NULL, 0, NULL,NULL);
-      gtk_dialog_add_button(GTK_DIALOG(window),but_names[0],GTK_RESPONSE_CANCEL);
+      nsp_dialog_add_button(window,but_names[0],GTK_RESPONSE_CANCEL);
     }
   else
     {

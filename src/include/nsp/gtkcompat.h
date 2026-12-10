@@ -45,5 +45,8 @@ extern GtkWidget *nsp_widget_get_toplevel(GtkWidget *widget);
 extern void nsp_gtk_lib_init(int *argc, char ***argv);
 /* gtk_window_new(GTK_WINDOW_TOPLEVEL) */
 extern GtkWidget *nsp_window_new(void);
+/* gtk_dialog_add_button (gtk4: the gtk3 stock identifiers gtk-ok, gtk-cancel ... are
+ * replaced by labels) */
+extern void nsp_dialog_add_button(GtkWidget *dialog, const char *text, int response);
 
 #endif

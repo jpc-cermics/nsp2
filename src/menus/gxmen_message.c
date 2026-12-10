@@ -92,7 +92,7 @@ menu_answer nsp_message_(const char *message,char **buttons,int n_buttons,int *r
 					GTK_DIALOG_MODAL| GTK_DIALOG_DESTROY_WITH_PARENT,
 					NULL,NULL);
   for ( i= 0 ; i <  n_buttons ; i++) 
-    gtk_dialog_add_button(GTK_DIALOG (dialog),buttons[i],i);
+    nsp_dialog_add_button(dialog,buttons[i],i);
   hbox =gtk_box_new(GTK_ORIENTATION_HORIZONTAL,8);
   nsp_container_set_border_width (hbox, 8);
   nsp_box_pack_start (GTK_BOX(gtk_dialog_get_content_area (GTK_DIALOG(dialog))),

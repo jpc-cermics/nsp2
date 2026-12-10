@@ -194,6 +194,13 @@ GtkWidget *nsp_window_new(void)
   return gtk_window_new ();
 }
 
+extern const char *nsp_gtk4_stock_label(const char *text);
+
+void nsp_dialog_add_button(GtkWidget *dialog, const char *text, int response)
+{
+  gtk_dialog_add_button (GTK_DIALOG (dialog), nsp_gtk4_stock_label (text), response);
+}
+
 #else /* gtk3 */
 
 void nsp_box_pack_start(gpointer box, GtkWidget *child, gboolean expand, gboolean fill, guint padding)
@@ -287,6 +294,11 @@ void nsp_gtk_lib_init(int *argc, char ***argv)
 GtkWidget *nsp_window_new(void)
 {
   return gtk_window_new (GTK_WINDOW_TOPLEVEL);
+}
+
+void nsp_dialog_add_button(GtkWidget *dialog, const char *text, int response)
+{
+  gtk_dialog_add_button (GTK_DIALOG (dialog), text, response);
 }
 
 #endif
