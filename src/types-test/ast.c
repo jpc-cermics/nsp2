@@ -856,9 +856,18 @@ static int _wrap_ast_set_user_data(NspAst *self, Stack stack, int rhs, int opt, 
 /* override a method */
 static int _wrap_ast_get_args(NspAst *self, Stack stack, int rhs, int opt, int lhs)
 {
+  NspObject *O = NSP_OBJECT(self->args);
   CheckRhs(0,0);
   CheckLhs(0,1); 
-  MoveObj(stack,1, NSP_OBJECT(self->args));
+  /* MoveObj puts the result at the place of self on the stack and destroys
+   * self when it is a temporary object (e.g. pl2ast(f).get_args[]): the
+   * list self->args would be freed with it. In that case we return a copy.
+   */
+  if ( Ocheckname(NSP_OBJECT(self),NVOID) )
+    {
+      if ((O = nsp_object_copy(O)) == NULLOBJ) return RET_BUG;
+    }
+  MoveObj(stack,1, O);
   return Max(lhs,1);
 }
 
