@@ -122,7 +122,10 @@ typedef enum { p_black =30,
                p_blue=34,
                p_purple=35,
                p_cyan=36,
-               p_white=37} nsp_term_colors;
+               p_white=37,
+               /* default foreground color of the terminal: used for the
+                * operators since black is invisible on a dark background */
+               p_default=39} nsp_term_colors;
 
 typedef enum { type_comment,
 	       type_string,
@@ -142,9 +145,9 @@ static int color_from_key( nsp_colorized_types key)
     case type_keyword: return p_green;break;
     case type_number:  return p_purple;break;
     case type_fname:   return p_blue;break;
-    case type_operator:return p_black;break;
+    case type_operator:return p_default;break;
     }
-  return p_black;
+  return p_default;
 }
 
 /* used in gtk (textview) */
