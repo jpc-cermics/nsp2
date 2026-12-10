@@ -327,8 +327,16 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
   decl=m2s([]);
   for k=1:size(cc_decl,'*') do decl=[decl;'  '+cc_decl(k)];end
   args=[args;'char *err__'];
+  // declare only the loop indices which are used (no unused variable warnings)
+  txt=catenate([decl;body;tail],sep=' ');
+  used=m2s([]);
+  for v=['i__','j__','k__','l__'] do
+    if ~isempty(strindex(txt,v)) then used=[used;v];end
+  end
+  idecl=m2s([]);
+  if ~isempty(used) then idecl='  int '+catenate(used,sep=', ')+';';end
   code=['static int '+name+'_kernel('+catenate(args,sep=', ')+')';'{';
-	'  int i__, j__, k__, l__;';decl;body;tail;'  return 0;';'}'];
+	idecl;decl;body;tail;'  return 0;';'}'];
 endfunction
 
 function [name]=ast_cbuild(f,dir,shapes,bounds=%t)
