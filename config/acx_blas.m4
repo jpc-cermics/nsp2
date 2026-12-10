@@ -165,6 +165,11 @@ if test $acx_blas_ok = no; then
 	AC_CHECK_LIB(blas, $sgemm, [acx_blas_ok=yes; BLAS_LIBS="-lblas"])
 fi
 
+# OpenBLAS (blas and lapack in one library, e.g. MSYS2 packages)
+if test $acx_blas_ok = no; then
+	AC_CHECK_LIB(openblas, $sgemm, [acx_blas_ok=yes; BLAS_LIBS="-lopenblas"])
+fi
+
 AC_SUBST(BLAS_LIBS)
 
 LIBS="$acx_blas_save_LIBS"

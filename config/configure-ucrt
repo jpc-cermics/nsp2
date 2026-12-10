@@ -11,9 +11,7 @@ source /usr/local/src/mingw64-build/scripts/withmsys2-ucrt
 # withucrt, et ces commandes ne sont pas dans le PATH (ou, si le gcc
 # mingw-w64 d'Ubuntu est installé, ce seraient les siennes, msvcrt)
 U=${MINGW_UCRT_PREFIX:-/opt/mingw-ucrt}/bin/x86_64-w64-mingw32
-# openblas fournit blas et lapack, configure ne le cherche pas tout seul
 ./configure --host=x86_64-w64-mingw32 --without-pvm \
-	    --with-blas=openblas --with-lapack=openblas \
 	    CC=$U-gcc CXX=$U-g++ F77=$U-gfortran FC=$U-gfortran \
 	    AR=$U-ar RANLIB=$U-ranlib RC=$U-windres \
 	    DLLTOOL=$U-dlltool OBJDUMP=$U-objdump STRIP=$U-strip NM="$U-nm -B" "$@"

@@ -181,9 +181,10 @@ What happens (see `configure.ac`):
   environment or detected under `PKG_CONFIG_SYSROOT_DIR`; configure prints
   `using MSYS2 packages from ...`; the SuiteSparse headers are taken from
   `$MSYS2_PREFIX/include/suitesparse`;
-* `--with-blas=openblas --with-lapack=openblas`: openblas provides BLAS and
-  LAPACK but is not searched by default (on Debian/Ubuntu `libblas.so.3`
-  and `liblapack.so.3` are alternatives which may point to openblas:
+* BLAS and LAPACK: `configure` finds `-lopenblas` by itself when there is no
+  `libblas` (openblas provides both); `--with-blas=<lib> --with-lapack=<lib>`
+  force another library (on Debian/Ubuntu `libblas.so.3` and `liblapack.so.3`
+  are alternatives which may point to openblas:
   `update-alternatives --display libblas.so.3-x86_64-linux-gnu`).
 
 ### 4. Runtime files: `make cross-populate`
