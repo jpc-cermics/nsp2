@@ -711,6 +711,16 @@ int nsp_eval_macro(NspObject *OF, Stack stack, int first, int rhs, int opt, int 
     {
       /*clean the stack */
       nsp_reorder_stack(stack,0);
+      {
+	/* the evaluation was aborted by an error: operands of pending calls,
+	 * (e.g. a local variable used as an argument of a concatenation
+	 * [C;f(x)] where f fails) can remain on the stack above first.
+	 * Such a slot may point to an object which is destroyed when the
+	 * frame is deleted below, we must not keep a dangling pointer.
+	 */
+	NspObject **p;
+	for ( p = stack.val->S + first ; p < stack.val->L ; p++ ) *p = NULL;
+      }
     }
   /*Closing the frame **/
   nsp_frame_delete();
