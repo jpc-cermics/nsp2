@@ -90,6 +90,7 @@ TESTS= \
 	scale_rc.dia \
 	percenta.dia \
 	ast.dia \
+	ast_ccode.dia \
 	persistent.dia \
 	stochdec.dia \
 	linmeq.dia \
