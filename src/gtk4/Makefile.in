@@ -10,7 +10,7 @@ LIBRARY = nsp.a
 # cairo, pango, ...) are shared with gtk3 in src/gtk3.
 # Generated headers go in include/nsp/gtk, which comes before
 # src/include in the include path (GTK_INCLUDES in configure.ac).
-# Only built with ./configure --with-gtk4 (port in progress).
+# Built by default (not with ./configure --with-gtk3).
 
 OBJSC = gtk.o gdk.o gsk.o graphene.o gtksource.o gtk4compat.o
 

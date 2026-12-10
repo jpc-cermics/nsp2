@@ -42,8 +42,8 @@ sudo apt install \
 | Compilers and build tools | `build-essential`, `gfortran`, `autoconf`, `automake`, `libtool`, `pkgconf` |
 | Linear algebra | `libblas-dev`, `liblapack-dev` |
 | Base | `zlib1g-dev`, `libncurses-dev`, `libreadline-dev` |
-| GTK3 and OpenGL graphics | `libgtk-3-dev`, `libepoxy-dev`, `libgl-dev`, `libglu1-mesa-dev` |
-| Editor | `libgtksourceview-4-dev` |
+| GTK and OpenGL graphics | `libgtk-4-dev` (`libgtk-3-dev` with `--with-gtk3`), `libepoxy-dev`, `libgl-dev`, `libglu1-mesa-dev` |
+| Editor | `libgtksourceview-5-dev` (`libgtksourceview-4-dev` with `--with-gtk3`) |
 | Terminal | `libvte-2.91-dev` |
 | GObject introspection (`--with-gi`) | `gobject-introspection` |
 | Optimization | `coinor-libclp-dev`, `libglpk-dev` |
@@ -54,11 +54,11 @@ sudo apt install \
 | Sound | `libsndfile1-dev`, `libasound2-dev`, `portaudio19-dev` |
 | Graphviz | `libgvc-dev` |
 | MongoDB | `libmongoc-dev`, `libbson-dev` |
-| HTML help browser | `libwebkit2gtk-4.1-dev`.
+| HTML help browser | `libwebkitgtk-6.0-dev` (`libwebkit2gtk-4.1-dev` with `--with-gtk3`) |
 
-GTK4 (port in progress, not usable yet): `./configure --with-gtk4`, with
-`libgtk-4-dev`, `libgtksourceview-5-dev` and optionally `libwebkitgtk-6.0-dev`.
-GTK3 stays the default.
+GTK4 (>= 4.10, with `libgtksourceview-5-dev`) is the default. To build with GTK3
+instead, use `./configure --with-gtk3` (or `--without-gtk4`), with
+`libgtksourceview-4-dev`.
 
 ## running nsp 
 
@@ -146,7 +146,7 @@ separate root, with dependency resolution:
 ```bash
 sudo apt install pacman-package-manager
 source /usr/local/src/mingw64-build/scripts/withmsys2-ucrt
-msys2_ucrt_pacman -Sy --needed mingw-w64-ucrt-x86_64-{gtk3,gtksourceview4,libepoxy,gobject-introspection,zlib,readline,termcap,openblas,suitesparse,fftw,gmp,glpk,coin-or-clp,libsndfile,portaudio,graphviz,qhull,mongo-c-driver}
+msys2_ucrt_pacman -Sy --needed mingw-w64-ucrt-x86_64-{gtk4,gtksourceview5,libepoxy,gobject-introspection,zlib,readline,termcap,openblas,suitesparse,fftw,gmp,glpk,coin-or-clp,libsndfile,portaudio,graphviz,qhull,mongo-c-driver}
 ```
 
 * `msys2_ucrt_pacman` runs `sudo pacman --config msys2-ucrt-pacman.conf

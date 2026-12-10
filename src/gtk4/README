@@ -1,4 +1,4 @@
-GTK4 bindings of nsp (port in progress, used with ./configure --with-gtk4).
+GTK4 bindings of nsp (default; ./configure --with-gtk3 selects gtk3).
 
 - codegen-4.0/: nspbind generates gtk.c, gdk.c here and their headers in
   include/nsp/gtk/ (they hide the gtk3 ones of src/include/nsp/gtk):

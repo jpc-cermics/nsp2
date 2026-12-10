@@ -59,7 +59,7 @@ cp -R "$M/lib/gtk-3.0" lib/
 find lib -name '*.dll.a' -delete
 cp -R "$M/etc/fonts" "$M/etc/gtk-3.0" etc/
 mkdir -p etc/gtk-4.0
-# gtksourceview-4 for gtk3, gtksourceview-5 for gtk4 (--with-gtk4)
+# gtksourceview-4 for gtk3, gtksourceview-5 for gtk4 (default)
 for d in glib-2.0 gtksourceview-4 gtksourceview-5 themes fontconfig; do
     [ -d "$M/share/$d" ] && cp -R "$M/share/$d" share/
 done

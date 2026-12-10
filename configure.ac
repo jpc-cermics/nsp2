@@ -126,7 +126,10 @@ AC_ARG_WITH(gtk,
     [  --without-gtk	       do not compile with graphics/gtk support ])
 
 AC_ARG_WITH(gtk4,
-    [  --with-gtk4             use gtk4 instead of gtk3 (work in progress) ])
+    [  --with-gtk4             use gtk4 (default, see --with-gtk3) ])
+
+AC_ARG_WITH(gtk3,
+    [  --with-gtk3             use gtk3 instead of gtk4 (same as --without-gtk4) ])
 
 # deprecated
 
@@ -140,8 +143,14 @@ else
    with_gtk=yes
 fi
 
-# gtk version: gtk3 (default) or gtk4 with --with-gtk4 (port in progress)
-if test "$with_gtk" = yes && test "x$with_gtk4" = xyes; then
+# gtk version: gtk4 (default), or gtk3 with --with-gtk3 or --without-gtk4
+if test "x$with_gtk3" = xyes; then
+   if test "x$with_gtk4" = xyes; then
+      AC_MSG_ERROR([--with-gtk3 and --with-gtk4 are incompatible])
+   fi
+   with_gtk4=no
+fi
+if test "$with_gtk" = yes && test "x$with_gtk4" != xno; then
    with_gtk4=yes
    AC_DEFINE(NSP_GTK4,[],[using gtk4])
 else
@@ -1211,7 +1220,7 @@ if test "$with_gtk" = yes && test "$with_gtk4" = yes; then
     GTK_INCLUDES='-I$(SCIDIR)/src/gtk4/include'
     PKG_CHECK_MODULES(GTK4,[$GTK_PKGS_CFLAGS >= $GTK_REQUIRED_VERSION], [],
        [AC_MSG_ERROR([$GTK4_PKG_ERRORS
-gtk4 >= $GTK_REQUIRED_VERSION not found: install libgtk-4-dev (Debian/Ubuntu)])])
+gtk4 >= $GTK_REQUIRED_VERSION not found: install libgtk-4-dev (Debian/Ubuntu), or use --with-gtk3 to build with gtk3])])
 elif test "$with_gtk" = yes; then 
     GTKDIR=gtk3
     ZZLEDT="reader"
