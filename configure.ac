@@ -365,16 +365,6 @@ dnl echo G77=$GCC
 save_cflags="$CFLAGS"
 AC_CACHE_CHECK([for IEEE compiler flags], ac_cv_c_ieee_flags,
 [
-case "$host" in
-    alpha*-*-*)
-        if test X"$GCC" = Xyes ; then
-            ieee_flags='-mieee -mfp-rounding-mode=d'
-        else
-            # This assumes Compaq's C compiler.
-            ieee_flags='-ieee -fprm d'
-        fi
-        ;;
-esac
 if test X"$ieee_flags" != X ; then
   CFLAGS="$ieee_flags $CFLAGS"
   AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[]], [[int foo;]])],[ac_cv_c_ieee_flags="$ieee_flags"],[ac_cv_c_ieee_flags="none"])
@@ -460,57 +450,22 @@ case "$host" in
    ;;
   # Linux gnu: x86_64 distributions added by cdh 2004-09-29
   x86_64-*-linux-gnu)
-    if test X"$CC" = X"$ICC" ; then
-       CC_OPTIONS="${CC_OPTIONS} -Dlinux -DNARROWPROTO -mp"
-       CC_PICFLAGS="-fPIC"
-       # -cm remove comments displays, -w90  -w95 remove warnings abort f90 f95 non standard
-       FC_OPTIONS="${FC_OPTIONS}  -cm -w90 -w95 -mp "
-       CC_LDFLAGS="${CC_LDFLAGS} -Wl,-relax"
-       FC_LDFLAGS="${FC_LDFLAGS} -ldl  -lPEPCF90 -Wl,-relax "
-       LD=xild
-       LD_LDFLAGS="${LDFLAGS} -lPEPCF90 -Wl,-relax "
-    else
-       # CC_PLAT_OPTIONS is optional, and is used to add CPU specific code generation tuning for
-       # Athlon64 presumably
-       # Opteron could benefit too but these are not optimized for the Opteron
-       #CC_PLAT_OPTIONS='-march=athlon64 -mfpmath=sse -msse2 -m3dnow -m64 '
-       CC_OPTIONS="${CC_OPTIONS} ${CC_PLAT_OPTIONS}"
+    # CC_PLAT_OPTIONS is optional, and is used to add CPU specific code generation tuning for
+    # Athlon64 presumably
+    # Opteron could benefit too but these are not optimized for the Opteron
+    #CC_PLAT_OPTIONS='-march=athlon64 -mfpmath=sse -msse2 -m3dnow -m64 '
+    CC_OPTIONS="${CC_OPTIONS} ${CC_PLAT_OPTIONS}"
 	   CC_OPTIONS=$(echo $CC_OPTIONS | sed -e 's/-ansi//g')
-       CC_PICFLAGS=-fPIC
-       FC_PICFLAGS=-fPIC
-       FC_OPTIONS="${FC_OPTIONS} $CC_PLAT_OPTIONS"
-       FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic -Wl,-relax"
-       CC_LDFLAGS="${CC_LDFLAGS} -ldl -rdynamic -Wl,-relax"
-       LDFLAGS="${LDFLAGS} -Wl,-relax "
-    fi
+    CC_PICFLAGS=-fPIC
+    FC_PICFLAGS=-fPIC
+    FC_OPTIONS="${FC_OPTIONS} $CC_PLAT_OPTIONS"
+    FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic -Wl,-relax"
+    CC_LDFLAGS="${CC_LDFLAGS} -ldl -rdynamic -Wl,-relax"
+    LDFLAGS="${LDFLAGS} -Wl,-relax "
     LIBXDR_LOCAL="libxdr-n"
     LIBXDR=
     LIBXDRA=libs/xdr.a
     XDR=NSPXDR
-    MAKEFILE_TARGET=Makefile.linux
-   ;;
-# Linux sparc
-  sparc*-*-linux-gnu)
-    CC_OPTIONS="${CC_OPTIONS} -Dlinux "
-    FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic"
-    MAKEFILE_TARGET=Makefile.linux
-   ;;
-# Alpha Linux
-  alpha-*-linux-gnu)
-    MALLOC=malloc.o
-    CC_OPTIONS="${CC_OPTIONS} -mieee-with-inexact -Dlinux"
-    CC_LDFLAGS="${CC_LDFLAGS} -ldl -rdynamic -mieee-with-inexact"
-    CC_PICFLAGS=-fPIC
-    FC_OPTIONS="${FC_OPTIONS} -mieee-with-inexact"
-    FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic -mieee-with-inexact"
-    MAKEFILE_TARGET=Makefile.linux
-   ;;
-# Mklinux PowerPC (Macintosh)
-  powerpc-*-linux-gnu)
-    CC_OPTIONS="${CC_OPTIONS} -D_GNU_SOURCE -Dlinux"
-    CC_PICFLAGS=-fPIC
-    FC_LDFLAGS="${FC_LDFLAGS} -ldl -rdynamic"
-    FC_PICFLAGS=-fPIC
     MAKEFILE_TARGET=Makefile.linux
    ;;
 # other Linux systems (aarch64, riscv64, ppc64le, s390x, musl based, ...)
@@ -887,12 +842,6 @@ fi
 #########################################
 
 FC_OPTIONS2=$FC_OPTIONS
-case "$host" in
-# SGI MIPS
-  mips-sgi-irix*)
-    FC_OPTIONS2=$(echo $FC_OPTIONS | sed -e 's/-O[[0-9]]*//g')
-    ;;
-esac
 
 # due to a gcc bug, a few C functions must not be inlined when compiled
 # with optimizer: the "floor" function in "src/graphics/Format.c"
