@@ -1,8 +1,9 @@
 dnl Process this file with autoconf to produce a configure script.
 ## Copyright Enpc
 
-AC_REVISION($Revision$)dnl
+AC_PREREQ([2.71])
 AC_INIT([nsp],[1.5])
+AC_CONFIG_SRCDIR([src/interp/FuncEval.c])
 
 dnl collect all the AC_MSG_WARN messages to display them again
 dnl at the end of the summary
@@ -11,8 +12,8 @@ m4_copy([AC_MSG_WARN],[_NSP_ORIG_MSG_WARN])
 m4_define([AC_MSG_WARN],[_NSP_ORIG_MSG_WARN($@)
 nsp_warnings="${nsp_warnings}WARNING: $1
 "])
-DATE=`date +%Y-%m-%d`
-SCIDIR=`pwd`
+DATE=$(date +%Y-%m-%d)
+SCIDIR=$(pwd)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_HEADERS([src/include/nsp/config.h])
@@ -182,12 +183,12 @@ fi
 
 case "$host" in
   *-*-cygwin* |   *-*-mingw32*)
-    SCIDIR=`echo $SCIDIR | sed -e 's+/cygdrive/\([[a-zA-Z]]*\)/+\1:/+g' `
+    SCIDIR=$(echo $SCIDIR | sed -e 's+/cygdrive/\([[a-zA-Z]]*\)/+\1:/+g' )
     ;;
 esac
 
 if test -f Path.incl; then
-  PATH_INCL=`cat Path.incl`
+  PATH_INCL=$(cat Path.incl)
 fi
 if test "$PATH_INCL" != "SCIDIR=$SCIDIR"; then
   echo "creating Path.incl"
@@ -474,7 +475,7 @@ case "$host" in
        # Opteron could benefit too but these are not optimized for the Opteron
        #CC_PLAT_OPTIONS='-march=athlon64 -mfpmath=sse -msse2 -m3dnow -m64 '
        CC_OPTIONS="${CC_OPTIONS} ${CC_PLAT_OPTIONS}"
-	   CC_OPTIONS=`echo $CC_OPTIONS | sed -e 's/-ansi//g'`
+	   CC_OPTIONS=$(echo $CC_OPTIONS | sed -e 's/-ansi//g')
        CC_PICFLAGS=-fPIC
        FC_PICFLAGS=-fPIC
        FC_OPTIONS="${FC_OPTIONS} $CC_PLAT_OPTIONS"
@@ -673,7 +674,7 @@ case "$host" in
      FLIBS=
      MAKEFILE_TARGET=Makefile.darwin
      # temporary to prevent warnings 
-     gcc_version="`$CC -dumpversion`"
+     gcc_version="$($CC -dumpversion)"
      gcc_major_version=$(echo $gcc_version | cut -d'.' -f1)
      if test x"$gcc_major_version" = x"6"; then 
      	CC_OPTIONS="${CC_OPTIONS} -Wno-misleading-indentation"
@@ -747,7 +748,7 @@ case "$host" in
     # Inno Setup architecture (nsp.iss): 64 bits install mode
     NSP_ISS_ARCH=x64compatible
     TARGET_MACHINE=x64
-    CROSS_VERSION=`x86_64-w64-mingw32-gcc -dumpversion`
+    CROSS_VERSION=$(x86_64-w64-mingw32-gcc -dumpversion)
     CROSS=yes
     CROSS_POPULATE=cross-populate
     # visual linker needed to produce lib files 
@@ -778,7 +779,7 @@ case "$host" in
     # cross compilation target 32 bits (old name)
     NSP_ISS=w32
     TARGET_MACHINE=ix86
-    CROSS_VERSION=`i686-w64-mingw32-gcc -dumpversion`
+    CROSS_VERSION=$(i686-w64-mingw32-gcc -dumpversion)
     CROSS=yes
     CROSS_POPULATE=cross-populate
     ;;
@@ -786,7 +787,7 @@ case "$host" in
     # cross compilation target 32 bits
     NSP_ISS=w32
     TARGET_MACHINE=ix86
-    CROSS_VERSION=`i686-w64-mingw32-gcc -dumpversion`
+    CROSS_VERSION=$(i686-w64-mingw32-gcc -dumpversion)
     CROSS=yes
     CROSS_POPULATE=cross-populate
     # visual linker needed to produce lib files 
@@ -853,14 +854,14 @@ else
 fi
 
 if test X"$enable_optimize" = Xno; then
-   CC_OPTIONS=`echo $CC_OPTIONS | sed -e 's/-O[[0-9]]*//g'`
-   FC_OPTIONS=`echo $FC_OPTIONS | sed -e 's/-O[[0-9]]*//g'`
+   CC_OPTIONS=$(echo $CC_OPTIONS | sed -e 's/-O[[0-9]]*//g')
+   FC_OPTIONS=$(echo $FC_OPTIONS | sed -e 's/-O[[0-9]]*//g')
    ENABLE_DEBUG="${ENABLE_DEBUG}, optimize off"
 fi
 
 if test X"$enable_debug" = Xno; then
-   CC_OPTIONS=`echo $CC_OPTIONS | sed -e 's/-g//g'`
-   FC_OPTIONS=`echo $FC_OPTIONS | sed -e 's/-g//g'`
+   CC_OPTIONS=$(echo $CC_OPTIONS | sed -e 's/-g//g')
+   FC_OPTIONS=$(echo $FC_OPTIONS | sed -e 's/-g//g')
    ENABLE_DEBUG="${ENABLE_DEBUG}, debug off"
 fi
 
@@ -873,11 +874,11 @@ fi
 
 FC_OPTIONS1=$FC_OPTIONS
 if test "$G77" = yes; then
-  FC_OPTIONS1=`echo $FC_OPTIONS | sed -e 's/-O[[0-9]]*//g'`
+  FC_OPTIONS1=$(echo $FC_OPTIONS | sed -e 's/-O[[0-9]]*//g')
 fi
 CC_OPTIONS1=$CC_OPTIONS
 if test "$GCC" = yes; then
-  CC_OPTIONS1=`echo $CC_OPTIONS | sed -e "s/-O[[0-9]]*//g"`
+  CC_OPTIONS1=$(echo $CC_OPTIONS | sed -e "s/-O[[0-9]]*//g")
 fi
 
 #########################################
@@ -889,7 +890,7 @@ FC_OPTIONS2=$FC_OPTIONS
 case "$host" in
 # SGI MIPS
   mips-sgi-irix*)
-    FC_OPTIONS2=`echo $FC_OPTIONS | sed -e 's/-O[[0-9]]*//g'`
+    FC_OPTIONS2=$(echo $FC_OPTIONS | sed -e 's/-O[[0-9]]*//g')
     ;;
 esac
 
@@ -951,19 +952,19 @@ eval "$FC1 -c pipof.f > /dev/null 2>&1"
 FC_LEADING_UNDERSCORE=no
 FC_TRAILING_UNDERSCORE=no
 
-output=`$NM pipof.o|grep _pipof 2>&1`
+output=$($NM pipof.o|grep _pipof 2>&1)
 if test ! -z "$output"; then
   FC_LEADING_UNDERSCORE=yes
   FC_TRAILING_UNDERSCORE=no
 fi
 
-output=`$NM pipof.o|grep pipof_ 2>&1`
+output=$($NM pipof.o|grep pipof_ 2>&1)
 if test ! -z "$output"; then
   FC_LEADING_UNDERSCORE=no
   FC_TRAILING_UNDERSCORE=yes
 fi
 
-output=`$NM pipof.o|grep _pipof_ 2>&1`
+output=$($NM pipof.o|grep _pipof_ 2>&1)
 if test ! -z "$output"; then
   FC_LEADING_UNDERSCORE=yes
   FC_TRAILING_UNDERSCORE=yes
@@ -1194,7 +1195,7 @@ if test "$with_pvm" != no; then
 
  AC_CACHE_CHECK([for PVM architecture],ac_cv_PVM_arch,
  [
- ac_cv_PVM_arch=`$PVMROOT/lib/pvmgetarch`
+ ac_cv_PVM_arch=$($PVMROOT/lib/pvmgetarch)
  ])
  if test "$ac_cv_PVM_arch" = UNKNOWN; then
   AC_MSG_WARN([PVM unable to find architecture: I will not use PVM])
@@ -1277,12 +1278,12 @@ fi
 if test "$with_gtk" = yes; then 
     
     AC_MSG_CHECKING([gtk version ])
-    GTK_VER=`$PKG_CONFIG --modversion $GTK_PKGS_CFLAGS`
+    GTK_VER=$($PKG_CONFIG --modversion $GTK_PKGS_CFLAGS)
     AC_MSG_RESULT([$GTK_VER])
     # we have cheched above that gtk-config is in the
     # path, then we don't want to generate a full path
     # for gtk-config or to directly generate the
-    # result of `gtk-config --cflags`.
+    # result of $(gtk-config --cflags).
     GTKCFLAGS="\`$PKG_CONFIG $GTK_PKGS_CFLAGS --cflags\`"
     GTKLIBS="\`$PKG_CONFIG $GTK_PKGS_LIBS --libs\`"
     AC_DEFINE(WITH_GTK,[],[gtk library])
@@ -1511,7 +1512,7 @@ if test "$check_vte" = "yes" ; then
        AC_MSG_ERROR([you should install library and devel for VTE gtk+-3.0 (Terminal emulator widget): install libvte-2.91-dev (Debian/Ubuntu)])
      fi
      ac_save_LIBS="$LIBS"
-     LIBS=`$PKG_CONFIG $VTE_PKG --cflags --libs`
+     LIBS=$($PKG_CONFIG $VTE_PKG --cflags --libs)
      VTE=no
      AC_CHECK_LIB($VTE_LIB,vte_terminal_new,[VTE=yes],[VTE=no])
      if test "$VTE" = no; then
@@ -1554,7 +1555,7 @@ fi
 
 if test "$with_cairo" != no; then
   ac_save_LIBS="$LIBS"
-  LIBS=`$PKG_CONFIG $GTK_PKG --cflags --libs`
+  LIBS=$($PKG_CONFIG $GTK_PKG --cflags --libs)
 		    
   AC_CHECK_LIB(cairo, cairo_pdf_surface_create, enable_cairo_pdf=yes, :)
   AC_CHECK_LIB(cairo, cairo_ps_surface_create, enable_cairo_ps=yes, :)
