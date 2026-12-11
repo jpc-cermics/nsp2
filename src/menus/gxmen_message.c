@@ -106,6 +106,8 @@ menu_answer nsp_message_(const char *message,char **buttons,int n_buttons,int *r
   nsp_box_pack_start (GTK_BOX (hbox), stock, FALSE, FALSE, 0);
   gtk_widget_show (stock);
   label = gtk_label_new (message);
+  /* allow the user to select and copy the message (bug reports) */
+  gtk_label_set_selectable (GTK_LABEL (label), TRUE);
   nsp_box_pack_start (GTK_BOX (hbox),label, TRUE, TRUE, 0);
   gtk_widget_show (label);
   response = nsp_gtk_dialog_run (GTK_DIALOG (dialog));
