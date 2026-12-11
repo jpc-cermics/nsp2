@@ -149,7 +149,7 @@
 // Language:
 //   - done on 2026-12-11: while, break, continue, a:step:b in for loops,
 //     eye(m,n), eye(n), diag(v), diag(A);
-//   - rand-free constructors like linspace, diag(A,k), eye(size(A));
+//   - other constructors like linspace, diag(A,k), eye(size(A));
 //   - a:b:c in indices and as a value, ranges with non constant bounds
 //     in an index (the size of the result is then not known at compile
 //     time: it could be accepted when the size can be deduced from the
