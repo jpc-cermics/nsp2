@@ -2310,6 +2310,18 @@ static char *sprintf_buffer_start(void)
   return sprintf_buff;
 }
 
+/* frees the buffer of the calling thread when it has grown: must be called
+ * at the end of a thread (the buffer is thread local: its memory would be
+ * lost when the thread exits).
+ */
+
+void nsp_sprintf_buffer_free(void)
+{
+  if ( sprintf_buff != NULL && sprintf_buff != sprintf_static ) free(sprintf_buff);
+  sprintf_buff = NULL;
+  sprintf_size = 0;
+}
+
 /* checks that the buffer can receive @need more characters (and the
  * final null character) after position *s_target which is updated if the
  * buffer is moved. Returns FAIL when the memory is exhausted.

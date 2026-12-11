@@ -69,6 +69,7 @@
 #include <nsp/parse.h>
 #include <nsp/sciio.h>
 #include <nsp/nspthreads.h>
+#include <nsp/file.h>
 
 typedef struct _nsp_thread_job nsp_thread_job;
 
@@ -103,6 +104,8 @@ static void *nsp_thread_eval_run(void *args)
 {
   nsp_thread_job *job = args;
   nsp_thread_eval_job(job);
+  /* the sprintf buffer of this thread (thread local) */
+  nsp_sprintf_buffer_free();
   g_mutex_lock(&nsp_thread_lock);
   job->done = 1;
   g_cond_broadcast(&nsp_thread_cond);

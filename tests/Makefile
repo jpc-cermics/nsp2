@@ -95,6 +95,7 @@ TESTS= \
 	ast_big.dia \
 	error_stack.dia \
 	sprintf_long.dia \
+	sprintf_thread.dia \
 	persistent.dia \
 	stochdec.dia \
 	linmeq.dia \
