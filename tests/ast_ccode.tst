@@ -281,6 +281,32 @@ function y=callidx(x,i), y = idx(x,i); endfunction
 ast_cbuild(callidx,dir,hash(x=[3,1]));
 if ~fails('callidx_c(x,7)','out of range') then pause,end
 
+// chain of calls: a callee compiled while the caller has pending
+// temporaries (arguments computed with matrix operations), a callee which
+// calls another function, the same callee for two sizes, inside a loop
+function y=lev3(x), y = 2*x + 1; endfunction
+function y=lev2(x), z = lev3(x); y = z.*x + lev3(x(1)); endfunction
+function [y,s]=lev1(A,x)
+  y = zeros(3,1);
+  for i=1:3
+    y = y + lev2(A*x + [i;0;0]);
+  end
+  s = lev3(sq(x(2))) + lev3(A(1,1)*2);
+endfunction
+ast_cbuild(lev1,dir,hash(A=[3,3],x=[3,1]));
+[y1,s1]=lev1(A,x);[y2,s2]=lev1_c(A,x);
+if Err(y1-y2) > 100*%eps | abs(s1-s2) > 100*%eps then pause,end
+// indirect recursion and error in a called function at compile time
+function y=ia(x), y = ib(x); endfunction
+function y=ib(x), y = ia(x); endfunction
+if ~fails('ast_ccode(ia)','recursive') then pause,end
+function y=bad2(x), y = x(5); endfunction
+function y=callbad(x), z = 2*x; y = bad2(z); endfunction
+if ~fails('ast_ccode(callbad,hash(x=[3,1]))','out of range') then pause,end
+// the compilation can be done again after an error
+code=ast_ccode(lev1,hash(A=[3,3],x=[3,1]));
+if size(code,'*') < 20 then pause,end
+
 // while, break, continue
 function y=fw(x)
   y=0; k=0;

@@ -2,33 +2,16 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
 // generate the C code of nsp function f (see ast_ccode_gen for the
 // supported subset). The functions called by f are compiled too: their
 // C code is put before the code of f, in the returned string column.
-// ast_ccode_gen cannot call itself (the nested functions it defines are
-// shared by the active calls). When it meets a call to a function not yet
-// compiled it stops with an error and puts the work to be done in cc_need:
-// the function is compiled here, with a stack of pending compilations, and
-// the compilation of the caller is started again.
+// A call to a function g not yet compiled (for these sizes of arguments)
+// calls ast_ccode_gen again, see ccall in ast_ccode_gen.
   if nargin < 2 then shapes=hash(1);end
-  global cc_funs cc_cache cc_stack cc_nk cc_need
-  cc_funs=m2s([]);cc_cache=hash(10);cc_nk=0;cc_need=hash(1);
+  global cc_funs cc_cache cc_stack cc_nk
+  cc_funs=m2s([]);cc_cache=hash(10);cc_nk=0;
   ast0=pl2ast(f);
   tname=ast0.get_args[](1).get_args[](2).get_args[](1).get_str[];
-  tasks=list(hash(f=f,shapes=shapes,kname='',key='',name=tname));
-  nt=1;cc_stack=tname;
-  while %t do
-    t=tasks(nt);
-    tf=t('f');tshapes=t('shapes');tk=t('kname');
-    ok=execstr('[code,ins,outs,shin,shout]=ast_ccode_gen(tf,tshapes,bounds,tk);',errcatch=%t);
-    if ok then
-      if nt==1 then break;end
-      cc_cache(t('key'))=hash(kname=t('kname'),shout=shout);
-      cc_funs=[cc_funs;code;''];
-      nt=nt-1;cc_stack=cc_stack(1:nt);
-    else
-      msg=catenate(lasterror(),sep=' ');
-      if isempty(strindex(msg,'ast_ccode_need')) then error(msg);end
-      nt=nt+1;tasks(nt)=cc_need;cc_stack=[cc_stack;cc_need('name')];
-    end
-  end
+  // cc_stack: the functions being compiled (a recursive call is rejected)
+  cc_stack=tname;
+  [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,'');
   code=[cc_funs;code];
 endfunction
 
@@ -252,7 +235,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   // call of a nsp function: it is compiled for the sizes of the arguments
   // and called with the outputs in temporaries.
     global cc_env cc_pre cc_decl cc_n cc_ro cc_range cc_loopv cc_bounds
-    global cc_funs cc_cache cc_stack cc_nk cc_need
+    global cc_funs cc_cache cc_stack cc_nk
     ok=execstr('gobj='+name+';',errcatch=%t);
     if ~ok then reject(ast,'function '+name+' not supported');end
     if type(gobj,'short')<>'pl' then reject(ast,'function '+name+' not supported');end
@@ -272,10 +255,21 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
     if cc_cache.iskey[key] then
       info=cc_cache(key);
     else
-      // not yet compiled: see ast_ccode
+      // not yet compiled: ast_ccode_gen calls itself. The state of the
+      // compilation of the caller (pending lines, declarations ...) is
+      // saved and restored; the functions already compiled (cc_funs,
+      // cc_cache, cc_nk) are shared.
       cc_nk=cc_nk+1;kname=sprintf('%s_k%d',name,cc_nk);
-      cc_need=hash(f=gobj,shapes=gshapes,kname=kname,key=key,name=name);
-      error('ast_ccode_need');
+      saved=hash(env=cc_env,pre=cc_pre,decl=cc_decl,n=cc_n,ro=cc_ro,bounds=cc_bounds,range=cc_range,loopv=cc_loopv,nloop=cc_nloop);
+      cc_stack=[cc_stack;name];
+      [gcode,gi,go,gsin,gshout0]=ast_ccode_gen(gobj,gshapes,cc_bounds,kname);
+      cc_stack=cc_stack(1:size(cc_stack,'*')-1);
+      cc_env=saved('env');cc_pre=saved('pre');cc_decl=saved('decl');cc_n=saved('n');
+      cc_ro=saved('ro');cc_bounds=saved('bounds');cc_range=saved('range');
+      cc_loopv=saved('loopv');cc_nloop=saved('nloop');
+      cc_cache(key)=hash(kname=kname,shout=gshout0);
+      cc_funs=[cc_funs;gcode;''];
+      info=cc_cache(key);
     end
     gshout=info('shout');
     if nout > size(gshout,1) then reject(ast,name+' has fewer than '+string(nout)+' outputs');end
