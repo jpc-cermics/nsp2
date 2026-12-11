@@ -74,7 +74,7 @@ function [xf,E,ns,mx]=chain(kv,x0,dt,nmax,emin)
 endfunction
 
 kv = [1;1.5;2;0.5]; x0 = [1;0;0;0;0;0;0;0]; dt = 0.01;
-ast_cbuild(chain,dir,hash(kv=[4,1],x0=[8,1]));
+[nm_,cfile]=ast_cbuild(chain,dir,hash(kv=[4,1],x0=[8,1]));
 
 // results: the energy must decrease and both versions must agree
 nmax = 3000; emin = 0.6;
@@ -104,4 +104,7 @@ printf('chain, %d RK4 steps: nsp %.1f ms, compiled %.3f ms, ratio %.0f\n',nm,1e3
 if Err(a1-b1) > 1e-9 then pause,end
 printf('chain stopped by the energy after %d steps (nmax=%d)\n',ns1_break,nmax);
 
-system('rm -rf '+dir);
+// the generated C file (kernels of energy, deriv, rk4 and chain, then the
+// interface) is kept in the directory dir to be read
+fd=fopen(cfile,mode='r'); Ctxt=fd.get_smatrix[]; fd.close[];
+printf('C file kept: %s (%d lines)\n',cfile,size(Ctxt,'*'));

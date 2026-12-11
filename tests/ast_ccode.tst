@@ -21,10 +21,13 @@
 //
 // 2. Usage
 // --------
-//   ast_cbuild(f, dir, shapes, bounds=%t)
+//   [name,cfile]=ast_cbuild(f, dir, shapes, bounds=%t)
 //       generates in directory dir the files f_c.c (kernel + interface),
 //       Makelib, loader.sce..., builds the shared library, loads it, and
 //       creates the nsp function  f_c  with the same calling sequence as f.
+//       The files are kept: cfile is the full name of f_c.c, which contains
+//       one static C function per compiled function (the functions called
+//       first, then f) followed by the interface; read it to see the code.
 //       shapes is a hash giving the sizes [m,n] of the matrix inputs, for
 //       example hash(A=[3,3],x=[3,1]). An input which is not in shapes is a
 //       scalar. When dir is omitted $TMPDIR/ast_cbuild is used.
@@ -144,8 +147,8 @@
 // Interface:
 //   - sizes of the inputs deduced from example values, e.g.
 //     ast_cbuild(f,dir,list(A,x)), instead of the hash of sizes;
-//   - an option to keep the C file and to show the warnings of the C
-//     compiler when the compilation succeeds (see ilib_compile);
+//   - an option to show the warnings of the C compiler when the
+//     compilation succeeds (see ilib_compile);
 //   - a cache: do not rebuild when the function and the sizes are the same;
 //   - generation of a C function usable directly by a scicos computational
 //     function (the real purpose of this work), without the nsp interface.

@@ -640,10 +640,11 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 	idecl;decl;body;tail;'  return 0;';'}'];
 endfunction
 
-function [name]=ast_cbuild(f,dir,shapes,bounds=%t)
+function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t)
 // prototype: compile a nsp function f (real scalars/matrices of fixed size)
 // to C, build an interface with ilib_build in directory dir and load it.
 // The new function is available under the name  <f>_c.
+// The C file <dir>/<f>_c.c is kept and its name is returned in cfile.
 // shapes is a hash giving the sizes [m,n] of the matrix inputs,
 // e.g. hash(A=[3,3],x=[3,1]).
 // bounds=%t (default) generates run time checks of the indices.
@@ -691,7 +692,8 @@ function [name]=ast_cbuild(f,dir,shapes,bounds=%t)
   end
   W=[W;sprintf('  return %d;',nout);'}'];
   if ~file('exists',dir) then file('mkdir',dir);end
-  fd=fopen(file('join',[dir,name+'_c.c']),mode='w');
+  cfile=file('join',[dir,name+'_c.c']);
+  fd=fopen(cfile,mode='w');
   fd.put_smatrix[W];fd.close[];
   cwd=getcwd();chdir(dir);
   ilib_build('lib'+name+'_c',[name+'_c','int_'+name+'_c'],[name+'_c.o'],[]);
