@@ -68,7 +68,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
     global cc_decl cc_n
     cc_n=cc_n+1;
     name=sprintf('t%d__',cc_n);
-    cc_decl=[cc_decl;sprintf('double %s[%d] = {0};',name,sh(1)*sh(2))];
+    cc_decl.concatd[sprintf('double %s[%d] = {0};',name,sh(1)*sh(2))];
   endfunction
 
   function addpre(lines)
@@ -432,10 +432,14 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   endfunction
 
   function C=stmts(ast,ind)
+  // C.concatd[piece] appends in place; C=[C;piece] would build a new matrix
+  // and copy all the strings at each statement (quadratic cost).
     C=m2s([]);
     L=ast.get_args[];
     for k=1:length(L) do
-      C=[C;stmt(L(k),ind)];
+      piece=stmt(L(k),ind);
+      // concatd refuses an empty 0x0 piece (a comment): skip it
+      if ~isempty(piece) then C.concatd[piece];end
     end
   endfunction
 
@@ -625,7 +629,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
     else tail=[tail;sprintf('  for ( k__ = 0 ; k__ < %d ; k__++ ) %s_[k__] = %s[k__];',sh(1)*sh(2),outs(k),outs(k))];end
   end
   decl=m2s([]);
-  for k=1:size(cc_decl,'*') do decl=[decl;'  '+cc_decl(k)];end
+  if ~isempty(cc_decl) then decl='  '+cc_decl;end
   args=[args;'char *err__'];
   // declare only the loop indices which are used (no unused variable warnings)
   txt=catenate([decl;body;tail],sep=' ');
