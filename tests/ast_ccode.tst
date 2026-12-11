@@ -50,14 +50,22 @@
 //     can not change: y = zeros(2,2); y = zeros(3,1) is an error.
 //     Matrices are stored by columns, like in nsp. A matrix input is read
 //     only (it can be used but not modified).
-//   - Statements: assignment, for i=a:b do ... end, if ... else ... end.
-//     A loop variable can not be modified in the body of its loop.
+//   - Statements: assignment, for i=a:b do ... end, for i=a:step:b do ... end
+//     (step a non zero numeric constant, possibly negative), while ... end,
+//     break, continue (inside a loop only), if ... else ... end.
+//     A loop variable can not be modified in the body of its loop. The
+//     index of a for loop with a step is incremented by the step, so a step
+//     which is not an integer (0:0.1:1) can give a different number of turns
+//     than nsp because of rounding errors. The condition of a while is a
+//     scalar; the matrix expressions it uses are recomputed at each turn.
 //   - Operators: + - * / .* ./ ' unary - ; comparisons and & | on scalars
 //     only. A scalar is broadcast in elementwise operations
 //     (2*x, x+1, z./(1+abs(z))). * between two matrices is the matrix
 //     product (sizes are checked), / needs a scalar denominator.
 //   - Functions: sin cos sqrt abs exp log (elementwise), zeros(m,n) and
-//     ones(m,n) (m and n numeric constants), size(A,1), size(A,2) (compile
+//     ones(m,n), eye(m,n) and eye(n) (m and n numeric constants or
+//     size(A,k)), diag(v) (vector -> square matrix), diag(A) (matrix ->
+//     column vector of its diagonal; diag(A,k) is not supported), size(A,1), size(A,2) (compile
 //     time constants), size(A) (1x2 vector), length(A).
 //   - Indexing, for reading and for writing: a(i), a(i,j), a(:), a(:,j),
 //     a(i,:), a(:,:) and ranges with constant bounds a(2:3,1). size(A,k) is
@@ -67,8 +75,8 @@
 //     name and is compiled for the sizes of the arguments (one C function
 //     per function and per set of sizes). Recursive calls are rejected.
 //   Anything else is rejected at compile time by an error giving the line
-//   in the function (while, select, strings, cells, a:b:c, ranges with
-//   non constant bounds, empty matrices [] ...).
+//   in the function (select, strings, cells, for steps which are not
+//   constants, ranges with non constant bounds, empty matrices [] ...).
 //
 // 4. Run time checks of the indices (bounds=%t, the default)
 // -----------------------------------------------------------
@@ -96,7 +104,8 @@
 // -----------------------
 //   scalars, loop, if/else, math function; matrices and vectors; wrong size
 //   of an argument at call; non square product, transposition; sub matrices,
-//   size and length; matrix literals and calls of other functions (several
+//   size and length; while, break, continue, steps in for loops, eye and
+//   diag; matrix literals and calls of other functions (several
 //   sizes, several outputs, error in a called function); run time check of
 //   the indices with bounds=%t and bounds=%f; errors detected when compiling.
 //   Each compiled function is compared with the nsp function and each
@@ -104,7 +113,8 @@
 //
 // 7. Not done yet
 // ---------------
-//   while, eye, diag, a:b:c, ranges with non constant bounds in an index,
+//   a:b:c in indices and as a value, ranges with non constant bounds in an
+//   index,
 //   concatenation with [], optimization of the temporaries (an operation
 //   could write directly in its destination), complex numbers, integer
 //   or boolean variables.
@@ -112,10 +122,10 @@
 // 8. Possible extensions (proposed, not decided; list of 2026-12-10)
 // ---------------------------------------------------------------
 // Language:
-//   - while loops (the bounds can not be checked at compile time, but the
-//     index checks of section 4 still apply) and break/continue;
-//   - eye(n), diag(v) and diag(A), rand-free constructors like linspace;
-//   - a:b:c in for loops and in indices, ranges with non constant bounds
+//   - done on 2026-12-11: while, break, continue, a:step:b in for loops,
+//     eye(m,n), eye(n), diag(v), diag(A);
+//   - rand-free constructors like linspace, diag(A,k), eye(size(A));
+//   - a:b:c in indices and as a value, ranges with non constant bounds
 //     in an index (the size of the result is then not known at compile
 //     time: it could be accepted when the size can be deduced from the
 //     bounds, or rejected as now);
@@ -270,6 +280,80 @@ function y=callidx(x,i), y = idx(x,i); endfunction
 ast_cbuild(callidx,dir,hash(x=[3,1]));
 if ~fails('callidx_c(x,7)','out of range') then pause,end
 
+// while, break, continue
+function y=fw(x)
+  y=0; k=0;
+  while k < 10
+    k=k+1;
+    if k==2 then continue; end
+    if k==7 then break; end
+    y=y+k*x;
+  end
+endfunction
+ast_cbuild(fw,dir);
+for x=[0.5,2] do
+  if Err(fw(x)-fw_c(x)) > 10*%eps then pause,end
+end
+// the matrix expression of the condition is recomputed at each turn
+function [y,k]=fwm2(A,x)
+  k=0; z=x;
+  while ones(1,2)*(A*z) < 100
+    z=z+1; k=k+1;
+  end
+  y=z;
+endfunction
+A2=[1,2;3,4]; x2=[1;1];
+ast_cbuild(fwm2,dir,hash(A=[2,2],x=[2,1]));
+[y1,k1]=fwm2(A2,x2); [y2,k2]=fwm2_c(A2,x2);
+if Err(y1-y2) > 10*%eps | k1<>k2 | k1 < 5 then pause,end
+// break and continue in nested loops
+function y=fnest(n)
+  y=0;
+  for i=1:3
+    j=0;
+    while j<4
+      j=j+1;
+      if j==3 then continue; end
+      if i==2 then break; end
+      y=y+10*i+j;
+    end
+  end
+endfunction
+ast_cbuild(fnest,dir);
+if fnest(1) <> fnest_c(1) then pause,end
+
+// a:step:b in for loops
+function y=fstep(x)
+  y=0;
+  for i=10:-2:1, y=y+i*x; end
+  for i=1:3:10, y=y+i; end
+  for i=3:-1:1, y=y+100*i; end
+endfunction
+ast_cbuild(fstep,dir);
+for x=[0.5,2] do
+  if Err(fstep(x)-fstep_c(x)) > 10*%eps then pause,end
+end
+
+// eye and diag
+function [E,D,d,s]=fed2(v,A)
+  E=eye(2,3);
+  D=diag(v);
+  d=diag(A);
+  F=eye(3);
+  s=F(2,2)+eye(1,1)+diag(2);
+endfunction
+v=[1;2;3];A=[1,2,3;4,5,6];
+ast_cbuild(fed2,dir,hash(v=[3,1],A=[2,3]));
+[E1,D1,d1,s1]=fed2(v,A);[E2,D2,d2,s2]=fed2_c(v,A);
+if Err(E1-E2)+Err(D1-D2)+Err(d1-d2)+abs(s1-s2) > 10*%eps then pause,end
+// diag of a row vector and of a square matrix
+function [D,d]=fed3(r,B)
+  D=diag(r); d=diag(B);
+endfunction
+ast_cbuild(fed3,dir,hash(r=[1,2],B=[2,2]));
+[D1,d1]=fed3([1,2],[1,2;3,4]);[D2,d2]=fed3_c([1,2],[1,2;3,4]);
+if Err(D1-D2)+Err(d1-d2) > 10*%eps then pause,end
+
 // errors detected when compiling
 function y=e1(A), y = A*A; endfunction
 if ~fails('ast_ccode(e1,hash(A=[2,3]))','product of') then pause,end
@@ -281,8 +365,8 @@ function y=e4(x), x(1) = 2; y = x; endfunction
 if ~fails('ast_ccode(e4,hash(x=[3,1]))','read only') then pause,end
 function y=e5(x), y = foo(x); endfunction
 if ~fails('ast_ccode(e5)','not supported') then pause,end
-function y=e6(x), y = 0; while x > 0 do x = x-1; end; endfunction
-if ~fails('ast_ccode(e6)','not supported') then pause,end
+function y=e6(x), y = 0; for i=1:x:3 do y = y+i; end; endfunction
+if ~fails('ast_ccode(e6)','constant') then pause,end
 function y=e7(x), y = 0; for i=1:3 do i = 2; end; endfunction
 if ~fails('ast_ccode(e7)','loop variable') then pause,end
 
@@ -292,6 +376,19 @@ function y=e9(A,j), y = A(1:j,1); endfunction
 if ~fails('ast_ccode(e9,hash(A=[3,3]))','constants') then pause,end
 function y=e10(A), y = A; y(:,1) = A(1:2,1); endfunction
 if ~fails('ast_ccode(e10,hash(A=[3,3]))','cannot assign') then pause,end
+
+function y=e11(x), y = x; break; endfunction
+if ~fails('ast_ccode(e11)','outside of a loop') then pause,end
+function y=e12(x), y = x; continue; endfunction
+if ~fails('ast_ccode(e12)','outside of a loop') then pause,end
+function y=e13(A), y = A; while A, y = 1; end; endfunction
+if ~fails('ast_ccode(e13,hash(A=[2,2]))','condition must be a scalar') then pause,end
+function y=e14(x), y = 0; for i=1:0:3 do y = y+i; end; endfunction
+if ~fails('ast_ccode(e14)','zero') then pause,end
+function y=e15(x), y = eye(x,2); endfunction
+if ~fails('ast_ccode(e15)','constant') then pause,end
+function y=e16(A), y = diag(A,1); endfunction
+if ~fails('ast_ccode(e16,hash(A=[2,2]))','diag needs one argument') then pause,end
 
 function y=rec(x), y = rec(x); endfunction
 if ~fails('ast_ccode(rec)','recursive') then pause,end

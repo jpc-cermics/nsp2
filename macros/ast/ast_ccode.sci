@@ -39,8 +39,10 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 // shapes is a hash giving the size [m,n] of the matrix inputs
 // (an input which is not in shapes is a scalar). The sizes of the
 // other variables are inferred and must not change.
-// Supported: = , for a:b, if/else, + - * / .* ./ ' unary -, comparisons
-// on scalars, zeros(m,n), ones(m,n), size(A,1), size(A,2), size(A),
+// Supported: = , for a:b and a:step:b (constant step), while, break,
+// continue, if/else, + - * / .* ./ ' unary -, comparisons
+// on scalars, zeros(m,n), ones(m,n), eye(m,n), eye(n), diag(v), diag(A),
+// size(A,1), size(A,2), size(A),
 // length(A), and sin cos sqrt abs exp log (elementwise). Indexing, for
 // reading and writing: a(i), a(i,j), a(:), a(:,j), a(i,:), a(:,:) and
 // ranges with constant bounds a(2:3,1) (size(A,k) is a constant).
@@ -57,9 +59,9 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 // The kernel returns 0 when everything is fine and 1 on an index error.
 
   if nargin < 2 then shapes=hash(1);end
-  global cc_env cc_pre cc_decl cc_n cc_ro cc_bounds cc_range cc_loopv
+  global cc_env cc_pre cc_decl cc_n cc_ro cc_bounds cc_range cc_loopv cc_nloop
   cc_env=hash(10);cc_pre=m2s([]);cc_decl=m2s([]);cc_n=0;cc_ro=m2s([]);
-  cc_bounds=bounds;cc_range=hash(10);cc_loopv=m2s([]);
+  cc_bounds=bounds;cc_range=hash(10);cc_loopv=m2s([]);cc_nloop=0;
 
   OPS=hash(10);
   OPS('+')='+';OPS('-')='-';OPS('*')='*';OPS('/')='/';
@@ -97,6 +99,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
     v=[];
     if ast.is['NUMBER'] then v=evstr(ast.get_str[]);return;end
     if ast.get_opname[]=='PARENTH' then v=cval(ast.get_args[](1));return;end
+    if ast.get_opname[]=='-' & length(ast.get_args[])==1 then v=-cval(ast.get_args[](1));return;end
     if ast.get_opname[]=='CALLEVAL' then
       L=ast.get_args[];
       if L(1).get_opname[]=='NAME' then
@@ -357,6 +360,36 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s;',sh(1)*sh(2),t,v));
 	  s=t;
 	end
+      elseif name=='eye' then
+	if length(args)<1 | length(args)>2 then reject(ast,'eye needs one or two constant sizes');end
+	m=cval(args(1));n=m;
+	if length(args)==2 then n=cval(args(2));end
+	if isempty(m) | isempty(n) then reject(ast,'eye needs one or two constant sizes');end
+	if m<1 | n<1 | m<>round(m) | n<>round(n) then reject(ast,'eye: sizes must be positive integers');end
+	sh=[m,n];
+	if isscal(sh) then s='1';
+	else
+	  t=newtmp(sh);
+	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = 0;',m*n,t));
+	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__+k__*%d] = 1;',min(m,n),t,m));
+	  s=t;
+	end
+      elseif name=='diag' then
+	if length(args)<>1 then reject(ast,'diag needs one argument (diag(A,k) is not supported)');end
+	[sa,a]=ce(args(1));
+	if isscal(sa) then sh=[1,1];s=a;
+	elseif min(sa)==1 then
+	  // vector -> square matrix
+	  n=sa(1)*sa(2);sh=[n,n];t=newtmp(sh);
+	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = 0;',n*n,t));
+	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__+k__*%d] = %s[k__];',n,t,n,a));
+	  s=t;
+	else
+	  // matrix -> column vector of its diagonal
+	  n=min(sa);sh=[n,1];t=newtmp(sh);
+	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s[k__+k__*%d];',n,t,a,sa(1)));
+	  s=t;
+	end
       elseif FUNS.iskey[name] then
 	if length(args)<>1 then reject(ast,name+' needs one argument');end
 	[sh,a]=ce(args(1));
@@ -432,7 +465,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   endfunction
 
   function C=stmt(ast,ind)
-    global cc_env cc_pre cc_ro cc_range cc_loopv
+    global cc_env cc_pre cc_ro cc_range cc_loopv cc_nloop
     op=ast.get_opname[];
     L=ast.get_args[];
     if or(ast.get_op[]==[%ast.SEMICOLON_OP,%ast.COMMA_OP,%ast.RETURN_OP,%ast.SEMICOLON_RET_OP,%ast.COMMA_RET_OP]) then
@@ -447,7 +480,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 	rhs=L(2);
 	if rhs.get_opname[]<>'CALLEVAL' then reject(ast,'several left hand sides need a function call');end
 	fname=rhs.get_args[](1).get_str[];
-	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones']) | FUNS.iskey[fname] then
+	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones','eye','diag']) | FUNS.iskey[fname] then
 	  reject(ast,'several left hand sides need a call to a nsp function');
 	end
 	[shs,ss]=ccall(ast,fname,rhs.get_args[](2).get_args[],length(mlhs));
@@ -504,19 +537,53 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
       end
      case 'for' then
       r=L(2).get_args[];
-      if L(2).get_opname[]<>':' | length(r)<>2 then reject(ast,'for range must be a:b');end
+      if L(2).get_opname[]<>':' | length(r)<2 | length(r)>3 then reject(ast,'for range must be a:b or a:step:b');end
       v=L(1).get_str[];
-      [s1,a]=ce(r(1));[s2,b]=ce(r(2));
+      // r = (first,last) or (first,step,last)
+      step=1;rlast=r(2);
+      if length(r)==3 then
+	rlast=r(3);step=cval(r(2));
+	if isempty(step) then reject(ast,'the step of a for range must be a constant');end
+	if step==0 then reject(ast,'the step of a for range cannot be zero');end
+      end
+      [s1,a]=ce(r(1));[s2,b]=ce(rlast);
       if ~isscal(s1) | ~isscal(s2) then reject(ast,'for bounds must be scalars');end
       if ~cc_env.iskey[v] then declare(v,[1,1]);end
       if or(v==cc_loopv) then reject(ast,'loop variable '+v+' already used by an enclosing loop');end
       cc_range(v)=[];
-      ra=cval(r(1));rb=cval(r(2));
-      if ~isempty(ra) & ~isempty(rb) then cc_range(v)=[ra,rb];end
+      ra=cval(r(1));rb=cval(rlast);
+      if ~isempty(ra) & ~isempty(rb) then cc_range(v)=[min(ra,rb),max(ra,rb)];end
       cc_loopv=[cc_loopv;v];
-      head=flush(ind,sprintf('for ( %s = %s ; %s <= %s ; %s++ ) {',v,a,v,b,v));
+      cmp='<=';inc=v+'++';
+      if step<0 then cmp='>=';end
+      if step<>1 & step<>-1 then inc=sprintf('%s += %.17g',v,step);
+      elseif step==-1 then inc=v+'--';end
+      head=flush(ind,sprintf('for ( %s = %s ; %s %s %s ; %s ) {',v,a,v,cmp,b,inc));
+      cc_nloop=cc_nloop+1;
       C=[head;stmts(L(3),ind+'  ');ind+'}'];
+      cc_nloop=cc_nloop-1;
       cc_loopv=setdiff(cc_loopv,v);cc_range(v)=[];
+     case 'while' then
+      [sc,c]=ce(L(1));
+      if ~isscal(sc) then reject(ast,'condition must be a scalar');end
+      pre=cc_pre;cc_pre=m2s([]);
+      cc_nloop=cc_nloop+1;
+      body=stmts(L(2),ind+'  ');
+      cc_nloop=cc_nloop-1;
+      if isempty(pre) then
+	C=[ind+'while ( '+c+' ) {';body;ind+'}'];
+      else
+	// the temporaries of the condition are recomputed at each turn
+	C=[ind+'while ( 1 ) {'];
+	for k=1:size(pre,'*') do C=[C;ind+'  '+pre(k)];end
+	C=[C;ind+'  if ( !('+c+') ) break;';body;ind+'}'];
+      end
+     case 'break' then
+      if cc_nloop==0 then reject(ast,'break outside of a loop');end
+      C=ind+'break;';
+     case 'continue' then
+      if cc_nloop==0 then reject(ast,'continue outside of a loop');end
+      C=ind+'continue;';
      case 'if' then
       [sc,c]=ce(L(1));
       if ~isscal(sc) then reject(ast,'condition must be a scalar');end
