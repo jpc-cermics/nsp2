@@ -21,7 +21,7 @@
 //
 // 2. Usage
 // --------
-//   [name,cfile]=ast_cbuild(f, dir, shapes, bounds=%t)
+//   [name,cfile]=ast_cbuild(f, dir, shapes, bounds=%t, wlimit=256)
 //       generates in directory dir the files f_c.c (kernel + interface),
 //       Makelib, loader.sce..., builds the shared library, loads it, and
 //       creates the nsp function  f_c  with the same calling sequence as f.
@@ -103,6 +103,17 @@
 // number and the sizes of the arguments, calls the kernel and returns the
 // outputs. Every operation on matrices works on a temporary array t1__,
 // t2__... (no optimization of the temporaries for the moment).
+// The C stack is small (8 Mo), so the arrays (variables and temporaries) with
+// more than wlimit elements (256 by default, option wlimit of ast_ccode and
+// ast_cbuild) are not declared in the kernel: they are taken in a work array
+// double *w__ which is an extra argument of the kernel (before err__), for
+// example  double *t3__ = w__ + 10000;  A kernel which calls another one
+// gives it a part of its own work array. The size is known when compiling
+// (sixth output wsize of ast_ccode, 0 when the kernel has no w__): the
+// interface creates the work array with nsp_matrix_create and destroys it
+// after the call, also when the kernel returns an error. With wlimit=0 all
+// the arrays are in the work array (used by the tests); a scicos block
+// could allocate it once, when it is initialized.
 //
 // 6. What is tested below
 // -----------------------
@@ -111,7 +122,9 @@
 //   size and length; while, break, continue, steps in for loops, eye and
 //   diag; matrix literals and calls of other functions (several
 //   sizes, several outputs, error in a called function); run time check of
-//   the indices with bounds=%t and bounds=%f; errors detected when compiling.
+//   the indices with bounds=%t and bounds=%f; the work array (wlimit=0, an
+//   error in a kernel with a work array, a 1000x1000 matrix which overflowed
+//   the C stack); errors detected when compiling.
 //   Each compiled function is compared with the nsp function and each
 //   expected error is checked on its message with fails(code,pattern).
 //
@@ -397,6 +410,38 @@ ast_cbuild(fed3,dir,hash(r=[1,2],B=[2,2]));
 [D1,d1]=fed3([1,2],[1,2;3,4]);[D2,d2]=fed3_c([1,2],[1,2;3,4]);
 if Err(D1-D2)+Err(d1-d2) > 10*%eps then pause,end
 
+// work array: the arrays with more than wlimit elements are taken in a work
+// array allocated by the interface (the C stack is small). wlimit=0 puts all
+// the arrays there, which tests the mechanism on the functions above
+dirw=dir+'_w';
+Aw=[1 2 3;4 5 6;7 8 10]; xw=[1;-2;0.5];
+ast_cbuild(g,dirw,hash(A=[3,3],x=[3,1]),wlimit=0);
+[y1,n1]=g(Aw,xw); [y2,n2]=g_c(Aw,xw);
+if Err(y1-y2) > 100*%eps | Err(n1-n2) > 100*%eps then pause,end
+ast_cbuild(top,dirw,hash(A=[3,3],x=[3,1]),wlimit=0);
+[r1,B1,c1]=top(Aw,xw); [r2,B2,c2]=top_c(Aw,xw);
+if abs(r1-r2) > 100*%eps | Err(B1-B2) > 100*%eps | Err(c1-c2) > 100*%eps then pause,end
+// callees share the work array of the caller
+ast_cbuild(lev1,dirw,hash(A=[3,3],x=[3,1]),wlimit=0);
+[y1,s1]=lev1(Aw,xw);[y2,s2]=lev1_c(Aw,xw);
+if Err(y1-y2) > 100*%eps | abs(s1-s2) > 100*%eps then pause,end
+[code,ins,outs,shin,shout,ws]=ast_ccode(lev1,hash(A=[3,3],x=[3,1]),wlimit=0);
+if ws <= 0 then pause,end
+[code,ins,outs,shin,shout,ws0]=ast_ccode(lev1,hash(A=[3,3],x=[3,1]));
+if ws0 <> 0 then pause,end
+// an error in the kernel with a work array: the interface frees everything
+ast_cbuild(callidx,dirw,hash(x=[3,1]),wlimit=0);
+if ~fails('callidx_c(xw,7)','out of range') then pause,end
+if abs(callidx_c(xw,2)-xw(2)) > 0 then pause,end
+// big matrices: the temporaries (8 Mo each) would overflow the C stack
+function y=bigf(A,x)
+  B = A + A;
+  y = B*x + x;
+endfunction
+NB=1000; AB=rand(NB,NB)/NB; xb=ones(NB,1);
+ast_cbuild(bigf,dir+'_big',hash(A=[NB,NB],x=[NB,1]));
+if Err(bigf(AB,xb)-bigf_c(AB,xb)) > 1e-9*NB then pause,end
+
 // errors detected when compiling
 function y=e1(A), y = A*A; endfunction
 if ~fails('ast_ccode(e1,hash(A=[2,3]))','product of') then pause,end
@@ -440,4 +485,4 @@ if ~fails('ast_ccode(badcall)','wrong number') then pause,end
 function y=badlit(x), y = [x, [1;2]]; endfunction
 if ~fails('ast_ccode(badlit)','numbers of rows') then pause,end
 
-system('rm -rf '+dir+' '+dir+'_nobounds');
+system('rm -rf '+dir+' '+dir+'_nobounds '+dir+'_w '+dir+'_big');

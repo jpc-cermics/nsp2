@@ -1,9 +1,14 @@
-function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
+function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=256)
 // generate the C code of nsp function f (see ast_ccode_gen for the
 // supported subset). The functions called by f are compiled too: their
 // C code is put before the code of f, in the returned string column.
 // A call to a function g not yet compiled (for these sizes of arguments)
 // calls ast_ccode_gen again, see ccall in ast_ccode_gen.
+// The arrays (variables and temporaries) with more than wlimit elements
+// are not allocated on the C stack (which is small and would overflow for
+// big matrices): they are taken in a work array w__ given to the kernel
+// by its caller, wsize is the number of doubles of this work array (0: the
+// kernel has no w__ argument). The interface allocates it.
   if nargin < 2 then shapes=hash(1);end
   global cc_funs cc_cache cc_stack cc_nk
   cc_funs=m2s([]);cc_cache=hash(10);cc_nk=0;
@@ -11,11 +16,11 @@ function [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=%t)
   tname=ast0.get_args[](1).get_args[](2).get_args[](1).get_str[];
   // cc_stack: the functions being compiled (a recursive call is rejected)
   cc_stack=tname;
-  [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,'');
+  [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,'',wlimit);
   code=[cc_funs;code];
 endfunction
 
-function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
+function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wlimit)
 // prototype: generate a C kernel from a nsp function f restricted to
 // real scalars and real matrices/vectors of fixed size.
 //   [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
@@ -43,6 +48,9 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 
   if nargin < 2 then shapes=hash(1);end
   global cc_env cc_pre cc_decl cc_n cc_ro cc_bounds cc_range cc_loopv cc_nloop
+  global cc_wsize cc_wlimit cc_init
+  if nargin < 5 then wlimit=256;end
+  cc_wsize=0;cc_wlimit=wlimit;cc_init=m2s([]);
   cc_env=hash(10);cc_pre=m2s([]);cc_decl=m2s([]);cc_n=0;cc_ro=m2s([]);
   cc_bounds=bounds;cc_range=hash(10);cc_loopv=m2s([]);cc_nloop=0;
 
@@ -65,10 +73,17 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
 
   function name=newtmp(sh)
   // declare a new temporary matrix
-    global cc_decl cc_n
+    global cc_decl cc_n cc_wsize cc_wlimit
     cc_n=cc_n+1;
     name=sprintf('t%d__',cc_n);
-    cc_decl.concatd[sprintf('double %s[%d] = {0};',name,sh(1)*sh(2))];
+    nel=sh(1)*sh(2);
+    if nel > cc_wlimit then
+      // big: taken in the work array (no need to initialize a temporary)
+      cc_decl.concatd[sprintf('double *%s = w__ + %d;',name,cc_wsize)];
+      cc_wsize=cc_wsize+nel;
+    else
+      cc_decl.concatd[sprintf('double %s[%d] = {0};',name,nel)];
+    end
   endfunction
 
   function addpre(lines)
@@ -235,7 +250,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   // call of a nsp function: it is compiled for the sizes of the arguments
   // and called with the outputs in temporaries.
     global cc_env cc_pre cc_decl cc_n cc_ro cc_range cc_loopv cc_bounds cc_nloop
-    global cc_funs cc_cache cc_stack cc_nk
+    global cc_funs cc_cache cc_stack cc_nk cc_wsize cc_wlimit cc_init
     ok=execstr('gobj='+name+';',errcatch=%t);
     if ~ok then reject(ast,'function '+name+' not supported');end
     if type(gobj,'short')<>'pl' then reject(ast,'function '+name+' not supported');end
@@ -260,14 +275,14 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
       // saved and restored; the functions already compiled (cc_funs,
       // cc_cache, cc_nk) are shared.
       cc_nk=cc_nk+1;kname=sprintf('%s_k%d',name,cc_nk);
-      saved=hash(env=cc_env,pre=cc_pre,decl=cc_decl,n=cc_n,ro=cc_ro,bounds=cc_bounds,range=cc_range,loopv=cc_loopv,nloop=cc_nloop);
+      saved=hash(env=cc_env,pre=cc_pre,decl=cc_decl,n=cc_n,ro=cc_ro,bounds=cc_bounds,range=cc_range,loopv=cc_loopv,nloop=cc_nloop,wsize=cc_wsize,init=cc_init);
       cc_stack=[cc_stack;name];
-      [gcode,gi,go,gsin,gshout0]=ast_ccode_gen(gobj,gshapes,cc_bounds,kname);
+      [gcode,gi,go,gsin,gshout0,gws]=ast_ccode_gen(gobj,gshapes,cc_bounds,kname,cc_wlimit);
       cc_stack=cc_stack(1:size(cc_stack,'*')-1);
       cc_env=saved('env');cc_pre=saved('pre');cc_decl=saved('decl');cc_n=saved('n');
       cc_ro=saved('ro');cc_bounds=saved('bounds');cc_range=saved('range');
-      cc_loopv=saved('loopv');cc_nloop=saved('nloop');
-      cc_cache(key)=hash(kname=kname,shout=gshout0);
+      cc_loopv=saved('loopv');cc_nloop=saved('nloop');cc_wsize=saved('wsize');cc_init=saved('init');
+      cc_cache(key)=hash(kname=kname,shout=gshout0,wsize=gws);
       cc_funs=[cc_funs;gcode;''];
       info=cc_cache(key);
     end
@@ -279,6 +294,11 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
       call=[call;t];
       shs=[shs;sh];
       if isscal(sh) then ss=[ss;t+'[0]'];else ss=[ss;t];end
+    end
+    if info('wsize') > 0 then
+      // the called kernel works in a part of the work array of the caller
+      call=[call;sprintf('w__ + %d',cc_wsize)];
+      cc_wsize=cc_wsize+info('wsize');
     end
     addpre('if ( '+info('kname')+'('+catenate([call;'err__'],sep=', ')+') ) return 1;');
   endfunction
@@ -453,12 +473,18 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   endfunction
 
   function declare(name,sh)
-    global cc_env cc_decl
+    global cc_env cc_decl cc_wsize cc_wlimit cc_init
     cc_env(name)=sh;
+    nel=sh(1)*sh(2);
     if isscal(sh) then
       cc_decl=[cc_decl;'double '+name+' = 0;'];
+    elseif nel > cc_wlimit then
+      // big variable: in the work array, set to zero at the beginning
+      cc_decl=[cc_decl;sprintf('double *%s = w__ + %d;',name,cc_wsize)];
+      cc_init=[cc_init;sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = 0;',nel,name)];
+      cc_wsize=cc_wsize+nel;
     else
-      cc_decl=[cc_decl;sprintf('double %s[%d] = {0};',name,sh(1)*sh(2))];
+      cc_decl=[cc_decl;sprintf('double %s[%d] = {0};',name,nel)];
     end
   endfunction
 
@@ -630,9 +656,13 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   end
   decl=m2s([]);
   if ~isempty(cc_decl) then decl='  '+cc_decl;end
+  wsize=cc_wsize;
+  if wsize > 0 then args=[args;'double *w__'];end
   args=[args;'char *err__'];
+  init=m2s([]);
+  if ~isempty(cc_init) then init='  '+cc_init;end
   // declare only the loop indices which are used (no unused variable warnings)
-  txt=catenate([decl;body;tail],sep=' ');
+  txt=catenate([decl;init;body;tail],sep=' ');
   used=m2s([]);
   for v=['i__','j__','k__','l__'] do
     if ~isempty(strindex(txt,v)) then used=[used;v];end
@@ -641,10 +671,10 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   if ~isempty(used) then idecl='  int '+catenate(used,sep=', ')+';';end
   if kname=='' then kname=name+'_kernel';end
   code=['static int '+kname+'('+catenate(args,sep=', ')+')';'{';
-	idecl;decl;body;tail;'  return 0;';'}'];
+	idecl;decl;init;body;tail;'  return 0;';'}'];
 endfunction
 
-function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t)
+function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t,wlimit=256)
 // prototype: compile a nsp function f (real scalars/matrices of fixed size)
 // to C, build an interface with ilib_build in directory dir and load it.
 // The new function is available under the name  <f>_c.
@@ -654,7 +684,7 @@ function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t)
 // bounds=%t (default) generates run time checks of the indices.
   if nargin < 2 then dir=file('join',[getenv('TMPDIR','/tmp'),'ast_cbuild']);end
   if nargin < 3 then shapes=hash(1);end
-  [code,ins,outs,shin,shout]=ast_ccode(f,shapes,bounds=bounds);
+  [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=bounds,wlimit=wlimit);
   ast=pl2ast(f);
   name=ast.get_args[](1).get_args[](2).get_args[](1).get_str[];
   nin=size(ins,'*');nout=size(outs,'*');
@@ -685,8 +715,21 @@ function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t)
     end
   end
   W=[W;sprintf('  CheckRhs(%d,%d);CheckLhs(%d,%d);',nin,nin,nout,nout)];
+  // what must be destroyed when the kernel fails
+  clean='';
+  for k=1:nout do
+    if ~(shout(k,1)==1 & shout(k,2)==1) then clean=clean+sprintf(' nsp_matrix_destroy(Y%d);',k);end
+  end
+  if wsize > 0 then
+    // work array of the kernel (the big arrays are not on the C stack)
+    W=[W;'  NspMatrix *Wk;';
+       sprintf('  if ( (Wk = nsp_matrix_create(NVOID,''r'',%d,1)) == NULLMAT ) return RET_BUG;',wsize)];
+    call=[call;'Wk->R'];
+    clean=clean+' nsp_matrix_destroy(Wk);';
+  end
   W=[W;'  char err[128];';
-     '  if ( '+name+'_kernel('+catenate([call;'err'],sep=', ')+') ) { Scierror(""Error: %s\\n"",err); return RET_BUG; }'];
+     '  if ( '+name+'_kernel('+catenate([call;'err'],sep=', ')+') ) { Scierror(""Error: %s\\n"",err);'+clean+' return RET_BUG; }'];
+  if wsize > 0 then W=[W;'  nsp_matrix_destroy(Wk);'];end
   for k=1:nout do
     if shout(k,1)==1 & shout(k,2)==1 then
       W=[W;sprintf('  if ( nsp_move_double(stack,%d,y%d) == FAIL ) return RET_BUG;',k,k)];
