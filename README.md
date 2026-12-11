@@ -20,16 +20,16 @@ help of Claude, the AI assistant of Anthropic (through Claude Code).
 
 ## Building on Debian/Ubuntu
 
-Packages needed to compile nsp2 with all optional features
-(checked on Ubuntu 26.04):
+Packages needed to compile nsp2 with all optional features, with GTK4
+(the default). The list for `--with-gtk3` is in the table below:
 
 ```bash
 sudo apt install \
   build-essential gfortran autoconf automake libtool pkgconf \
   libblas-dev liblapack-dev \
   zlib1g-dev libncurses-dev libreadline-dev \
-  libgtk-3-dev libepoxy-dev libgl-dev libglu1-mesa-dev \
-  libgtksourceview-4-dev libvte-2.91-dev \
+  libgtk-4-dev libgtksourceview-5-dev libwebkitgtk-6.0-dev \
+  libepoxy-dev libgl-dev libglu1-mesa-dev \
   gobject-introspection \
   coinor-libclp-dev libglpk-dev libgmp-dev \
   libsuitesparse-dev libqhull-dev libfftw3-dev \
@@ -44,7 +44,7 @@ sudo apt install \
 | Base | `zlib1g-dev`, `libncurses-dev`, `libreadline-dev` |
 | GTK and OpenGL graphics | `libgtk-4-dev` (`libgtk-3-dev` with `--with-gtk3`), `libepoxy-dev`, `libgl-dev`, `libglu1-mesa-dev` |
 | Editor | `libgtksourceview-5-dev` (`libgtksourceview-4-dev` with `--with-gtk3`) |
-| Terminal | `libvte-2.91-dev` |
+| Terminal (`--with-gtk3` only) | `libvte-2.91-dev` |
 | GObject introspection (`--with-gi`) | `gobject-introspection` |
 | Optimization | `coinor-libclp-dev`, `libglpk-dev` |
 | GMP | `libgmp-dev` |
