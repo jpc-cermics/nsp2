@@ -24,6 +24,7 @@
  *   b = thread_done(ids)
  *   [id, H, ok, err, out] = thread_wait_any(ids)
  *   thread_cancel(ids)
+ *   [ids, state, detached] = thread_list()
  *   n = nsp_ncpus()
  *
  * - code is a string matrix evaluated as with execstr.
@@ -50,6 +51,12 @@
  *   by try/catch. Long computations inside a C function and calls
  *   executed by the main thread are not interrupted. The threads must
  *   still be joined.
+ *
+ * - thread_list returns the identifiers (a column, increasing order) of
+ *   the threads which are known: not joined yet, or detached and still
+ *   running. state gives for each of them "running", "cancelling"
+ *   (thread_cancel was called and the thread runs) or "done" (finished,
+ *   waiting for thread_join) and detached tells which ones are detached.
  *
  * Graphics and gtk functions, methods and attributes can be used
  * in the thread: they are executed by the gtk main thread on behalf
@@ -442,6 +449,54 @@ int int_thread_cancel(Stack stack, int rhs, int opt, int lhs)
   g_mutex_unlock(&nsp_thread_lock);
   g_free(jobs);
   return 0;
+}
+
+/*
+ * [ids, state, detached] = thread_list()
+ */
+
+static gint nsp_thread_cmp_id(gconstpointer a, gconstpointer b)
+{
+  return GPOINTER_TO_INT(a) - GPOINTER_TO_INT(b);
+}
+
+int int_thread_list(Stack stack, int rhs, int opt, int lhs)
+{
+  NspMatrix *Ids = NULL;
+  NspSMatrix *State = NULL;
+  NspBMatrix *Det = NULL;
+  GList *keys, *l;
+  int n = 0, i = 0;
+  CheckRhs(0,0);
+  CheckLhs(0,3);
+  g_mutex_lock(&nsp_thread_lock);
+  keys = ( nsp_thread_jobs == NULL ) ? NULL : g_hash_table_get_keys(nsp_thread_jobs);
+  keys = g_list_sort(keys,nsp_thread_cmp_id);
+  n = g_list_length(keys);
+  if ((Ids = nsp_matrix_create(NVOID,'r',n,1)) == NULLMAT) goto fail;
+  if ((State = nsp_smatrix_create_with_length(NVOID,n,1,-1)) == NULLSMAT) goto fail;
+  if ((Det = nsp_bmatrix_create(NVOID,n,1)) == NULLBMAT) goto fail;
+  for ( l = keys ; l != NULL ; l = l->next, i++)
+    {
+      nsp_thread_job *job = g_hash_table_lookup(nsp_thread_jobs,l->data);
+      const char *st = job->done ? "done" : ( job->cancel ? "cancelling" : "running" );
+      Ids->R[i] = GPOINTER_TO_INT(l->data);
+      if ((State->S[i] = nsp_string_copy(st)) == NULL) goto fail;
+      Det->B[i] = job->detached;
+    }
+  g_mutex_unlock(&nsp_thread_lock);
+  g_list_free(keys);
+  MoveObj(stack,1,NSP_OBJECT(Ids));
+  if ( lhs >= 2 ) MoveObj(stack,2,NSP_OBJECT(State)); else nsp_smatrix_destroy(State);
+  if ( lhs >= 3 ) MoveObj(stack,3,NSP_OBJECT(Det)); else nsp_bmatrix_destroy(Det);
+  return Max(lhs,1);
+ fail:
+  g_mutex_unlock(&nsp_thread_lock);
+  g_list_free(keys);
+  if ( Ids != NULL ) nsp_matrix_destroy(Ids);
+  if ( State != NULL ) nsp_smatrix_destroy(State);
+  if ( Det != NULL ) nsp_bmatrix_destroy(Det);
+  return RET_BUG;
 }
 
 /*
