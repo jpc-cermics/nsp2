@@ -11,16 +11,29 @@ SHELL=/bin/bash
 # and it blocks the display when using xhtml while html is more permissive.
 # July 2022
 
-manual:
-	./htlatex ../manual 'manual,html,3,section+,next,notoc*,pic-align' ' -cunihtf' ''
-	@cp ../manual.css manual.css
+# Since December 2026: make4ht + MathML (instead of htlatex + png images
+# for formulas). -j manual is needed because of the '../manual' path.
+# (-s of make4ht breaks the positional arguments: -shell-escape is passed as latex option)
+# html5-common_domfilters: the DOM filters (mathmlfixes, fixinlines...) overflow the
+# lua stack (copy_node) on this manual because the html is not valid xml.
+MAKE4HT=make4ht -f html5-common_domfilters -j manual
+# showinput.tex writes '>>> input: file.tex' in the latex log for each .tex file
+# read (\\ because the command goes through sh).
+M4H_OPTS='manual,3,section+,next,notoc*,pic-align,mathml' ' -cunihtf -utf8' '' '-shell-escape \\input showinput.tex'
 
-all:: manual-silent index-silent manual2-silent  manualindex 
+# make4ht generates its own manual.css (dark mode, pre.fancyvrb...): our
+# ../manual.css (grey boxes for examples, nsp colors) is appended to it.
+# The '-' lets the css be appended even if make4ht returns an error status.
+
+# make4ht hides the latex output: 'make manual' follows manual.log to
+# display the input files; tail stops when the recipe shell exits.
+
+all:: manual-silent index-silent manual2-silent  manualindex
 
 manual-silent manual2-silent:
-	@echo -n "running htlatex..."
-	@./htlatex ../manual 'manual,html,3,section+,next,notoc*,pic-align' ' -cunihtf' '' >& /dev/null
-	@cp ../manual.css manual.css
+	@echo -n "running make4ht..."
+	-@$(MAKE4HT) -a warning ../manual $(M4H_OPTS) >& /dev/null
+	@cat ../manual.css >> manual.css
 	@echo "done"
 
 index-silent: 
@@ -28,6 +41,12 @@ index-silent:
 	@tex '\def\filename{{manual}{idx}{4dx}{ind}} \input  idxmake.4ht' >& /dev/null
 	@makeindex -o manual.ind manual.4dx >& /dev/null
 	@echo "done"
+
+manual:
+	@rm -f manual.log; touch manual.log
+	@tail -n +1 --pid=$$$$ -F manual.log 2>/dev/null | grep --line-buffered '>>> input' & \
+		$(MAKE4HT) ../manual $(M4H_OPTS)
+	@cat ../manual.css >> manual.css
 
 index:
 	@echo "make index"

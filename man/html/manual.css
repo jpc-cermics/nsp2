@@ -1,3 +1,5 @@
+:root { color-scheme: light dark; }  /* suit le thème du système */
+
 /* start css.sty */
 .cmr-10x-x-109{ font-family: sans-serif;}
 .cmr-17{font-family: sans-serif; font_size:154%;}
@@ -109,6 +111,7 @@ table.boxedverbatim {text-align:center;}
 {
   font-family: monospace;
   background: #eeeeff;
+  color: #000;
   border: solid 1px #aaaaff;
   padding: 0.5em;
   white-space: nowrap;
@@ -117,12 +120,15 @@ table.boxedverbatim {text-align:center;}
 {
   font-family: monospace;
   background: #eeeeff;
+  color: #000;
   border: solid 1px #aaaaff;
   padding: 0.5em;
+  white-space: nowrap;
 }
 .manref
 {
   background: #eeeeee;
+  color: #000;
   border: solid 1px #aaaaaa;
   padding: 0.5em;
 }
@@ -145,6 +151,13 @@ h4,h3,h2, .likesubsectionHead {
 /* colored itemize without bullets */
 .bitem { color: #000066 ;}
 ul.nbitemize {list-style-type: none;}
+
+/* mode sombre : les bleus foncés sont illisibles sur fond noir */
+@media (prefers-color-scheme: dark) {
+  .paragraphHead, .likeparagraphHead,
+  h4, h3, h2, .likesubsectionHead,
+  .itemdesc, .bitem { color: #9db7ff; }
+}
 
 /* colors for minted nsp */
 

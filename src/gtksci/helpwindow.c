@@ -124,11 +124,13 @@ static void help_system_cb (GtkWidget *w, nsp_help_window *hw)
  */
 
 static const char *help_dark_css =
-  ":root { color-scheme: dark !important; }\n"
+  "html, body { color-scheme: dark !important; }\n"
+  "img[src^=\"manual\"] { filter: invert(1) !important; }\n"
   ".paragraphHead, .likeparagraphHead, h4, h3, h2, .likesubsectionHead,"
   ".itemdesc, .bitem { color: #9db7ff !important; }\n";
 static const char *help_light_css =
-  ":root { color-scheme: light !important; }\n"
+  "html, body { color-scheme: light !important; }\n"
+  "img[src^=\"manual\"] { filter: none !important; }\n"
   ".paragraphHead, .likeparagraphHead, h4, h3, h2, .likesubsectionHead,"
   ".itemdesc, .bitem { color: #000066 !important; }\n";
 
