@@ -1,4 +1,4 @@
-function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=256)
+function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=256,blimit=8000)
 // generate the C code of nsp function f (see ast_ccode_gen for the
 // supported subset). The functions called by f are compiled too: their
 // C code is put before the code of f, in the returned string column.
@@ -9,6 +9,10 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=25
 // big matrices): they are taken in a work array w__ given to the kernel
 // by its caller, wsize is the number of doubles of this work array (0: the
 // kernel has no w__ argument). The interface allocates it.
+// A product of matrices with m*n*k >= blimit multiplications is done by the
+// BLAS (dgemm, or dgemv for a matrix by a vector) instead of loops: the C
+// file must then include <nsp/blas.h> (ast_cbuild does). blimit=0 uses the
+// BLAS for all the products of two non scalar matrices.
   if nargin < 2 then shapes=hash(1);end
   global cc_funs cc_cache cc_stack cc_nk
   cc_funs=m2s([]);cc_cache=hash(10);cc_nk=0;
@@ -16,11 +20,11 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=25
   tname=ast0.get_args[](1).get_args[](2).get_args[](1).get_str[];
   // cc_stack: the functions being compiled (a recursive call is rejected)
   cc_stack=tname;
-  [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,'',wlimit);
+  [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,'',wlimit,blimit);
   code=[cc_funs;code];
 endfunction
 
-function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wlimit)
+function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wlimit,blimit)
 // prototype: generate a C kernel from a nsp function f restricted to
 // real scalars and real matrices/vectors of fixed size.
 //   [code,ins,outs,shin,shout]=ast_ccode(f,shapes)
@@ -48,9 +52,10 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 
   if nargin < 2 then shapes=hash(1);end
   global cc_env cc_pre cc_decl cc_n cc_ro cc_bounds cc_range cc_loopv cc_nloop
-  global cc_wsize cc_wlimit cc_init
+  global cc_wsize cc_wlimit cc_init cc_blimit
   if nargin < 5 then wlimit=256;end
-  cc_wsize=0;cc_wlimit=wlimit;cc_init=m2s([]);
+  if nargin < 6 then blimit=8000;end
+  cc_wsize=0;cc_wlimit=wlimit;cc_init=m2s([]);cc_blimit=blimit;
   cc_env=hash(10);cc_pre=m2s([]);cc_decl=m2s([]);cc_n=0;cc_ro=m2s([]);
   cc_bounds=bounds;cc_range=hash(10);cc_loopv=m2s([]);cc_nloop=0;
 
@@ -250,7 +255,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
   // call of a nsp function: it is compiled for the sizes of the arguments
   // and called with the outputs in temporaries.
     global cc_env cc_pre cc_decl cc_n cc_ro cc_range cc_loopv cc_bounds cc_nloop
-    global cc_funs cc_cache cc_stack cc_nk cc_wsize cc_wlimit cc_init
+    global cc_funs cc_cache cc_stack cc_nk cc_wsize cc_wlimit cc_init cc_blimit
     ok=execstr('gobj='+name+';',errcatch=%t);
     if ~ok then reject(ast,'function '+name+' not supported');end
     if type(gobj,'short')<>'pl' then reject(ast,'function '+name+' not supported');end
@@ -277,7 +282,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
       cc_nk=cc_nk+1;kname=sprintf('%s_k%d',name,cc_nk);
       saved=hash(env=cc_env,pre=cc_pre,decl=cc_decl,n=cc_n,ro=cc_ro,bounds=cc_bounds,range=cc_range,loopv=cc_loopv,nloop=cc_nloop,wsize=cc_wsize,init=cc_init);
       cc_stack=[cc_stack;name];
-      [gcode,gi,go,gsin,gshout0,gws]=ast_ccode_gen(gobj,gshapes,cc_bounds,kname,cc_wlimit);
+      [gcode,gi,go,gsin,gshout0,gws]=ast_ccode_gen(gobj,gshapes,cc_bounds,kname,cc_wlimit,cc_blimit);
       cc_stack=cc_stack(1:size(cc_stack,'*')-1);
       cc_env=saved('env');cc_pre=saved('pre');cc_decl=saved('decl');cc_n=saved('n');
       cc_ro=saved('ro');cc_bounds=saved('bounds');cc_range=saved('range');
@@ -321,7 +326,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 
   function [sh,s]=ce(ast)
   // returns the size sh and the C expression (scalar) or array name (matrix)
-    global cc_env cc_pre cc_decl cc_n
+    global cc_env cc_pre cc_decl cc_n cc_blimit
     op=ast.get_opname[];
     L=ast.get_args[];
     if ast.get_op[]==%ast.QUOTE_OP then op='QUOTE_OP';end
@@ -437,8 +442,22 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	  // matrix product
 	  if sa(2)<>sb(1) then reject(ast,sprintf('product of (%d,%d) by (%d,%d)',sa(1),sa(2),sb(1),sb(2)));end
 	  sh=[sa(1),sb(2)];t=newtmp(sh);
+	  if sa(1)*sa(2)*sb(2) >= cc_blimit then
+	    // BLAS: the temporary t is distinct from the operands
+	    pre0='{ char tn__ = ''N''; int bm__ = %d, bn__ = %d, bp__ = %d, la__ = %d, lb__ = %d, ic__ = 1; double ba__ = 1, bz__ = 0; ';
+	    if sb(2)==1 then
+	      // matrix by vector
+	      addpre(sprintf(pre0+'C2F(dgemv)(&tn__,&bm__,&bp__,&ba__,(double *) %s,&la__,(double *) %s,&ic__,&bz__,%s,&ic__,1); }',sa(1),sb(2),sa(2),sa(1),sb(1),a,b,t));
+	    elseif sa(1)==1 then
+	      // row vector by matrix: t = b'*a
+	      addpre(sprintf(pre0+'tn__ = ''T''; C2F(dgemv)(&tn__,&bp__,&bn__,&ba__,(double *) %s,&lb__,(double *) %s,&ic__,&bz__,%s,&ic__,1); }',sa(1),sb(2),sa(2),sa(1),sb(1),b,a,t));
+	    else
+	      addpre(sprintf(pre0+'C2F(dgemm)(&tn__,&tn__,&bm__,&bn__,&bp__,&ba__,(double *) %s,&la__,(double *) %s,&lb__,&bz__,%s,&bm__,1,1); }',sa(1),sb(2),sa(2),sa(1),sb(1),a,b,t));
+	    end
+	  else
 	  addpre(sprintf('for ( j__ = 0 ; j__ < %d ; j__++ ) for ( i__ = 0 ; i__ < %d ; i__++ ) { double s__ = 0; for ( l__ = 0 ; l__ < %d ; l__++ ) s__ += %s[i__+l__*%d] * %s[l__+j__*%d]; %s[i__+j__*%d] = s__; }',...
 			 sh(2),sh(1),sa(2),a,sa(1),b,sb(1),t,sh(1)));
+	  end
 	  if isscal(sh) then s=t+'[0]'; else s=t;end
 	elseif op=='/' & ~isscal(sb) then
 	  reject(ast,'division by a matrix not supported');
@@ -674,7 +693,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	idecl;decl;init;body;tail;'  return 0;';'}'];
 endfunction
 
-function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t,wlimit=256)
+function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t,wlimit=256,blimit=8000)
 // prototype: compile a nsp function f (real scalars/matrices of fixed size)
 // to C, build an interface with ilib_build in directory dir and load it.
 // The new function is available under the name  <f>_c.
@@ -684,11 +703,11 @@ function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t,wlimit=256)
 // bounds=%t (default) generates run time checks of the indices.
   if nargin < 2 then dir=file('join',[getenv('TMPDIR','/tmp'),'ast_cbuild']);end
   if nargin < 3 then shapes=hash(1);end
-  [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=bounds,wlimit=wlimit);
+  [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=bounds,wlimit=wlimit,blimit=blimit);
   ast=pl2ast(f);
   name=ast.get_args[](1).get_args[](2).get_args[](1).get_str[];
   nin=size(ins,'*');nout=size(outs,'*');
-  W=['#include <math.h>';'#include <stdio.h>';'#include <nsp/nsp.h>';'#include <nsp/objects.h>';'#include <nsp/interf.h>';'';
+  W=['#include <math.h>';'#include <stdio.h>';'#include <nsp/nsp.h>';'#include <nsp/objects.h>';'#include <nsp/interf.h>';'#include <nsp/blas.h>';'';
      code;'';
      'int int_'+name+'_c(Stack stack, int rhs, int opt, int lhs)';'{'];
   call=m2s([]);

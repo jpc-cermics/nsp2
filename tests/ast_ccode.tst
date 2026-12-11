@@ -114,6 +114,13 @@
 // after the call, also when the kernel returns an error. With wlimit=0 all
 // the arrays are in the work array (used by the tests); a scicos block
 // could allocate it once, when it is initialized.
+// The product of two matrices with m*n*k >= blimit multiplications (8000 by
+// default, option blimit of ast_ccode and ast_cbuild) is done by the BLAS:
+// dgemm, or dgemv for a matrix by a vector and a row vector by a matrix
+// (100x100 by 100x100: about 10 times faster than the loops). The C file
+// then uses C2F(dgemm) and C2F(dgemv) declared in <nsp/blas.h>, which the
+// interface of ast_cbuild includes. blimit=0 uses the BLAS for all the
+// products of non scalar matrices (used by the tests).
 //
 // 6. What is tested below
 // -----------------------
@@ -124,7 +131,8 @@
 //   sizes, several outputs, error in a called function); run time check of
 //   the indices with bounds=%t and bounds=%f; the work array (wlimit=0, an
 //   error in a kernel with a work array, a 1000x1000 matrix which overflowed
-//   the C stack); errors detected when compiling.
+//   the C stack); products by the BLAS (blimit=0 and the default limit);
+//   errors detected when compiling.
 //   Each compiled function is compared with the nsp function and each
 //   expected error is checked on its message with fails(code,pattern).
 //
@@ -170,7 +178,6 @@
 //     in the destination of the assignment (y = A*x + 2*x needs 3 temporary
 //     arrays today), fusion of the elementwise loops, unrolling of the
 //     loops on small constant sizes;
-//   - calls to BLAS (dgemm, dgemv) for the large matrix products;
 //   - checks of the indices can be hoisted out of the loops when the
 //     bounds of the loop are known.
 // To measure before going further:
@@ -441,6 +448,37 @@ endfunction
 NB=1000; AB=rand(NB,NB)/NB; xb=ones(NB,1);
 ast_cbuild(bigf,dir+'_big',hash(A=[NB,NB],x=[NB,1]));
 if Err(bigf(AB,xb)-bigf_c(AB,xb)) > 1e-9*NB then pause,end
+
+// products by the BLAS: matrix by matrix, matrix by vector, row vector by
+// matrix, row by column (blimit=0 forces the BLAS), and a call
+function [y,z,w,v]=fblas(A,B,x,r)
+  y = A*B;
+  z = A*x;
+  w = r*B;
+  v = r*x;
+endfunction
+function y=fblas2(A,B)
+  y = fblas1(A,B) + A*B;
+endfunction
+function y=fblas1(A,B)
+  y = 2*A*B;
+endfunction
+shb=hash(A=[30,40],B=[40,20],x=[40,1],r=[1,40]);
+Ab=rand(30,40);Bb=rand(40,20);xb2=rand(40,1);rb=rand(1,40);
+dirb=dir+'_blas';
+code=ast_ccode(fblas,shb,blimit=0);
+if size(strindex(catenate(code,sep=' '),'C2F(dg'),'*') <> 4 then pause,end
+ast_cbuild(fblas,dirb,shb,blimit=0);
+[y1,z1,w1,v1]=fblas(Ab,Bb,xb2,rb);[y2,z2,w2,v2]=fblas_c(Ab,Bb,xb2,rb);
+if Err(y1-y2)+Err(z1-z2)+Err(w1-w2)+abs(v1-v2) > 1e-12 then pause,end
+// default limit: 30*40*20 = 24000 >= 8000 uses the BLAS, a 3x3 product does not
+code=ast_ccode(fblas,shb);
+if isempty(strindex(catenate(code,sep=' '),'C2F(dgemm)')) then pause,end
+code=ast_ccode(g,hash(A=[3,3],x=[3,1]));
+if ~isempty(strindex(catenate(code,sep=' '),'C2F(dg')) then pause,end
+// a called function uses the BLAS too
+ast_cbuild(fblas2,dirb+'2',hash(A=[30,40],B=[40,20]),blimit=0);
+if Err(fblas2(Ab,Bb)-fblas2_c(Ab,Bb)) > 1e-12 then pause,end
 
 // errors detected when compiling
 function y=e1(A), y = A*A; endfunction
