@@ -5,6 +5,7 @@
 //  3/ right-click to edit instead of double click.
 
 function editvar(x,varargopt)
+  gtk_start(); // gtk is not initialized when nsp is started with -nw
   if nargin == 0 then
     A=who('caller');
     if size(A,'*') == 0 then return;end
@@ -24,7 +25,7 @@ function editvar(x,varargopt)
   end
   M1=edit_object(M,varargopt(:));
   if M1.equal[[M]] then return;end
-  execstr('resume('+x+'=M1);');
+  execstr('resume(' + x + '=M1);');
 endfunction
 
 function x=edit_object_m(x,varargopt)
@@ -704,7 +705,7 @@ function L=edit_object_list_or_hash(L,with_scroll=%t,title="Edit List",size_requ
       ctype = type(M1,'short');
       model.set[iter,1,ctype];
       model.set[iter,3,xs];
-      model.set[iter,2,sprintf("%dx%d',size(M1,1),size(M1,2))];
+      model.set[iter,2,sprintf("%dx%d",size(M1,1),size(M1,2))];
       if octype == 'l' || octype == 'h' || ctype == 'l' || ctype == 'h' then
 	//  we need to update the treeview
 	update_model([],list(tree_view))
