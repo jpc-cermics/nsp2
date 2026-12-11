@@ -55,6 +55,7 @@ struct _nsp_help_window {
   WebKitWebView *view;
   GtkWidget *back, *forward, *search;
   gchar *home;   /* uri of the manual main page */
+  int dark;      /* -1: follow the system, 0: forced light, 1: forced dark */
 };
 
 static nsp_help_window *help_window = NULL;
@@ -116,6 +117,54 @@ static void help_system_cb (GtkWidget *w, nsp_help_window *hw)
 {
   const gchar *uri = webkit_web_view_get_uri (hw->view);
   if ( uri != NULL ) nsp_help_system_browser (uri);
+}
+
+/* light/dark theme of the page: the manual css follows prefers-color-scheme,
+ * a user style sheet (with !important) overrides it for this view only.
+ */
+
+static const char *help_dark_css =
+  ":root { color-scheme: dark !important; }\n"
+  ".paragraphHead, .likeparagraphHead, h4, h3, h2, .likesubsectionHead,"
+  ".itemdesc, .bitem { color: #9db7ff !important; }\n";
+static const char *help_light_css =
+  ":root { color-scheme: light !important; }\n"
+  ".paragraphHead, .likeparagraphHead, h4, h3, h2, .likesubsectionHead,"
+  ".itemdesc, .bitem { color: #000066 !important; }\n";
+
+static gboolean help_system_is_dark (void)
+{
+  gboolean dark = FALSE;
+  gchar *theme = NULL;
+  GtkSettings *settings = gtk_settings_get_default ();
+  if ( settings == NULL ) return FALSE;
+  g_object_get (settings, "gtk-application-prefer-dark-theme", &dark,
+		"gtk-theme-name", &theme, NULL);
+  if ( theme != NULL && strstr (theme, "dark") != NULL ) dark = TRUE;
+  g_free (theme);
+  return dark;
+}
+
+static void help_apply_theme (nsp_help_window *hw)
+{
+  WebKitUserContentManager *ucm = webkit_web_view_get_user_content_manager (hw->view);
+  WebKitUserStyleSheet *sheet;
+  webkit_user_content_manager_remove_all_style_sheets (ucm);
+  if ( hw->dark < 0 ) return;
+  sheet = webkit_user_style_sheet_new ((hw->dark) ? help_dark_css : help_light_css,
+				       WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
+				       WEBKIT_USER_STYLE_LEVEL_USER, NULL, NULL);
+  webkit_user_content_manager_add_style_sheet (ucm, sheet);
+  webkit_user_style_sheet_unref (sheet);
+  /* make sure the page already displayed is restyled */
+  webkit_web_view_reload (hw->view);
+}
+
+static void help_theme_cb (GtkWidget *w, nsp_help_window *hw)
+{
+  if ( hw->dark < 0 ) hw->dark = ! help_system_is_dark ();
+  else hw->dark = ! hw->dark;
+  help_apply_theme (hw);
 }
 
 static void help_zoom (nsp_help_window *hw, double factor)
@@ -249,6 +298,7 @@ static nsp_help_window *help_window_new (const gchar *home)
   GtkWidget *vbox, *bar, *nav;
 
   hw->home = (home != NULL) ? g_strdup (home) : NULL;
+  hw->dark = -1;
   hw->window = nsp_window_new ();
   gtk_window_set_title (GTK_WINDOW (hw->window), "Nsp help");
   gtk_window_set_default_size (GTK_WINDOW (hw->window), 900, 700);
@@ -280,6 +330,9 @@ static nsp_help_window *help_window_new (const gchar *home)
 		      help_button ("zoom-in-symbolic", "Zoom in (Ctrl++)",
 				   G_CALLBACK (help_zoom_in_cb), hw), FALSE, FALSE, 0);
   nsp_box_pack_start (GTK_BOX (bar), nav, FALSE, FALSE, 0);
+  nsp_box_pack_start (GTK_BOX (bar),
+		      help_button ("weather-clear-night-symbolic", "Switch light/dark theme",
+				   G_CALLBACK (help_theme_cb), hw), FALSE, FALSE, 0);
   nsp_box_pack_start (GTK_BOX (bar),
 		      help_button ("web-browser-symbolic", "Open this page in the system browser",
 				   G_CALLBACK (help_system_cb), hw), FALSE, FALSE, 0);
