@@ -65,8 +65,9 @@
 //   - Functions: sin cos sqrt abs exp log (elementwise), zeros(m,n) and
 //     ones(m,n), eye(m,n) and eye(n) (m and n numeric constants or
 //     size(A,k)), diag(v) (vector -> square matrix), diag(A) (matrix ->
-//     column vector of its diagonal; diag(A,k) is not supported), size(A,1), size(A,2) (compile
-//     time constants), size(A) (1x2 vector), length(A).
+//     column vector of its diagonal; diag(A,k) is not supported),
+//     size(A,1), size(A,2) (compile time constants), size(A) (1x2 vector),
+//     length(A).
 //   - Indexing, for reading and for writing: a(i), a(i,j), a(:), a(:,j),
 //     a(i,:), a(:,:) and ranges with constant bounds a(2:3,1). size(A,k) is
 //     a constant: for i=1:size(A,1) has constant bounds.
