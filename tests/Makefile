@@ -96,6 +96,7 @@ TESTS= \
 	error_stack.dia \
 	sprintf_long.dia \
 	sprintf_thread.dia \
+	thread_detach.dia \
 	persistent.dia \
 	stochdec.dia \
 	linmeq.dia \

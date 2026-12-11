@@ -19,7 +19,7 @@
  * Evaluation of nsp code in a separate thread with its own
  * interpreter (evaluation stack and frames).
  *
- *   id = thread_eval(code, env=H, display=%f, stack_size=64)
+ *   id = thread_eval(code, env=H, display=%f, stack_size=64, detach=%f)
  *   [H, ok, err, out] = thread_join(id)
  *   b = thread_done(ids)
  *   [id, H, ok, err, out] = thread_wait_any(ids)
@@ -34,6 +34,12 @@
  *   the variables of the top level frame of the thread (H), a
  *   boolean (ok), the error message (err) and the output (out)
  *   produced by the thread.
+ *
+ * - with detach=%t the thread releases all its resources by itself when
+ *   it ends: there is nothing to join. Its results (variables, error
+ *   message, output) are lost, thread_join and thread_wait_any refuse it,
+ *   thread_cancel and thread_done work as long as it runs (after its
+ *   end the identifier is unknown).
  *
  * - thread_done is non blocking: it returns for each identifier
  *   true if the evaluation is finished.
@@ -87,6 +93,7 @@ struct _nsp_thread_job {
   int done;           /* set to 1 when the evaluation is finished */
   int claimed;        /* a thread is waiting for this job */
   int cancel;         /* thread_cancel was called */
+  int detached;       /* the thread frees the job itself when it ends */
   Stack_ref *val;     /* stack of the job interpreter while it runs */
 };
 
@@ -106,6 +113,21 @@ static void *nsp_thread_eval_run(void *args)
   nsp_thread_eval_job(job);
   /* the sprintf buffer of this thread (thread local) */
   nsp_sprintf_buffer_free();
+  if ( job->detached )
+    {
+      /* nobody will join: the job leaves the table (the other functions
+       * use a job with the lock held only) and everything is released */
+      g_mutex_lock(&nsp_thread_lock);
+      g_hash_table_remove(nsp_thread_jobs,GINT_TO_POINTER(job->id));
+      g_mutex_unlock(&nsp_thread_lock);
+      if ( job->vars != NULL ) nsp_hash_destroy(job->vars);
+      if ( job->err != NULL ) nsp_smatrix_destroy(job->err);
+      if ( job->out != NULL ) nsp_smatrix_destroy(job->out);
+      free(job);
+      pthread_detach(pthread_self());
+      g_main_context_wakeup(NULL);
+      return NULL;
+    }
   g_mutex_lock(&nsp_thread_lock);
   job->done = 1;
   g_cond_broadcast(&nsp_thread_cond);
@@ -166,7 +188,7 @@ static void nsp_thread_eval_job(nsp_thread_job *job)
 }
 
 /*
- * id = thread_eval(code, env=H, display=%f, stack_size=64)
+ * id = thread_eval(code, env=H, display=%f, stack_size=64, detach=%f)
  */
 
 int int_thread_eval(Stack stack, int rhs, int opt, int lhs)
@@ -175,15 +197,16 @@ int int_thread_eval(Stack stack, int rhs, int opt, int lhs)
   nsp_thread_job *job;
   NspSMatrix *S;
   NspHash *E = NULL;
-  int display = FALSE, stack_size = 64, err;
+  int display = FALSE, stack_size = 64, err, detach = FALSE, id;
   nsp_option opts[] ={{ "display",s_bool,NULLOBJ,-1},
 		      { "env", obj_check,NULLOBJ,-1},
 		      { "stack_size",s_int,NULLOBJ,-1},
+		      { "detach",s_bool,NULLOBJ,-1},
 		      { NULL,t_end,NULLOBJ,-1}};
   CheckStdRhs(1,1);
   CheckLhs(0,1);
   if ((S = GetSMat(stack,1)) == NULLSMAT) return RET_BUG;
-  if ( get_optional_args(stack,rhs,opt,opts,&display,&nsp_type_hash,&E,&stack_size) == FAIL)
+  if ( get_optional_args(stack,rhs,opt,opts,&display,&nsp_type_hash,&E,&stack_size,&detach) == FAIL)
     return RET_BUG;
   if ( stack_size < 1 )
     {
@@ -192,6 +215,7 @@ int int_thread_eval(Stack stack, int rhs, int opt, int lhs)
     }
   if ((job = calloc(1,sizeof(nsp_thread_job))) == NULL) return RET_BUG;
   job->display = display;
+  job->detached = detach;
   /* copies are made in the calling thread: objects are not shared */
   if ((job->code = nsp_smatrix_copy(S)) == NULLSMAT) goto fail;
   if ( E != NULL && (job->env = nsp_hash_copy(E)) == NULLHASH) goto fail;
@@ -200,7 +224,7 @@ int int_thread_eval(Stack stack, int rhs, int opt, int lhs)
   g_mutex_lock(&nsp_thread_lock);
   if ( nsp_thread_jobs == NULL)
     nsp_thread_jobs = g_hash_table_new(g_direct_hash,g_direct_equal);
-  job->id = ++nsp_thread_job_count;
+  job->id = id = ++nsp_thread_job_count;
   g_hash_table_insert(nsp_thread_jobs,GINT_TO_POINTER(job->id),job);
   g_mutex_unlock(&nsp_thread_lock);
   err = pthread_create(&job->thread,&attr,nsp_thread_eval_run,job);
@@ -213,7 +237,8 @@ int int_thread_eval(Stack stack, int rhs, int opt, int lhs)
       Scierror("Error: %s: thread creation failed (%s)\n",NspFname(stack),g_strerror(err));
       goto fail;
     }
-  if ( nsp_move_double(stack,1,(double) job->id) == FAIL) return RET_BUG;
+  /* a detached job can already be freed by its thread: use id */
+  if ( nsp_move_double(stack,1,(double) id) == FAIL) return RET_BUG;
   return 1;
  fail:
   if ( job->code != NULL) nsp_smatrix_destroy(job->code);
@@ -315,6 +340,12 @@ static int nsp_thread_wait_and_join(Stack stack,int first,int lhs)
       Scierror("Error: %s: no thread identifier given\n",NspFname(stack));
       goto fail;
     }
+  for ( i = 0 ; i < n ; i++)
+    if ( jobs[i]->detached )
+      {
+	Scierror("Error: %s: thread %d is detached: it cannot be joined\n",NspFname(stack),jobs[i]->id);
+	goto fail;
+      }
   for ( i = 0 ; i < n ; i++)
     if ( jobs[i]->claimed )
       {
