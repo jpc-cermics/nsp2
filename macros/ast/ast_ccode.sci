@@ -234,7 +234,7 @@ function [code,ins,outs,shin,shout]=ast_ccode_gen(f,shapes,bounds,kname)
   function [shs,ss]=ccall(ast,name,args,nout)
   // call of a nsp function: it is compiled for the sizes of the arguments
   // and called with the outputs in temporaries.
-    global cc_env cc_pre cc_decl cc_n cc_ro cc_range cc_loopv cc_bounds
+    global cc_env cc_pre cc_decl cc_n cc_ro cc_range cc_loopv cc_bounds cc_nloop
     global cc_funs cc_cache cc_stack cc_nk
     ok=execstr('gobj='+name+';',errcatch=%t);
     if ~ok then reject(ast,'function '+name+' not supported');end

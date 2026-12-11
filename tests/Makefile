@@ -92,6 +92,7 @@ TESTS= \
 	ast.dia \
 	ast_temp.dia \
 	ast_ccode.dia \
+	ast_big.dia \
 	error_stack.dia \
 	sprintf_long.dia \
 	persistent.dia \

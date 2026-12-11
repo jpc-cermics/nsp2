@@ -296,6 +296,19 @@ endfunction
 ast_cbuild(lev1,dir,hash(A=[3,3],x=[3,1]));
 [y1,s1]=lev1(A,x);[y2,s2]=lev1_c(A,x);
 if Err(y1-y2) > 100*%eps | abs(s1-s2) > 100*%eps then pause,end
+// break and continue after the compilation of a called function in the loop
+function y=bc(x)
+  y=0; k=0;
+  while k < 10
+    k=k+1;
+    z=lev3(x);
+    if k==2 then continue; end
+    if k==6 then break; end
+    y=y+z;
+  end
+endfunction
+ast_cbuild(bc,dir);
+if abs(bc(1.5)-bc_c(1.5)) > 10*%eps then pause,end
 // indirect recursion and error in a called function at compile time
 function y=ia(x), y = ib(x); endfunction
 function y=ib(x), y = ia(x); endfunction
