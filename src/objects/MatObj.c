@@ -501,7 +501,8 @@ static int nsp_matrix_bounds(const NspMatrix *A,index_vector *index)
  **/
 
 #define WORK_SIZE 128 
-static int matint_work[2][WORK_SIZE];
+/* work arrays of the index vectors: one for each thread (thread_eval) */
+static __thread int matint_work[2][WORK_SIZE];
 
 int nsp_get_index_vector_cache(index_vector *index)
 {

@@ -99,6 +99,7 @@ TESTS= \
 	thread_detach.dia \
 	thread_list.dia \
 	polyline_xy.dia \
+	thread_index.dia \
 	persistent.dia \
 	stochdec.dia \
 	linmeq.dia \
