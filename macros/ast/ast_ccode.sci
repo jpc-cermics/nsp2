@@ -22,6 +22,16 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=25
   cc_stack=tname;
   [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,'',wlimit,blimit);
   code=[cc_funs;code];
+  // small C helpers, only when they are used
+  all=catenate(code,sep=' ');
+  H=m2s([]);
+  if ~isempty(strindex(all,'ast_sign__(')) then
+    H=[H;'static double ast_sign__(double x) { return (x > 0) ? 1.0 : ((x < 0) ? -1.0 : 0.0); }'];
+  end
+  if ~isempty(strindex(all,'ast_mod__(')) then
+    H=[H;'static double ast_mod__(double x, double y) { return (y != 0.0) ? x - y*floor(x/y) : x; }'];
+  end
+  if ~isempty(H) then code=[H;code];end
 endfunction
 
 function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wlimit,blimit)
@@ -35,7 +45,9 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 // continue, if/else, + - * / .* ./ ' unary -, comparisons
 // on scalars, zeros(m,n), ones(m,n), eye(m,n), eye(n), diag(v), diag(A),
 // size(A,1), size(A,2), size(A),
-// length(A), and sin cos sqrt abs exp log (elementwise). Indexing, for
+// length(A), and sin cos tan atan asin acos sinh cosh tanh sqrt abs exp log
+// sign floor ceil round (elementwise), mod(x,y) (elementwise, scalar or
+// same sizes, as in nsp). Indexing, for
 // reading and writing: a(i), a(i,j), a(:), a(:,j), a(i,:), a(:,:) and
 // ranges with constant bounds a(2:3,1) (size(A,k) is a constant).
 // Matrix literals [1,2;3,4], [a,b], [x;y], [A,B] (blocks) are supported.
@@ -67,6 +79,10 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
   FUNS=hash(10);
   FUNS('sin')='sin';FUNS('cos')='cos';FUNS('sqrt')='sqrt';FUNS('abs')='fabs';
   FUNS('exp')='exp';FUNS('log')='log';
+  FUNS('tan')='tan';FUNS('atan')='atan';FUNS('asin')='asin';FUNS('acos')='acos';
+  FUNS('sinh')='sinh';FUNS('cosh')='cosh';FUNS('tanh')='tanh';
+  FUNS('floor')='floor';FUNS('ceil')='ceil';FUNS('round')='round';
+  FUNS('sign')='ast_sign__';
 
   function reject(ast,msg)
     error(sprintf('ast_ccode: line %d: %s',ast.get_line[],msg));
@@ -206,6 +222,17 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
     else reject(ast,sprintf('incompatible sizes (%d,%d) and (%d,%d)',sa(1),sa(2),sb(1),sb(2)));end
     t=newtmp(sh);
     addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s %s %s;',sh(1)*sh(2),t,elt(a,sa),op,elt(b,sb)));
+    s=t;
+  endfunction
+
+  function [sh,s]=ewf(ast,fname,a,sa,b,sb)
+  // elementwise C function of two arguments with broadcast of scalars
+    if isscal(sa) then sh=sb; elseif isscal(sb) then sh=sa;
+    elseif and(sa==sb) then sh=sa;
+    else reject(ast,sprintf('incompatible sizes (%d,%d) and (%d,%d)',sa(1),sa(2),sb(1),sb(2)));end
+    if isscal(sh) then s=fname+'('+a+', '+b+')';return;end
+    t=newtmp(sh);
+    addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s(%s, %s);',sh(1)*sh(2),t,fname,elt(a,sa),elt(b,sb)));
     s=t;
   endfunction
 
@@ -409,6 +436,10 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s[k__+k__*%d];',n,t,a,sa(1)));
 	  s=t;
 	end
+      elseif name=='mod' then
+	if length(args)<>2 then reject(ast,'mod needs two arguments');end
+	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
+	[sh,s]=ewf(ast,'ast_mod__',a,sa,b,sb);
       elseif FUNS.iskey[name] then
 	if length(args)<>1 then reject(ast,name+' needs one argument');end
 	[sh,a]=ce(args(1));
@@ -523,7 +554,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	rhs=L(2);
 	if rhs.get_opname[]<>'CALLEVAL' then reject(ast,'several left hand sides need a function call');end
 	fname=rhs.get_args[](1).get_str[];
-	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones','eye','diag']) | FUNS.iskey[fname] then
+	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones','eye','diag','mod']) | FUNS.iskey[fname] then
 	  reject(ast,'several left hand sides need a call to a nsp function');
 	end
 	[shs,ss]=ccall(ast,fname,rhs.get_args[](2).get_args[],length(mlhs));

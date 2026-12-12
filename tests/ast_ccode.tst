@@ -156,10 +156,13 @@
 //     bounds, or rejected as now);
 //   - the empty matrix [] to initialize and [x,[]] concatenations;
 //   - [m,n]=size(A) (several outputs for size) and size(A,'*');
-//   - more elementwise functions: tan atan asin acos sinh cosh tanh sign
-//     floor ceil round mod; and reductions: sum, prod, min, max, norm,
-//     mean (with an optional argument for the dimension), A\b for small
-//     fixed sizes (unrolled solvers);
+//   - done on 2026-12-12: the elementwise functions tan atan asin acos
+//     sinh cosh tanh sign floor ceil round and mod(x,y) (asin and acos
+//     give NaN outside of [-1,1], where nsp returns complex numbers, as
+//     sqrt and log of negative numbers);
+//   - reductions: sum, prod, min, max, norm, mean (with an optional
+//     argument for the dimension), A\b for small fixed sizes (unrolled
+//     solvers);
 //   - a variable assigned only in one branch of an if and used after is
 //     accepted today (it is initialized to zero): a warning or an error
 //     "may be used before being defined" would be safer;
@@ -479,6 +482,34 @@ if ~isempty(strindex(catenate(code,sep=' '),'C2F(dg')) then pause,end
 // a called function uses the BLAS too
 ast_cbuild(fblas2,dirb+'2',hash(A=[30,40],B=[40,20]),blimit=0);
 if Err(fblas2(Ab,Bb)-fblas2_c(Ab,Bb)) > 1e-12 then pause,end
+
+// more elementwise functions: trigonometric, hyperbolic, sign floor ceil
+// round (on half integers and negative numbers) and mod with scalars,
+// matrices and a zero divisor
+function [a,b,c,d,e,f,g,h]=fel(A,u,x)
+  a = tan(A) + atan(A) + sinh(A) + cosh(A) + tanh(A);
+  b = asin(u) + acos(u);
+  c = sign(A); d = floor(A); e = ceil(A); f = round(A);
+  g = mod(A,2) + mod(A,-3) + mod(x,A+0.5);
+  h = mod(x,3) + mod(7,x) + sign(x) + round(x) + floor(x) + ceil(x) + asin(0.5);
+endfunction
+Ael=[-2.5,-1.5,-0.5;0,0.5,1.5;2.5,-0.2,0.2]; uel=[-1,-0.5,0;0.25,0.5,1];
+shel=hash(A=[3,3],u=[2,3]);
+direl=dir+'_el';
+ast_cbuild(fel,direl,shel);
+[a1,b1,c1,d1,e1,f1,g1,h1]=fel(Ael,uel,-2.5);
+[a2,b2,c2,d2,e2,f2,g2,h2]=fel_c(Ael,uel,-2.5);
+if Err(a1-a2) > 1000*%eps | Err(b1-b2) > 100*%eps then pause,end
+if Err(c1-c2)+Err(d1-d2)+Err(e1-e2)+Err(f1-f2) <> 0 then pause,end
+if Err(g1-g2) > 100*%eps | abs(h1-h2) > 100*%eps then pause,end
+// mod of matrices with a zero in the divisor (nsp returns x)
+function y=fmod2(A,B), y = mod(A,B); endfunction
+ast_cbuild(fmod2,direl,hash(A=[2,2],B=[2,2]));
+if Err(fmod2([5,-5;5.5,7],[0,3;-2,0])-fmod2_c([5,-5;5.5,7],[0,3;-2,0])) > 100*%eps then pause,end
+function y=e9(A,B), y = mod(A,B); endfunction
+if ~fails('ast_ccode(e9,hash(A=[2,3],B=[3,2]))','incompatible sizes') then pause,end
+function y=e10(A), y = mod(A); endfunction
+if ~fails('ast_ccode(e10,hash(A=[2,3]))','two arguments') then pause,end
 
 // errors detected when compiling
 function y=e1(A), y = A*A; endfunction
