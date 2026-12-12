@@ -882,6 +882,19 @@ void nsp_initialize_Polyline_types(void)
 /* inserted verbatim at the end */
 
 
+/* number of points which can be used: x and y are set by two successive
+ * assignments (P.x=..., P.y=...) and, in between (a graphic operation of
+ * another thread can happen), they may have different sizes or be empty.
+ */
+
+static int nsp_polyline_npoints(NspPolyline *P)
+{
+  int n;
+  if ( P->obj == NULL || P->obj->x == NULL || P->obj->y == NULL) return 0;
+  n = P->obj->x->mn;
+  return ( P->obj->y->mn < n ) ? P->obj->y->mn : n;
+}
+
 static void nsp_draw_polyline(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data)
 {
   int xmark[2];
@@ -890,17 +903,17 @@ static void nsp_draw_polyline(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect
   double *xm=NULL,*ym=NULL;
 
   if (((NspGraphic *) P)->obj->show == FALSE ) return;
-  if ( P->obj->x->mn == 0) return ;
+  if ( nsp_polyline_npoints(P) == 0) return ;
 
   if ( ! nsp_graphic_intersect_rectangle(Obj, rect))
     {
       return ;
     }
 
-  xm= graphic_alloc(6,P->obj->x->mn,sizeof(double));
-  ym= graphic_alloc(7,P->obj->x->mn,sizeof(double));
+  xm= graphic_alloc(6,nsp_polyline_npoints(P),sizeof(double));
+  ym= graphic_alloc(7,nsp_polyline_npoints(P),sizeof(double));
   if ( xm  ==  0 || ym  ==  0 ) return;
-  scale_double_to_pixels(Xgc->scales,P->obj->x->R,P->obj->y->R,xm,ym,P->obj->x->mn);
+  scale_double_to_pixels(Xgc->scales,P->obj->x->R,P->obj->y->R,xm,ym,nsp_polyline_npoints(P));
   /* fill polyline */
   if ( P->obj->fill_color != -2 &&  P->obj->color != -2 )
     {
@@ -917,7 +930,7 @@ static void nsp_draw_polyline(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect
 	  Xgc->graphic_engine->xset_thickness(Xgc,P->obj->thickness);
 	}
       /* fill and stroke */
-      Xgc->graphic_engine->fillpolyline(Xgc,xm,ym,P->obj->x->mn,P->obj->close,stroke_color);
+      Xgc->graphic_engine->fillpolyline(Xgc,xm,ym,nsp_polyline_npoints(P),P->obj->close,stroke_color);
       /* reset color */
       if ( P->obj->fill_color != -1 || P->obj->color != -1 )
 	Xgc->graphic_engine->xset_color(Xgc,c_color);
@@ -933,7 +946,7 @@ static void nsp_draw_polyline(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect
 	      c_color = Xgc->graphic_engine->xset_color(Xgc,P->obj->fill_color);
 	    }
 	  /* fill */
-	  Xgc->graphic_engine->fillpolyline(Xgc,xm,ym,P->obj->x->mn,P->obj->close,-1);
+	  Xgc->graphic_engine->fillpolyline(Xgc,xm,ym,nsp_polyline_npoints(P),P->obj->close,-1);
 	  /* reset color */
 	  if ( P->obj->fill_color != -1 )
 	    {
@@ -954,7 +967,7 @@ static void nsp_draw_polyline(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect
 	    {
 	      c_color= Xgc->graphic_engine->xset_color(Xgc,P->obj->color);
 	    }
-	  Xgc->graphic_engine->drawpolyline(Xgc,xm,ym,P->obj->x->mn,P->obj->close);
+	  Xgc->graphic_engine->drawpolyline(Xgc,xm,ym,nsp_polyline_npoints(P),P->obj->close);
 	  if ( P->obj->thickness != -1 )
 	    Xgc->graphic_engine->xset_thickness(Xgc,cthick);
 	  if ( P->obj->color != -1 )
@@ -986,7 +999,7 @@ static void nsp_draw_polyline(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect
         c_color = Xgc->graphic_engine->xset_color(Xgc,P->obj->mark_color);
       }
 
-      Xgc->graphic_engine->drawpolymark(Xgc,xm,ym,P->obj->x->mn);
+      Xgc->graphic_engine->drawpolymark(Xgc,xm,ym,nsp_polyline_npoints(P));
 
       /* restore xgc current values for mark */
       if (( P->obj->mark != -1 ) || ( P->obj->mark_size != -1 )) {
@@ -1003,7 +1016,7 @@ static void nsp_draw_polyline(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect
       int lock_size=6, lock_color=10;
       double loc[4];
       int i,color = Xgc->graphic_engine->xset_color(Xgc,lock_color);
-      for ( i=0 ; i < P->obj->x->mn ; i++)
+      for ( i=0 ; i < nsp_polyline_npoints(P) ; i++)
 	{
 	  loc[0]=xm[i]- lock_size/2; loc[1]=ym[i]-lock_size/2;
 	  loc[2]=lock_size; loc[3]=lock_size;
@@ -1019,7 +1032,7 @@ static void nsp_translate_polyline(NspGraphic *Obj,const double *tr)
   NspPolyline *P = (NspPolyline *) Obj;
   double *x=P->obj->x->R,*y= P->obj->y->R;
   nsp_graphic_invalidate((NspGraphic *) Obj);
-  for ( i=0; i < P->obj->x->mn ; i++)
+  for ( i=0; i < nsp_polyline_npoints(P) ; i++)
     {
       *(x++) += tr[0];
       *(y++) += tr[1];
@@ -1033,7 +1046,7 @@ static void nsp_rotate_polyline(NspGraphic *Obj,double *R)
   NspPolyline *P = (NspPolyline *) Obj;
   double *x= P->obj->x->R,*y= P->obj->y->R,x1,y1;
   nsp_graphic_invalidate((NspGraphic *) Obj);
-  for ( i=0; i < P->obj->x->mn ; i++)
+  for ( i=0; i < nsp_polyline_npoints(P) ; i++)
     {
       x1 = R[0]*(*x) -R[1]*(*y);
       y1 = R[1]*(*x) +R[0]*(*y);
@@ -1049,7 +1062,7 @@ static void nsp_scale_polyline(NspGraphic *Obj,double *alpha)
   NspPolyline *P = (NspPolyline *) Obj;
   double *x= P->obj->x->R,*y= P->obj->y->R;
   nsp_graphic_invalidate((NspGraphic *) Obj);
-  for ( i=0; i < P->obj->x->mn ; i++)
+  for ( i=0; i < nsp_polyline_npoints(P) ; i++)
     {
       *(x++) *= alpha[0];
       *(y++) *= alpha[1];
@@ -1066,15 +1079,15 @@ static int nsp_getbounds_polyline(NspGraphic *Obj,double *bounds)
   int i;
   NspPolyline *P = (NspPolyline *) Obj;
   double *x, *y ;
-  if ( P->obj == NULL || P->obj->x == NULL) return FALSE;
+  /* x and y can have different sizes for a while (P.x=... then P.y=...) */
+  if ( nsp_polyline_npoints(P) == 0) return FALSE;
   x = P->obj->x->R;
   y = P->obj->y->R;
-  if ( P->obj->x->mn == 0) return FALSE;
   bounds[0]=*x;/* xmin */
   bounds[1]=*y;/* ymin */
   bounds[2]=*x;/* xmax */
   bounds[3]=*y;/* ymax */
-  for (i = 1; i < P->obj->x->mn; i++)
+  for (i = 1; i < nsp_polyline_npoints(P); i++)
     {
       double dval = x[i];
       if ( dval > bounds[2] )
