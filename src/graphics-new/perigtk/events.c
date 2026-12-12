@@ -803,6 +803,7 @@ static void xinfo(BCG *Xgc,char *format,...)
     {
       gtk_statusbar_pop ((GtkStatusbar *) Xgc->private->CinfoW, 1);
       gtk_statusbar_push ((GtkStatusbar *) Xgc->private->CinfoW, 1,buf);
+      gtk_widget_set_visible (Xgc->private->CinfoW, TRUE);
     }
 }
 

@@ -329,6 +329,8 @@ static void gtk_nsp_graphic_window(int is_top, BCG *dd, char *dsp,GtkWidget *win
    */
   /* status bar in vbox */
   dd->private->CinfoW = gtk_statusbar_new ();
+  /* hidden until a message is displayed (see events.c) */
+  gtk_widget_set_visible (dd->private->CinfoW, FALSE);
   nsp_box_pack_start (GTK_BOX (vbox), dd->private->CinfoW, FALSE, TRUE, 0);
   
   /* create a new scrolled window. */
