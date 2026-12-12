@@ -160,9 +160,13 @@
 //     sinh cosh tanh sign floor ceil round and mod(x,y) (asin and acos
 //     give NaN outside of [-1,1], where nsp returns complex numbers, as
 //     sqrt and log of negative numbers);
-//   - reductions: sum, prod, min, max, norm, mean (with an optional
-//     argument for the dimension), A\b for small fixed sizes (unrolled
-//     solvers);
+//   - done on 2026-12-12: sum, prod, mean, min, max of all the elements or
+//     by columns ('r', 1) or rows ('c', 2), min(A,B) and max(A,B)
+//     elementwise, norm(x), norm(x,1|2|'inf'|'fro') of a vector and
+//     norm(A,1|'inf'|'fro') of a matrix (not the 2-norm norm(A) of a matrix,
+//     which needs the singular values), [m,n]=size(A), size(A,'*');
+//     min and max have no index output: [m,k]=max(A) is rejected;
+//   - A\b for small fixed sizes (unrolled solvers);
 //   - a variable assigned only in one branch of an if and used after is
 //     accepted today (it is initialized to zero): a warning or an error
 //     "may be used before being defined" would be safer;
@@ -510,6 +514,40 @@ function y=e9(A,B), y = mod(A,B); endfunction
 if ~fails('ast_ccode(e9,hash(A=[2,3],B=[3,2]))','incompatible sizes') then pause,end
 function y=e10(A), y = mod(A); endfunction
 if ~fails('ast_ccode(e10,hash(A=[2,3]))','two arguments') then pause,end
+
+// reductions: sum prod mean min max (all the elements, by columns 'r' or 1,
+// by rows 'c' or 2), min and max of two arguments, norm, [m,n]=size(A) and
+// size(A,'*')
+function [a,b,c,d,e,f,g,h,i,j]=fr(A,x)
+  [m,n]=size(A);
+  a=sum(A)+m*100+n*1000+size(A,'*'); b=sum(A,'r'); c=sum(A,'c');
+  d=prod(A,1)+mean(A,'r'); e=min(A)+max(A)+mean(A);
+  f=max(A,'r'); g=min(A,'c');
+  h=[norm(x),norm(x,1),norm(x,'inf'),norm(A,1),norm(A,'inf'),norm(A,'fro'),norm(x,'fro')];
+  i=max(A,0)+min(A,A*0+1)+max(2,A)+min(A,1);
+  j=prod(A)+sum(x)+sum(A,2)'*[1;2];
+endfunction
+Ar=[1,-2,3;4,5,-6]; xr=[3;-4];
+ast_cbuild(fr,direl+'r',hash(A=[2,3],x=[2,1]));
+[a1,b1,c1,d1,e1,f1,g1,h1,i1,j1]=fr(Ar,xr);
+[a2,b2,c2,d2,e2,f2,g2,h2,i2,j2]=fr_c(Ar,xr);
+if Err(a1-a2)+Err(b1-b2)+Err(c1-c2)+Err(d1-d2)+Err(e1-e2) > 100*%eps then pause,end
+if Err(f1-f2)+Err(g1-g2)+Err(h1-h2)+Err(i1-i2)+Err(j1-j2) > 100*%eps then pause,end
+// reductions of a row vector, of a scalar and used in a loop
+function y=fr2(r,s)
+  y = 0;
+  for k=1:3 do y = y + sum(r)*k + max(r) - sum(min(r,s)) + norm(r) + prod(s) + mean(r,'c'); end
+endfunction
+ast_cbuild(fr2,direl+'r2',hash(r=[1,4]));
+if abs(fr2([1,-2,3,0.5],0.25)-fr2_c([1,-2,3,0.5],0.25)) > 100*%eps then pause,end
+function y=e11(A), y = norm(A); endfunction
+if ~fails('ast_ccode(e11,hash(A=[2,3]))','2-norm') then pause,end
+function y=e12(A), y = sum(A,3); endfunction
+if ~fails('ast_ccode(e12,hash(A=[2,3]))','dimension') then pause,end
+function [y,k]=e13(A), [y,k] = max(A); endfunction
+if ~fails('ast_ccode(e13,hash(A=[2,3]))','several left hand sides') then pause,end
+function y=e14(A), y = max(A,'x'); endfunction
+if ~fails('ast_ccode(e14,hash(A=[2,3]))','dimension') then pause,end
 
 // errors detected when compiling
 function y=e1(A), y = A*A; endfunction

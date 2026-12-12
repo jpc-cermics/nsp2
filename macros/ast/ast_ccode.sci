@@ -31,6 +31,12 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=25
   if ~isempty(strindex(all,'ast_mod__(')) then
     H=[H;'static double ast_mod__(double x, double y) { return (y != 0.0) ? x - y*floor(x/y) : x; }'];
   end
+  if ~isempty(strindex(all,'ast_min__(')) then
+    H=[H;'static double ast_min__(double x, double y) { return (y < x) ? y : x; }'];
+  end
+  if ~isempty(strindex(all,'ast_max__(')) then
+    H=[H;'static double ast_max__(double x, double y) { return (y > x) ? y : x; }'];
+  end
   if ~isempty(H) then code=[H;code];end
 endfunction
 
@@ -46,7 +52,8 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 // on scalars, zeros(m,n), ones(m,n), eye(m,n), eye(n), diag(v), diag(A),
 // size(A,1), size(A,2), size(A),
 // length(A), and sin cos tan atan asin acos sinh cosh tanh sqrt abs exp log
-// sign floor ceil round (elementwise), mod(x,y) (elementwise, scalar or
+// sign floor ceil round (elementwise), sum prod mean min max norm (see
+// the manual in tests/ast_ccode.tst), mod(x,y) (elementwise, scalar or
 // same sizes, as in nsp). Indexing, for
 // reading and writing: a(i), a(i,j), a(:), a(:,j), a(i,:), a(:,:) and
 // ranges with constant bounds a(2:3,1) (size(A,k) is a constant).
@@ -236,6 +243,103 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
     s=t;
   endfunction
 
+  function [sh,s]=reduction(ast,name,args)
+  // sum prod mean min max of a matrix: of all the elements (default or
+  // '*'), by columns ('r' or 1: row result) or by rows ('c' or 2: column
+  // result), as in nsp. The result of min and max has no index.
+    if length(args)<1 | length(args)>2 then reject(ast,name+' needs one or two arguments');end
+    [sa,a]=ce(args(1));
+    dim='*';
+    if length(args)==2 then
+      d=args(2);
+      if d.is['STRING'] then
+	dim=d.get_str[];
+      else
+	v=cval(d);
+	if isempty(v) then reject(ast,name+': the dimension must be a constant');end
+	if v==1 then dim='r';elseif v==2 then dim='c';else dim='?';end
+      end
+      if ~or(dim==['*','r','c']) then reject(ast,name+': the dimension must be 1, 2, ''r'', ''c'' or ''*''');end
+    end
+    if isscal(sa) then sh=[1,1];s=a;return;end
+    m=sa(1);nn=sa(2);n=m*nn;
+    if dim=='*' then
+      sh=[1,1];idx='0';nt=1;cnt=n;first='0';
+    elseif dim=='r' then
+      sh=[1,nn];idx=sprintf('k__/%d',m);nt=nn;cnt=m;first=sprintf('k__*%d',m);
+    else
+      sh=[m,1];idx=sprintf('k__%%%d',m);nt=m;cnt=nn;first='k__';
+    end
+    t=newtmp(sh);
+    if name=='min' | name=='max' then
+      init=a+'['+first+']';
+    elseif name=='prod' then
+      init='1';
+    else
+      init='0';
+    end
+    tk=sprintf('%s[%s]',t,idx);
+    xk=a+'[k__]';
+    if name=='prod' then upd=sprintf('%s *= %s;',tk,xk);
+    elseif name=='min' then upd=sprintf('if ( %s < %s ) %s = %s;',xk,tk,tk,xk);
+    elseif name=='max' then upd=sprintf('if ( %s > %s ) %s = %s;',xk,tk,tk,xk);
+    else upd=sprintf('%s += %s;',tk,xk);end
+    addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s;',nt,t,init));
+    addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s',n,upd));
+    if name=='mean' then
+      addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] /= %d;',nt,t,cnt));
+    end
+    if isscal(sh) then s=t+'[0]'; else s=t;end
+  endfunction
+
+  function [sh,s]=cnorm(ast,args)
+  // norm(x) of a vector, norm(x,1), norm(x,2), norm(x,'inf'), norm(x,'fro')
+  // and norm(A,1), norm(A,'inf'), norm(A,'fro') of a matrix; the 2-norm
+  // of a matrix (singular values) is not supported
+    if length(args)<1 | length(args)>2 then reject(ast,'norm needs one or two arguments');end
+    [sa,a]=ce(args(1));
+    p='2';
+    if length(args)==2 then
+      d=args(2);
+      if d.is['STRING'] then
+	p=tolower(d.get_str[]);
+      else
+	v=cval(d);
+	if isempty(v) then reject(ast,'norm: the second argument must be 1, 2, ''inf'' or ''fro''');end
+	p=string(v);
+      end
+      if ~or(p==['1','2','inf','fro']) then reject(ast,'norm: the second argument must be 1, 2, ''inf'' or ''fro''');end
+    end
+    sh=[1,1];
+    if isscal(sa) then s='fabs('+a+')';return;end
+    m=sa(1);nn=sa(2);n=m*nn;
+    isvec = min(sa)==1;
+    t=newtmp([1,1]);
+    if p=='fro' | (p=='2' & isvec) then
+      addpre(sprintf('%s[0] = 0;',t));
+      addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[0] += %s[k__]*%s[k__];',n,t,a,a));
+      addpre(sprintf('%s[0] = sqrt(%s[0]);',t,t));
+    elseif p=='2' then
+      reject(ast,'norm(A) of a matrix (2-norm) is not supported, use norm(A,1), norm(A,''inf'') or norm(A,''fro'')');
+    elseif isvec then
+      addpre(sprintf('%s[0] = 0;',t));
+      if p=='1' then
+	addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[0] += fabs(%s[k__]);',n,t,a));
+      else
+	addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) if ( fabs(%s[k__]) > %s[0] ) %s[0] = fabs(%s[k__]);',n,a,t,t,a));
+      end
+    else
+      // 1-norm: largest sum of the columns, inf-norm: largest sum of the rows
+      if p=='1' then nt=nn;idx=sprintf('k__/%d',m);else nt=m;idx=sprintf('k__%%%d',m);end
+      tc=newtmp([nt,1]);
+      addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = 0;',nt,tc));
+      addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[%s] += fabs(%s[k__]);',n,tc,idx,a));
+      addpre(sprintf('%s[0] = %s[0];',t,tc));
+      addpre(sprintf('for ( k__ = 1 ; k__ < %d ; k__++ ) if ( %s[k__] > %s[0] ) %s[0] = %s[k__];',nt,tc,t,t,tc));
+    end
+    s=t+'[0]';
+  endfunction
+
   function [sh,s]=cmatrix(ast,top)
   // matrix literal: rows separated by ';' made of elements (scalars or
   // blocks) separated by ','
@@ -386,9 +490,14 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	if name=='length' then
 	  sh=[1,1];s=string(sa(1)*sa(2));
 	elseif length(args)==2 then
-	  v=cval(ast);
-	  if isempty(v) then reject(ast,'size(A,k): k must be 1 or 2');end
-	  sh=[1,1];s=string(v);
+	  if args(2).is['STRING'] then
+	    if args(2).get_str[]<>'*' then reject(ast,'size(A,s): s must be 1, 2 or ''*''');end
+	    sh=[1,1];s=string(sa(1)*sa(2));
+	  else
+	    v=cval(ast);
+	    if isempty(v) then reject(ast,'size(A,k): k must be 1, 2 or ''*''');end
+	    sh=[1,1];s=string(v);
+	  end
 	else
 	  sh=[1,2];t=newtmp(sh);
 	  addpre(sprintf('%s[0] = %d; %s[1] = %d;',t,sa(1),t,sa(2)));
@@ -436,6 +545,14 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s[k__+k__*%d];',n,t,a,sa(1)));
 	  s=t;
 	end
+      elseif or(name==['sum','prod','mean']) | ((name=='min' | name=='max') & ~(length(args)==2 & ~args(length(args)).is['STRING'])) then
+	[sh,s]=reduction(ast,name,args);
+      elseif name=='min' | name=='max' then
+	if length(args)<>2 then reject(ast,name+' needs one or two arguments');end
+	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
+	[sh,s]=ewf(ast,'ast_'+name+'__',a,sa,b,sb);
+      elseif name=='norm' then
+	[sh,s]=cnorm(ast,args);
       elseif name=='mod' then
 	if length(args)<>2 then reject(ast,'mod needs two arguments');end
 	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
@@ -554,7 +671,17 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	rhs=L(2);
 	if rhs.get_opname[]<>'CALLEVAL' then reject(ast,'several left hand sides need a function call');end
 	fname=rhs.get_args[](1).get_str[];
-	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones','eye','diag','mod']) | FUNS.iskey[fname] then
+	if fname=='size' & length(rhs.get_args[](2).get_args[])==1 & length(mlhs)==2 then
+	  // [m,n]=size(A): two constants
+	  [sa,a]=ce(rhs.get_args[](2).get_args[](1));
+	  C=m2s([]);
+	  for k=1:2 do
+	    if mlhs(k).get_opname[]<>'NAME' then reject(ast,'indexed left hand side not supported with several outputs');end
+	    C=[C;assign_name(ast,ind,mlhs(k).get_str[],[1,1],string(sa(k)))];
+	  end
+	  return;
+	end
+	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones','eye','diag','mod','sum','prod','mean','min','max','norm']) | FUNS.iskey[fname] then
 	  reject(ast,'several left hand sides need a call to a nsp function');
 	end
 	[shs,ss]=ccall(ast,fname,rhs.get_args[](2).get_args[],length(mlhs));
