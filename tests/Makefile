@@ -100,6 +100,7 @@ TESTS= \
 	thread_list.dia \
 	polyline_xy.dia \
 	thread_index.dia \
+	get_current_figure.dia \
 	persistent.dia \
 	stochdec.dia \
 	linmeq.dia \

@@ -37,6 +37,7 @@ extern void nsp_send_scale_3D_to_opengl(BCG *Xgc);
 extern int nsp_figure_remove_children(NspFigure *F);
 extern NspObject *nsp_check_for_current_axes_or_objs3d(int create);
 extern NspFigure *nsp_check_for_current_figure(void);
+extern NspFigure *nsp_check_for_current_figure_copy(void);
 extern void nsp_figure_data_reset(NspFigure *F);
 /* compute the bounds of graphic objects stored in L */
 extern int nsp_grlist_compute_inside_bounds(NspList *L,double *bounds);
@@ -1785,6 +1786,26 @@ NspFigure *nsp_check_for_current_figure(void)
       F = nsp_check_for_figure(Xgc,TRUE);
     }
   return F;
+}
+
+/**
+ * nsp_check_for_current_figure_copy :
+ * @void:
+ *
+ * same as nsp_check_for_current_figure() but returns a new #NspFigure
+ * sharing the figure data. It is the interface get_current_figure: the
+ * object stored in an nsp variable must not be the global current figure
+ * which is destroyed when the current figure changes (also by another
+ * thread, see thread_eval).
+ *
+ * Returns: a new #NspFigure or %NULL
+ **/
+
+NspFigure *nsp_check_for_current_figure_copy(void)
+{
+  NspFigure *F = nsp_check_for_current_figure();
+  if ( F == NULL ) return NULL;
+  return nsp_figure_copy(F);
 }
 
 /**

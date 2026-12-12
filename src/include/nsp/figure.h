@@ -142,6 +142,7 @@ extern void nsp_send_scale_3D_to_opengl(BCG *Xgc);
 extern int nsp_figure_remove_children(NspFigure *F);
 extern NspObject *nsp_check_for_current_axes_or_objs3d(int create);
 extern NspFigure *nsp_check_for_current_figure(void);
+extern NspFigure *nsp_check_for_current_figure_copy(void);
 extern void nsp_figure_data_reset(NspFigure *F);
 /* compute the bounds of graphic objects stored in L */
 extern int nsp_grlist_compute_inside_bounds(NspList *L,double *bounds);

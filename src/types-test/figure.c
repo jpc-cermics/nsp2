@@ -2126,11 +2126,11 @@ static AttrTab figuredata_attrs[] = {
 /*-------------------------------------------
  * functions 
  *-------------------------------------------*/
-int _wrap_nsp_check_for_current_figure(Stack stack, int rhs, int opt, int lhs) /* get_current_figure */
+int _wrap_nsp_check_for_current_figure_copy(Stack stack, int rhs, int opt, int lhs) /* get_current_figure */
 {
   NspFigure *ret;
   CheckRhs(0,0);
-    ret =nsp_check_for_current_figure();
+    ret =nsp_check_for_current_figure_copy();
   if (ret == NULL ) return RET_BUG;
   MoveObj(stack,1,NSP_OBJECT(ret));
   return 1;
@@ -2256,7 +2256,7 @@ int _wrap_nsp_setrowscols_figure(Stack stack, int rhs, int opt, int lhs)
  *----------------------------------------------------*/
 
 static OpTab Figure_func[]={
-  { "get_current_figure", _wrap_nsp_check_for_current_figure},
+  { "get_current_figure", _wrap_nsp_check_for_current_figure_copy},
   { "get_figure", _wrap_nsp_get_wid_figure},
   { "get_current_axes", _wrap_nsp_check_for_current_axes},
   { "get_current_objs3d", _wrap_nsp_check_for_current_objs3d},
@@ -3712,6 +3712,26 @@ NspFigure *nsp_check_for_current_figure(void)
       F = nsp_check_for_figure(Xgc,TRUE);
     }
   return F;
+}
+
+/**
+ * nsp_check_for_current_figure_copy :
+ * @void:
+ *
+ * same as nsp_check_for_current_figure() but returns a new #NspFigure
+ * sharing the figure data. It is the interface get_current_figure: the
+ * object stored in an nsp variable must not be the global current figure
+ * which is destroyed when the current figure changes (also by another
+ * thread, see thread_eval).
+ *
+ * Returns: a new #NspFigure or %NULL
+ **/
+
+NspFigure *nsp_check_for_current_figure_copy(void)
+{
+  NspFigure *F = nsp_check_for_current_figure();
+  if ( F == NULL ) return NULL;
+  return nsp_figure_copy(F);
 }
 
 /**
