@@ -252,6 +252,7 @@ extern void nsp_free_frames(void *user_data);
 extern int nsp_interp_get_id(void);
 extern int nsp_interp_set_id(int id);
 extern void **nsp_interp_io_slot(void);
+extern int *nsp_interp_curwin_slot(void);
 extern void nsp_interp_io_free(void *data);
 
 

@@ -24,6 +24,7 @@
 #include <string.h>
 #include <nsp/nspthreads.h>
 #include <nsp/sciio.h>
+#include <nsp/graphics-new/Graphics.h>
 
 /**
  * nsp_in_main_thread:
@@ -79,11 +80,40 @@ struct _nsp_main_thread_call {
   int interp_id; /* interpreter of the calling thread */
 };
 
+/*
+ * Each interpreter has its own current graphic window. The current window
+ * is the first element of the (global) list of graphic windows and the
+ * current figure (nsp_get_current_figure) is another global which must
+ * follow it. During a call made on behalf of an interpreter running in a
+ * thread, the window of this interpreter is put in front of the list (and
+ * its figure becomes the current figure), and what was the current window
+ * (the one of the main interpreter, or of the previous call) is put back
+ * afterwards. The window of an interpreter which has not selected one yet
+ * is the one which is current at its first call. A window which does not
+ * exist any more is ignored.
+ */
+
+extern void *nsp_check_for_figure(BCG *Xgc,int set_current); /* returns a NspFigure, not used here */
+
+static void nsp_select_window(int win)
+{
+  BCG *Xgc = window_list_win_to_front(win);
+  if ( Xgc != NULL ) nsp_check_for_figure(Xgc,TRUE);
+}
+
 static gboolean nsp_idle_in_main_thread(gpointer user_data)
 {
   nsp_main_thread_call *call = user_data;
   int old = nsp_interp_set_id(call->interp_id);
+  int *curwin = nsp_interp_curwin_slot();
+  BCG *first = window_list_get_first();
+  int prev = ( first != NULL ) ? first->CurWindow : -1;
+  if ( *curwin >= 0 && *curwin != prev ) nsp_select_window(*curwin);
   call->f(call->data);
+  /* the window of the interpreter after the call (it may have changed) */
+  first = window_list_get_first();
+  if ( first != NULL ) *curwin = first->CurWindow;
+  if ( prev >= 0 && first != NULL && prev != first->CurWindow ) nsp_select_window(prev);
   nsp_interp_set_id(old);
   g_async_queue_push(call->queue,call);
   return FALSE;

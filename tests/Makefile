@@ -101,6 +101,7 @@ TESTS= \
 	polyline_xy.dia \
 	thread_index.dia \
 	get_current_figure.dia \
+	thread_window.dia \
 	persistent.dia \
 	stochdec.dia \
 	linmeq.dia \

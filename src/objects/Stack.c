@@ -35,6 +35,7 @@ struct _nsp_interp {
   Stack stack;
   void *datas;
   void *io;     /* output state, see nsp_io.c */
+  int curwin;   /* current graphic window of the interpreter, -1: not set yet (see threads.c) */
   int used;
 };
 
@@ -79,6 +80,7 @@ int nsp_new_interp(GThread *thread,int argc, char **argv)
   G_UNLOCK (nsp_interp_table);
   if ( id == -1 ) return -1;
   nsp_data_interp[id].thread= thread;
+  nsp_data_interp[id].curwin = -1;
   if ( id == 0 ) nsp_main_thread = g_thread_self();
   nsp_interp_id = id;
   nsp_init_stack(&nsp_data_interp[id].stack);
@@ -168,6 +170,18 @@ GThread *nsp_interp_main_thread(void)
 void **nsp_interp_io_slot(void)
 {
   return &nsp_data_interp[nsp_interp_id].io;
+}
+
+/**
+ * nsp_interp_curwin_slot:
+ *
+ * Returns: the address where the number of the current graphic window
+ * of the current interpreter is stored (-1 when not set yet).
+ **/
+
+int *nsp_interp_curwin_slot(void)
+{
+  return &nsp_data_interp[nsp_interp_id].curwin;
 }
 
 Stack *nsp_get_stack()
