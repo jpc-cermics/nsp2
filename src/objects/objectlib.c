@@ -27,6 +27,7 @@
 #include <string.h>
 #define SciFile_Private_def
 #include <nsp/object.h> 
+#include <nsp/nspthreads.h>
 #include <nsp/matrix.h> 
 #include <nsp/bmatrix.h> 
 #include <nsp/smatrix.h> 
@@ -56,9 +57,38 @@
  * 
  **/
 
+/*
+ * Objects of types with gtk_methods (graphic objects, figures, ...) are shared
+ * by the interpreters of the threads (thread_eval) and their reference counts
+ * are not atomic: when the calling thread is not the gtk main thread the
+ * copy and the destruction are executed in the main thread, as the attributes
+ * and the methods of these objects.
+ */
+
+static void nsp_object_destroy_exec(void *data)
+{
+  NspObject *O = data;
+  O->type->dealloc((void *) O);
+}
+
+typedef struct { const NspObject *O; NspObject *ret; } nsp_object_copy_call;
+
+static void nsp_object_copy_exec(void *data)
+{
+  nsp_object_copy_call *c = data;
+  c->ret = c->O->type->copy(c->O);
+}
+
 void nsp_object_destroy(NspObject **O)
 {
   if ((*O) == NULLOBJ) return;
+  if ( (*O)->basetype->gtk_methods == TRUE && ! nsp_in_main_thread() )
+    {
+      NspObject *loc = *O;
+      *O = NULLOBJ;
+      nsp_executed_in_main_thread(nsp_object_destroy_exec,loc);
+      return;
+    }
   /*Scierror("Warning: Destroy Object \n"); */
   /*nsp_object_print(*O,0); */
   (*O)->type->dealloc(((void *) *O));
@@ -93,6 +123,12 @@ void nsp_void_object_destroy(NspObject **O)
 
 NspObject *nsp_object_copy(const NspObject *O)
 {
+  if ( O->basetype->gtk_methods == TRUE && ! nsp_in_main_thread() )
+    {
+      nsp_object_copy_call c = {O,NULL};
+      nsp_executed_in_main_thread(nsp_object_copy_exec,&c);
+      return c.ret;
+    }
   return O->type->copy(O);
 }
 
