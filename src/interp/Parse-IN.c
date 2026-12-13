@@ -242,6 +242,20 @@ static int int_parseevalfile_mtlb(Stack stack, int rhs, int opt, int lhs)
  * interface for execstr.
  */
 
+extern void nsp_jit_for_enable(int flag, int nmin);
+
+/* jit_enable(flag [,nmin]) : enable/disable the prototype JIT of for loops */
+static int int_jit_enable(Stack stack, int rhs, int opt, int lhs)
+{
+  int flag, nmin = 0;
+  CheckRhs(1,2);
+  CheckLhs(0,1);
+  if ( GetScalarBool(stack,1,&flag) == FAIL ) return RET_BUG;
+  if ( rhs == 2 && GetScalarInt(stack,2,&nmin) == FAIL ) return RET_BUG;
+  nsp_jit_for_enable(flag,nmin);
+  return 0;
+}
+
 static int int_execstr(Stack stack, int rhs, int opt, int lhs)
 {
   NspHash *H=NULL,*E=NULL;
@@ -957,6 +971,7 @@ static OpTab Parse_func[]={
   {"find_frames_symbol",int_find_frames_symbol},
   {"find_macro_symbol",int_find_macro_symbol},
   {"execstr",int_execstr},
+  {"jit_enable",int_jit_enable},
   {"execf",int_execf},
   {"argn",int_argn},
   {"lasterror", int_lasterror},

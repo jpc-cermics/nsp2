@@ -1421,6 +1421,66 @@ int nsp_eval_arg(PList L, Stack *stack, int first, int rhs, int lhs, int display
  * Return value: 
  **/
 
+/*
+ * Prototype of an automatic JIT for for-loops (see macros/ast/jit_for.sci).
+ * Disabled by default: enabled by jit_enable(%t,nmin). When the loop
+ * argument is a real matrix with at least nmin elements, the nsp macro
+ * jit_for(key,loopvar,range,body) is asked to compile and run the loop;
+ * it returns %t if the loop was executed, otherwise the loop is interpreted.
+ */
+
+static int nsp_jit_for_flag = FALSE;
+static int nsp_jit_for_min = 1000;
+static int nsp_jit_for_busy = FALSE;
+
+void nsp_jit_for_enable(int flag, int nmin)
+{
+  nsp_jit_for_flag = flag;
+  if ( nmin > 0 ) nsp_jit_for_min = nmin;
+}
+
+static int nsp_jit_for_try(PList L1, Stack stack, int first)
+{
+  char buf[64];
+  int nr, done = FALSE;
+  NspSMatrix *key, *lv, *body;
+  NspObject *rng;
+  nsp_jit_for_busy = TRUE;
+  snprintf(buf,sizeof(buf),"%lx",(unsigned long) L1);
+  key = nsp_smatrix_create(NVOID,1,1,buf,1);
+  lv = nsp_smatrix_create(NVOID,1,1,(char *) L1->O,1);
+  body = nsp_plist2smatrix(L1->next->next,0);
+  rng = nsp_object_copy(stack.val->S[first]);
+  if ( key == NULL || lv == NULL || body == NULL || rng == NULLOBJ
+       || nsp_object_set_name(rng,NVOID) == FAIL )
+    {
+      nsp_smatrix_destroy(key);nsp_smatrix_destroy(lv);nsp_smatrix_destroy(body);
+      nsp_object_destroy(&rng);
+      nsp_jit_for_busy = FALSE;
+      return FALSE;
+    }
+  stack.val->S[first+1] = NSP_OBJECT(key);
+  stack.val->S[first+2] = NSP_OBJECT(lv);
+  stack.val->S[first+3] = rng;
+  stack.val->S[first+4] = NSP_OBJECT(body);
+  nr = nsp_eval_func(NULLOBJ,"jit_for",2,stack,first+1,4,0,1);
+  if ( nr == 1 )
+    {
+      NspObject *res = stack.val->S[first+1];
+      if ( res != NULLOBJ && IsBMat(res) && ((NspBMatrix *) res)->mn == 1 )
+	done = ((NspBMatrix *) res)->B[0];
+      nsp_void_object_destroy(&stack.val->S[first+1]);
+      stack.val->S[first+1] = NULLOBJ;
+    }
+  else if ( nr < 0 )
+    {
+      /* the loop is interpreted: forget the error */
+      nsp_error_message_clear();
+    }
+  nsp_jit_for_busy = FALSE;
+  return done;
+}
+
 static int EvalFor(PList L1, Stack stack, int first)
 {
   nsp_datas *data = nsp_get_datas();
@@ -1449,6 +1509,17 @@ static int EvalFor(PList L1, Stack stack, int first)
   /* copy object from which we loop */
   if ( MaybeObjCopy(&stack.val->S[first]) == NULL)  return RET_BUG;
   Val = stack.val->S[first];
+  if ( nsp_jit_for_flag && ! nsp_jit_for_busy && IsMat(Val)
+       && ((NspMatrix *) Val)->rc_type == 'r' && ((NspMatrix *) Val)->mn >= nsp_jit_for_min
+       && L1->O != NULL )
+    {
+      if ( nsp_jit_for_try(L1,stack,first) == TRUE )
+	{
+	  nsp_void_object_destroy(&stack.val->S[first]);
+	  stack.val->S[first]=NULLOBJ;
+	  return 0;
+	}
+    }
   /* if (nsp_object_set_name(stack.val->S[first],"loop")== FAIL) return RET_BUG;  */
   while (1) 
     {
