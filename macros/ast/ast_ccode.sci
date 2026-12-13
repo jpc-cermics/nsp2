@@ -815,7 +815,13 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
   args=m2s([]);shin=[];
   for k=1:size(ins,'*') do
     sh=[1,1];
-    if shapes.iskey[ins(k)] then sh=shapes(ins(k));end
+    if shapes.iskey[ins(k)] then
+      sh=shapes(ins(k));
+      if type(sh,'short') <> 'm' || size(sh,'*') <> 2 then
+        error(sprintf(['ast_ccode: shapes(%s) must be a size [m,n], not a ' + ...
+                       'matrix of data (got %s)'],ins(k),catenate(string(size(sh)),sep='x')));
+      end
+    end
     shin=[shin;sh(:)'];
     cc_env(ins(k))=sh;
     if isscal(sh) then args=[args;'double '+ins(k)];
