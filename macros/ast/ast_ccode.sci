@@ -553,6 +553,9 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	[sh,s]=ewf(ast,'ast_'+name+'__',a,sa,b,sb);
       elseif name=='norm' then
 	[sh,s]=cnorm(ast,args);
+      elseif name=="atan" & length(args)==2 then
+	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
+	[sh,s]=ewf(ast,"atan2",a,sa,b,sb);
       elseif name=='mod' then
 	if length(args)<>2 then reject(ast,'mod needs two arguments');end
 	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
@@ -579,6 +582,12 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	[sh,a]=ce(L(1));
 	if isscal(sh) then s='(-'+a+')';
 	else [sh,s]=ew(ast,'-','0',[1,1],a,sh);end
+      elseif or(op==["^",".^"]) & length(L)==2 then
+	[sa,a]=ce(L(1));[sb,b]=ce(L(2));
+	if op=="^" & ~(isscal(sa) & isscal(sb)) then
+	  reject(ast,"matrix power not supported (use .^ for elementwise)");
+	end
+	[sh,s]=ewf(ast,"pow",a,sa,b,sb);
       elseif OPS.iskey[op] & length(L)==2 then
 	[sa,a]=ce(L(1));[sb,b]=ce(L(2));
 	if or(op==['>','<','>=','<=','==','<>','&','|']) then
