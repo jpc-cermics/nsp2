@@ -556,8 +556,20 @@ function y=e2(x), y = x(4); endfunction
 if ~fails('ast_ccode(e2,hash(x=[3,1]))','out of range') then pause,end
 function y=e3(x), y = zeros(2,2); y = zeros(3,1); endfunction
 if ~fails('ast_ccode(e3)','cannot change') then pause,end
+// an input matrix which is modified is copied in a local array
 function y=e4(x), x(1) = 2; y = x; endfunction
-if ~fails('ast_ccode(e4,hash(x=[3,1]))','read only') then pause,end
+code=ast_ccode(e4,hash(x=[3,1]));
+if isempty(strindex(catenate(code,sep=" "),"x_in__")) then pause,end
+function y=e4b(x), x = 2*x; y = x; endfunction
+code=ast_ccode(e4b,hash(x=[3,1]));
+if isempty(strindex(catenate(code,sep=" "),"x_in__")) then pause,end
+function y=e4c(A), y = inv(A); endfunction
+if ~fails("ast_ccode(e4c,hash(A=[2,3]))","non square") then pause,end
+function y=e4d(A), y = A^2; endfunction
+if ~fails("ast_ccode(e4d,hash(A=[2,2]))","matrix power") then pause,end
+function y=e4e(A,x), y = A.^2 + x^2 + atan(A,2) + inv(A); endfunction
+code=catenate(ast_ccode(e4e,hash(A=[2,2])),sep=" ");
+if isempty(strindex(code,"pow")) || isempty(strindex(code,"atan2")) || isempty(strindex(code,"dgetri")) then pause,end
 function y=e5(x), y = foo(x); endfunction
 if ~fails('ast_ccode(e5)','not supported') then pause,end
 function y=e6(x), y = 0; for i=1:x:3 do y = y+i; end; endfunction

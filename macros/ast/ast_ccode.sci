@@ -11,7 +11,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode(f,shapes,bounds=%t,wlimit=25
 // kernel has no w__ argument). The interface allocates it.
 // A product of matrices with m*n*k >= blimit multiplications is done by the
 // BLAS (dgemm, or dgemv for a matrix by a vector) instead of loops: the C
-// file must then include <nsp/blas.h> (ast_cbuild does). blimit=0 uses the
+// file must then include <nsp/blas.h> (and <nsp/lapack-c.h> for inv) (ast_cbuild does). blimit=0 uses the
 // BLAS for all the products of two non scalar matrices.
   if nargin < 2 then shapes=hash(1);end
   global cc_funs cc_cache cc_stack cc_nk
@@ -556,6 +556,19 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
       elseif name=="atan" & length(args)==2 then
 	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
 	[sh,s]=ewf(ast,"atan2",a,sa,b,sb);
+      elseif name=="inv" then
+	if length(args)<>1 then reject(ast,"inv needs one argument");end
+	[sa,a]=ce(args(1));
+	if sa(1)<>sa(2) then reject(ast,sprintf("inv of a non square matrix (%d,%d)",sa(1),sa(2)));end
+	if isscal(sa) then
+	  sh=[1,1];s="(1.0/"+a+")";
+	else
+	  // LAPACK: LU factorization (dgetrf) then inverse (dgetri) of a copy
+	  n=sa(1);sh=sa;t=newtmp(sh);
+	  addpre(sprintf("for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s[k__];",n*n,t,a));
+	  addpre(sprintf("{ int ln__ = %d, lw__ = %d, ip__[%d], li__; double wk__[%d]; C2F(dgetrf)(&ln__,&ln__,%s,&ln__,ip__,&li__); if ( li__ == 0 ) C2F(dgetri)(&ln__,%s,&ln__,ip__,wk__,&lw__,&li__); if ( li__ != 0 ) { snprintf(err__,128,"+"""inv: singular matrix (line %d)"""+"); return 1; } }",n,n,n,n,t,t,ast.get_line[]));
+	  s=t;
+	end
       elseif name=='mod' then
 	if length(args)<>2 then reject(ast,'mod needs two arguments');end
 	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
@@ -822,6 +835,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
   for k=2:length(fe) do ins=[ins;fe(k).get_str[]];end
   // inputs
   args=m2s([]);shin=[];
+  assigned=ast_collect_mlhs_names(L(2));
   for k=1:size(ins,'*') do
     sh=[1,1];
     if shapes.iskey[ins(k)] then
@@ -833,8 +847,13 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
     end
     shin=[shin;sh(:)'];
     cc_env(ins(k))=sh;
-    if isscal(sh) then args=[args;'double '+ins(k)];
-    else args=[args;'const double *'+ins(k)];cc_ro=[cc_ro;ins(k)];end
+    if isscal(sh) then args=[args;"double "+ins(k)];
+    elseif assigned.iskey[ins(k)] then
+      // matrix input modified by the function: work on a local copy
+      args=[args;"const double *"+ins(k)+"_in__"];
+      declare(ins(k),sh);
+      cc_init=[cc_init;sprintf("for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s_in__[k__];",sh(1)*sh(2),ins(k),ins(k))];
+    else args=[args;"const double *"+ins(k)];cc_ro=[cc_ro;ins(k)];end
   end
   body=stmts(L(2),'  ');
   // outputs
@@ -880,7 +899,7 @@ function [name,cfile]=ast_cbuild(f,dir,shapes,bounds=%t,wlimit=256,blimit=8000)
   ast=pl2ast(f);
   name=ast.get_args[](1).get_args[](2).get_args[](1).get_str[];
   nin=size(ins,'*');nout=size(outs,'*');
-  W=['#include <math.h>';'#include <stdio.h>';'#include <nsp/nsp.h>';'#include <nsp/objects.h>';'#include <nsp/interf.h>';'#include <nsp/blas.h>';'';
+  W=['#include <math.h>';'#include <stdio.h>';'#include <nsp/nsp.h>';'#include <nsp/objects.h>';'#include <nsp/interf.h>';'#include <nsp/blas.h>';'#include <nsp/lapack-c.h>';'';
      code;'';
      'int int_'+name+'_c(Stack stack, int rhs, int opt, int lhs)';'{'];
   call=m2s([]);
