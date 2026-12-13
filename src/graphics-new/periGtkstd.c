@@ -138,6 +138,15 @@ static void invalidate(BCG *Xgc,void *rect)
 {
   Xgc->private->draw = TRUE;
   if ( Xgc->private->drawing == NULL) return;
+#if GTK_CHECK_VERSION(4,0,0)
+  /* gtk4: the drawing is done later by the frame clock, not synchronously
+   * as with gdk_window_process_updates: redrawing only the union of the
+   * invalidated rectangles left parts of the diagrams undrawn in scicos
+   * (smart move of a link, selection of a block). We redraw everything,
+   * which is fast enough.
+   */
+  rect = NULL;
+#endif
   if ( rect == NULL )
     {
       gtk_widget_get_allocation (Xgc->private->drawing,&Xgc->private->invalidated);
