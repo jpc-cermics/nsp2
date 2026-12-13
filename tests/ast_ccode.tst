@@ -149,7 +149,7 @@
 // Language:
 //   - done on 2026-12-11: while, break, continue, a:step:b in for loops,
 //     eye(m,n), eye(n), diag(v), diag(A);
-//   - other constructors like linspace, diag(A,k), eye(size(A));
+//   - other constructors like diag(A,k), eye(size(A));
 //   - a:b:c in indices and as a value, ranges with non constant bounds
 //     in an index (the size of the result is then not known at compile
 //     time: it could be accepted when the size can be deduced from the
@@ -540,6 +540,20 @@ function y=fr2(r,s)
 endfunction
 ast_cbuild(fr2,direl+'r2',hash(r=[1,4]));
 if abs(fr2([1,-2,3,0.5],0.25)-fr2_c([1,-2,3,0.5],0.25)) > 100*%eps then pause,end
+// linspace with a constant n (n=1 gives b, default n is 100)
+function y=fl(a,b),
+  x = linspace(a,b,5); z = linspace(a,b,1); w = linspace(0,1);
+  y = [sum(x.*x), z, sum(w), x(5), size(w,2)];
+endfunction
+ast_cbuild(fl,direl+"l",hash(1));
+if norm(fl(-1.5,2.25)-fl_c(-1.5,2.25),1) > 1000*%eps then pause,end
+function y=fl2(a,b), y = linspace(a,b,3)'; endfunction
+ast_cbuild(fl2,direl+"l2",hash(1));
+if norm(fl2(1,4)-fl2_c(1,4),1) > 100*%eps then pause,end
+function y=e15(a), n = 3; y = linspace(0,a,n+a); endfunction
+if ~fails("ast_ccode(e15)","numeric constant") then pause,end
+function y=e16(a), y = linspace(0,a,0); endfunction
+if ~fails("ast_ccode(e16)","positive integer") then pause,end
 function y=e11(A), y = norm(A); endfunction
 if ~fails('ast_ccode(e11,hash(A=[2,3]))','2-norm') then pause,end
 function y=e12(A), y = sum(A,3); endfunction

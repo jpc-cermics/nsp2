@@ -49,7 +49,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 // other variables are inferred and must not change.
 // Supported: = , for a:b and a:step:b (constant step), while, break,
 // continue, if/else, + - * / .* ./ ' unary -, comparisons
-// on scalars, zeros(m,n), ones(m,n), eye(m,n), eye(n), diag(v), diag(A),
+// on scalars, zeros(m,n), ones(m,n), eye(m,n), eye(n), linspace(a,b,n) (n constant), diag(v), diag(A),
 // size(A,1), size(A,2), size(A),
 // length(A), and sin cos tan atan asin acos sinh cosh tanh sqrt abs exp log
 // sign floor ceil round (elementwise), sum prod mean min max norm (see
@@ -515,6 +515,23 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	  addpre(sprintf('for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s;',sh(1)*sh(2),t,v));
 	  s=t;
 	end
+      elseif name=="linspace" then
+	if length(args)<2 | length(args)>3 then reject(ast,"linspace needs two scalars and an optional constant n");end
+	[sa,a]=ce(args(1));[sb,b]=ce(args(2));
+	if ~isscal(sa) | ~isscal(sb) then reject(ast,"linspace: the bounds must be scalars");end
+	n=100;
+	if length(args)==3 then n=cval(args(3));end
+	if isempty(n) then reject(ast,"linspace: n must be a numeric constant");end
+	if n<1 | n<>round(n) then reject(ast,"linspace: n must be a positive integer");end
+	if n==1 then
+	  sh=[1,1];s=b;
+	else
+	  sh=[1,n];t=newtmp(sh);
+	  // the last point is b exactly
+	  addpre(sprintf("for ( k__ = 0 ; k__ < %d ; k__++ ) %s[k__] = %s + k__*(((double)(%s))-(%s))/%d.0;",n-1,t,a,b,a,n-1));
+	  addpre(sprintf("%s[%d] = %s;",t,n-1,b));
+	  s=t;
+	end
       elseif name=='eye' then
 	if length(args)<1 | length(args)>2 then reject(ast,'eye needs one or two constant sizes');end
 	m=cval(args(1));n=m;
@@ -703,7 +720,7 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	  end
 	  return;
 	end
-	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones','eye','diag','mod','sum','prod','mean','min','max','norm']) | FUNS.iskey[fname] then
+	if cc_env.iskey[fname] | or(fname==['size','length','zeros','ones','eye','linspace','diag','mod','sum','prod','mean','min','max','norm']) | FUNS.iskey[fname] then
 	  reject(ast,'several left hand sides need a call to a nsp function');
 	end
 	[shs,ss]=ccall(ast,fname,rhs.get_args[](2).get_args[],length(mlhs));
