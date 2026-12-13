@@ -691,10 +691,10 @@ static int int_setlocale(Stack stack,int rhs,int opt,int lhs)
 
 static int int_exit(Stack stack,int rhs,int opt,int lhs)
 {
-  int exit_status;
+  int exit_status=0;
   CheckRhs(0,1);
   CheckLhs(0,0);
-  if (GetScalarInt(stack,1,&exit_status) == FAIL) return RET_BUG;
+  if ( rhs == 1 && GetScalarInt(stack,1,&exit_status) == FAIL) return RET_BUG;
   sci_clear_and_exit(exit_status);
   return 0;
 }
