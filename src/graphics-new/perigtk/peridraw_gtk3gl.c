@@ -1148,7 +1148,6 @@ static int  xset_color(BCG *Xgc,int color)
   if ( Xgc->private->a_colors == NULL) return 1;
   Xgc->CurColor = color;
   nsp_get_color_rgb(Xgc,color,rgb,Xgc->private->a_colors);
-  glColor3d(rgb[0], rgb[1], rgb[2]);
   return old;
 }
 
@@ -1225,51 +1224,6 @@ static void examine_gl_config_attrib (GdkGLConfig *glconfig)
 /*
  *
  */
-
-static void  mygluLookAt(GLdouble eyex, GLdouble eyey, GLdouble eyez, GLdouble centerx,
-			 GLdouble centery, GLdouble centerz, GLdouble upx, GLdouble upy,
-			 GLdouble upz);
-
-void afficher_repere(float ox, float oy, float oz)
-{
-  printf("Afficher_repere\n");
-  glBegin(GL_LINES);
-  glColor3f(1.0,0.0,0.0);
-  glVertex3f(ox, oy, oz);
-  glVertex3f(ox+10.0, oy, oz);
-  glColor3f(0.0,1.0,0.0);
-  glVertex3f(ox, oy, oz);
-  glVertex3f(ox, oy+10.0, oz);
-  glColor3f(0.0,0.0,1.0);
-  glVertex3f(ox, oy, oz);
-  glVertex3f(ox, oy, oz+10.0);
-  glEnd();
-}
-
-int use_camera(BCG *Xgc)
-{
-  glMatrixMode(GL_MODELVIEW);
-  glLoadIdentity ();
-  mygluLookAt( Xgc->private->camera.position.x,
-	     Xgc->private->camera.position.y,
-	     Xgc->private->camera.position.z,
-	     Xgc->private->camera.cible.x,
-	     Xgc->private->camera.cible.y,
-	     Xgc->private->camera.cible.z,
-	     Xgc->private->camera.orientation.x,
-	     Xgc->private->camera.orientation.y,
-	     Xgc->private->camera.orientation.z);
-  glMatrixMode(GL_PROJECTION);
-  glLoadIdentity();
-  glOrtho(Xgc->private->camera.xmin ,
-	  Xgc->private->camera.xmax ,
-	  Xgc->private->camera.ymin ,
-	  Xgc->private->camera.ymax ,
-	  Xgc->private->camera.pt_near,
-	  Xgc->private->camera.pt_far);
-  glMatrixMode(GL_MODELVIEW);
-  return 0;
-}
 
 /* select the view mode from 2d view to
  * 3d view.
@@ -1920,72 +1874,6 @@ static void identityf(GLfloat m[16])
     m[3+4*0] = 0; m[3+4*1] = 0; m[3+4*2] = 0; m[3+4*3] = 1;
 }
 */
-static void identityf(GLfloat m[4][4])
-{
-    m[0][0] = 1; m[0][1] = 0; m[0][2] = 0; m[0][3] = 0;
-    m[1][0] = 0; m[1][1] = 1; m[1][2] = 0; m[1][3] = 0;
-    m[2][0] = 0; m[2][1] = 0; m[2][2] = 1; m[2][3] = 0;
-    m[3][0] = 0; m[3][1] = 0; m[3][2] = 0; m[3][3] = 1;
-}
-
-static void normalize(float v[3])
-{
-  float r =  sqrt( v[0]*v[0] + v[1]*v[1] + v[2]*v[2] );
-  if (r == 0.0) return;
-  v[0] /= r;
-  v[1] /= r;
-  v[2] /= r;
-}
-
-static void cross(float v1[3], float v2[3], float result[3])
-{
-  result[0] = v1[1]*v2[2] - v1[2]*v2[1];
-  result[1] = v1[2]*v2[0] - v1[0]*v2[2];
-  result[2] = v1[0]*v2[1] - v1[1]*v2[0];
-}
-
-static void  mygluLookAt(GLdouble eyex, GLdouble eyey, GLdouble eyez, GLdouble centerx,
-			 GLdouble centery, GLdouble centerz, GLdouble upx, GLdouble upy,
-			 GLdouble upz)
-{
-    float forward[3], side[3], up[3];
-    GLfloat m[4][4];
-
-    forward[0] = centerx - eyex;
-    forward[1] = centery - eyey;
-    forward[2] = centerz - eyez;
-
-    up[0] = upx;
-    up[1] = upy;
-    up[2] = upz;
-
-    normalize(forward);
-
-    /* Side = forward x up */
-    cross(forward, up, side);
-    normalize(side);
-
-    /* Recompute up as: up = side x forward */
-    cross(side, forward, up);
-
-    /* identityf(&m[0][0]);*/
-    identityf(m);
-    m[0][0] = side[0];
-    m[1][0] = side[1];
-    m[2][0] = side[2];
-
-    m[0][1] = up[0];
-    m[1][1] = up[1];
-    m[2][1] = up[2];
-
-    m[0][2] = -forward[0];
-    m[1][2] = -forward[1];
-    m[2][2] = -forward[2];
-
-    glMultMatrixf(&m[0][0]);
-    glTranslated(-eyex, -eyey, -eyez);
-}
-
 static GLuint create_shader (int type, const char *src);
 
 /* Draw a single triangle using shaders */
