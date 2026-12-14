@@ -504,10 +504,10 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	  s=t;
 	end
       elseif or(name==['zeros','ones']) then
-	if length(args)<>2 | ~args(1).is['NUMBER'] | ~args(2).is['NUMBER'] then
-	  reject(ast,name+' needs two numeric constants');
+	if length(args)<1 || length(args)>2 || ~args(1).is['NUMBER'] || (length(args)==2 && ~args(2).is['NUMBER']) then
+	  reject(ast,name+' needs one or two numeric constants');
 	end
-	sh=[evstr(args(1).get_str[]),evstr(args(2).get_str[])];
+	sh=[evstr(args(1).get_str[]),evstr(args(length(args)).get_str[])];
 	v='0';if name=='ones' then v='1';end
 	if isscal(sh) then s=v;
 	else
@@ -532,6 +532,10 @@ function [code,ins,outs,shin,shout,wsize]=ast_ccode_gen(f,shapes,bounds,kname,wl
 	  addpre(sprintf("%s[%d] = %s;",t,n-1,b));
 	  s=t;
 	end
+      elseif name=='double' then
+	// the reals are already doubles: double(x) is x
+	if length(args)<>1 then reject(ast,'double needs one argument');end
+	[sh,s]=ce(args(1));
       elseif name=='eye' then
 	if length(args)<1 | length(args)>2 then reject(ast,'eye needs one or two constant sizes');end
 	m=cval(args(1));n=m;

@@ -618,4 +618,25 @@ if ~fails('ast_ccode(badcall)','wrong number') then pause,end
 function y=badlit(x), y = [x, [1;2]]; endfunction
 if ~fails('ast_ccode(badlit)','numbers of rows') then pause,end
 
+// zeros(n) and ones(n) (n by n matrices), double(x) (the identity)
+function y=zn1(x), z = zeros(3); o = ones(2); y = x + sum(z) + sum(o) + size(z,1)*size(o,2); endfunction
+ast_cbuild(zn1,dir);
+if Err(zn1(1.5)-zn1_c(1.5)) > 10*%eps then pause,end
+function y=zn2(), z = ones(2,3); z(2,2) = 5; y = sum(z); endfunction
+ast_cbuild(zn2,dir);
+if Err(zn2()-zn2_c()) > 10*%eps then pause,end
+function y=zd1(x), a = double(ones(2)); y = sum(a) + double(x); endfunction
+ast_cbuild(zd1,dir);
+if Err(zd1(1.5)-zd1_c(1.5)) > 10*%eps then pause,end
+// zeros/ones need one or two numeric constants (no internal error)
+function y=zn3(x), z = zeros(x); y = 1; endfunction
+if ~fails('ast_ccode(zn3)','one or two numeric constants') then pause,end
+function y=zn4(x), z = ones(x,2); y = 1; endfunction
+if ~fails('ast_ccode(zn4)','one or two numeric constants') then pause,end
+function y=zn5(x), z = zeros(1,2,3); y = 1; endfunction
+if ~fails('ast_ccode(zn5)','one or two numeric constants') then pause,end
+// the other conversions are not supported
+function y=zd2(x), y = int8(x); endfunction
+if ~fails('ast_ccode(zd2)','not supported') then pause,end
+
 system('rm -rf '+dir+' '+dir+'_nobounds '+dir+'_w '+dir+'_big');
