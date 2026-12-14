@@ -1,0 +1,10 @@
+% Affiche sur le terminal le nom de chaque fichier .tex lu
+% (utilisé par ./htlatex pour repérer le fichier où se produit une erreur).
+\ExplSyntaxOn
+\AddToHook{file/before}
+  {
+    \str_if_in:NnT \CurrentFileUsed { .tex }
+      { \iow_term:x { >>>~input:~\CurrentFilePathUsed/\CurrentFileUsed } }
+  }
+\ExplSyntaxOff
+\endinput
