@@ -60,27 +60,19 @@ manualindex:
 	@$(RM)  manualindex.html
 	@ln -f -s `grep  -l '<title>Index</title>' *.html` manualindex.html
 
-distclean::
-	@$(RM) manualch*.html manualli*.html manualse*.html manualindex.html
+
+distclean:: clean
+	@$(RM) manualch*.html manualli*.html manualse*.html manual.html manual.css manualindex.html
+
+clean	::
 	@$(RM) idxmake.dvi
 	@$(RM) idxmake.log
-	@$(RM) manual.4ct
-	@$(RM) manual.4dx
-	@$(RM) manual.4ix
-	@$(RM) manual.4tc
-	@$(RM) manual.aux
-	@$(RM) manual.css
-	@$(RM) manual.dvi
-	@$(RM) manual.html
-	@$(RM) manual.idv
-	@$(RM) manual.idx
-	@$(RM) manual.ilg
-	@$(RM) manual.ind
-	@$(RM) manual.lg
-	@$(RM) manual.log
-	@$(RM) manual.tmp
-	@$(RM) manual.xref
+	@$(RM) manual.4ct manual.4dx manual.4ix manual.4tc
+	@$(RM) manual.aux manual.dvi
+	@$(RM) manual.idv manual.idx manual.ilg manual.ind
+	@$(RM) manual.lg manual.log manual.pyg manual.tmp
+	@$(RM) manual.xref*
 	@$(RM) *.aux
 	@$(RM) manual*.png
-	@$(RM) -fr _mintednsp-manual _minted-manual
-clean	:: 
+	@$(RM) -fr _mintednsp-manual
+

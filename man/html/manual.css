@@ -107,30 +107,23 @@ table.boxedverbatim {text-align:center;}
 .listinginput p{ margin-bottom:0em; margin-top:0em; }
 .alltt P { margin-bottom : 0em; margin-top : 0em; }
 .alltt { margin-bottom : 1em; margin-top : 1em; }
-.programlisting 
+.programlisting, .fancyvrb
 {
   font-family: monospace;
-  background: #eeeeff;
+  background: #e6f0ff;
   color: #000;
-  border: solid 1px #aaaaff;
-  padding: 0.5em;
-  white-space: nowrap;
-}
-.fancyvrb
-{
-  font-family: monospace;
-  background: #eeeeff;
-  color: #000;
-  border: solid 1px #aaaaff;
-  padding: 0.5em;
+  border: solid 1px #9bb8e8;
+  border-radius: 8px;
+  padding: 0.6em 0.8em;
   white-space: nowrap;
 }
 .manref
 {
-  background: #eeeeee;
+  background: #e6f0ff;
   color: #000;
-  border: solid 1px #aaaaaa;
-  padding: 0.5em;
+  border: solid 1px #9bb8e8;
+  border-radius: 8px;
+  padding: 0.6em 0.8em;
 }
 
 .paragraphHead, .likeparagraphHead { 
@@ -169,3 +162,6 @@ ul.nbitemize {list-style-type: none;}
 .nspoperator{color:rgb(0,0,255);}
 
 /* end css.sty */
+
+/* page plus large que les 80ch par défaut de make4ht */
+body { max-width: 120ch; }

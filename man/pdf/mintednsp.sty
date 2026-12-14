@@ -988,16 +988,16 @@
   {\@nameuse{FV@Numbers@left}}{\@nameuse{FV@Numbers@none}}
 \fi
 \fi
-\newsavebox{\mintednsp@bgbox}
-\newenvironment{mintednsp@colorbg}[1]{
-    %\setlength{\fboxsep}{-\fboxrule}
-    \def\mintednsp@bgcol{#1}
-    \noindent
-    \begin{lrbox}{\mintednsp@bgbox}
-    \begin{minipage}{\linewidth-2\fboxsep}}
- {\end{minipage}
-    \end{lrbox}%
-    \colorbox{\mintednsp@bgcol}{\usebox{\mintednsp@bgbox}}}
+\PassOptionsToPackage{dvipsnames}{xcolor}
+\def\pgfsysdriver{pgfsys-pdftex.def}
+\RequirePackage[skins,breakable]{tcolorbox}
+\definecolor{mintednsp@defaultbg}{rgb}{0.92,0.95,1}
+\definecolor{mintednsp@defaultframe}{rgb}{0.65,0.75,0.92}
+\newenvironment{mintednsp@colorbg}[1]{%
+    \begin{tcolorbox}[enhanced,breakable,colback=#1,colframe=mintednsp@defaultframe,
+      boxrule=0.6pt,arc=3mm,left=2mm,right=2mm,top=1mm,bottom=1mm,
+      boxsep=0pt,before skip=6pt,after skip=6pt]}%
+ {\end{tcolorbox}}
 \newwrite\mintednsp@code
 \newcommand{\mintednsp@savecode}[1]{
   \immediate\openout\mintednsp@code\mintednsp@jobname.pyg\relax
@@ -1244,7 +1244,9 @@
   \expandafter\let\expandafter\PYG%
     \csname PYG\mintednsp@get@opt{style}{default}\endcsname
   \ifthenelse{\equal{\mintednsp@get@opt{bgcolor}{}}{}}%
-   {\mintednsp@input{\mintednsp@outputdir\mintednsp@infile}}%
+   {\begin{mintednsp@colorbg}{mintednsp@defaultbg}%
+    \mintednsp@input{\mintednsp@outputdir\mintednsp@infile}%
+    \end{mintednsp@colorbg}}%
    {\begin{mintednsp@colorbg}{\mintednsp@get@opt{bgcolor}{}}%
     \mintednsp@input{\mintednsp@outputdir\mintednsp@infile}%
     \end{mintednsp@colorbg}}}
