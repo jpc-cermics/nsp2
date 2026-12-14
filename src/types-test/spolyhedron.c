@@ -1466,7 +1466,7 @@ static void draw_spolyhedron_ogl(BCG *Xgc,void *Ob)
 
   foreground_color=  Xgc->graphic_engine->xget_foreground(Xgc);
   cpat = Xgc->graphic_engine->xset_color(Xgc,foreground_color);
-
+  nsp_gl_batch_begin();
   for ( j = 0 ; j < Q_nb_faces ; j++)
     {
       val_mean = 0;
@@ -1502,6 +1502,7 @@ static void draw_spolyhedron_ogl(BCG *Xgc,void *Ob)
 	  fillpolylines3D_shade(Xgc,vertex,colors, Q->back_color, np,m);
 	}
     }
+  nsp_gl_batch_end();
   Xgc->graphic_engine->xset_color(Xgc,cpat);
 }
 #endif

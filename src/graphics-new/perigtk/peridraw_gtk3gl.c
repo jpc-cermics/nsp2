@@ -1481,6 +1481,78 @@ void fillpolyline2D_shade(BCG *Xgc, double *vx, double *vy, int *colors, int n,i
  * when we have one color for each node
  **/
 
+/*
+ * Batching of the 3D facets: inside fillpolylines3D[_shade] the shader_*
+ * functions do not draw, they append the vertices (with one color per
+ * vertex) to accumulators which are drawn at the end with one
+ * glDrawArrays per accumulator instead of one per facet.
+ * tri[0] : filled facets, tri[1] : filled facets drawn with polygon offset,
+ * line : facet boundaries (GL_LINES).
+ */
+
+typedef struct { GLfloat *pos, *col; int n, cap; } gl_acc;
+static gl_acc gl_acc_tri[2], gl_acc_line;
+static int gl_batch_on = FALSE, gl_batch_depth = 0, gl_batch_offset = 0;
+
+static void gl_acc_push(gl_acc *a, const GLfloat *p, const GLfloat *c)
+{
+  if ( a->n >= a->cap )
+    {
+      a->cap = ( a->cap == 0 ) ? 4096 : 2*a->cap;
+      a->pos = g_realloc(a->pos, 4*a->cap*sizeof(GLfloat));
+      a->col = g_realloc(a->col, 4*a->cap*sizeof(GLfloat));
+    }
+  memcpy(a->pos + 4*a->n, p, 4*sizeof(GLfloat));
+  memcpy(a->col + 4*a->n, c, 4*sizeof(GLfloat));
+  a->n++;
+}
+
+/* colors: ncolors==1 -> one color for all the vertices */
+static void gl_batch_vertex(gl_acc *a, const GLfloat *vertex, const GLfloat *colors, int ncolors, int i)
+{
+  gl_acc_push(a, vertex + 4*i, colors + ((ncolors == 1) ? 0 : 4*i));
+}
+
+/* begin/end can be nested: the drawing is done when the outer one ends */
+
+void nsp_gl_batch_begin(void)
+{
+  if ( gl_batch_depth == 0 )
+    {
+      gl_acc_tri[0].n = gl_acc_tri[1].n = gl_acc_line.n = 0;
+      gl_batch_offset = 0;
+      gl_batch_on = TRUE;
+    }
+  gl_batch_depth++;
+}
+
+static void gl_acc_draw(gl_acc *a, GLenum mode)
+{
+  if ( a->n == 0 ) return;
+  glBindVertexArray (vao_triangles);
+  glUniform1i(c_flag, 1);
+  glBindBuffer (GL_ARRAY_BUFFER, vbo_triangle_coords);
+  glBufferData (GL_ARRAY_BUFFER, 4*a->n*sizeof(GLfloat), a->pos, GL_STREAM_DRAW);
+  glBindBuffer (GL_ARRAY_BUFFER, vbo_triangle_colors);
+  glBufferData (GL_ARRAY_BUFFER, 4*a->n*sizeof(GLfloat), a->col, GL_STREAM_DRAW);
+  glDrawArrays (mode, 0, a->n);
+  glBindVertexArray(0);
+  a->n = 0;
+}
+
+void nsp_gl_batch_end(void)
+{
+  if ( gl_batch_depth <= 0 ) return;
+  if ( --gl_batch_depth > 0 ) return;
+  gl_batch_on = FALSE;
+  gl_acc_draw(&gl_acc_tri[0], GL_TRIANGLES);
+  glEnable(GL_POLYGON_OFFSET_FILL);
+  glPolygonOffset(1.0,1.0);
+  gl_acc_draw(&gl_acc_tri[1], GL_TRIANGLES);
+  glDisable(GL_POLYGON_OFFSET_FILL);
+  gl_acc_draw(&gl_acc_line, GL_LINES);
+}
+
 static void fillpolyline3D_shade(BCG *Xgc, float *vertex,int *colors,int back_color, int n,int closeflag) ;
 
 void fillpolylines3D_shade(BCG *Xgc, float *vertex, int *fillvect,int back_color, int n, int p)
@@ -1489,6 +1561,7 @@ void fillpolylines3D_shade(BCG *Xgc, float *vertex, int *fillvect,int back_color
 
   dash = Xgc->graphic_engine->xget_dash(Xgc);
   color = Xgc->graphic_engine->xget_color(Xgc);
+  nsp_gl_batch_begin();
 
   for (i = 0 ; i< n ; i++)
     {
@@ -1496,14 +1569,12 @@ void fillpolylines3D_shade(BCG *Xgc, float *vertex, int *fillvect,int back_color
       if (fillvect[i] > 0 )
 	{
 	  /* fill + boundaries **/
-	  glEnable(GL_POLYGON_OFFSET_FILL);
-	  glPolygonOffset(1.0,1.0);
+	  gl_batch_offset = 1;
 	  fillpolyline3D_shade(Xgc, vertex+4*(p)*i,fillvect+(p)*i,back_color, p,1);
 	  /* xset_dash_and_color(Xgc,&dash,&color); */
 	  Xgc->graphic_engine->xset_dash(Xgc,dash);
 	  Xgc->graphic_engine->xset_color(Xgc,color);
 	  drawpolyline3D(Xgc, vertex +4*(p)*i,p,1);
-	  glDisable(GL_POLYGON_OFFSET_FILL);
 	}
       else  if (fillvect[i] == 0 )
 	{
@@ -1514,10 +1585,12 @@ void fillpolylines3D_shade(BCG *Xgc, float *vertex, int *fillvect,int back_color
 	}
       else
 	{
+	  gl_batch_offset = 0;
 	  fillpolyline3D_shade(Xgc, vertex + 4*(p)*i, fillvect+(p)*i, back_color,p,1);
 	  Xgc->graphic_engine->xset_color(Xgc,color);
 	}
     }
+  nsp_gl_batch_end();
   Xgc->graphic_engine->xset_dash(Xgc,dash);
   Xgc->graphic_engine->xset_color(Xgc,color);
 }
@@ -1566,16 +1639,15 @@ void fillpolylines3D(BCG *Xgc, float *vertex, int *fillvect, int back_color, int
   /* xget_dash_and_color(Xgc,&dash,&color); */
   dash = Xgc->graphic_engine->xget_dash(Xgc);
   color = Xgc->graphic_engine->xget_color(Xgc);
+  nsp_gl_batch_begin();
   for (i = 0 ; i< n ; i++)
     {
       if (fillvect[i] > 0 )
 	{
 	  /* fill + boundaries **/
 	  Xgc->graphic_engine->xset_color(Xgc,fillvect[i]);
-	  glEnable(GL_POLYGON_OFFSET_FILL);
-	  glPolygonOffset(1.0,1.0);
+	  gl_batch_offset = 1;
 	  fillpolyline3D(Xgc, vertex+ 4*(p)*i, back_color, p,1);
-	  glDisable(GL_POLYGON_OFFSET_FILL);
 	  /* xset_dash_and_color(Xgc,&dash,&color); */
 	  Xgc->graphic_engine->xset_dash(Xgc,dash);
 	  Xgc->graphic_engine->xset_color(Xgc,color);
@@ -1590,10 +1662,12 @@ void fillpolylines3D(BCG *Xgc, float *vertex, int *fillvect, int back_color, int
       else
 	{
 	  Xgc->graphic_engine->xset_color(Xgc,-fillvect[i]);
+	  gl_batch_offset = 0;
 	  fillpolyline3D(Xgc, vertex + 4*(p)*i, back_color, p,1);
 	  Xgc->graphic_engine->xset_color(Xgc,color);
 	}
     }
+  nsp_gl_batch_end();
   Xgc->graphic_engine->xset_dash(Xgc,dash);
   Xgc->graphic_engine->xset_color(Xgc,color);
 }
@@ -2125,6 +2199,13 @@ create_shader (int type, const char *src)
 static void shader_fill_triangle(GLfloat vertex_data[],GLfloat vertex_colors[],int ncolors)
 {
   int nvertex = 3;
+  if ( gl_batch_on && vertex_colors != NULL )
+    {
+      int i;
+      for ( i = 0 ; i < 3 ; i++)
+	gl_batch_vertex(&gl_acc_tri[gl_batch_offset], vertex_data, vertex_colors, ncolors, i);
+      return;
+    }
   glBindBuffer (GL_ARRAY_BUFFER, vbo_triangle_coords);
   glBufferData (GL_ARRAY_BUFFER, 4*nvertex*sizeof(GLfloat), vertex_data, GL_STATIC_DRAW);
   if ( vertex_colors != NULL)
@@ -2149,6 +2230,15 @@ static void shader_fill_triangle(GLfloat vertex_data[],GLfloat vertex_colors[],i
 static void shader_fill_quad(GLfloat vertex_data[],GLfloat vertex_colors[],int ncolors)
 {
   int nvertex = 4;
+  if ( gl_batch_on && vertex_colors != NULL )
+    {
+      /* same triangulation as the triangle fan 0,1,2,3 */
+      static const int idx[6] = {0,1,2,0,2,3};
+      int i;
+      for ( i = 0 ; i < 6 ; i++)
+	gl_batch_vertex(&gl_acc_tri[gl_batch_offset], vertex_data, vertex_colors, ncolors, idx[i]);
+      return;
+    }
   glUniform1i(c_flag, 0);
   glUniform4fv(c_color,1, vertex_colors);
   glBindBuffer (GL_ARRAY_BUFFER, vbo_triangle_coords);
@@ -2190,6 +2280,17 @@ static void shader_fill_quad(GLfloat vertex_data[],GLfloat vertex_colors[],int n
 
 static void shader_draw_line(GLfloat vertex_data[],int n, int closeflag, GLfloat vertex_colors[],int ncolors)
 {
+  if ( gl_batch_on && vertex_colors != NULL )
+    {
+      /* polyline -> GL_LINES segments */
+      int i, last = ( closeflag ) ? n : n-1;
+      for ( i = 0 ; i < last ; i++)
+	{
+	  gl_batch_vertex(&gl_acc_line, vertex_data, vertex_colors, ncolors, i);
+	  gl_batch_vertex(&gl_acc_line, vertex_data, vertex_colors, ncolors, (i+1)%n);
+	}
+      return;
+    }
   glUniform1i(c_flag, 0);
   glUniform4fv(c_color,1, vertex_colors);
   glBindBuffer (GL_ARRAY_BUFFER, vbo_triangle_coords);

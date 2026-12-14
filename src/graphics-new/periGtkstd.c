@@ -2164,6 +2164,17 @@ static void shader_fill_quad(GLfloat vertex_data[],GLfloat vertex_colors[],int n
 static void shader_draw_line(GLfloat vertex_data[],int n, int closeflag, GLfloat vertex_colors[],int ncolors);
 static void shader_draw_points(GLfloat vertex_data[],int n,  GLfloat vertex_colors[],int ncolors);
 
+/* statistics (NSP_GL_STATS=1): draw calls and vertices per frame */
+static int nsp_gl_stats = -1;
+static long nsp_gl_ndraw = 0, nsp_gl_nvert = 0;
+static void nsp_gl_counted_draw(GLenum mode, GLint first, GLsizei count)
+{
+  nsp_gl_ndraw++;
+  nsp_gl_nvert += count;
+  glDrawArrays(mode, first, count);
+}
+#define glDrawArrays nsp_gl_counted_draw
+
 static void realize_gtk3gl (GtkWidget *widget)
 {
   gtk_gl_area_make_current (GTK_GL_AREA (widget));
@@ -2232,6 +2243,9 @@ static gint render_callback(GtkGLArea    *area, GdkGLContext *context,  gpointer
       /* just redraw if we have recorded stuffs */
       /* glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); */
       glClear(GL_DEPTH_BUFFER_BIT);
+      gint64 t0 = 0, t1 = 0;
+      if ( nsp_gl_stats < 0 ) nsp_gl_stats = (g_getenv("NSP_GL_STATS") != NULL);
+      if ( nsp_gl_stats ) { nsp_gl_ndraw = nsp_gl_nvert = 0; t0 = g_get_monotonic_time(); }
       glUseProgram (program);
       nsp_ogl_set_view(dd);
       dd->private->draw = FALSE;
@@ -2253,6 +2267,14 @@ static gint render_callback(GtkGLArea    *area, GdkGLContext *context,  gpointer
 	  dd->graphic_engine->drawrectangle(dd,zrect);
 	}
       glUseProgram (0);
+      if ( nsp_gl_stats )
+	{
+	  t1 = g_get_monotonic_time();
+	  glFinish();
+	  g_printerr("GLSTAT draws=%ld vertices=%ld cpu=%.2f ms total=%.2f ms\n",
+		     nsp_gl_ndraw, nsp_gl_nvert, (t1-t0)/1000.0,
+		     (g_get_monotonic_time()-t0)/1000.0);
+	}
     }
   /* Flush the contents of the pipeline */
   glFlush ();

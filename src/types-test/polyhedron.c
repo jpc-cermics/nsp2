@@ -1230,6 +1230,7 @@ static void draw_polyhedron_ogl(BCG *Xgc,void *Ob)
 
   foreground_color=  Xgc->graphic_engine->xget_foreground(Xgc);
   cpat = Xgc->graphic_engine->xset_color(Xgc,foreground_color);
+  nsp_gl_batch_begin();
   for ( j = 0 ; j < Q_nb_faces ; j++ )
     {
       double z;
@@ -1255,6 +1256,7 @@ static void draw_polyhedron_ogl(BCG *Xgc,void *Ob)
       /* draw one face */
       fillpolylines3D(Xgc, vertex, &color, Q->Mback_color->I[0] , 1 , m);
     }
+  nsp_gl_batch_end();
   Xgc->graphic_engine->xset_color(Xgc,cpat);
 }
 #endif
