@@ -351,7 +351,6 @@ function my_eventhandler(win,x,y,ibut,imask)
   elseif ibut==3 then 
     // a double click 
     x_message('double click');
-    getcolor();
   elseif ibut==100 
     x_message('100');
     x_message('click on d: 99');
