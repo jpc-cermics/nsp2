@@ -58,7 +58,7 @@ function C=draw_gmatrix()
 endfunction;
 
 function im=draw_tumbi()
-  im = grimage_create(x=0,y=0,w=10,h=10,fname='config/tumbi.svg');
+  im = grimage_create(x=0,y=0,w=10,h=10,fname=getenv('NSP')+'/config/tumbi.svg');
 endfunction;
 
 function w=find_drawing(widget)
