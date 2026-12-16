@@ -61,6 +61,81 @@ function im=draw_tumbi()
   im = grimage_create(x=0,y=0,w=10,h=10,fname='config/tumbi.svg');
 endfunction;
 
+function w=find_drawing(widget)
+// the drawing widget (GtkDrawingArea or GtkGLArea) of a graphic window
+  w=[];
+  if is(widget,%types.GtkDrawingArea) || is(widget,%types.GtkGLArea) then
+    w=widget;return;
+  end
+  L=widget.get_children[];
+  for i=1:length(L)
+    w=find_drawing(L(i));
+    if type(w,'short')<>'m' then return;end
+  end
+endfunction
+
+function [x,y]=user2pixel(win,xc,yc)
+// pixel position in the drawing area of window win of the point (xc,yc)
+// given in user coordinates (the map is affine and is obtained from the
+// inverse conversion of the axes).
+  F=get_figure(win);
+  [p0,A]=F.axes_pt[0,0];
+  [p1,A]=F.axes_pt[100,100];
+  x=round((xc-p0(1))*100/(p1(1)-p0(1)));
+  y=round((yc-p0(2))*100/(p1(2)-p0(2)));
+endfunction
+
+function popup_action(action,parameter,args)
+// an entry of a popup menu is activated: args=list(kind,fargs)
+// kind=1: objet_menuitem_response, kind=2: menuitem_response
+  select args(1)
+   case 1 then objet_menuitem_response(action,args(2));
+   case 2 then menuitem_response(action,args(2));
+  end
+endfunction
+
+function popup_menu(items,win,xc,yc)
+// gtk4: GtkMenu does not exist anymore, the popup menu is a
+// GtkPopoverMenu built from a GMenu. items is a list of
+// list(label,sensitive,kind,fargs), an empty label gives a separator
+// (a new section).
+  global('popup_current');
+  F=get_figure(win);
+  drawing=find_drawing(nsp_graphic_widget(win));
+  if type(drawing,'short')=='m' then return;end
+  // remove the previous popup if any
+  if exists('popup_current','global') && ~isempty(popup_current) then
+    popup_current.unparent[];
+    popup_current=[];
+  end
+  menu = g_menu_new();
+  section = g_menu_new();
+  group = g_simple_action_group_new();
+  for i=1:length(items)
+    it=items(i);
+    if it(1)=='' then
+      menu.append_section["",section];
+      section = g_menu_new();
+      continue;
+    end
+    name='a'+string(i);
+    group.add_action_entries[[name,"",""]];
+    action = group.lookup_action[name];
+    action.set_enabled[it(2)];
+    action.connect["activate",popup_action,list(it(3),it(4))];
+    section.append_item[g_menu_item_new(it(1),'dm.'+name)];
+  end
+  menu.append_section["",section];
+  popover = gtk_popover_menu_new_from_model(menu);
+  popover.set_parent[drawing];
+  popover.set_has_arrow[%f];
+  [x,y]=user2pixel(win,xc,yc);
+  popover.set_pointing_to[gdk_rectangle_new(x,y,1,1)];
+  popover.insert_action_group["dm",group];
+  popup_current=popover;
+  popover.popup[];
+endfunction
+
 function w=create_object_menu (win,x,y)
 // midle button menu construction 
 // version where selection is a list 
@@ -72,7 +147,7 @@ function w=create_object_menu (win,x,y)
   
   [k,hilited] = GF(winid).check_pointer[[x,y]]; 
   if k == %f then 
-    w=create_right_menu (win,x,y)
+    create_right_menu (win,x,y);w=[];
     return 
   end
 
@@ -90,9 +165,7 @@ function w=create_object_menu (win,x,y)
   
   L= GF(s_win).get_selection_as_diagram[];
   
-  menu = gtkmenu_new ();
-  // title of the sub menu 
-  
+  items=list();
   if L.get_nobjs[]<>0 then 
     if L.get_nobjs[]==1 then  
       [ok, Lo] = GF(s_win).get_selection[];
@@ -100,66 +173,24 @@ function w=create_object_menu (win,x,y)
     else
       name = 'Agregation '
     end
-    menuitem = gtkmenuitem_new(label=name+ ' Menu' );
-    menu.append[menuitem]
-    menuitem.show[];
-    menuitem = gtkseparatormenuitem_new()
-    menu.append[menuitem]
-    menuitem.show[];
+    // title of the menu
+    items($+1)=list(name+' Menu',%f,1,list());
+    items($+1)=list('',%t,1,list());
   else
     name = 'void';
   end
-  
-  //
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-delete");
-  if L.get_nobjs[]==0 then 
-    menuitem.set_sensitive[%f];
-  end
-  menuitem.connect["activate",objet_menuitem_response,list(1,win)];
-  menu.append[menuitem]
-  menuitem.show[];
-  //
+  nosel = L.get_nobjs[]==0;
+  items($+1)=list('Delete',~nosel,1,list(1,win));
   if name == 'Link' then 
-    menuitem = gtkmenuitem_new(label="add control point");
-    menuitem.connect["activate",objet_menuitem_response,list(2,x,y,win)];
-    menu.append[menuitem]
-    menuitem.show[];
-    //
-    menuitem = gtkmenuitem_new(label="remove control point");
-    menuitem.connect["activate",objet_menuitem_response,list(3,x,y,win)];
-    menu.append[menuitem]
-    menuitem.show[];
+    items($+1)=list('add control point',%t,1,list(2,x,y,win));
+    items($+1)=list('remove control point',%t,1,list(3,x,y,win));
   end
   if name == 'GridBlock' then 
-    menuitem = gtkmenuitem_new(label="edit super block");
-    menuitem.connect["activate",objet_menuitem_response,list(6,x,y,win)];
-    menu.append[menuitem]
-    menuitem.show[];
+    items($+1)=list('edit super block',%t,1,list(6,x,y,win));
   end
-  
-  //-- copy 
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-copy");
-  if  L.get_nobjs[]==0 then 
-    menuitem.set_sensitive[%f];
-  end
-  menuitem.connect["activate",objet_menuitem_response,list(4,x,y,win)];
-  menu.append[menuitem]
-  menuitem.show[];
-  // sensitive or not 
-  // menuitem.set_sensitive[%f];
-  //-- paste 
-  if %f then 
-    menuitem = gtkimagemenuitem_new(stock_id="gtk-paste");
-    if ~( GF.iskey['clipboard'] && length(GF('clipboard')) ==  1) then 
-      // nothing to paste 
-      menuitem.set_sensitive[%f];
-    end
-    menuitem.connect["activate",objet_menuitem_response,list(5,x,y,win)];
-    menu.append[menuitem]
-    menuitem.show[];
-  end
-  //  
-  w=menu;
+  items($+1)=list('Copy',~nosel,1,list(4,x,y,win));
+  popup_menu(items,win,x,y);
+  w=[];
 endfunction 
 
 function objet_menuitem_response(w,args) 
@@ -217,73 +248,26 @@ function objet_menuitem_response(w,args)
   end
 endfunction
 
-function menu=create_right_menu (win,xc,yc)
+function create_right_menu (win,xc,yc)
 // right button menu construction 
   global('GF');
   s_win='win'+string(win);
-  
-  tearoff=exists('gtktearoffmenuitem_new','callable');
-  menu = gtkmenu_new ();
-  if tearoff then 
-    menuitem = gtktearoffmenuitem_new ();
-    menu.append[  menuitem]
-    menuitem.show[];
-  end
-  //--  new
+  items=list();
   tags = ['link';'block (tumbi)';'block (matrix)';'block (vanne)';'block (string)';'block (test)';
 	  'connector';'empty super block';'selection to super block']
-  for i=1:size(tags,'*')
-    // BUG: mnemonic and label are not active ?
-    // menuitem = gtkimagemenuitem_new(stock_id="gtk-new",mnemonic=tags(i),label=tags(i));
-    menuitem = gtkmenuitem_new(label=tags(i));
-    menuitem.connect["activate",menuitem_response,list(i,xc,yc,win)];
-    menu.append[menuitem]
-    menuitem.show[];
-  end
-  // check if there's an hilited object 
-  // if not unset the last menuitem
   [test,obj]= GF(s_win).get_selection[];
-  if ~test  then 
-    menuitem.set_sensitive[%f];
+  for i=1:size(tags,'*')
+    // the last entry needs a selection
+    items($+1)=list(tags(i),test || i<size(tags,'*'),2,list(i,xc,yc,win));
   end
-  
-  // separator 
-  menuitem = gtkseparatormenuitem_new()
-  menu.append[menuitem]
-  menuitem.show[];
-  //-- copy 
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-copy");
-  [ok, Lo] = GF(s_win).get_selection[];
-  if  ~ok then 
-    menuitem.set_sensitive[%f];
-  end
-  menuitem.connect["activate",menuitem_response,list(10,xc,yc,win)];
-  menu.append[menuitem]
-  menuitem.show[];
-  //-- paste 
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-paste");
-  if ~( GF.iskey['clipboard'] && length(GF('clipboard')) ==  1) then 
-    // nothing to paste 
-    menuitem.set_sensitive[%f];
-  end
-  menuitem.connect["activate",menuitem_response,list(11,xc,yc,win)];
-  menu.append[menuitem]
-  menuitem.show[];
-  // separator 
-  menuitem = gtkseparatormenuitem_new()
-  menu.append[menuitem]
-  menuitem.show[];
-  //--  save to file 
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-save-as");
-  menuitem.connect["activate",menuitem_response,list(12,win)];
-  menu.append[menuitem]
-  menuitem.show[];
-  //--  load file 
-  menuitem = gtkimagemenuitem_new(stock_id="gtk-open");
-  menuitem.connect["activate",menuitem_response,list(13,win)];
-  menu.append[menuitem]
-  menuitem.show[];
-endfunction 
+  items($+1)=list('',%t,2,list());
+  items($+1)=list('Copy',test,2,list(10,xc,yc,win));
+  items($+1)=list('Paste',GF.iskey['clipboard'] && length(GF('clipboard'))==1,2,list(11,xc,yc,win));
+  items($+1)=list('',%t,2,list());
+  items($+1)=list('Save as...',%t,2,list(12,win));
+  items($+1)=list('Open...',%t,2,list(13,win));
+  popup_menu(items,win,xc,yc);
+endfunction
 
 function menuitem_response(w,args) 
 // right button menu activation 
@@ -373,8 +357,7 @@ function my_eventhandler(win,x,y,ibut,imask)
     // midle press 
   elseif ibut==2 then 
     // right press
-    popup_m=create_object_menu (win,x,y)
-    popup_m.popup[button=2,activate_time=0]; //event.time]; 
+    create_object_menu (win,x,y);
   elseif ibut==3 then 
     // a double click 
     x_message('double click');
@@ -422,7 +405,7 @@ function draw_scope(rect)
   execstr(str);
 endfunction;
 
-gtk_logo = getenv('NSP')+'/demos3/gtk3/libbase/demo_images/gtk-logo-rgb.gif";
+gtk_logo = getenv('NSP')+'/demos3/gtk3/libbase/demo_images/gtk-logo-rgb.gif';
 global gtk_logo_pixbuf;
 gtk_logo_pixbuf = gdk_pixbuf_new_from_file(gtk_logo);
 
