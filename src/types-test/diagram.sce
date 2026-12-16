@@ -74,17 +74,6 @@ function w=find_drawing(widget)
   end
 endfunction
 
-function [x,y]=user2pixel(win,xc,yc)
-// pixel position in the drawing area of window win of the point (xc,yc)
-// given in user coordinates (the map is affine and is obtained from the
-// inverse conversion of the axes).
-  F=get_figure(win);
-  [p0,A]=F.axes_pt[0,0];
-  [p1,A]=F.axes_pt[100,100];
-  x=round((xc-p0(1))*100/(p1(1)-p0(1)));
-  y=round((yc-p0(2))*100/(p1(2)-p0(2)));
-endfunction
-
 function popup_action(action,parameter,args)
 // an entry of a popup menu is activated: args=list(kind,fargs)
 // kind=1: objet_menuitem_response, kind=2: menuitem_response
@@ -95,6 +84,8 @@ function popup_action(action,parameter,args)
 endfunction
 
 function popup_menu(items,win,xc,yc)
+// (xc,yc): pixel position of the pointer in the drawing area, as given
+// to the event handler.
 // gtk4: GtkMenu does not exist anymore, the popup menu is a
 // GtkPopoverMenu built from a GMenu. items is a list of
 // list(label,sensitive,kind,fargs), an empty label gives a separator
@@ -129,8 +120,7 @@ function popup_menu(items,win,xc,yc)
   popover = gtk_popover_menu_new_from_model(menu);
   popover.set_parent[drawing];
   popover.set_has_arrow[%f];
-  [x,y]=user2pixel(win,xc,yc);
-  popover.set_pointing_to[gdk_rectangle_new(x,y,1,1)];
+  popover.set_pointing_to[gdk_rectangle_new(xc,yc,1,1)];
   popover.insert_action_group["dm",group];
   popup_current=popover;
   popover.popup[];
