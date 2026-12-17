@@ -26,9 +26,6 @@ function F= diagram()
 endfunction;
 
 function C=draw_vanne()
-  if ~new_graphics() then 
-    switch_graphics();
-  end
   win=xget('window');
   xset('window',30);
   xrect(0,0,10,10);
@@ -54,13 +51,30 @@ function C=draw_vanne()
   xstringb(orig(1),orig(2),'String',sz(1),sz(2));
   C=F.end_compound[];
   C.unlink[];
+  xset('window',win);
 endfunction;
 
-fmode = %t; 
-mode = "Gtk";
-F=figure_create(wresize=%t,fname=mode,driver=mode,id=20);
+function im=draw_tumbi()
+  im = grimage_create(x=0,y=0,w=10,h=10,fname=getenv('NSP')+'/config/tumbi.svg');
+endfunction;
+
+function C=draw_gmatrix()
+  win=xget('window');
+  xset('window',30);
+  xrect(0,0,10,10);
+  F=get_current_figure();
+  F.draw_latter[];
+  F.start_compound[];
+  Matplot1(rand(40,40)*30,[0,0,10,10]);
+  C=F.end_compound[];
+  C.unlink[];
+  xset('window',win);
+endfunction;
+
+xinit(cairo=%t,opengl=%f,dim=[800,800],popup_dim=[600,400])
+F=get_current_figure();
 // a top level axes 
-A=axes_create(top=%t,title="Main title",x="x",y="y")// ,wrect=[0,0,1,1],frect=[0,0,50,50],arect=[1,1,1,1]/12);
+A=axes_create(top=%t,title="Main title",x="x",y="y")
 F.children(1)= A;
 P=polyline_create();
 P.x=[0;1;2;0]*10;
@@ -85,7 +99,7 @@ else
   D=diagram();
   A.children($+1)= D;
 end
-F.connect[]
+F.invalidate[];
 
  
 

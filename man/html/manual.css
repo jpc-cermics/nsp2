@@ -116,6 +116,7 @@ table.boxedverbatim {text-align:center;}
   border-radius: 8px;
   padding: 0.6em 0.8em;
   white-space: nowrap;
+  overflow-x: auto;   /* une ligne trop longue défile dans la boîte, pas dans la page */
 }
 .manref
 {

@@ -25,6 +25,9 @@ M4H_OPTS='manual,3,section+,next,notoc*,pic-align,mathml' ' -cunihtf -utf8' '' '
 # ../manual.css (grey boxes for examples, nsp colors) is appended to it.
 # The '-' lets the css be appended even if make4ht returns an error status.
 
+# ../mathml_fix.py wraps the bare text of the MathML in <mi>/<mn>/<mo> (needed by
+# WebKit, i.e. the nsp help window, because the mathmlfixes DOM filter is disabled).
+
 # make4ht hides the latex output: 'make manual' follows manual.log to
 # display the input files; tail stops when the recipe shell exits.
 
@@ -34,6 +37,7 @@ manual-silent manual2-silent:
 	@echo -n "running make4ht..."
 	-@$(MAKE4HT) -a warning ../manual $(M4H_OPTS) >& /dev/null
 	@cat ../manual.css >> manual.css
+	@../mathml_fix.py manual*.html
 	@echo "done"
 
 index-silent: 
@@ -47,6 +51,7 @@ manual:
 	@tail -n +1 --pid=$$$$ -F manual.log 2>/dev/null | grep --line-buffered '>>> input' & \
 		$(MAKE4HT) ../manual $(M4H_OPTS)
 	@cat ../manual.css >> manual.css
+	@../mathml_fix.py manual*.html
 
 index:
 	@echo "make index"
