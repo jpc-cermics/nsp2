@@ -1211,11 +1211,11 @@ static int _wrap_gsk_path_builder_free_to_path(NspGskPathBuilder *self,Stack sta
 
 static int _wrap_gsk_path_builder_get_current_point(NspGskPathBuilder *self,Stack stack,int rhs,int opt,int lhs)
 {
-  graphene_point_t *ret;
+  const graphene_point_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
   ret =gsk_path_builder_get_current_point(NSP_GBOXED_GET(self, GskPathBuilder));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_point_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);

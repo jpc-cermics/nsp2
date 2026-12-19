@@ -5787,4 +5787,4 @@ void nsp_initialize_pango_types(void)
   new_type_pangolayout(T_BASE);
 }
 
-#line 5796 "pango.c"
+#line 5791 "pango.c"

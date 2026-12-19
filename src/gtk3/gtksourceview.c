@@ -10069,4 +10069,4 @@ void nsp_initialize_gtksourceview_types(void)
   new_type_gtksourcemap(T_BASE);
 }
 
-#line 10078 "gtksourceview.c"
+#line 10073 "gtksourceview.c"

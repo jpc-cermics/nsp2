@@ -4719,11 +4719,11 @@ static int _wrap_gtk_source_file_get_compression_type(NspGtkSourceFile *self,Sta
 
 static int _wrap_gtk_source_file_get_encoding(NspGtkSourceFile *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GtkSourceEncoding *ret;
+  const GtkSourceEncoding *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_source_file_get_encoding(GTK_SOURCE_FILE(self->obj));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gtksourceencoding))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -5064,11 +5064,11 @@ static int _wrap_gtk_source_file_loader_get_compression_type(NspGtkSourceFileLoa
 
 static int _wrap_gtk_source_file_loader_get_encoding(NspGtkSourceFileLoader *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GtkSourceEncoding *ret;
+  const GtkSourceEncoding *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_source_file_loader_get_encoding(GTK_SOURCE_FILE_LOADER(self->obj));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gtksourceencoding))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -5415,11 +5415,11 @@ static int _wrap_gtk_source_file_saver_get_compression_type(NspGtkSourceFileSave
 
 static int _wrap_gtk_source_file_saver_get_encoding(NspGtkSourceFileSaver *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GtkSourceEncoding *ret;
+  const GtkSourceEncoding *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_source_file_saver_get_encoding(GTK_SOURCE_FILE_SAVER(self->obj));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gtksourceencoding))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -15916,11 +15916,11 @@ int _wrap_gtk_source_encoding_get_all(Stack stack, int rhs, int opt, int lhs) /*
 
 int _wrap_gtk_source_encoding_get_current(Stack stack, int rhs, int opt, int lhs) /* gtk_source_encoding_get_current */
 {
-  GtkSourceEncoding *ret;
+  const GtkSourceEncoding *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_source_encoding_get_current();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gtksourceencoding))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -15941,11 +15941,11 @@ int _wrap_gtk_source_encoding_get_from_charset(Stack stack, int rhs, int opt, in
 {
   int_types T[] = {string, t_end};
   char *charset;
-  GtkSourceEncoding *ret;
+  const GtkSourceEncoding *ret;
   NspObject *nsp_ret;
   if ( GetArgs(stack,rhs,opt,T,&charset) == FAIL) return RET_BUG;
     ret =gtk_source_encoding_get_from_charset(charset);
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gtksourceencoding))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -15954,11 +15954,11 @@ int _wrap_gtk_source_encoding_get_from_charset(Stack stack, int rhs, int opt, in
 
 int _wrap_gtk_source_encoding_get_utf8(Stack stack, int rhs, int opt, int lhs) /* gtk_source_encoding_get_utf8 */
 {
-  GtkSourceEncoding *ret;
+  const GtkSourceEncoding *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_source_encoding_get_utf8();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GTK_SOURCE_TYPE_ENCODING, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gtksourceencoding))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);

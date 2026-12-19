@@ -30226,11 +30226,11 @@ static int _wrap_gtk_color_dialog_button_get_dialog(NspGtkColorDialogButton *sel
 
 static int _wrap_gtk_color_dialog_button_get_rgba(NspGtkColorDialogButton *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GdkRGBA *ret;
+  const GdkRGBA *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_color_dialog_button_get_rgba(GTK_COLOR_DIALOG_BUTTON(self->obj));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RGBA, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RGBA, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gdkrgba))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -35713,11 +35713,11 @@ static int _wrap_gtk_directory_list_get_attributes(NspGtkDirectoryList *self,Sta
 
 static int _wrap_gtk_directory_list_get_error(NspGtkDirectoryList *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GError *ret;
+  const GError *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_directory_list_get_error(GTK_DIRECTORY_LIST(self->obj));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,G_TYPE_ERROR, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,G_TYPE_ERROR, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gerror))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -64834,11 +64834,11 @@ static int _wrap_gtk_media_stream_get_ended(NspGtkMediaStream *self,Stack stack,
 
 static int _wrap_gtk_media_stream_get_error(NspGtkMediaStream *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GError *ret;
+  const GError *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gtk_media_stream_get_error(GTK_MEDIA_STREAM(self->obj));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,G_TYPE_ERROR, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,G_TYPE_ERROR, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_gerror))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);

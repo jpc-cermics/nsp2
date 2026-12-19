@@ -1073,4 +1073,4 @@ static int nsp_gi_info_check(GIBaseInfo *info, GIInfoType info_type_check)
 }
 
 
-#line 1082 "girepository.c"
+#line 1077 "girepository.c"

@@ -6597,4 +6597,4 @@ void nsp_initialize_atk_types(void)
   new_type_atkutil(T_BASE);
 }
 
-#line 6606 "atk.c"
+#line 6601 "atk.c"

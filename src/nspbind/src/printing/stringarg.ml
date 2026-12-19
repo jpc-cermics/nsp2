@@ -3830,8 +3830,7 @@ let struct_null_const object_rec name =
 (* when a struct_arg is a parameter *)
 
 let string_is_const str = 
-  let start = String.sub str 0 6 in
-  start = "const-"
+  String.length str >= 6 && String.sub str 0 6 = "const-"
 ;;
 
 let struct_arg_write_param_gen object_rec _oname params info _byref set_value =
@@ -4103,7 +4102,8 @@ let boxed_arg_write_return boxed_data ptype ownsreturn info =
   let (flag, _new_type) = strip_type ptype in
    let (varlist, ret, ownsreturn ) =
     if flag then
-       ( varlist_add info.varlist boxed_data.bd_typename ( "*ret") ,  "ret", ownsreturn)
+       ( varlist_add info.varlist ((if string_is_const ptype then "const " else "") ^ boxed_data.bd_typename) ( "*ret") ,
+	 (if string_is_const ptype then "(gpointer) ret" else "ret"), ownsreturn)
     else
        ( varlist_add info.varlist boxed_data.bd_typename ( "ret"),  "&ret", false) in
 
@@ -4125,7 +4125,8 @@ let boxed_arg_attr_write_return boxed_data _objinfo ownsreturn params info=
   let (flag, _new_type) = strip_type params.ptype in
   let varlist , ret, ownsreturn =
     if flag then
-      (varlist_add info.varlist boxed_data.bd_typename ( "*ret"), "ret", ownsreturn )
+      (varlist_add info.varlist ((if string_is_const params.ptype then "const " else "") ^ boxed_data.bd_typename) ( "*ret"),
+       (if string_is_const params.ptype then "(gpointer) ret" else "ret"), ownsreturn )
     else
       (varlist_add info.varlist boxed_data.bd_typename ( "ret"), "&ret", false) in
   let tag =  if ownsreturn then "FALSE" else "TRUE" in
@@ -4820,12 +4821,13 @@ let gdk_rectangle_pointer_arg_write_param _oname params info _byref=
 ;;
 
 (* returned GdkRectangle* (const or not): copied in a boxed *)
-let gdk_rectangle_pointer_arg_write_return _ptype ownsreturn info =
-  let varlist = varlist_add info.varlist "GdkRectangle" ( "*ret") in
+let gdk_rectangle_pointer_arg_write_return ptype ownsreturn info =
+  let is_const = string_is_const ptype in
+  let varlist = varlist_add info.varlist ((if is_const then "const " else "") ^ "GdkRectangle") ( "*ret") in
   let varlist = varlist_add varlist "NspObject" ( "*nsp_ret") in
   let free = if ownsreturn then "  g_free(ret);\n" else "" in
   let codeafter ="  if (ret == NULL) { nsp_move_boolean(stack,1,FALSE); return 1;}\n"
-    ^ "  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE,ret, TRUE, TRUE,NULL))==NULL)\n"
+    ^ "  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE," ^ (if is_const then "(gpointer) ret" else "ret") ^ ", TRUE, TRUE,NULL))==NULL)\n"
     ^ "    return RET_BUG;\n" ^ free ^ "  MoveObj(stack,1,nsp_ret);\n  return 1;" in
   { info with varlist = varlist ; codeafter = codeafter :: info.codeafter ;}
 ;;

@@ -4707,11 +4707,11 @@ static int _wrap_graphene_quad_get_point(Nspgraphene_quad_t *self,Stack stack,in
 {
   int_types T[] = {s_int, t_end};
   int index_;
-  graphene_point_t *ret;
+  const graphene_point_t *ret;
   NspObject *nsp_ret;
   if ( GetArgs(stack,rhs,opt,T,&index_) == FAIL) return RET_BUG;
   ret =graphene_quad_get_point(NSP_GBOXED_GET(self, graphene_quad_t),index_);
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_point_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10033,11 +10033,11 @@ static AttrTab graphene_vec4_t_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
  *-------------------------------------------*/
 int _wrap_graphene_box_empty(Stack stack, int rhs, int opt, int lhs) /* graphene_box_empty */
 {
-  graphene_box_t *ret;
+  const graphene_box_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_box_empty();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_box_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10046,11 +10046,11 @@ int _wrap_graphene_box_empty(Stack stack, int rhs, int opt, int lhs) /* graphene
 
 int _wrap_graphene_box_infinite(Stack stack, int rhs, int opt, int lhs) /* graphene_box_infinite */
 {
-  graphene_box_t *ret;
+  const graphene_box_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_box_infinite();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_box_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10059,11 +10059,11 @@ int _wrap_graphene_box_infinite(Stack stack, int rhs, int opt, int lhs) /* graph
 
 int _wrap_graphene_box_minus_one(Stack stack, int rhs, int opt, int lhs) /* graphene_box_minus_one */
 {
-  graphene_box_t *ret;
+  const graphene_box_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_box_minus_one();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_box_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10072,11 +10072,11 @@ int _wrap_graphene_box_minus_one(Stack stack, int rhs, int opt, int lhs) /* grap
 
 int _wrap_graphene_box_one(Stack stack, int rhs, int opt, int lhs) /* graphene_box_one */
 {
-  graphene_box_t *ret;
+  const graphene_box_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_box_one();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_box_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10085,11 +10085,11 @@ int _wrap_graphene_box_one(Stack stack, int rhs, int opt, int lhs) /* graphene_b
 
 int _wrap_graphene_box_one_minus_one(Stack stack, int rhs, int opt, int lhs) /* graphene_box_one_minus_one */
 {
-  graphene_box_t *ret;
+  const graphene_box_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_box_one_minus_one();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_box_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10098,11 +10098,11 @@ int _wrap_graphene_box_one_minus_one(Stack stack, int rhs, int opt, int lhs) /* 
 
 int _wrap_graphene_box_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_box_zero */
 {
-  graphene_box_t *ret;
+  const graphene_box_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_box_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_BOX, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_box_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10111,11 +10111,11 @@ int _wrap_graphene_box_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_
 
 int _wrap_graphene_point_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_point_zero */
 {
-  graphene_point_t *ret;
+  const graphene_point_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_point_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_point_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10124,11 +10124,11 @@ int _wrap_graphene_point_zero(Stack stack, int rhs, int opt, int lhs) /* graphen
 
 int _wrap_graphene_point3d_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_point3d_zero */
 {
-  graphene_point3d_t *ret;
+  const graphene_point3d_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_point3d_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT3D, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_POINT3D, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_point3d_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10150,11 +10150,11 @@ int _wrap_graphene_rect_alloc(Stack stack, int rhs, int opt, int lhs) /* graphen
 
 int _wrap_graphene_rect_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_rect_zero */
 {
-  graphene_rect_t *ret;
+  const graphene_rect_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_rect_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_RECT, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_RECT, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_rect_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10163,11 +10163,11 @@ int _wrap_graphene_rect_zero(Stack stack, int rhs, int opt, int lhs) /* graphene
 
 int _wrap_graphene_size_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_size_zero */
 {
-  graphene_size_t *ret;
+  const graphene_size_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_size_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_SIZE, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_SIZE, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_size_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10176,11 +10176,11 @@ int _wrap_graphene_size_zero(Stack stack, int rhs, int opt, int lhs) /* graphene
 
 int _wrap_graphene_vec2_one(Stack stack, int rhs, int opt, int lhs) /* graphene_vec2_one */
 {
-  graphene_vec2_t *ret;
+  const graphene_vec2_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec2_one();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec2_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10189,11 +10189,11 @@ int _wrap_graphene_vec2_one(Stack stack, int rhs, int opt, int lhs) /* graphene_
 
 int _wrap_graphene_vec2_x_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec2_x_axis */
 {
-  graphene_vec2_t *ret;
+  const graphene_vec2_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec2_x_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec2_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10202,11 +10202,11 @@ int _wrap_graphene_vec2_x_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec2_y_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec2_y_axis */
 {
-  graphene_vec2_t *ret;
+  const graphene_vec2_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec2_y_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec2_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10215,11 +10215,11 @@ int _wrap_graphene_vec2_y_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec2_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_vec2_zero */
 {
-  graphene_vec2_t *ret;
+  const graphene_vec2_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec2_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC2, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec2_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10228,11 +10228,11 @@ int _wrap_graphene_vec2_zero(Stack stack, int rhs, int opt, int lhs) /* graphene
 
 int _wrap_graphene_vec3_one(Stack stack, int rhs, int opt, int lhs) /* graphene_vec3_one */
 {
-  graphene_vec3_t *ret;
+  const graphene_vec3_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec3_one();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec3_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10241,11 +10241,11 @@ int _wrap_graphene_vec3_one(Stack stack, int rhs, int opt, int lhs) /* graphene_
 
 int _wrap_graphene_vec3_x_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec3_x_axis */
 {
-  graphene_vec3_t *ret;
+  const graphene_vec3_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec3_x_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec3_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10254,11 +10254,11 @@ int _wrap_graphene_vec3_x_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec3_y_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec3_y_axis */
 {
-  graphene_vec3_t *ret;
+  const graphene_vec3_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec3_y_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec3_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10267,11 +10267,11 @@ int _wrap_graphene_vec3_y_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec3_z_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec3_z_axis */
 {
-  graphene_vec3_t *ret;
+  const graphene_vec3_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec3_z_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec3_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10280,11 +10280,11 @@ int _wrap_graphene_vec3_z_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec3_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_vec3_zero */
 {
-  graphene_vec3_t *ret;
+  const graphene_vec3_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec3_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC3, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec3_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10293,11 +10293,11 @@ int _wrap_graphene_vec3_zero(Stack stack, int rhs, int opt, int lhs) /* graphene
 
 int _wrap_graphene_vec4_one(Stack stack, int rhs, int opt, int lhs) /* graphene_vec4_one */
 {
-  graphene_vec4_t *ret;
+  const graphene_vec4_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec4_one();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec4_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10306,11 +10306,11 @@ int _wrap_graphene_vec4_one(Stack stack, int rhs, int opt, int lhs) /* graphene_
 
 int _wrap_graphene_vec4_w_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec4_w_axis */
 {
-  graphene_vec4_t *ret;
+  const graphene_vec4_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec4_w_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec4_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10319,11 +10319,11 @@ int _wrap_graphene_vec4_w_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec4_x_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec4_x_axis */
 {
-  graphene_vec4_t *ret;
+  const graphene_vec4_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec4_x_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec4_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10332,11 +10332,11 @@ int _wrap_graphene_vec4_x_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec4_y_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec4_y_axis */
 {
-  graphene_vec4_t *ret;
+  const graphene_vec4_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec4_y_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec4_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10345,11 +10345,11 @@ int _wrap_graphene_vec4_y_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec4_z_axis(Stack stack, int rhs, int opt, int lhs) /* graphene_vec4_z_axis */
 {
-  graphene_vec4_t *ret;
+  const graphene_vec4_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec4_z_axis();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec4_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
@@ -10358,11 +10358,11 @@ int _wrap_graphene_vec4_z_axis(Stack stack, int rhs, int opt, int lhs) /* graphe
 
 int _wrap_graphene_vec4_zero(Stack stack, int rhs, int opt, int lhs) /* graphene_vec4_zero */
 {
-  graphene_vec4_t *ret;
+  const graphene_vec4_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =graphene_vec4_zero();
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GRAPHENE_TYPE_VEC4, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_graphene_vec4_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);

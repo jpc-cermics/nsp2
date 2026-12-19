@@ -339,7 +339,7 @@ static int _wrap_gdk_event_get_time(NspGdkEvent *self,Stack stack,int rhs,int op
   return 1;
 }
 
-#line 1111 "codegen-3.0/gdk.override"
+#line 1015 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_event_get_coords(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -353,7 +353,7 @@ _wrap_gdk_event_get_coords(NspGObject *self, Stack stack,int rhs,int opt,int lhs
 #line 354 "gdk.c"
 
 
-#line 1123 "codegen-3.0/gdk.override"
+#line 1027 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_event_get_root_coords(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -386,7 +386,7 @@ int _wrap_gdk_event_get_scroll_deltas(Stack stack, int rhs, int opt, int lhs) /*
   return RET_BUG;
 }
 #endif
-#line 1095 "codegen-3.0/gdk.override"
+#line 999 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_event_get_axis(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -588,7 +588,7 @@ static NspMethods *gdkevent_get_methods(void) { return gdkevent_methods;};
  *-------------------------------------------*/
 
 static AttrTab gdkevent_attrs[]={{NULL,NULL,NULL,NULL,NULL}} ;
-#line 751 "codegen-3.0/gdk.override"
+#line 655 "codegen-3.0/gdk.override"
 
 static NspObject *
 _wrap_gdk_event_tp_getattr1(NspObject *self, char *attr);
@@ -1126,7 +1126,7 @@ NspGdkColor *gdkcolor_copy(NspGdkColor *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 400 "codegen-3.0/gdk.override"
+#line 304 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_color_new(Stack stack, int rhs, int opt, int lhs)
 {
@@ -1189,7 +1189,7 @@ static AttrTab gdkcolor_attrs[] = {
   { NULL,NULL,NULL,NULL,NULL },
 };
 
-#line 418 "codegen-3.0/gdk.override"
+#line 322 "codegen-3.0/gdk.override"
 
 static int
 _wrap_gdk_color_tp_setattr1(NspObject *self, char *attr, NspObject *value);
@@ -1414,7 +1414,7 @@ NspGdkRectangle *gdkrectangle_copy(NspGdkRectangle *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 2235 "codegen-3.0/gdk.override"
+#line 2139 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_rectangle_new(Stack stack,int rhs,int opt,int lhs)
 {
@@ -1456,7 +1456,7 @@ _wrap_gdk_rectangle_new(Stack stack,int rhs,int opt,int lhs)
 #line 1457 "gdk.c"
 
 
-#line 2275 "codegen-3.0/gdk.override"
+#line 2179 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_rectangle_intersect(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -1483,7 +1483,7 @@ _wrap_gdk_rectangle_intersect(NspGObject *self, Stack stack,int rhs,int opt,int 
 #line 1484 "gdk.c"
 
 
-#line 2300 "codegen-3.0/gdk.override"
+#line 2204 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_rectangle_union(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -2093,7 +2093,7 @@ static int _wrap_gdk_device_set_axis_use(NspGdkDevice *self,Stack stack,int rhs,
   return 0;
 }
 
-#line 1172 "codegen-3.0/gdk.override"
+#line 1076 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_device_get_state(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -2155,7 +2155,7 @@ int _wrap_gdk_device_get_window_at_position_double(Stack stack, int rhs, int opt
   return RET_BUG;
 }
 #endif
-#line 1198 "codegen-3.0/gdk.override"
+#line 1102 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_device_get_history(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -2231,7 +2231,7 @@ static int _wrap_gdk_device_get_axis_value(NspGdkDevice *self,Stack stack,int rh
   return 1;
 }
 
-#line 1239 "codegen-3.0/gdk.override"
+#line 1143 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_device_get_axis(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -4698,7 +4698,7 @@ NspGdkWindow *gdkwindow_copy(NspGdkWindow *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 1681 "codegen-3.0/gdk.override"
+#line 1585 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_property_get(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -4762,7 +4762,7 @@ _wrap_gdk_property_get(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 #line 4763 "gdk.c"
 
 
-#line 1743 "codegen-3.0/gdk.override"
+#line 1647 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_property_change(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -5381,6 +5381,18 @@ static int _wrap_gdk_window_get_visible_region(NspGdkWindow *self,Stack stack,in
   return 1;
 }
 
+static int _wrap_gdk_window_begin_paint_rect(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
+{
+  int_types T[] = {obj, t_end};
+  GdkRectangle rectangle = { 0, 0, 0, 0 };
+  NspObject *nsp_rectangle;
+  if ( GetArgs(stack,rhs,opt,T,&nsp_rectangle) == FAIL) return RET_BUG;
+  if (!nsp_gdk_rectangle_from_object(nsp_rectangle, &rectangle))
+      return RET_BUG;
+    gdk_window_begin_paint_rect(GDK_WINDOW(self->obj),&rectangle);
+  return 0;
+}
+
 #if GTK_CHECK_VERSION(3,16,0)
 static int _wrap_gdk_window_mark_paint_from_clip(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -5580,7 +5592,7 @@ static int _wrap_gdk_window_get_device_cursor(NspGdkWindow *self,Stack stack,int
   return 1;
 }
 
-#line 1847 "codegen-3.0/gdk.override"
+#line 1751 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_window_get_geometry(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -5590,7 +5602,7 @@ _wrap_gdk_window_get_geometry(NspGObject *self, Stack stack,int rhs,int opt,int 
 			(double) width,(double) height) == FAIL) return RET_BUG;
   return 1;
 }
-#line 5594 "gdk.c"
+#line 5606 "gdk.c"
 
 
 static int _wrap_gdk_window_get_width(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -5611,7 +5623,7 @@ static int _wrap_gdk_window_get_height(NspGdkWindow *self,Stack stack,int rhs,in
   return 1;
 }
 
-#line 1858 "codegen-3.0/gdk.override"
+#line 1762 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_window_get_position(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -5621,10 +5633,10 @@ _wrap_gdk_window_get_position(NspGObject *self, Stack stack,int rhs,int opt,int 
   if ( nsp_move_doubles(stack,1,1,2,(double) x,(double) y) == FAIL) return RET_BUG;
   return 1;
 }
-#line 5625 "gdk.c"
+#line 5637 "gdk.c"
 
 
-#line 1869 "codegen-3.0/gdk.override"
+#line 1773 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_window_get_origin(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -5634,7 +5646,7 @@ _wrap_gdk_window_get_origin(NspGObject *self, Stack stack,int rhs,int opt,int lh
   if ( nsp_move_doubles(stack,1,1,2,(double) x,(double) y) == FAIL) return RET_BUG;
   return 1;
 }
-#line 5638 "gdk.c"
+#line 5650 "gdk.c"
 
 
 static int _wrap_gdk_window_get_root_coords(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -5646,7 +5658,7 @@ static int _wrap_gdk_window_get_root_coords(NspGdkWindow *self,Stack stack,int r
   return 0;
 }
 
-#line 1932 "codegen-3.0/gdk.override"
+#line 1836 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_window_get_pointer(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -5657,10 +5669,10 @@ _wrap_gdk_window_get_pointer(NspGObject *self, Stack stack,int rhs,int opt,int l
   if ( nsp_move_doubles(stack,1,1,3,(double) x,(double) y, (double) mask) == FAIL) return RET_BUG;
   return 1;
 }
-#line 5661 "gdk.c"
+#line 5673 "gdk.c"
 
 
-#line 1892 "codegen-3.0/gdk.override"
+#line 1796 "codegen-3.0/gdk.override"
 
 static int _wrap_gdk_window_coords_to_parent(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -5673,10 +5685,10 @@ static int _wrap_gdk_window_coords_to_parent(NspGdkWindow *self,Stack stack,int 
   return 1;
 }
 
-#line 5677 "gdk.c"
+#line 5689 "gdk.c"
 
 
-#line 1906 "codegen-3.0/gdk.override"
+#line 1810 "codegen-3.0/gdk.override"
 
 static int _wrap_gdk_window_coords_from_parent(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
 {
@@ -5690,10 +5702,10 @@ static int _wrap_gdk_window_coords_from_parent(NspGdkWindow *self,Stack stack,in
 }
 
 
-#line 5694 "gdk.c"
+#line 5706 "gdk.c"
 
 
-#line 1921 "codegen-3.0/gdk.override"
+#line 1825 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_window_get_root_origin(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -5703,7 +5715,7 @@ _wrap_gdk_window_get_root_origin(NspGObject *self, Stack stack,int rhs,int opt,i
   if ( nsp_move_doubles(stack,1,1,2,(double) x,(double) y) == FAIL) return RET_BUG;
   return 1;
 }
-#line 5707 "gdk.c"
+#line 5719 "gdk.c"
 
 
 static int _wrap_gdk_window_get_frame_extents(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -5735,7 +5747,7 @@ int _wrap_gdk_window_get_scale_factor(Stack stack, int rhs, int opt, int lhs) /*
   return RET_BUG;
 }
 #endif
-#line 2574 "codegen-3.0/gdk.override"
+#line 2478 "codegen-3.0/gdk.override"
 
 /* XXXX Comprendre pourquoi GdkModifierType n'est pas reconnu dans la traduction
  * en enlevant le override
@@ -5755,7 +5767,7 @@ _wrap_gdk_window_get_device_position(NspGObject *self, Stack stack,int rhs,int o
   if ( nsp_move_doubles(stack,1,1,3,(double) x,(double) y,(double) state) == FAIL) return RET_BUG;
   return 1;
 }
-#line 5759 "gdk.c"
+#line 5771 "gdk.c"
 
 
 static int _wrap_gdk_window_get_parent(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -5806,7 +5818,7 @@ static int _wrap_gdk_window_get_effective_toplevel(NspGdkWindow *self,Stack stac
   return 1;
 }
 
-#line 1944 "codegen-3.0/gdk.override"
+#line 1848 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_window_get_children(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -5831,7 +5843,7 @@ _wrap_gdk_window_get_children(NspGObject *self, Stack stack,int rhs,int opt,int 
       return RET_BUG;
     }
 }
-#line 5835 "gdk.c"
+#line 5847 "gdk.c"
 
 
 static int _wrap_gdk_window_peek_children(NspGdkWindow *self,Stack stack,int rhs,int opt,int lhs)
@@ -6587,6 +6599,7 @@ static NspMethods gdkwindow_methods[] = {
   {"set_urgency_hint",(nsp_method *) _wrap_gdk_window_set_urgency_hint},
   {"get_clip_region",(nsp_method *) _wrap_gdk_window_get_clip_region},
   {"get_visible_region",(nsp_method *) _wrap_gdk_window_get_visible_region},
+  {"begin_paint_rect",(nsp_method *) _wrap_gdk_window_begin_paint_rect},
   {"mark_paint_from_clip",(nsp_method *) _wrap_gdk_window_mark_paint_from_clip},
   {"begin_paint_region",(nsp_method *) _wrap_gdk_window_begin_paint_region},
   {"end_paint",(nsp_method *) _wrap_gdk_window_end_paint},
@@ -7614,7 +7627,7 @@ NspGdkVisual *gdkvisual_copy(NspGdkVisual *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 2319 "codegen-3.0/gdk.override"
+#line 2223 "codegen-3.0/gdk.override"
 static const char *_visual[]={ "best_depth", "best_type", "get_system", NULL };
 static int
 _wrap_gdk_visual_new(Stack stack, int rhs, int opt, int lhs)
@@ -7693,7 +7706,7 @@ _wrap_gdk_visual_new(Stack stack, int rhs, int opt, int lhs)
     }
   return RET_BUG;
 }
-#line 7697 "gdk.c"
+#line 7710 "gdk.c"
 
 
 static int _wrap_gdk_visual_get_screen(NspGdkVisual *self,Stack stack,int rhs,int opt,int lhs)
@@ -7962,7 +7975,7 @@ NspGdkCursor *gdkcursor_copy(NspGdkCursor *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 655 "codegen-3.0/gdk.override"
+#line 559 "codegen-3.0/gdk.override"
 
 /* changed not to perform a copy */
 static int
@@ -7982,7 +7995,7 @@ _wrap_gdk_cursor_new_from_name(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 7986 "gdk.c"
+#line 7999 "gdk.c"
 
 
 static int
@@ -8027,7 +8040,7 @@ _wrap_gdk_cursor_new_from_pixbuf (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 696 "codegen-3.0/gdk.override"
+#line 600 "codegen-3.0/gdk.override"
 
 static int
 _wrap_gdk_cursor_new (Stack stack, int rhs, int opt, int lhs)
@@ -8048,10 +8061,10 @@ _wrap_gdk_cursor_new (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 8052 "gdk.c"
+#line 8065 "gdk.c"
 
 
-#line 718 "codegen-3.0/gdk.override"
+#line 622 "codegen-3.0/gdk.override"
 
 static int
 _wrap_gdk_cursor_new_for_display (Stack stack, int rhs, int opt, int lhs)
@@ -8073,7 +8086,7 @@ _wrap_gdk_cursor_new_for_display (Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 8077 "gdk.c"
+#line 8090 "gdk.c"
 
 
 static int _wrap_gdk_cursor_get_display(NspGdkCursor *self,Stack stack,int rhs,int opt,int lhs)
@@ -8339,7 +8352,7 @@ NspGdkPixbuf *gdkpixbuf_copy(NspGdkPixbuf *self)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 2423 "codegen-3.0/gdk.override"
+#line 2327 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_pixbuf_new_from_xpm_data(Stack stack,int rhs,int opt,int lhs)
 {
@@ -8361,7 +8374,7 @@ _wrap_gdk_pixbuf_new_from_xpm_data(Stack stack,int rhs,int opt,int lhs)
   return 1;
 }
 
-#line 8365 "gdk.c"
+#line 8378 "gdk.c"
 
 
 static int
@@ -8545,7 +8558,7 @@ static int _wrap_gdk_pixbuf_get_bits_per_sample(NspGdkPixbuf *self,Stack stack,i
   return 1;
 }
 
-#line 2041 "codegen-3.0/gdk.override"
+#line 1945 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_pixbuf_get_pixels(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
 {
@@ -8567,7 +8580,7 @@ _wrap_gdk_pixbuf_get_pixels(NspGObject *self, Stack stack,int rhs,int opt,int lh
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 8571 "gdk.c"
+#line 8584 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_get_width(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -8627,7 +8640,7 @@ static int _wrap_gdk_pixbuf_fill(NspGdkPixbuf *self,Stack stack,int rhs,int opt,
   return 0;
 }
 
-#line 2064 "codegen-3.0/gdk.override"
+#line 1968 "codegen-3.0/gdk.override"
 
 static NspSMatrix *writable_formats() ;
 
@@ -8722,7 +8735,7 @@ static NspSMatrix *writable_formats()
   return S;
 }
 
-#line 8726 "gdk.c"
+#line 8739 "gdk.c"
 
 
 static int _wrap_gdk_pixbuf_savev(NspGdkPixbuf *self,Stack stack,int rhs,int opt,int lhs)
@@ -8960,7 +8973,7 @@ static NspMethods *gdkpixbuf_get_methods(void) { return gdkpixbuf_methods;};
  * Attributes
  *-------------------------------------------*/
 
-#line 2021 "codegen-3.0/gdk.override"
+#line 1925 "codegen-3.0/gdk.override"
 static NspObject *
 _wrap_gdk_pixbuf__get_pixel_array(NspGObject *self, char *attr)
 {
@@ -8979,7 +8992,7 @@ _wrap_gdk_pixbuf__get_pixel_array(NspGObject *self, char *attr)
   /* array->strides[0] = gdk_pixbuf_get_rowstride(pixbuf);*/
   return (NspObject *)array;
 }
-#line 8983 "gdk.c"
+#line 8996 "gdk.c"
 static AttrTab gdkpixbuf_attrs[] = {
   { "pixel_array", (attr_get_function * )_wrap_gdk_pixbuf__get_pixel_array, (attr_set_function * )int_set_failed, (attr_get_object_function * )int_get_object_failed, NULL },
   { NULL,NULL,NULL,NULL,NULL },
@@ -9943,8 +9956,6 @@ int _wrap_gdk_set_double_click_time(Stack stack, int rhs, int opt, int lhs) /* s
   return 0;
 }
 
-
-
 int _wrap_gdk_pre_parse_libgtk_only(Stack stack, int rhs, int opt, int lhs) /* pre_parse_libgtk_only */
 {
   CheckRhs(0,0);
@@ -9968,7 +9979,7 @@ int _wrap_gdk_error_trap_pop(Stack stack, int rhs, int opt, int lhs) /* error_tr
   return 1;
 }
 
-#line 450 "codegen-3.0/gdk.override"
+#line 354 "codegen-3.0/gdk.override"
 static int
 _wrap_gdk_color_parse(Stack stack,int rhs,int opt,int lhs)
 {
@@ -9985,7 +9996,7 @@ _wrap_gdk_color_parse(Stack stack,int rhs,int opt,int lhs)
   MoveObj(stack,1,ret);
   return 1;
 }
-#line 10070 "gdk.c"
+#line 10000 "gdk.c"
 
 
 int _wrap_gdk_drag_status(Stack stack, int rhs, int opt, int lhs) /* gdk_drag_status */
@@ -10038,7 +10049,7 @@ int _wrap_gdk_drag_get_selection(Stack stack, int rhs, int opt, int lhs) /* gdk_
   return 1;
 }
 
-#line 1655 "codegen-3.0/gdk.override"
+#line 1559 "codegen-3.0/gdk.override"
 
 static int
 _wrap_gdk_drag_begin(Stack stack,int rhs,int opt,int lhs)
@@ -10063,7 +10074,7 @@ _wrap_gdk_drag_begin(Stack stack,int rhs,int opt,int lhs)
   return 1;
 }
 
-#line 10148 "gdk.c"
+#line 10078 "gdk.c"
 
 
 int _wrap_gdk_drag_begin_for_device(Stack stack, int rhs, int opt, int lhs) /* gdk_drag_begin_for_device */
@@ -10413,7 +10424,7 @@ int _wrap_gdk_selection_convert(Stack stack, int rhs, int opt, int lhs) /* gdk_s
   return 0;
 }
 
-#line 2516 "codegen-3.0/gdk.override"
+#line 2420 "codegen-3.0/gdk.override"
 
 int _wrap_gdk_selection_send_notify(Stack stack, int rhs, int opt, int lhs) /* selection_send_notify */
 {
@@ -10431,7 +10442,7 @@ int _wrap_gdk_selection_send_notify(Stack stack, int rhs, int opt, int lhs) /* s
   return 0;
 }
 
-#line 10516 "gdk.c"
+#line 10446 "gdk.c"
 
 
 int _wrap_gdk_selection_send_notify_for_display(Stack stack, int rhs, int opt, int lhs) /* gdk_selection_send_notify_for_display */
@@ -10554,7 +10565,7 @@ int _wrap_gdk_screen_get_default(Stack stack, int rhs, int opt, int lhs) /* gdk_
   return 1;
 }
 
-#line 2399 "codegen-3.0/gdk.override"
+#line 2303 "codegen-3.0/gdk.override"
 
 int _wrap_gdk_display_open(Stack stack, int rhs, int opt, int lhs)
 {
@@ -10577,7 +10588,7 @@ int _wrap_gdk_display_open(Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 10662 "gdk.c"
+#line 10592 "gdk.c"
 
 
 int _wrap_gdk_display_get_default(Stack stack, int rhs, int opt, int lhs) /* gdk_display_get_default */
@@ -10616,7 +10627,7 @@ int _wrap_gdk_display_manager_get(Stack stack, int rhs, int opt, int lhs) /* gdk
   return 1;
 }
 
-#line 2595 "codegen-3.0/gdk.override"
+#line 2499 "codegen-3.0/gdk.override"
 
 int _wrap_gdk_rgba_new(Stack stack, int rhs, int opt, int lhs) /* gdk_rgba_new */
 {
@@ -10638,7 +10649,7 @@ int _wrap_gdk_rgba_new(Stack stack, int rhs, int opt, int lhs) /* gdk_rgba_new *
   return 1;
 }
 
-#line 10723 "gdk.c"
+#line 10653 "gdk.c"
 
 
 int _wrap_gdk_cairo_create(Stack stack, int rhs, int opt, int lhs) /* gdk_cairo_create */
@@ -10700,7 +10711,7 @@ int _wrap_gdk_cairo_set_source_rgba(Stack stack, int rhs, int opt, int lhs) /* g
   return 0;
 }
 
-#line 2618 "codegen-3.0/gdk.override"
+#line 2522 "codegen-3.0/gdk.override"
 
 int _wrap_gdk_cairo_set_source_pixbuf(Stack stack, int rhs, int opt, int lhs)
 {
@@ -10723,7 +10734,7 @@ int _wrap_gdk_cairo_set_source_pixbuf(Stack stack, int rhs, int opt, int lhs)
   gdk_cairo_set_source_pixbuf(cr,GDK_PIXBUF(((NspGdkPixbuf *) nsp_pixbuf)->obj),x,y);
   return 0;
 }
-#line 10808 "gdk.c"
+#line 10738 "gdk.c"
 
 
 int _wrap_gdk_cairo_set_source_window(Stack stack, int rhs, int opt, int lhs) /* gdk_cairo_set_source_window */
@@ -10741,6 +10752,25 @@ int _wrap_gdk_cairo_set_source_window(Stack stack, int rhs, int opt, int lhs) /*
       return RET_BUG;
   }
     gdk_cairo_set_source_window(cr,GDK_WINDOW(window->obj),x,y);
+  return 0;
+}
+
+int _wrap_gdk_cairo_rectangle(Stack stack, int rhs, int opt, int lhs) /* gdk_cairo_rectangle */
+{
+  int_types T[] = {obj,obj, t_end};
+  cairo_t *cr = NULL;
+  NspObject *nsp_cr = NULL, *nsp_rectangle;
+  GdkRectangle rectangle = { 0, 0, 0, 0 };
+  if ( GetArgs(stack,rhs,opt,T,&nsp_cr, &nsp_rectangle) == FAIL) return RET_BUG;
+  if (nspg_boxed_check(nsp_cr, CAIRO_GOBJECT_TYPE_CONTEXT))
+      cr = nspg_boxed_get(nsp_cr, cairo_t);
+  else {
+      Scierror( "Error: cr should be a cairo_t\n");
+      return RET_BUG;
+  }
+  if (!nsp_gdk_rectangle_from_object(nsp_rectangle, &rectangle))
+      return RET_BUG;
+    gdk_cairo_rectangle(cr,&rectangle);
   return 0;
 }
 
@@ -10926,6 +10956,7 @@ static OpTab gdk_func[]={
   { "gdk_cairo_set_source_rgba", _wrap_gdk_cairo_set_source_rgba},
   { "gdk_cairo_set_source_pixbuf", _wrap_gdk_cairo_set_source_pixbuf},
   { "gdk_cairo_set_source_window", _wrap_gdk_cairo_set_source_window},
+  { "gdk_cairo_rectangle", _wrap_gdk_cairo_rectangle},
   { "gdk_cairo_region", _wrap_gdk_cairo_region},
   { "gdk_cairo_region_create_from_surface", _wrap_gdk_cairo_region_create_from_surface},
   { "gdk_cairo_draw_from_gl", _wrap_gdk_cairo_draw_from_gl},
@@ -11023,4 +11054,4 @@ void nsp_initialize_gdk_types(void)
   new_type_gdkpixbufloader(T_BASE);
 }
 
-#line 11114 "gdk.c"
+#line 11058 "gdk.c"

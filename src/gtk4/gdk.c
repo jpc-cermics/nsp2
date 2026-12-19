@@ -2517,12 +2517,12 @@ static int _wrap_gdk_popup_layout_get_anchor_hints(NspGdkPopupLayout *self,Stack
 
 static int _wrap_gdk_popup_layout_get_anchor_rect(NspGdkPopupLayout *self,Stack stack,int rhs,int opt,int lhs)
 {
-  GdkRectangle *ret;
+  const GdkRectangle *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
   ret =gdk_popup_layout_get_anchor_rect(NSP_GBOXED_GET(self, GdkPopupLayout));
   if (ret == NULL) { nsp_move_boolean(stack,1,FALSE); return 1;}
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE,ret, TRUE, TRUE,NULL))==NULL)
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,GDK_TYPE_RECTANGLE,(gpointer) ret, TRUE, TRUE,NULL))==NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
   return 1;
@@ -10829,11 +10829,11 @@ static int _wrap_gdk_draw_context_get_display(NspGdkDrawContext *self,Stack stac
 
 static int _wrap_gdk_draw_context_get_frame_region(NspGdkDrawContext *self,Stack stack,int rhs,int opt,int lhs)
 {
-  cairo_region_t *ret;
+  const cairo_region_t *ret;
   NspObject *nsp_ret;
   CheckRhs(0,0);
     ret =gdk_draw_context_get_frame_region(GDK_DRAW_CONTEXT(self->obj));
-  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,CAIRO_GOBJECT_TYPE_REGION, ret, TRUE, TRUE,
+  if ((nsp_ret = (NspObject *) gboxed_create(NVOID,CAIRO_GOBJECT_TYPE_REGION, (gpointer) ret, TRUE, TRUE,
                                              (NspTypeBase *) nsp_type_cairo_region_t))== NULL)
     return RET_BUG;
   MoveObj(stack,1,nsp_ret);
