@@ -229,8 +229,8 @@ static int platformId;		/* Running under NT, or 95/98? */
  */
 
 void
-TclWinInit(hInst)
-    HINSTANCE hInst;		/* Library instance handle. */
+TclWinInit(
+	   HINSTANCE hInst)		/* Library instance handle. */
 {
     OSVERSIONINFO os;
     hInstance = hInst;
