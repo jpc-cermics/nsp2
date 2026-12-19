@@ -371,7 +371,7 @@ optim_zgcbd (opt_simul simul, int *n, double *binf, double *bsup, double *x,
   double zngrit, ys1, amd, amf;
   int i__,icycl, napav, indrl,ind,indgc1=0,indsim,ired;
   int iter=0, irit, napm1,lb, nb,nap, ifp, irl, inp;
-  int napm,np,nred, izag;
+  int napm,np, izag;
 
   /* Parameter adjustments */
   --wk2;
@@ -498,7 +498,7 @@ optim_zgcbd (opt_simul simul, int *n, double *binf, double *bsup, double *x,
   indrl = 1;
   irl = 0;
   irl = 0;
-  nred = 1;
+  // nred = 1;
   icycl = 1;
   nap = 0;
   /* 
@@ -736,7 +736,7 @@ optim_zgcbd (opt_simul simul, int *n, double *binf, double *bsup, double *x,
     }
   if (irit == 1)
     {
-      ++nred;
+      // ++nred;
     }
   /*   ----choix des variables a relacher 
    */

@@ -29,7 +29,6 @@
 
 #include <math.h>
 #include <stdio.h>
-#include <string.h> 
 #include <string.h>
 #include <ctype.h>  /* isdigit */
 #define SciFile_Private_def
@@ -50,7 +49,6 @@ static unsigned long swapl(long unsigned int ul);
 static unsigned int swapi(unsigned int ul);
 static float swapf(float uf);
 static double swapd(double df);
-char *strerror(int errcode);
 static int swap = 0;  /* A corriger XXXXX */
 
 /**

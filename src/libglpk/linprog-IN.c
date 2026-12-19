@@ -1089,16 +1089,16 @@ int int_readlp(Stack stack, int rhs, int opt, int lhs)
   binprog = nb_var_bin == nb_var;
   intprog = nb_var_int ==  nb_var;
 
-  /* if ( verb >= 2 ) */
-  /*   { */
-  /*     Sciprintf("nb_cstr = %d\n",nb_cstr); */
-  /*     Sciprintf("nnz = %d\n", glp_get_num_nz(LP)); */
-  /*     Sciprintf("nb_var = %d\n",nb_var); */
-  /*     Sciprintf("     dont nb_var_bin = %d\n",nb_var_bin); */
-  /*     Sciprintf("dont nb_var_int = %d\n",nb_var_int); */
-  /*     if ( nb_free > 0 ) */
-  /* 	Sciprintf(" skipped %d free constraints\n",nb_free); */
-  /*   } */
+  if ( verb >= 2 )
+    {
+      /*     Sciprintf("nb_cstr = %d\n",nb_cstr); */
+      /*     Sciprintf("nnz = %d\n", glp_get_num_nz(LP)); */
+      /*     Sciprintf("nb_var = %d\n",nb_var); */
+      /*     Sciprintf("     dont nb_var_bin = %d\n",nb_var_bin); */
+      /*     Sciprintf("dont nb_var_int = %d\n",nb_var_int); */
+      if ( nb_free > 0 )
+	Sciprintf("skipped %d free constraints\n",nb_free);
+    }
 
   if ( intprog )     /* here mipprog means a LP with both continuous and int variables */
     mipprog = FALSE; /* so that we should define var_type for each variables */

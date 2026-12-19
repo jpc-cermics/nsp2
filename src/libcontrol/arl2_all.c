@@ -1046,7 +1046,7 @@ int nsp_ctrlpack_scapol (const int *na,const double *a,const int *nb,const doubl
 
 int nsp_ctrlpack_front (const int *nq, double *tq, int *nbout, double *w)
 {
-  int i1 = *nq+1, fail, nbon, lpol=1 , i, lzmod, lzi, lzr,degree=*nq;
+  int i1 = *nq+1, fail, lpol=1 , i, lzmod, lzi, lzr,degree=*nq;
   
   --tq;
   --w;
@@ -1061,7 +1061,6 @@ int nsp_ctrlpack_front (const int *nq, double *tq, int *nbout, double *w)
   /* 
    */
   *nbout = 0;
-  nbon = 0;
   for (i = 1; i <= degree ; ++i)
     {
       if (w[lzmod - 1 + i] > 1.)
@@ -1070,7 +1069,7 @@ int nsp_ctrlpack_front (const int *nq, double *tq, int *nbout, double *w)
 	}
       if (w[lzmod - 1 + i] == 1.)
 	{
-	  ++nbon;
+	  // ++nbon;
 	}
     }
   return 0;

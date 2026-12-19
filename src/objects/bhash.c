@@ -413,7 +413,6 @@ int nsp_bhash_print(NspBHash *H, int indent,char *name, int rec_level)
 {
   int rep = TRUE;
   const char *pname = (name != NULL) ? name : NSP_OBJECT(H)->name;
-  int count = 0;
   unsigned int i1;
   if (user_pref.pr_as_read_syntax)
     {
@@ -428,7 +427,6 @@ int nsp_bhash_print(NspBHash *H, int indent,char *name, int rec_level)
 	  if ( loc->used && loc->key != NULL) 
 	    {
 	      Sciprintf("%s('%s')\t=%d\n",epname,loc->key,loc->val);
-	      count++;
 	    }
 	}
       if ( strcmp(pname,NVOID) != 0) Sciprintf1(indent+1,"%s=%s;\n",pname,epname);

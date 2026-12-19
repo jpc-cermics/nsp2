@@ -1555,11 +1555,13 @@ int nsp_spcolmatrix_assign_by_merge(NspSpColMatrix *A, int jA, index_vector *ind
   
   if ( (ColNew = (SpCol *) MALLOC( sizeof(SpCol))) == NULL )
     return FAIL;
-  ColNew->J = NULL; ColNew->R = NULL; 
+  ColNew->J = NULL; ColNew->R = NULL; ColNew->size =0;
   if ( (ColNew->J = (int *) MALLOC( size_max*sizeof(int))) == NULL )
-    goto fail;
+    { FREE(Col); return FAIL;}
+
   if ( (ColNew->R = (double *) MALLOC( ib*size_max*sizeof(double))) == NULL )
-    goto fail;
+    { FREE( Col->J); FREE(Col); return FAIL;}
+  
   ColNew->size = size_max;
 
   while ( kC < Col->size && kB < index_r->nval )
@@ -1618,10 +1620,6 @@ int nsp_spcolmatrix_assign_by_merge(NspSpColMatrix *A, int jA, index_vector *ind
     }
 
   return OK;
-
- fail:
-  nsp_spcolmatrix_col_destroy(ColNew);
-  return FAIL;
 }
 
 /**
@@ -5404,7 +5402,7 @@ static int nsp_spcolmatrix_print_internal(nsp_num_formats *fmt,NspSpColMatrix *m
 
 static int SpM_general_latex(nsp_num_formats *fmt,NspSpColMatrix *Sp, int indent)
 {
-  int i,j,p_rows=0;
+  int i,j;
   Sciprintf("\\begin{array}{cl}\n");
   switch ( Sp->rc_type ) 
     {
@@ -5417,7 +5415,6 @@ static int SpM_general_latex(nsp_num_formats *fmt,NspSpColMatrix *Sp, int indent
 	      nsp_pr_white(indent) ;Sciprintf("(%d,%d) & ",Ri->J[j]+1,i+1);
 	      nsp_pr_float(fmt, Ri->R[j], TRUE );
 	      Sciprintf("\\\\\n");
-	      p_rows++;
 	    }
 	}
       break;
@@ -5430,7 +5427,6 @@ static int SpM_general_latex(nsp_num_formats *fmt,NspSpColMatrix *Sp, int indent
 	      nsp_pr_white(indent) ; Sciprintf("(%d,%d) &",Ri->J[j]+1,i+1);
 	      nsp_pr_complex(fmt, Ri->C[j], TRUE );
 	      Sciprintf("\\\\\n");
-	      p_rows++;
 	    }
 	}
       break;
