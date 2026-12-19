@@ -475,7 +475,7 @@ static int parse_operators(Tokenizer *T)
 static int parse_number(Tokenizer *T)
 {
   double deno;
-  int count=0,count1;
+  int count=0;
   char c;
   c = T->tokenv.NextC;
   T->tokenv.syv= 0.00;
@@ -595,7 +595,6 @@ static int parse_number(Tokenizer *T)
 	      c=T->tokenv.NextC;
 	    }
 	  deno=0.00;
-	  count1=0;
 	  if ( isdigit(c) ) 
 	    {
 	      while ( isdigit(c) )
@@ -608,9 +607,7 @@ static int parse_number(Tokenizer *T)
 		      if ( T->ForceNextChar(T) == FAIL) return FAIL;
 		      c=T->tokenv.NextC;
 		    }
-		  count1++;
 		}
-	      /* T->tokenv.syv += (deno/pow(10.00,(double)count1)); */
 	    }
 	}
     }

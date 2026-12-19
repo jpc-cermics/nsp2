@@ -1524,11 +1524,12 @@ int nsp_spmaxpcolmatrix_assign_by_merge(NspSpMaxpColMatrix *A, int jA, index_vec
   
   if ( (ColNew = (SpCol *) MALLOC( sizeof(SpCol))) == NULL )
     return FAIL;
-  ColNew->J = NULL; ColNew->R = NULL; 
+  ColNew->J = NULL; ColNew->R = NULL; ColNew->size =0;
   if ( (ColNew->J = (int *) MALLOC( size_max*sizeof(int))) == NULL )
-    goto fail;
+    { FREE(Col);return FAIL;}
   if ( (ColNew->R = (double *) MALLOC( ib*size_max*sizeof(double))) == NULL )
-    goto fail;
+    {FREE( Col->J); FREE(Col);return FAIL;}
+  
   ColNew->size = size_max;
 
   while ( kC < Col->size && kB < index_r->nval )
@@ -1586,9 +1587,6 @@ int nsp_spmaxpcolmatrix_assign_by_merge(NspSpMaxpColMatrix *A, int jA, index_vec
 
   return OK;
 
- fail:
-  nsp_spmaxpcolmatrix_col_destroy(ColNew);
-  return FAIL;
 }
 
 /**

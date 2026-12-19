@@ -866,7 +866,7 @@ static void nsp_draw_filled_rectangle(BCG *Xgc,int bg)
 
 static int nsp_fontsize_string_in_box(BCG *Xgc, double iw, double ih, int fsize, const char *str)
 {
-  int size_in= 1, size_out=100,size=-1, count=0;
+  int size_in= 1, size_out=100,size=-1;
   int fontid[2], check= TRUE;
   double logrect[4];
   Xgc->graphic_engine->xget_font(Xgc,fontid, FALSE);
@@ -911,7 +911,6 @@ static int nsp_fontsize_string_in_box(BCG *Xgc, double iw, double ih, int fsize,
       /* Sciprintf("Search with [%d,%d] \n",size_in,size_out); */
       Xgc->graphic_engine->xset_font(Xgc,fontid[0],size,TRUE);
       Xgc->graphic_engine->boundingbox(Xgc,str,0,0,logrect);
-      count++;
       if ( logrect[2] > iw || logrect[3] > ih )
 	{
 	  size_out = size;

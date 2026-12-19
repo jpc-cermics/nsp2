@@ -378,8 +378,7 @@ void TclWinConvertError(DWORD errCode)		/* Win32 error code. */
  */
 
 void
-TclWinConvertWSAError(errCode)
-    DWORD errCode;		/* Win32 error code. */
+TclWinConvertWSAError(DWORD errCode)		/* Win32 error code. */
 {
     if ((errCode >= WSAEWOULDBLOCK) && (errCode <= WSAEREMOTE)) {
 	nsp_set_errno(wsaErrorTable[errCode - WSAEWOULDBLOCK]);

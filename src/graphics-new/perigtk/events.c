@@ -934,22 +934,21 @@ static void delete_window(BCG *dd,int intnum)
 
 static void scig_deconnect_handlers(BCG *winxgc)
 {
-  int n=0;
   if ( winxgc->private->window == NULL ) return;
 
 #if GTK_CHECK_VERSION(4,0,0)
-  n+=g_signal_handlers_disconnect_by_func(winxgc->private->drawing,
+  g_signal_handlers_disconnect_by_func(winxgc->private->drawing,
 					  G_CALLBACK( resize_event), (gpointer) winxgc);
 #else
-  n+=g_signal_handlers_disconnect_by_func(winxgc->private->drawing,
+  g_signal_handlers_disconnect_by_func(winxgc->private->drawing,
 					  G_CALLBACK( configure_event), (gpointer) winxgc);
 #endif
-  n+=g_signal_handlers_disconnect_by_func((winxgc->private->window),
+  g_signal_handlers_disconnect_by_func((winxgc->private->window),
 					  G_CALLBACK(  sci_destroy_window ), (gpointer) winxgc);
-  n+=g_signal_handlers_disconnect_by_func((winxgc->private->window),
+  g_signal_handlers_disconnect_by_func((winxgc->private->window),
 					  G_CALLBACK(sci_delete_window), (gpointer) winxgc);
-  n+=nsp_graphic_controllers_disconnect(winxgc);
-  n+=g_signal_handlers_disconnect_by_func((winxgc->private->drawing),
+  nsp_graphic_controllers_disconnect(winxgc);
+  g_signal_handlers_disconnect_by_func((winxgc->private->drawing),
 					  G_CALLBACK( realize_event), (gpointer) winxgc);
 }
 

@@ -20,6 +20,8 @@
  *--------------------------------------------------------------------------*/
 
 #include <glib.h>
+#include <stdint.h>
+#include <inttypes.h>
 #include <nsp/nsp.h> 
 #include <nsp/plist.h> 
 #include <nsp/plistc.h> 
@@ -1446,7 +1448,7 @@ static int nsp_jit_for_try(PList L1, Stack stack, int first)
   NspSMatrix *key, *lv, *body;
   NspObject *rng;
   nsp_jit_for_busy = TRUE;
-  snprintf(buf,sizeof(buf),"%lx",(unsigned long) L1);
+  snprintf(buf,sizeof(buf),"%" PRIxPTR,(uintptr_t) L1);
   key = nsp_smatrix_create(NVOID,1,1,buf,1);
   lv = nsp_smatrix_create(NVOID,1,1,(char *) L1->O,1);
   body = nsp_plist2smatrix(L1->next->next,0);

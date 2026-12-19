@@ -5506,7 +5506,7 @@ static int int_xstringb(Stack stack, int rhs, int opt, int lhs)
 static int int_xstringc(Stack stack, int rhs, int opt, int lhs)
 {
   NspGrstring *grs;
-  double *val=NULL, x1,y1;
+  double *val=NULL;
   NspGrRect *rect;
   NspAxes *axe;
   NspMatrix *M;
@@ -5540,16 +5540,16 @@ static int int_xstringc(Stack stack, int rhs, int opt, int lhs)
   /* create the object */
   if ( angle != 0.0)
     {
-      double R[]={ cos( angle*M_PI/180.), sin( angle*M_PI/180.)};
-      x1 = R[0]*( val[0] + val[2]/2) -R[1]*(val[1] - val[3]/2);
-      y1 = R[1]*( val[0] + val[2]/2) +R[0]*(val[1] - val[3]/2);
-      x1 -= val[2]/2;
-      y1 += val[3]/2;
+      // double R[]={ cos( angle*M_PI/180.), sin( angle*M_PI/180.)};
+      //x1 = R[0]*( val[0] + val[2]/2) -R[1]*(val[1] - val[3]/2);
+      // y1 = R[1]*( val[0] + val[2]/2) +R[0]*(val[1] - val[3]/2);
+      // x1 -= val[2]/2;
+      // y1 += val[3]/2;
     }
   else
     {
-      x1 = val[0];
-      y1 = val[1];
+      // x1 = val[0];
+      // y1 = val[1];
     }
   if ((rect = nsp_grrect_create("pl",val[0],val[1],val[2],val[3],background,
 				thickness,color,angle,NULL)) == NULL)   return RET_BUG;

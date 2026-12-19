@@ -690,13 +690,20 @@ if test "x$LLVM_LIB" != "xno"; then
   AC_PATH_PROGS([LLVM_LIB], [llvm-lib llvm-lib-22 llvm-lib-21 llvm-lib-20 llvm-lib-19 llvm-lib-18 llvm-lib-17 llvm-lib-16 llvm-lib-15 llvm-lib-14 llvm-lib-13])
 fi
 
-CROSS_COPIER=crosscopy-gtk3.sh
-# MSYS2 packages installed in a sysroot (PKG_CONFIG_SYSROOT_DIR, see
-# config/configure-ucrt). MSYS2_PREFIX is the msys2
-# environment directory: $PKG_CONFIG_SYSROOT_DIR/ucrt64 (ucrt runtime)
-# or $PKG_CONFIG_SYSROOT_DIR/mingw64 (msvcrt runtime), it can also be
-# given in the environment (exported by withmsys2 and withmsys2-ucrt).
+# The windows runtime files (dlls, gtk data, ...) are copied by
+# "make cross-populate" (config/crosscopy-msys2.sh) from MSYS2 packages:
+# installed in a sysroot (PKG_CONFIG_SYSROOT_DIR, see config/configure-ucrt)
+# when cross-compiling, or those of the MSYS2 shell for a native build.
+# MSYS2_PREFIX is the msys2 environment directory:
+# $PKG_CONFIG_SYSROOT_DIR/ucrt64 (ucrt runtime) or
+# $PKG_CONFIG_SYSROOT_DIR/mingw64 (msvcrt runtime), it can also be
+# given in the environment (exported by withmsys2-ucrt); in an MSYS2
+# shell it defaults to $MINGW_PREFIX (e.g. /ucrt64).
+CROSS_COPIER=
 AC_ARG_VAR([MSYS2_PREFIX], [MSYS2 environment directory (e.g. /opt/msys2-ucrt/ucrt64) for cross-compilation])
+if test -z "$MSYS2_PREFIX" -a -z "$PKG_CONFIG_SYSROOT_DIR" -a -n "$MINGW_PREFIX"; then
+  MSYS2_PREFIX="$MINGW_PREFIX"
+fi
 if test -z "$MSYS2_PREFIX" -a -n "$PKG_CONFIG_SYSROOT_DIR"; then
   for msys2_env in ucrt64 mingw64; do
     if test -d "$PKG_CONFIG_SYSROOT_DIR/$msys2_env/bin"; then
@@ -777,6 +784,13 @@ case "$host" in
     fi
     ;;
 esac
+
+# windows targets: the runtime files can only be copied from MSYS2 packages
+if test -n "$CROSS_POPULATE" -a -z "$CROSS_COPIER"; then
+  AC_MSG_ERROR([MSYS2 packages not found for the windows target $host:
+  set MSYS2_PREFIX or PKG_CONFIG_SYSROOT_DIR (see config/configure-ucrt
+  and README.md) or run configure in an MSYS2 shell])
+fi
 
 ############################################
 # add fpic 

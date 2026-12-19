@@ -1095,10 +1095,10 @@ AttributesPosixError(
  */
 
 static int
-GetWinFileAttributes(objIndex, fileName, attributePtrPtr)
-     int objIndex;		/* The index of the attribute. */
-     char *fileName;		/* The name of the file. */
-     NspObject **attributePtrPtr;	/* A pointer to return the object with. */
+GetWinFileAttributes(
+		     int objIndex,		/* The index of the attribute. */
+		     char *fileName, 		/* The name of the file. */
+		     NspObject **attributePtrPtr	/* A pointer to return the object with. */)
 {
   NspObject *O;
   DWORD result = GetFileAttributes(fileName);
@@ -1242,10 +1242,10 @@ ConvertFileNameFormat(
  */
 
 static int
-GetWinFileLongName(objIndex, fileName, attributePtrPtr)
-     int objIndex;		/* The index of the attribute. */
-     char *fileName;		/* The name of the file. */
-     NspObject **attributePtrPtr;	/* A pointer to return the object with. */
+GetWinFileLongName(
+		   int objIndex,		/* The index of the attribute. */
+		   char *fileName,		/* The name of the file. */
+		   NspObject **attributePtrPtr	/* A pointer to return the object with. */)
 {
     return ConvertFileNameFormat( objIndex, fileName, 1, attributePtrPtr);
 }
@@ -1271,10 +1271,10 @@ GetWinFileLongName(objIndex, fileName, attributePtrPtr)
  */
 
 static int
-GetWinFileShortName(objIndex, fileName, attributePtrPtr)
-     int objIndex;		/* The index of the attribute. */
-     char *fileName;		/* The name of the file. */
-     NspObject **attributePtrPtr;	/* A pointer to return the object with. */
+GetWinFileShortName(
+		    int objIndex,		/* The index of the attribute. */
+		    char *fileName,		/* The name of the file. */
+		    NspObject **attributePtrPtr	/* A pointer to return the object with. */)
 {
     return ConvertFileNameFormat( objIndex, fileName, 0, attributePtrPtr);
 }
@@ -1298,10 +1298,10 @@ GetWinFileShortName(objIndex, fileName, attributePtrPtr)
 
 
 static int
-SetWinFileAttributes(objIndex, fileName, attributePtr)
-    int objIndex;		    /* The index of the attribute. */
-    char *fileName;		    /* The name of the file. */
-    NspObject *attributePtr;	            /* The attribute to set. */
+SetWinFileAttributes(
+		     int objIndex,		    /* The index of the attribute. */
+		     char *fileName,		    /* The name of the file. */
+		     NspObject *attributePtr        /* The attribute to set. */)
 {
     DWORD fileAttributes = GetFileAttributes(fileName);
     int yesNo;
@@ -1344,10 +1344,10 @@ SetWinFileAttributes(objIndex, fileName, attributePtr)
  */
 
 static int
-CannotSetAttribute(objIndex, fileName, attributePtr)
-    int objIndex;		    /* The index of the attribute. */
-    char *fileName;		    /* The name of the file. */
-    NspObject *attributePtr;	            /* The attribute to set. */
+CannotSetAttribute(
+		   int objIndex, /* The index of the attribute. */
+		   char *fileName,    /* The name of the file. */
+		   NspObject *attributePtr /* The attribute to set. */)
 {
   Scierror("cannot set attribute \"%s\" for file \"%s\" : attribute is readonly\n" ,
 	   tclpFileAttrStrings[objIndex], fileName);

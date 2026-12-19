@@ -51,7 +51,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h> 
-#include <string.h>
 #include <ctype.h>  /* isdigit */
 
 #define SciFile_xdr_save_string /* locally change the header */
@@ -784,7 +783,6 @@ static unsigned long swapl(long unsigned int ul);
 static unsigned int swapi(unsigned int ul);
 static float swapf(float uf);
 static double swapd(double df);
-char *strerror(int errcode);
 
 /* A corriger XXXXX */
 static int swap = 0;
@@ -1762,7 +1760,6 @@ int do_scanf (const char *command, FILE *fp, char *format, Stack stack,
   float buf_f[MAXSCAN];
   void *ptrtab[MAXSCAN];
   int stared; /* %* directives */
-  int num_stared =0;
   sfdir  type[MAXSCAN];
   int nc[MAXSCAN];
   char save,directive;
@@ -1858,7 +1855,6 @@ int do_scanf (const char *command, FILE *fp, char *format, Stack stack,
 	{
 	  /* Ignore the argument in the input args */
 	  stared = TRUE;
-	  num_stared++;
 	  num_conversion--;
 	  q++;
 	}
@@ -2538,7 +2534,6 @@ int do_printf (char *fname, FILE *fp, char *format, Stack stack, int nargs, int 
   int ast[2];
   double dval = 0.0;
   char *sval= "bug";
-  int num_conversion = 0;	/* for error messages */
   int pf_type = 0;		/* conversion type */
   PRINTER printer;		/* pts at fprintf() or sprintf() */
   int argcnt;
@@ -2618,7 +2613,6 @@ int do_printf (char *fname, FILE *fp, char *format, Stack stack, int nargs, int 
 	    }
 	}
 
-      num_conversion++;
       
       if (*++q == '%')		/* %% */
 	{

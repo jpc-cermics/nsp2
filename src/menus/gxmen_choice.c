@@ -718,7 +718,6 @@ static NspList *nsp_combo_extract_choices(NspList *L)
   NspList *Res;
   gchar *fname=NULL;
   const gchar *fname1;
-  int i=0;
   Cell *Loc= L->first;
 
   if ((Res= nsp_list_create(NVOID)) == NULLLIST ) return NULLLIST;
@@ -787,7 +786,6 @@ static NspList *nsp_combo_extract_choices(NspList *L)
 	  break;
 	}
       Loc= Loc->next;
-      i++;
     }
   return Res;
 }

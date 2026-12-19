@@ -972,8 +972,7 @@ static void nsp_list_info_tree(NspList *L, int indent,char *name,int rec_level)
   char epname[name_len];
   const char *pname = (name != NULL) ? name : NSP_OBJECT(L)->name;
   Cell *C;
-  int i=1;
-
+  
   if ( rec_level <= user_pref.pr_depth ) 
     {
       /* recursively call print on elements */
@@ -1000,7 +999,7 @@ static void nsp_list_info_tree(NspList *L, int indent,char *name,int rec_level)
 	    {
 	      Sciprintf1(indent+2,"%s Undefined\n",epname);
 	    }
-	  C = C->next ;i++;
+	  C = C->next ;
 	  /* if ( C != NULLCELL ) Sciprintf("\n"); */
 	}
     }

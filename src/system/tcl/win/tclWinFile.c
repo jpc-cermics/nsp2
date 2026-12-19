@@ -48,8 +48,8 @@ static char *currentDir =  NULL;
  */
 
 void
-Tcl_FindExecutable(argv0)
-    char *argv0;		/* The value of the application's argv[0]. */
+Tcl_FindExecutable(
+		   char *argv0)		/* The value of the application's argv[0]. */
 {
     nsp_tcldstring buffer;
     int length;
@@ -96,13 +96,13 @@ Tcl_FindExecutable(argv0)
  *---------------------------------------------------------------------- */
 
 int
-nsp_match_files( separators, dirPtr, pattern, tail,S)
-    char *separators;		/* Directory separators to pass to nsp_do_glob. */
-    nsp_tcldstring *dirPtr;	/* Contains path to directory to search. */
-    char *pattern;		/* Pattern to match against. */
-    char *tail;			/* Pointer to end of pattern.  Tail must
+nsp_match_files(
+		char *separators,		/* Directory separators to pass to nsp_do_glob. */
+		nsp_tcldstring *dirPtr,	/* Contains path to directory to search. */
+		char *pattern,		/* Pattern to match against. */
+		char *tail,			/* Pointer to end of pattern.  Tail must
 				 * point to a location in pattern. */
-    NspSMatrix *S;
+		NspSMatrix *S)
 {
     char drivePattern[4] = "?:\\";
     char *newPattern, *p, *dir, *root, c;

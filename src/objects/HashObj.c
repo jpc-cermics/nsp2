@@ -416,7 +416,6 @@ static void nsp_hash_info_tree(NspHash *H, int indent,char *name,int rec_level)
 int nsp_hash_print(NspHash *H, int indent,char *name, int rec_level)
 {
   const char *pname = (name != NULL) ? name : NSP_OBJECT(H)->name;
-  int count = 0;
   unsigned int i1;
   if (user_pref.pr_as_read_syntax)
     {
@@ -433,7 +432,6 @@ int nsp_hash_print(NspHash *H, int indent,char *name, int rec_level)
 	    {
 	      sprintf(epname1,"%s('%s')",epname,nsp_object_get_name(loc->data));
 	      nsp_object_print(loc->data,indent+2,epname1,rec_level+1);
-	      count++;
 	    }
 	}
       if ( strcmp(pname,NVOID) != 0) Sciprintf1(indent,"%s=%s;clear('%s');\n",pname,epname,epname);
