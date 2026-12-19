@@ -133,7 +133,12 @@ function mc=msvc_select(verbose=%f)
 endfunction
 
 function table= msvc_table()
-  table = ['Software\\Microsoft\\VCExpress\\15.0\\Setup\\VS', 'msvc150'
+  // 'msvcpath': a cl.exe already configured in the environment (developer
+  // command prompt), 'msvcvs': Visual Studio 2017 and later found with vswhere.
+  // These two entries are not registry keys, see msvc_check_product.
+  table = ['', 'msvcpath';
+	   '', 'msvcvs';
+	   'Software\\Microsoft\\VCExpress\\15.0\\Setup\\VS', 'msvc150'
 	   'Software\\Microsoft\\VisualStudio\\15.0\\Setup\\VS', 'msvc150'
 	   'Software\\Microsoft\\VCExpress\\14.0\\Setup\\VS', 'msvc140'
 	   'Software\\Microsoft\\VisualStudio\\14.0\\Setup\\VS', 'msvc140'
@@ -185,6 +190,14 @@ function [msvc_compiler,configured]=msvc_check_product(rep,name,target,verbose)
 // is not found.
 // configure is set to %t if setting env variables succeeded.
   
+  if rep == 'msvcpath' then
+    [msvc_compiler,configured]=msvc_check_path(rep,target,verbose);
+    return;
+  end
+  if rep == 'msvcvs' then
+    [msvc_compiler,configured]=msvc_check_vswhere(rep,target,verbose);
+    return;
+  end
   if rep == 'msvc150' then 
     [msvc_compiler,configured]=msvc_check_product_2017(rep,name,target,verbose);
     return;
@@ -309,6 +322,86 @@ function [msvc_compiler,configured]=msvc_check_product_2017(rep,name,target,verb
   end
   if verbose then 
     printf("Cannot find 2017 compiler\n");
+  end
+endfunction
+
+function [msvc_compiler,configured]=msvc_check_path(rep,target,verbose)
+// check if a cl.exe usable for the nsp architecture is already available
+// in the environment i.e nsp was started from a "Developer Command Prompt"
+// (INCLUDE and LIB are set and cl.exe is in the PATH).
+  configured = %f;
+  msvc_compiler=m2s([]);
+  if getenv('INCLUDE','')=='' || getenv('LIB','')=='' then
+    if verbose then printf("INCLUDE and LIB are not set\n");end
+    return;
+  end
+  [ok,S]=spawn_sync('where cl.exe');
+  if ~ok || isempty(S) then
+    if verbose then printf("cl.exe not found in PATH\n");end
+    return;
+  end
+  // the architecture produced by the environment (set by vcvarsall)
+  arch = getenv('VSCMD_ARG_TGT_ARCH','');
+  if arch <> '' then
+    if %win64 && arch <> 'x64' then return;end
+    if ~%win64 && arch <> 'x86' then return;end
+  end
+  if verbose then printf("C compiler found in PATH: %s\n",S(1));end
+  msvc_compiler = rep;
+  configured = %t;
+endfunction
+
+function [msvc_compiler,configured]=msvc_check_vswhere(rep,target,verbose)
+// Visual Studio 2017 and later (2019, 2022, Build Tools ...): there is no
+// registry key, the installation is located with vswhere.exe which is
+// always installed in the "Visual Studio Installer" directory.
+  configured = %f;
+  msvc_compiler=m2s([]);
+  pf = getenv('ProgramFiles(x86)','');
+  if pf == '' then pf = 'C:/Program Files (x86)';end
+  pf = strsubst(pf,'\\','/');
+  vswhere = pf + '/Microsoft Visual Studio/Installer/vswhere.exe';
+  if ~file('exists',vswhere) then
+    if verbose then printf("vswhere.exe not found\n");end
+    return;
+  end
+  cmd = sprintf('""%s"" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath',vswhere);
+  [ok,S]=spawn_sync(cmd);
+  if ~ok || isempty(S) then
+    if verbose then printf("vswhere did not find a Visual Studio with C++ tools\n");end
+    return;
+  end
+  inst = strsubst(stripblanks(S(1)),'\\','/');
+  VC = inst + '/VC/Auxiliary/Build';
+  if ~file('exists',VC+'/vcvarsall.bat') then
+    if verbose then printf("cannot find %s/vcvarsall.bat\n",VC);end
+    return;
+  end
+  if verbose then printf("Visual Studio found at: %s\n",inst);end
+  cmd = sprintf('""%s/bin/vc.bat"" ""%s"" %s',getenv('NSP'),VC,target);
+  [ok,S]=spawn_sync(cmd);
+  if ~ok then return;end
+  vars= ['DevEnvDir';'INCLUDE';'LIB';'LIBPATH';'PATH';'VCINSTALLDIR';
+	 'VSINSTALLDIR';'WindowsSdkDir';'UniversalCRTSdkDir';'UCRTVersion';
+	 'VSCMD_ARG_TGT_ARCH'];
+  for i=1:size(vars,'*') do
+    tag = vars(i)+'=';
+    ntag= length(tag);
+    for j=1:size(S,1) do
+      if toupper(part(S(j,:),1:ntag)) == toupper(tag) then
+	setenv(vars(i),stripblanks(part(S(j,:),(ntag+1):length(S(j,:)))));
+	break;
+      end
+    end
+  end
+  if getenv('VCINSTALLDIR','')<>'' && getenv('INCLUDE','')<>'' then
+    configured = %t;
+    msvc_compiler = rep;
+    if verbose then
+      printf("C compiler env. variables found with ""vcvarsall.bat %s""\n",target);
+    end
+  elseif verbose then
+    printf("Cannot find C compiler env. variables with ""vcvarsall.bat %s""\n",target);
   end
 endfunction
 
