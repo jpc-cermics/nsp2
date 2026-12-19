@@ -29,7 +29,7 @@
 
 void create_nsp_about(void)
 {
-  GdkPixbuf *pixbuf, *transparent;
+  GdkPixbuf *transparent;
   
   const gchar *authors[] = {
     "J.-Ph. Chancelier, B. Pinçon",
@@ -60,13 +60,9 @@ void create_nsp_about(void)
     "write to the Free Software Foundation, Inc., 59 Temple Place - Suite 330,\n"
     "Boston, MA 02111-1307, USA.\n";
   
-  pixbuf = NULL;
-  transparent = NULL;
-  if ((pixbuf = nsp_gtksci_pixbuf("nsp-tumbi.png")) != NULL)
-    {
-      transparent = gdk_pixbuf_add_alpha (pixbuf, TRUE, 0xff, 0xff, 0xff);
-      g_object_unref (pixbuf);
-    }
+  /* nsp-tumbi.png has a true alpha channel (no color key: a color key
+   * leaves white antialiasing pixels on the border in dark themes) */
+  transparent = nsp_gtksci_pixbuf("nsp-tumbi.png");
   /* the logo property is a GdkPixbuf in gtk3 and a GdkPaintable in gtk4 */
   gpointer logo = transparent;
 #if GTK_CHECK_VERSION(4,0,0)
