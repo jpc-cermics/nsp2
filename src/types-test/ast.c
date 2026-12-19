@@ -90,7 +90,7 @@ NspTypeAst *new_type_ast(type_mode mode)
   top->info = (info_func *) nsp_ast_info;
   /* top->is_true = (is_true_func  *) nsp_ast_is_true; */
   /* top->loop =(loop_func *) nsp_ast_loop;*/
-#line 348 "codegen/ast.override"
+#line 357 "codegen/ast.override"
 top->path_extract = (path_func *) NULL; /* path extract as for matrix type */
 
 #line 97 "ast.c"
@@ -197,7 +197,7 @@ static char *nsp_ast_type_short_string(NspObject *v)
   return(ast_short_type_name);
 }
 
-#line 448 "codegen/ast.override"
+#line 457 "codegen/ast.override"
 
 /*
  * A == B 
@@ -285,7 +285,7 @@ void nsp_ast_destroy(NspAst *H)
   FREE(H);
 }
 
-#line 352 "codegen/ast.override"
+#line 361 "codegen/ast.override"
 /*
  * info overriden 
  */
@@ -311,7 +311,7 @@ int nsp_ast_info(NspAst *M, int indent,const char *name, int rec_level)
 }
 
 #line 314 "ast.c"
-#line 378 "codegen/ast.override"
+#line 387 "codegen/ast.override"
 /*
  * print overriden 
  */
@@ -871,7 +871,7 @@ static int _wrap_ast_get_args(NspAst *self, Stack stack, int rhs, int opt, int l
   return Max(lhs,1);
 }
 
-#line 866 "ast.c"
+#line 875 "ast.c"
 
 
 #line 61 "codegen/ast.override"
@@ -899,7 +899,7 @@ static int _wrap_set_args(NspAst *self,Stack stack,int rhs,int opt,int lhs)
   return RET_BUG;
 }
 
-#line 894 "ast.c"
+#line 903 "ast.c"
 
 
 #line 200 "codegen/ast.override"
@@ -916,7 +916,7 @@ static int _wrap_ast_get_arity(NspAst *self, Stack stack, int rhs, int opt, int 
   return Max(lhs,1);
 }
 
-#line 911 "ast.c"
+#line 920 "ast.c"
 
 
 #line 215 "codegen/ast.override"
@@ -933,20 +933,20 @@ static int _wrap_ast_get_line(NspAst *self, Stack stack, int rhs, int opt, int l
   return Max(lhs,1);
 }
 
-#line 928 "ast.c"
+#line 937 "ast.c"
 
 
-#line 320 "codegen/ast.override"
+#line 329 "codegen/ast.override"
 /* override a method */
 
 static int _wrap_ast_sprint(NspAst *self,Stack stack,int rhs,int opt,int lhs)
 {
   return meth_ast_sprint(self,stack,rhs,opt,lhs);
 }
-#line 938 "ast.c"
+#line 947 "ast.c"
 
 
-#line 328 "codegen/ast.override"
+#line 337 "codegen/ast.override"
 /* override a method */
 
 static int _wrap_ast_fprint(NspAst *self,Stack stack,int rhs,int opt,int lhs)
@@ -954,10 +954,10 @@ static int _wrap_ast_fprint(NspAst *self,Stack stack,int rhs,int opt,int lhs)
   return meth_ast_fprint(self,stack,rhs,opt,lhs);
 }
 
-#line 949 "ast.c"
+#line 958 "ast.c"
 
 
-#line 311 "codegen/ast.override"
+#line 320 "codegen/ast.override"
 /* override a method */
 
 static int _wrap_ast_print(NspAst *self,Stack stack,int rhs,int opt,int lhs)
@@ -965,10 +965,10 @@ static int _wrap_ast_print(NspAst *self,Stack stack,int rhs,int opt,int lhs)
   return meth_ast_print(self,stack,rhs,opt,lhs);
 }
 
-#line 960 "ast.c"
+#line 969 "ast.c"
 
 
-#line 337 "codegen/ast.override"
+#line 346 "codegen/ast.override"
 static int _wrap_ast_print_length(NspAst *self,Stack stack,int rhs,int opt,int lhs)
 {
   int ret;
@@ -978,7 +978,7 @@ static int _wrap_ast_print_length(NspAst *self,Stack stack,int rhs,int opt,int l
   return 1;
 }
 
-#line 973 "ast.c"
+#line 982 "ast.c"
 
 
 static NspMethods ast_methods[] = {
@@ -1042,7 +1042,7 @@ void nsp_initialize_Ast_types(void)
   new_type_ast(T_BASE);
 }
 
-#line 476 "codegen/ast.override"
+#line 485 "codegen/ast.override"
 
 /* very similar to the generic function for printing objects and 
  * redirection of output to string, file or stdout
@@ -1227,7 +1227,6 @@ static void nsp_ast_info_tree(NspAst *ast, int indent,const char *name,int rec_l
   char epname[name_len];
   const char *pname = (name != NULL) ? name : NSP_OBJECT(ast)->name;
   Cell *C;
-  int i=1;
   Sciprintf1(indent,"%s[",(strcmp(pname,NVOID) != 0) ? pname : "");
   nsp_ast_print_node(ast);Sciprintf("]\n");
   if ( rec_level <= user_pref.pr_depth ) 
@@ -1254,7 +1253,7 @@ static void nsp_ast_info_tree(NspAst *ast, int indent,const char *name,int rec_l
 	    {
 	      Sciprintf1(indent+2,"%s Undefined\n",epname);
 	    }
-	  C = C->next ;i++;
+	  C = C->next;
 	}
     }
 } 
@@ -1327,4 +1326,4 @@ int nsp_ast_check_args(NspList *L)
 }
 
 
-#line 1322 "ast.c"
+#line 1330 "ast.c"

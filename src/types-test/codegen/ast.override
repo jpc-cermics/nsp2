@@ -666,7 +666,6 @@ static void nsp_ast_info_tree(NspAst *ast, int indent,const char *name,int rec_l
   char epname[name_len];
   const char *pname = (name != NULL) ? name : NSP_OBJECT(ast)->name;
   Cell *C;
-  int i=1;
   Sciprintf1(indent,"%s[",(strcmp(pname,NVOID) != 0) ? pname : "");
   nsp_ast_print_node(ast);Sciprintf("]\n");
   if ( rec_level <= user_pref.pr_depth ) 
@@ -693,7 +692,7 @@ static void nsp_ast_info_tree(NspAst *ast, int indent,const char *name,int rec_l
 	    {
 	      Sciprintf1(indent+2,"%s Undefined\n",epname);
 	    }
-	  C = C->next ;i++;
+	  C = C->next;
 	}
     }
 } 

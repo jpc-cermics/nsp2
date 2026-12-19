@@ -1031,7 +1031,7 @@ static void nsp_draw_grstring_in_box(BCG *Xgc,NspGrstring *P, const char *str)
 {
   int box = 0 ; /* ( P->obj->box_color != -2 );*/ /* we draw a box */
   double xd1,yd1;
-  int iw,ih,size_in= 1, size_out=100,size=-1, count=0;
+  int iw,ih,size_in= 1, size_out=100,size=-1;
   int fontid[2],check= TRUE;
   double logrect[4];
   length_scale_f2i(Xgc->scales,&P->obj->w,&P->obj->h,&iw,&ih,1);
@@ -1077,7 +1077,6 @@ static void nsp_draw_grstring_in_box(BCG *Xgc,NspGrstring *P, const char *str)
       /* Sciprintf("Search with [%d,%d] \n",size_in,size_out); */
       Xgc->graphic_engine->xset_font(Xgc,fontid[0],size,TRUE);
       Xgc->graphic_engine->boundingbox(Xgc,str,0,0,logrect);
-      count++;
       if ( logrect[2] > iw || logrect[3] > ih )
 	{
 	  size_out = size;
@@ -1325,4 +1324,4 @@ static int nsp_getbounds_grstring(NspGraphic *Obj,double *bounds)
   return FALSE;
 }
 
-#line 1329 "grstring.c"
+#line 1328 "grstring.c"

@@ -1653,7 +1653,6 @@ void *nsp_diagram_get_adress(NspDiagram *F,void *old )
 
 static void *nspdiagram_get_adress(NspList *L,void *old )
 {
-  int count = 1;
   Cell *C = L->first;
   while ( C != NULLCELL) 
     {
@@ -1664,7 +1663,6 @@ static void *nspdiagram_get_adress(NspList *L,void *old )
 	    return C->O;
 	}
       C = C->next ;
-      count++;
     }
   return NULL;
 }
@@ -2243,7 +2241,6 @@ static void nspdiagram_recompute_pointers(nsp_diagram *gf)
 
 static void nsp_diagram_list_recompute_pointers(NspList *L)
 {
-  int count = 1;
   Cell *C = L->first;
   while ( C != NULLCELL) 
     {
@@ -2252,7 +2249,6 @@ static void nsp_diagram_list_recompute_pointers(NspList *L)
 	  nspdiagram_recompute_obj_pointers(L,C->O);
 	}
       C = C->next ;
-      count++;
     }
 }
 
@@ -2946,4 +2942,4 @@ NspDiagram *nsp_diagram_from_gridblock(char *name,void *B)
   return D;
 }
 
-#line 2950 "diagram.c"
+#line 2946 "diagram.c"
