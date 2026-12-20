@@ -41,7 +41,6 @@ extern double nsp_predef_colors[];
 
 static void nsp_get_color_rgb(BCG *Xgc,int color,double *rgb, NspMatrix *colors);
 /* static void idfromname (char *name1, int *num); */
-static double ascentPos(BCG *Xgc);
 /* static int fontsizePos (BCG *Xgc); */
 static const char*nsp_tikz_print_color(BCG *Xgc,int color);
 
@@ -54,6 +53,36 @@ static FILE *file= (FILE *) 0;
 #define FPRINTF(x) fprintf x
 static FILE *file= stdout ;
 #endif
+
+/* compact output of a point: coordinates with at most 3 decimals
+ * (0.001 cm is far below the precision of a printer) and no trailing zeros */
+
+static void print_pt(double x, double y)
+{
+  char bx[32],by[32];
+  char *c;
+  sprintf(bx,"%.3f",x);
+  sprintf(by,"%.3f",y);
+  if ( strchr(bx,'.') != NULL ) { c = bx+strlen(bx)-1; while ( *c == '0') *c-- = '\0'; if ( *c == '.') *c = '\0'; }
+  if ( strchr(by,'.') != NULL ) { c = by+strlen(by)-1; while ( *c == '0') *c-- = '\0'; if ( *c == '.') *c = '\0'; }
+  if ( strcmp(bx,"-0") == 0 ) strcpy(bx,"0");
+  if ( strcmp(by,"-0") == 0 ) strcpy(by,"0");
+  FPRINTF((file,"(%s,%s)",bx,by));
+}
+
+/* print a polygon or polyline path */
+
+static void print_path(const double *vx, const double *vy, int n, int closeflag)
+{
+  int i;
+  for (i=0 ; i < n ; i++)
+    {
+      if ( i != 0 ) FPRINTF((file,"--"));
+      print_pt(vx[i]/SCALE,-vy[i]/SCALE);
+    }
+  if (closeflag == 1 ) FPRINTF((file,"--cycle;\n"));
+  else FPRINTF((file,";\n"));
+}
 
 /* Structure to keep the graphic state  */
 
@@ -69,10 +98,26 @@ static void xselgraphic(BCG *Xgc) {}
 
 /** End of graphic (close the file) **/
 
+/* \clip can only shrink the clip region inside a tikz scope: a clip zone is
+ * thus implemented with a scope which is closed by xset_unclip. */
+static int clip_scope_open = 0;
+static guint *tikz_colors_seen = NULL;
+static int tikz_colors_n = 0, tikz_colors_max = 0;
+
+static void close_clip_scope(void)
+{
+  if ( clip_scope_open )
+    {
+      FPRINTF((file,"\\end{scope}\n"));
+      clip_scope_open = 0;
+    }
+}
+
 static void xendgraphic(BCG *Xgc)
 {
   if (file != stdout && file != (FILE*) 0)
     {
+      close_clip_scope();
       FPRINTF((file,"\\end{tikzpicture}\n"));
       fclose(file);
       file=stdout;
@@ -219,6 +264,9 @@ static void xset_clip(BCG *Xgc,const GdkRectangle *r)
 {
   Xgc->ClipRegionSet = 1;
   Xgc->CurClipRegion = *r;
+  close_clip_scope();
+  FPRINTF((file,"\\begin{scope}\n"));
+  clip_scope_open = 1;
   FPRINTF((file,"\\clip (%f, %f) rectangle (%f, %f);\n",
 	   r->x/SCALE,- r->y/SCALE,
 	   (r->x+r->width)/SCALE,-(r->y+r->height)/SCALE));
@@ -231,9 +279,7 @@ static void xset_unclip(BCG *Xgc)
   GdkRectangle r ={ -1,-1,200000,200000};
   Xgc->ClipRegionSet = 0;
   Xgc->CurClipRegion = r;
-  FPRINTF((file,"\\clip (%f, %f) rectangle (%f, %f);\n",
-	   r.x/SCALE,- r.y/SCALE,
-	   (r.x+r.width)/SCALE,-(r.y+r.height)/SCALE));
+  close_clip_scope();
 }
 
 /** Get the boundaries of the current clip zone **/
@@ -305,7 +351,8 @@ static int xset_color(BCG *Xgc,int color)
   int old = Xgc->CurColor;
   color = Max(1,color);
   if ( Xgc->CurColor == color ) return old;
-  color = Max(0,Min(color-1,Xgc->Numcolors+1));
+  /* colormap colors followed by the 9 predefined colors (black, white, gray,...) */
+  color = Max(0,Min(color-1,Xgc->Numcolors+8));
   Xgc->CurColor = color ;
   return old;
 }
@@ -329,6 +376,11 @@ static int xget_color(BCG *Xgc)
 
 static int xget_last(BCG *Xgc)
 {
+  /* in color mode the last color is the size of the colormap (as in the
+   * gtk/cairo driver): the predefined colors follow it (foreground=last+1,
+   * background=last+2, light gray=last+3 used for the 3d box).
+   * IDLastPattern+1 gave one color too few: the box was drawn in white. */
+  if ( Xgc->CurColorStatus == 1 ) return Xgc->Numcolors;
   return  Xgc->IDLastPattern +1 ;
 }
 
@@ -860,12 +912,37 @@ static void pixmap_resize(BCG *Xgc)
 static void displaystring(BCG *Xgc,const char *string, double x, double y, int flag, double angle,
 			  gr_str_posx posx, gr_str_posy posy)
 {
-  double rect[4] ;
-  double yn = y + ascentPos(Xgc);
-  boundingbox(Xgc,string,x,yn,rect);
+  /* (x,y) is the reference point of the string and (posx,posy) tells which
+   * point of the string box is put at (x,y) (same convention as the cairo
+   * driver). The callers (axes numbers...) compute (x,y) from the box size
+   * given by boundingbox, which is only an estimate of the size of the string
+   * once typeset by latex. To be robust to this difference we compute the
+   * center of the estimated box from (x,y,posx,posy) and center the tikz node
+   * on it (anchor center, or base for GR_STR_YBASELINE). Angle is in degree,
+   * positive when clockwise (tikz y axis is flipped).
+   */
+  double rect[4], cx = x, cy = y;
+  const char *anchor = "center";
+  boundingbox(Xgc,string,x,y,rect);
   FPRINTF((file,"%% (%s) %5.2f %5.2f %d %5.2f [%5.2f %5.2f %5.2f %5.2f] Show\n",
-	   string, x,yn ,flag,angle,rect[0],rect[1],rect[2],rect[3]));
-  FPRINTF((file,"\\draw (%f, %f) node{%s};\n",x/SCALE,- yn/SCALE,string));
+	   string, x,y ,flag,angle,rect[0],rect[1],rect[2],rect[3]));
+  switch ( posx )
+    {
+    case GR_STR_XLEFT: cx = x + rect[2]/2.0; break;
+    case GR_STR_XCENTER: break;
+    case GR_STR_XRIGHT: cx = x - rect[2]/2.0; break;
+    }
+  switch ( posy )
+    {
+    case GR_STR_YBOTTOM: cy = y - rect[3]/2.0; break;
+    case GR_STR_YCENTER: break;
+    case GR_STR_YBASELINE: anchor = "base"; break;
+    case GR_STR_YUP: cy = y + rect[3]/2.0; break;
+    }
+  FPRINTF((file,"\\draw (%f, %f) node[anchor=%s",cx/SCALE,- cy/SCALE,anchor));
+  if ( Abs(angle) >= 0.1 ) FPRINTF((file,",rotate=%5.2f",-angle));
+  if ( flag == 1 ) FPRINTF((file,",draw"));
+  FPRINTF((file,"]{%s};\n",string));
 }
 
 #if 0
@@ -1040,6 +1117,7 @@ static void PosStrBox(const char *str, int id_font, int id_size,
   *h = (font->asc - font->des)*0.001*nb_pts;
 }
 
+#if 0 /* not used anymore: the anchor of the node does the job */
 static double PosStrAsc(int id_font, int id_size)
 {
   /*  correction pour centrer verticalement une chaine postscript il me semble ?
@@ -1059,6 +1137,7 @@ static double PosStrAsc(int id_font, int id_size)
 
   return ( font->des*0.5*0.001*nb_pts );
 }
+#endif
 
 /*** fin des ajouts de Bruno  ***/
 
@@ -1090,6 +1169,7 @@ void boundingbox(BCG *Xgc,const char *string, int x, int y, double rect[])
 /* approximation of ascent using (asc + dsc) /2  */
 /* modified by Bruno */
 
+#if 0 /* not used anymore: the anchor of the node does the job */
 static double ascentPos(BCG *Xgc)
 {
   int font[2];
@@ -1097,6 +1177,7 @@ static double ascentPos(BCG *Xgc)
   return (PosStrAsc(font[0], font[1]) * prec_fact);
   /* old: return ((bsizePos[font[1]][1] +(bsizePos[font[1]][3]/2.0) ))*((double) prec_fact); */
 }
+#endif
 
 /* Draw a single line in current style */
 
@@ -1104,11 +1185,13 @@ static void drawline(BCG *Xgc,double xx1, double yy1, double x2, double y2)
 {
   int color=xget_color(Xgc);
   int thickness=xget_thickness(Xgc);
-  FPRINTF((file,"\\draw[%s,line width=%5.2fmm] (%f, %f) --  (%f, %f); %% color=%d\n",
+  FPRINTF((file,"\\draw[%s,line width=%.2gmm] ",
 	   nsp_tikz_print_color(Xgc,color),
-	   Max(thickness/3.0,0.33),
-	   xx1/SCALE,-yy1/SCALE,x2/SCALE,-y2/SCALE,
-	   color));
+	   Max(thickness/3.0,0.33)));
+  print_pt(xx1/SCALE,-yy1/SCALE);
+  FPRINTF((file,"--"));
+  print_pt(x2/SCALE,-y2/SCALE);
+  FPRINTF((file,";\n"));
 }
 
 /* Draw a set of segments
@@ -1226,44 +1309,33 @@ static void fillpolylines(BCG *Xgc, const double *vectsx, const double *vectsy, 
 
 static void drawpolyline( BCG *Xgc, const double *vx, const double *vy, int n,int closeflag)
 {
-  int i;
   int color=xget_color(Xgc);
   int thickness=xget_thickness(Xgc);
-  FPRINTF((file,"\\draw[%s,line width=%5.2fmm] %% color=%d\n",
+  FPRINTF((file,"\\draw[%s,line width=%.2gmm] ",
 	   nsp_tikz_print_color(Xgc,color),
-	   Max(thickness/3.0,0.33),color));
-  /* if ( Xgc->CurVectorStyle !=  CoordModeOrigin) */
-  for (i=0 ; i < n ; i++)
-    {
-      FPRINTF((file," (%f,%f) ",vx[i]/SCALE,- vy[i]/SCALE));
-      if ( i != n-1 )
-	FPRINTF((file," -- "));
-    }
-  if (closeflag == 1 )
-    FPRINTF((file," -- cycle;\n"));
-  else
-    FPRINTF((file,";\n"));
+	   Max(thickness/3.0,0.33)));
+  print_path(vx,vy,n,closeflag);
 }
 
 /* Fill the polygon */
 
 static void fillpolyline(BCG *Xgc, const double *vx, const double *vy, int n, int closeflag,int stroke_color)
 {
-  int i;
   int color=xget_color(Xgc);
-  FPRINTF((file,"\\fill[%s] ",
-	   nsp_tikz_print_color(Xgc,color)));
-  for (i=0 ; i < n ; i++)
+  if (stroke_color >= 0 && closeflag == 1)
     {
-      FPRINTF((file," (%f,%f) ",vx[i]/SCALE,-vy[i]/SCALE));
-      if ( i != n-1 )
-	FPRINTF((file," -- "));
+      /* fill and stroke in one path: the polygon coordinates are written once */
+      int thickness=xget_thickness(Xgc);
+      char fillc[64];
+      strcpy(fillc,nsp_tikz_print_color(Xgc,color));
+      FPRINTF((file,"\\filldraw[fill=%s,draw=%s,line width=%.2gmm] ",fillc,
+	       nsp_tikz_print_color(Xgc,stroke_color),Max(thickness/3.0,0.33)));
+      print_path(vx,vy,n,closeflag);
+      return;
     }
-  if (closeflag == 1 )
-    FPRINTF((file," -- cycle;\n"));
-  else
-    FPRINTF((file,";\n"));
-  if (stroke_color >= 0) 
+  FPRINTF((file,"\\fill[%s] ",nsp_tikz_print_color(Xgc,color)));
+  print_path(vx,vy,n,closeflag);
+  if (stroke_color >= 0)
     {
       xset_color(Xgc,stroke_color);
       drawpolyline( Xgc, vx, vy, n, closeflag);
@@ -1364,6 +1436,8 @@ static void *initgraphic(const char *string, int *num,int *wdim,int *wpdim,
     }
 
   FPRINTF((file,"%% -*- Mode: LaTeX -*- \n"));
+  clip_scope_open = 0;
+  tikz_colors_n = 0;
   FPRINTF((file,"\\begin{tikzpicture} %%(%d,%d)(0,0)\n",
 	   def_width*prec_fact,  def_height*prec_fact));
 
@@ -1541,26 +1615,41 @@ void xstring_pango(BCG *Xgc,char *str,int rect[],char *font,int size,int markup,
 /* utility function: returns a string containing a color description
  */
 
+/* colors are defined once (\definecolor, global in xcolor) the first time
+ * they are used and then referenced by name: this avoids repeating
+ * rgb values in each path. */
+
+
 static const char*nsp_tikz_print_color(BCG *Xgc,int color)
 {
-  static char buffer[256];
+  static char buffer[96];
   double rgb[3];
-  int i,black = FALSE;
-  guint irgb[3];
+  int i;
+  guint irgb[3], key;
   nsp_get_color_rgb(Xgc,color,rgb,Xgc->private->a_colors);
-  //Sciprintf("color %d= ",color);
-  for ( i = 0 ; i < 3 ; i++)
+  for ( i = 0 ; i < 3 ; i++) irgb[i]= (guint)  (rgb[i]*255);
+  if ( irgb[0]== 0 && irgb[1]==0 && irgb[2]==0 )
     {
-      //Sciprintf("%f ",rgb[i]);
-      irgb[i]= (guint)  (rgb[i]*255);
-      //Sciprintf("(%d)",irgb[i]);
+      strcpy(buffer,"black");
+      return buffer;
     }
-  if ( irgb[0]== 0 && irgb[1]==0 && irgb[2]==0 ) black=TRUE;
-  //Sciprintf("black=%d\n",black);
-  if ( black )
-    strcpy(buffer,"black");
-  else
-    sprintf(buffer,"color={rgb:red,%d;green,%d;blue,%d}",
-	    irgb[0], irgb[1], irgb[2]);
+  key = (irgb[0] << 16) | (irgb[1] << 8) | irgb[2];
+  sprintf(buffer,"nsp%06x",key);
+  for ( i = 0 ; i < tikz_colors_n ; i++)
+    if ( tikz_colors_seen[i] == key ) return buffer;
+  if ( tikz_colors_n >= tikz_colors_max )
+    {
+      guint *p = realloc(tikz_colors_seen, (tikz_colors_max+256)*sizeof(guint));
+      if ( p == NULL ) 
+	{
+	  /* no memory: fall back to an inline definition */
+	  sprintf(buffer,"color={rgb,255:red,%d;green,%d;blue,%d}",irgb[0],irgb[1],irgb[2]);
+	  return buffer;
+	}
+      tikz_colors_seen = p;
+      tikz_colors_max += 256;
+    }
+  tikz_colors_seen[tikz_colors_n++] = key;
+  FPRINTF((file,"\\definecolor{%s}{RGB}{%d,%d,%d}\n",buffer,irgb[0],irgb[1],irgb[2]));
   return buffer;
 }
