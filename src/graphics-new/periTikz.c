@@ -54,10 +54,10 @@ static FILE *file= (FILE *) 0;
 static FILE *file= stdout ;
 #endif
 
-/* line width: expressed with the macro \nsplw (default 0.33mm, defined at the
+/* line width: expressed with the macro \nsplw (default 0.1mm, defined at the
  * beginning of the file with \providecommand) so that the thickness of all
  * the lines can be changed from latex with \renewcommand{\nsplw}{0.1mm}
- * before inputing the file. A thickness t gives max(t,1) * \nsplw (0.33mm = 1/3 mm per unit as before). */
+ * before inputing the file. A thickness t gives max(t,1) * \nsplw. */
 
 static const char *line_width(int thickness)
 {
@@ -1459,7 +1459,7 @@ static void *initgraphic(const char *string, int *num,int *wdim,int *wpdim,
   FPRINTF((file,"%% -*- Mode: LaTeX -*- \n"));
   clip_scope_open = 0;
   tikz_colors_n = 0;
-  FPRINTF((file,"\\providecommand{\\nsplw}{0.33mm} %% default line width, see periTikz.c\n"));
+  FPRINTF((file,"\\providecommand{\\nsplw}{0.1mm} %% default line width, see periTikz.c\n"));
   FPRINTF((file,"\\begin{tikzpicture} %%(%d,%d)(0,0)\n",
 	   def_width*prec_fact,  def_height*prec_fact));
 
