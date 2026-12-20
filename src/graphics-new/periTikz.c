@@ -54,6 +54,20 @@ static FILE *file= (FILE *) 0;
 static FILE *file= stdout ;
 #endif
 
+/* line width: expressed with the macro \nsplw (default 0.33mm, defined at the
+ * beginning of the file with \providecommand) so that the thickness of all
+ * the lines can be changed from latex with \renewcommand{\nsplw}{0.1mm}
+ * before inputing the file. A thickness t gives max(t,1) * \nsplw (0.33mm = 1/3 mm per unit as before). */
+
+static const char *line_width(int thickness)
+{
+  static char buffer[32];
+  double f = Max(thickness,1);
+  if ( f < 1.5 ) strcpy(buffer,"line width=\\nsplw");
+  else sprintf(buffer,"line width=%.3g*\\nsplw",f);
+  return buffer;
+}
+
 /* compact output of a point: coordinates with at most 3 decimals
  * (0.001 cm is far below the precision of a printer) and no trailing zeros */
 
@@ -1185,9 +1199,9 @@ static void drawline(BCG *Xgc,double xx1, double yy1, double x2, double y2)
 {
   int color=xget_color(Xgc);
   int thickness=xget_thickness(Xgc);
-  FPRINTF((file,"\\draw[%s,line width=%.2gmm] ",
+  FPRINTF((file,"\\draw[%s,%s] ",
 	   nsp_tikz_print_color(Xgc,color),
-	   Max(thickness/3.0,0.33)));
+	   line_width(thickness)));
   print_pt(xx1/SCALE,-yy1/SCALE);
   FPRINTF((file,"--"));
   print_pt(x2/SCALE,-y2/SCALE);
@@ -1201,13 +1215,17 @@ static void drawline(BCG *Xgc,double xx1, double yy1, double x2, double y2)
 static void drawsegments(BCG *Xgc, double *vx, double *vy, int n, int *style, int *width)
 {
   int def_color=xget_color(Xgc), i;
+  int def_thickness=xget_thickness(Xgc);
   for ( i=0 ; i < n/2 ; i++)
     {
       int color = (style == NULL) ? def_color :  style[i];
-      FPRINTF((file,"\\draw[%s] (%f, %f) --  (%f, %f); %% color=%d\n",
-	       nsp_tikz_print_color(Xgc,color),
-	       vx[2*i]/SCALE,-vy[2*i]/SCALE,
-	       vx[2*i+1]/SCALE,-vy[2*i+1]/SCALE,color));
+      int thickness = (width == NULL) ? def_thickness : width[i];
+      FPRINTF((file,"\\draw[%s,%s] ",
+	       nsp_tikz_print_color(Xgc,color),line_width(thickness)));
+      print_pt(vx[2*i]/SCALE,-vy[2*i]/SCALE);
+      FPRINTF((file,"--"));
+      print_pt(vx[2*i+1]/SCALE,-vy[2*i+1]/SCALE);
+      FPRINTF((file,";\n"));
     }
 }
 
@@ -1216,13 +1234,16 @@ static void drawsegments(BCG *Xgc, double *vx, double *vy, int n, int *style, in
 static void drawarrows(BCG *Xgc, double *vx, double *vy, int n, int as, int *style, int iflag)
 {
   int def_color=xget_color(Xgc), i;
+  int thickness=xget_thickness(Xgc);
   for ( i=0 ; i < n/2 ; i++)
     {
       int color = (style == NULL) ? def_color :  style[i];
-      FPRINTF((file,"\\draw[->,%s]",
-	       nsp_tikz_print_color(Xgc,color)));
-      FPRINTF((file," (%f, %f) --  (%f, %f); %% color=%d\n",
-	       vx[2*i]/SCALE,-vy[2*i]/SCALE,vx[2*i+1]/SCALE,-vy[2*i+1]/SCALE,color));
+      FPRINTF((file,"\\draw[->,%s,%s] ",
+	       nsp_tikz_print_color(Xgc,color),line_width(thickness)));
+      print_pt(vx[2*i]/SCALE,-vy[2*i]/SCALE);
+      FPRINTF((file,"--"));
+      print_pt(vx[2*i+1]/SCALE,-vy[2*i+1]/SCALE);
+      FPRINTF((file,";\n"));
     }
 }
 
@@ -1246,9 +1267,9 @@ static void drawrectangle(BCG *Xgc, const double rect[])
 {
   int color=xget_color(Xgc);
   int thickness=xget_thickness(Xgc);
-  FPRINTF((file,"\\draw[%s,line width=%5.2fmm]",
+  FPRINTF((file,"\\draw[%s,%s]",
 	   nsp_tikz_print_color(Xgc,color),
-	   Max(thickness/3.0,0.33)));
+	   line_width(thickness)));
   FPRINTF((file," (%f, %f) rectangle (%f, %f);\n",
 	   rect[0]/SCALE,-rect[1]/SCALE,
 	   (rect[0]+rect[2])/SCALE,-(rect[1]+rect[3])/SCALE));
@@ -1311,9 +1332,9 @@ static void drawpolyline( BCG *Xgc, const double *vx, const double *vy, int n,in
 {
   int color=xget_color(Xgc);
   int thickness=xget_thickness(Xgc);
-  FPRINTF((file,"\\draw[%s,line width=%.2gmm] ",
+  FPRINTF((file,"\\draw[%s,%s] ",
 	   nsp_tikz_print_color(Xgc,color),
-	   Max(thickness/3.0,0.33)));
+	   line_width(thickness)));
   print_path(vx,vy,n,closeflag);
 }
 
@@ -1328,8 +1349,8 @@ static void fillpolyline(BCG *Xgc, const double *vx, const double *vy, int n, in
       int thickness=xget_thickness(Xgc);
       char fillc[64];
       strcpy(fillc,nsp_tikz_print_color(Xgc,color));
-      FPRINTF((file,"\\filldraw[fill=%s,draw=%s,line width=%.2gmm] ",fillc,
-	       nsp_tikz_print_color(Xgc,stroke_color),Max(thickness/3.0,0.33)));
+      FPRINTF((file,"\\filldraw[fill=%s,draw=%s,%s] ",fillc,
+	       nsp_tikz_print_color(Xgc,stroke_color),line_width(thickness)));
       print_path(vx,vy,n,closeflag);
       return;
     }
@@ -1438,6 +1459,7 @@ static void *initgraphic(const char *string, int *num,int *wdim,int *wpdim,
   FPRINTF((file,"%% -*- Mode: LaTeX -*- \n"));
   clip_scope_open = 0;
   tikz_colors_n = 0;
+  FPRINTF((file,"\\providecommand{\\nsplw}{0.33mm} %% default line width, see periTikz.c\n"));
   FPRINTF((file,"\\begin{tikzpicture} %%(%d,%d)(0,0)\n",
 	   def_width*prec_fact,  def_height*prec_fact));
 
