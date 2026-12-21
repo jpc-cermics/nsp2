@@ -38,6 +38,7 @@ class NspProcess:
         cmd = [nsp, '-nw', '-nb', '-texmacs']
         self.broadway = None
         self.notice = None      # message to show once in the notebook
+        self.private_rt = None  # private XDG_RUNTIME_DIR if there is none
         if not env.get('NSP_KERNEL_WINDOWS'):
             # nsp needs a display to build its figures (they are exported in
             # the notebook). To avoid graphic windows on the desktop we give
@@ -79,19 +80,22 @@ class NspProcess:
         major = self._gtk_major(scilex)
         daemon = {4: 'gtk4-broadwayd', 3: 'broadwayd'}.get(major)
         bw = shutil.which(daemon) if daemon else None
-        rt = env.get('XDG_RUNTIME_DIR')
-        if not bw or not rt:
+        if not bw:
             if not daemon:
                 why = 'the gtk version of nsp could not be found'
-            elif not bw:
+            else:
                 why = '%s is not installed (package %s)' % (daemon,
                         'libgtk-4-bin' if major == 4 else 'libgtk-3-bin')
-            else:
-                why = 'XDG_RUNTIME_DIR is not set'
             self.notice = ('nsp kernel: ' + why + ': the figures will be '
                            'shown in graphic windows (and in the notebook).')
             return
         import socket
+        rt = env.get('XDG_RUNTIME_DIR')
+        if not rt or not os.path.isdir(rt) or not os.access(rt, os.W_OK):
+            # no session (container, server...): the broadway sockets are put
+            # in a private runtime directory (mkdtemp gives mode 0700).
+            rt = self.private_rt = tempfile.mkdtemp(prefix='nspkernel-run')
+            env['XDG_RUNTIME_DIR'] = rt
         for n in range(50, 150):
             sock = os.path.join(rt, 'broadway%d.socket' % n)
             if not os.path.exists(sock):
@@ -110,7 +114,7 @@ class NspProcess:
         if os.path.exists(http):
             os.unlink(http)
         self.broadway = subprocess.Popen(
-            [bw, '-u', http, ':%d' % n], stdin=subprocess.DEVNULL,
+            [bw, '-u', http, ':%d' % n], stdin=subprocess.DEVNULL, env=env,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             start_new_session=True, preexec_fn=_die_with_parent)
         self.broadway_files = [sock, http]
@@ -136,7 +140,10 @@ class NspProcess:
         return [scilex, '-nw', '-nb', '-texmacs']
 
     def send(self, line):
-        self.p.stdin.write((line + '\n').encode())
+        try:
+            self.p.stdin.write((line + '\n').encode())
+        except (BrokenPipeError, OSError):
+            pass    # nsp is dead: the caller will see the end of its output
 
     def interrupt(self):
         try:
@@ -159,6 +166,9 @@ class NspProcess:
                 try: os.unlink(f)
                 except OSError: pass
             self.broadway = None
+        if self.private_rt is not None:
+            shutil.rmtree(self.private_rt, ignore_errors=True)
+            self.private_rt = None
 
     def events(self, timeout=None):
         """Read available data and return the list of decoded events:

@@ -60,7 +60,9 @@ Execute a notebook from the command line (also a way to test the kernel):
   since it is recommended by `libgtk-4-1`) for GTK4, `broadwayd` (`libgtk-3-bin`)
   for GTK3 (not tested with a real GTK3 build of nsp). If the daemon is missing
   or the gtk version is unknown, the graphic windows open normally and a note
-  is shown in the first cell. Set `NSP_KERNEL_WINDOWS=1` in the environment of
+  is shown in the first cell. Without a user session (container, server: no
+  `XDG_RUNTIME_DIR`) the sockets of the display are put in a private temporary
+  directory `/tmp/nspkernel-run*`, removed when the kernel stops normally. Set `NSP_KERNEL_WINDOWS=1` in the environment of
   the kernel to always keep the windows (the figures are also shown in the cell).
 * `plot2d()` without argument runs a demo.
 * The ANSI colors of nsp output are removed.
