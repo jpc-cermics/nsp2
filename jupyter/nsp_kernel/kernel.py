@@ -37,6 +37,7 @@ class NspProcess:
         env = dict(os.environ)
         cmd = [nsp, '-nw', '-nb', '-texmacs']
         self.broadway = None
+        self.notice = None      # message to show once in the notebook
         if not env.get('NSP_KERNEL_WINDOWS'):
             # nsp needs a display to build its figures (they are exported in
             # the notebook). To avoid graphic windows on the desktop we give
@@ -47,7 +48,7 @@ class NspProcess:
             env.pop('DISPLAY', None)
             env.pop('WAYLAND_DISPLAY', None)
             cmd = self._scilex_command(nsp, env) or cmd
-            self._start_broadway(env)
+            self._start_broadway(nsp, env)
         self.p = subprocess.Popen(cmd,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, bufsize=0, env=env,
@@ -57,13 +58,38 @@ class NspProcess:
         self.mode = 'skip'   # current output mode: skip (banner) or text
         self.dec = __import__('codecs').getincrementaldecoder('utf-8')('replace')
 
-    def _start_broadway(self, env):
-        """start a private gtk4-broadwayd and set env to use it. If it is not
-        available graphic windows will be opened on the desktop."""
+    @staticmethod
+    def _gtk_major(scilex):
+        """major version (3 or 4) of the gtk used by the scilex binary, or None"""
+        try:
+            out = subprocess.run(['ldd', scilex], capture_output=True,
+                                 text=True, timeout=10).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+        m = set(re.findall(r'libgtk-([34])\.so', out))
+        return int(m.pop()) if len(m) == 1 else None
+
+    def _start_broadway(self, nsp, env):
+        """start a private broadway display (gtk4-broadwayd or broadwayd
+        according to the gtk used by nsp) and set env to use it. If it is not
+        possible graphic windows will be opened on the desktop and self.notice
+        says why."""
         import time
-        bw = shutil.which('gtk4-broadwayd')
+        scilex = os.path.join(os.path.dirname(os.path.abspath(nsp)), 'scilex')
+        major = self._gtk_major(scilex)
+        daemon = {4: 'gtk4-broadwayd', 3: 'broadwayd'}.get(major)
+        bw = shutil.which(daemon) if daemon else None
         rt = env.get('XDG_RUNTIME_DIR')
         if not bw or not rt:
+            if not daemon:
+                why = 'the gtk version of nsp could not be found'
+            elif not bw:
+                why = '%s is not installed (package %s)' % (daemon,
+                        'libgtk-4-bin' if major == 4 else 'libgtk-3-bin')
+            else:
+                why = 'XDG_RUNTIME_DIR is not set'
+            self.notice = ('nsp kernel: ' + why + ': the figures will be '
+                           'shown in graphic windows (and in the notebook).')
             return
         import socket
         for n in range(50, 150):
@@ -267,6 +293,9 @@ class NspKernel(Kernel):
             self.nsp.kill()
             self.nsp = NspProcess(); self._wait_prompt(); self._define_export()
             self.figs = {}
+        if self.nsp.notice:
+            self._stream('stderr', self.nsp.notice + '\n')
+            self.nsp.notice = None
         fname = os.path.join(self.tmp, 'cell.sce')
         with open(fname, 'w') as f:
             f.write(code + '\n')
