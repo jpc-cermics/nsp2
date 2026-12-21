@@ -15,7 +15,10 @@ so that exactly one status is produced per cell.
 ## Install
 
     cd jupyter
-    python3 -m nsp_kernel install --nsp /path/to/nsp2/bin/nsp
+    python3 -m nsp_kernel install
+
+nsp is the `bin/nsp` of the source tree containing this directory (else the
+`nsp` of the PATH); use `--nsp /full/path/to/bin/nsp` to choose another one.
 
 This writes a kernelspec named `nsp` in `~/.local/share/jupyter/kernels/nsp`
 (the full path of `nsp` and the path of this directory are recorded in it).

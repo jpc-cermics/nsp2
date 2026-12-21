@@ -15,11 +15,17 @@ def main(argv):
         'language': 'nsp',
         'env': {},
     }
-    nsp = a.nsp or shutil.which('nsp')
-    if nsp:
-        spec['env']['NSP_BIN'] = os.path.abspath(nsp)
     # the package directory must be importable by the kernel
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    # nsp: given, else the one of the source tree containing this directory,
+    # else the one found in the PATH
+    nsp = a.nsp or os.path.join(os.path.dirname(here), 'bin', 'nsp')
+    if not a.nsp and not os.path.isfile(nsp):
+        nsp = shutil.which('nsp')
+    if not nsp or not os.access(nsp, os.X_OK):
+        sys.exit('nsp_kernel install: nsp executable not found (%s): '
+                 'use --nsp /path/to/bin/nsp' % nsp)
+    spec['env']['NSP_BIN'] = os.path.abspath(nsp)
     spec['env']['PYTHONPATH'] = here
     # no debugger warning about frozen modules (there is no debugger for nsp)
     spec['env']['PYDEVD_DISABLE_FILE_VALIDATION'] = '1'
