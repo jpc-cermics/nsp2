@@ -1,0 +1,198 @@
+"""A Jupyter kernel driving an nsp process started with 'nsp -nw -nb -texmacs'.
+
+Protocol (emitted by nsp in -texmacs mode), see src/interp/reader_rl.c,
+Parse.c and nsp_io.c:
+  \002verbatim:TEXT          normal output, up to the next \002
+  \002channel:prompt\005-nsp->\005   prompt (nsp waits for a line)
+  \002channel:error\005TEXT\005      error message
+  \002channel:status\005ok|error|interrupted\005  end of a top level statement
+  \002latex:TEXT\005         latex output
+A cell is sent as a single line exec("file",display=%t); so that exactly one
+status is produced for a cell.
+"""
+import os, re, select, shutil, signal, subprocess, tempfile
+from ipykernel.kernelbase import Kernel
+from . import __version__
+
+ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+STX, ETX = '\x02', '\x05'
+
+
+class NspProcess:
+    """nsp child process and decoder of its output."""
+
+    def __init__(self):
+        nsp = os.environ.get('NSP_BIN') or shutil.which('nsp')
+        if not nsp:
+            raise RuntimeError('nsp executable not found (set NSP_BIN)')
+        self.p = subprocess.Popen([nsp, '-nw', '-nb', '-texmacs'],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, bufsize=0,
+                                  start_new_session=True)
+        self.buf = ''
+        self.mode = 'skip'   # current output mode: skip (banner) or text
+        self.dec = __import__('codecs').getincrementaldecoder('utf-8')('replace')
+
+    def send(self, line):
+        self.p.stdin.write((line + '\n').encode())
+
+    def interrupt(self):
+        try:
+            os.killpg(self.p.pid, signal.SIGINT)
+        except ProcessLookupError:
+            pass
+
+    def kill(self):
+        try:
+            os.killpg(self.p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    def events(self, timeout=None):
+        """Read available data and return the list of decoded events:
+        ('text', s) ('error', s) ('status', s) ('prompt', s) ('latex', s)
+        ('stderr', s) ('eof', None). Returns [] if nothing available."""
+        r, _, _ = select.select([self.p.stdout, self.p.stderr], [], [], timeout)
+        evs = []
+        for f in r:
+            data = os.read(f.fileno(), 65536)
+            if f is self.p.stderr:
+                if data:
+                    evs.append(('stderr', data.decode('utf-8', 'replace')))
+            elif not data:
+                evs.append(('eof', None))
+            else:
+                self.buf += self.dec.decode(data)
+                evs += self._parse()
+        return evs
+
+    def _parse(self):
+        evs = []
+        b = self.buf
+        while True:
+            i = b.find(STX)
+            if i < 0:
+                # plain text: keep it (a block may be incomplete) only if skip
+                if self.mode == 'text' and b:
+                    evs.append(('text', b)); b = ''
+                break
+            if i > 0 and self.mode == 'text':
+                evs.append(('text', b[:i]))
+            b = b[i:]
+            # b starts with STX: need the complete header
+            body = b[1:]
+            if body.startswith('verbatim:'):
+                self.mode = 'text'; b = body[len('verbatim:'):]
+                # nsp emits "\002verbatim: " : drop one separating space
+                if b.startswith(' '): b = b[1:]
+                continue
+            if body.startswith('channel:'):
+                j = body.find(ETX)
+                if j < 0: break
+                name = body[len('channel:'):j]
+                k = body.find(ETX, j + 1)
+                if k < 0: break
+                evs.append((name, body[j + 1:k]))
+                b = body[k + 1:]
+                continue
+            j = body.find(ETX)
+            if j < 0: break
+            head = body[:j]
+            if head.startswith('latex:'):
+                evs.append(('latex', head[len('latex:'):]))
+            b = body[j + 1:]
+        self.buf = b
+        return evs
+
+
+class NspKernel(Kernel):
+    implementation = 'nsp'
+    implementation_version = __version__
+    language_info = {
+        'name': 'nsp',
+        'mimetype': 'text/x-nsp',
+        'file_extension': '.sce',
+        'codemirror_mode': 'octave',
+        'pygments_lexer': 'octave',
+    }
+    banner = 'nsp kernel'
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.tmp = tempfile.mkdtemp(prefix='nspkernel')
+        self.nsp = NspProcess()
+        self._wait_prompt()
+
+    # -- helpers -----------------------------------------------------------
+    def _wait_prompt(self):
+        while True:
+            for k, v in self.nsp.events(10):
+                if k == 'prompt': return
+                if k == 'eof': raise RuntimeError('nsp exited at startup')
+
+    def _stream(self, name, text):
+        text = ANSI.sub('', text)
+        if text:
+            self.send_response(self.iopub_socket, 'stream',
+                               {'name': name, 'text': text})
+
+    # -- kernel API --------------------------------------------------------
+    def do_execute(self, code, silent, store_history=True,
+                   user_expressions=None, allow_stdin=False, **kw):
+        if self.nsp.p.poll() is not None:
+            self.nsp = NspProcess(); self._wait_prompt()
+        fname = os.path.join(self.tmp, 'cell.sce')
+        with open(fname, 'w') as f:
+            f.write(code + '\n')
+        self.nsp.send('exec("%s",display=%%t);' % fname)
+        status, err, got_prompt = None, [], False
+        while not (status and got_prompt):
+            try:
+                evs = self.nsp.events(0.5)
+            except KeyboardInterrupt:
+                self.nsp.interrupt(); continue
+            for k, v in evs:
+                if k == 'text' and not silent: self._stream('stdout', v)
+                elif k == 'stderr' and not silent: self._stream('stderr', v)
+                elif k == 'latex' and not silent:
+                    self.send_response(self.iopub_socket, 'display_data',
+                        {'data': {'text/latex': '$$' + v + '$$'}, 'metadata': {}})
+                elif k == 'error': err.append(ANSI.sub('', v))
+                elif k == 'status': status = v
+                elif k == 'prompt': got_prompt = True
+                elif k == 'eof':
+                    status = status or 'error'; got_prompt = True
+                    err.append('nsp process died')
+        if status == 'ok':
+            return {'status': 'ok', 'execution_count': self.execution_count,
+                    'payload': [], 'user_expressions': {}}
+        text = self._clean_error(''.join(err)) or status
+        ename = 'Interrupted' if status == 'interrupted' else 'NspError'
+        evalue = next((l.strip() for l in text.split('\n') if l.strip()), status)
+        if not silent:
+            self.send_response(self.iopub_socket, 'error',
+                {'ename': ename, 'evalue': evalue, 'traceback': text.split('\n')})
+        return {'status': 'error', 'execution_count': self.execution_count,
+                'ename': ename, 'evalue': evalue, 'traceback': text.split('\n')}
+
+    def _clean_error(self, text):
+        """remove the references to the temporary cell file."""
+        lines = []
+        for l in text.rstrip('\n').split('\n'):
+            if l.startswith('\t-error->exec(') and self.tmp in l:
+                continue
+            lines.append(l.replace(' of file ' + os.path.join(self.tmp, 'cell.sce'),
+                                   ' of the cell'))
+        return '\n'.join(lines)
+
+    def do_interrupt(self):
+        self.nsp.interrupt()
+
+    def do_shutdown(self, restart):
+        try:
+            self.nsp.send('quit')
+        except Exception:
+            pass
+        self.nsp.kill()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        return {'status': 'ok', 'restart': restart}
