@@ -275,7 +275,7 @@ static char *nsp_fgets(char *str, int n, FILE *stream)
 	  str[count]='\0';
 	  return str;
 	}
-      if ((c= my_getc(stream))== 0 ) return NULL;
+      if ((c= my_getc(stream))== 0 || c == EOF) return NULL;
       str[count]=c;
       if ( c == '\n')
 	{
