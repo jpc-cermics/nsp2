@@ -256,6 +256,60 @@ static int nsp_help_fill_help_table(const char *index_file)
 }
 
 
+/* apropos: print the names of the help table which contain @str
+ * (case insensitive), sorted.
+ */
+
+static int nsp_help_cmp_str(const void *a,const void *b)
+{
+  return strcmp(*(char * const *) a,*(char * const *) b);
+}
+
+typedef struct { const char *str; int ans; } nsp_help_apropos_call;
+
+static void nsp_help_apropos_exec(void *data)
+{
+  nsp_help_apropos_call *c = data;
+  NspSMatrix *keys;
+  char **sorted, *pattern;
+  int i,n,count=0;
+  c->ans = FAIL;
+  if ( nsp_help_table == NULLHASH && nsp_help_fill_help_table(NULL) == FAIL )
+    {
+      Scierror("Error: cannot build help table \n");
+      return;
+    }
+  if ( nsp_help_table == NULLHASH ) return;
+  if ( (keys = nsp_hash_get_keys(nsp_help_table)) == NULLSMAT ) return;
+  n = keys->mn;
+  if ( (sorted = g_new(char *,n+1)) == NULL ) 
+    {
+      nsp_smatrix_destroy(keys);
+      return;
+    }
+  pattern = g_ascii_strdown(c->str,-1);
+  for ( i = 0 ; i < n ; i++)
+    {
+      char *low = g_ascii_strdown(keys->S[i],-1);
+      if ( strstr(low,pattern) != NULL ) sorted[count++] = keys->S[i];
+      g_free(low);
+    }
+  qsort(sorted,count,sizeof(char *),nsp_help_cmp_str);
+  for ( i = 0 ; i < count ; i++) Sciprintf("%s\n",sorted[i]);
+  if ( count == 0 ) Sciprintf("No help topic found for %s\n",c->str);
+  g_free(pattern);
+  g_free(sorted);
+  nsp_smatrix_destroy(keys);
+  c->ans = OK;
+}
+
+int nsp_help_apropos(const char *str)
+{
+  nsp_help_apropos_call c = {str,FAIL};
+  nsp_executed_in_main_thread(nsp_help_apropos_exec,&c);
+  return c.ans;
+}
+
 static int nsp_help_topic(const char *topic, char *buf)
 {
   NspObject *Obj;

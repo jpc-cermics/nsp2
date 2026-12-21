@@ -22,7 +22,8 @@ extern Scig_click_handler set_scig_click_handler (Scig_click_handler f);
 extern void reset_scig_click_handler (void); 
 
 /* helpbrowser.c*/ 
-extern int nsp_help_browser(char *mandir, char *locale, char *help_file); 
+extern int nsp_help_browser(char *mandir, char *locale, char *help_file);
+extern int nsp_help_apropos(const char *str); 
 
 /* io.c*/ 
 extern void Scisncr (char *str); 

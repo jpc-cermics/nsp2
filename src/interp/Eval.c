@@ -1174,7 +1174,7 @@ int nsp_eval(PList L1, Stack stack, int first, int rhs, int lhs, int display)
 	  break;
 	case APROPOS:
 	  /* 1-ary apropos */
-	  Sciprintf("apropos [%s]\n",(char *) L1->O);
+	  nsp_help_apropos((char *) L1->O);
 	  return 0;
 	  break;
 	default:

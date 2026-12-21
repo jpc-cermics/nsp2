@@ -28,3 +28,9 @@ int nsp_help_browser(char *mandir,char *locale,char *help_file)
   Sciprintf("Warning: no help browser available for this version of nsp\n");
   return 0;
 }
+
+int nsp_help_apropos(const char *str)
+{
+  Sciprintf("Warning: no help available for this version of nsp\n");
+  return 0;
+}
