@@ -40,6 +40,7 @@
 #include <nsp/system.h> /* FSIZE */
 #include <nsp/seval.h>
 #include <nsp/frame.h>
+#include <nsp/sciio.h>
 #include <nsp/nspdatas.h>
 
 #include <signal.h>
@@ -548,6 +549,19 @@ static int DirParseAndXdrSave(Tokenizer *T,const char *Dir)
   return rep;
 }
 
+/* In texmacs mode, the end of the evaluation of each top level statement 
+ * is signaled on the status channel (ok, error or interrupted). 
+ */
+
+static void texmacs_status(const char *status)
+{
+  if ( nsp_from_texmacs() == TRUE ) 
+    {
+      Sciprintf("\002channel:status\005%s\005",status);
+      fflush(stdout);
+    }
+}
+
 /*
  * ParseEvalLoop:
  * @T:  a #Tokenizer
@@ -601,6 +615,7 @@ static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause)
 	      /* parse error */
 	      count--;
 	      if ( errcatch == FALSE ) nsp_error_message_show();
+	      if ( count == 0 && err != RET_EOF && err != RET_QUIT ) texmacs_status("error");
 	      nsp_plist_destroy(&plist);
 	      goto ret_err;
 	    }
@@ -617,9 +632,11 @@ static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause)
 		  /* evaluation error or quit ? */
 		  count--;
 		  if ( errcatch == FALSE ) nsp_error_message_show();
+		  if ( count == 0 && err != RET_QUIT ) texmacs_status("error");
 		  nsp_plist_destroy(&plist);
 		  goto ret_err;
 		}
+	      if ( count == 1 ) texmacs_status("ok");
 	    }
 	}
     }
@@ -634,6 +651,7 @@ static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause)
   signal (SIGINT, controlC_handler_void);
   nsp_read_clean_after_ctrc();
   Sciprintf("\nCtrl C\n");
+  texmacs_status("interrupted");
   /* clean the stack after control-C: 
    * it is dangerous here to try to dealloc non null 
    * object. Thus we just set them to NULL

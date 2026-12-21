@@ -644,8 +644,13 @@ void nsp_error_message_show(void)
   if ( ((NspSMatrix *) stack->val->error_msg)->mn != 0 )
     {
       int i;
+      /* in texmacs mode (also used by the jupyter kernel) errors are sent 
+       * on a separate channel.
+       */
+      if ( nsp_from_texmacs() == TRUE ) Sciprintf("\002channel:error\005");
       for ( i = 0 ; i < ((NspSMatrix *) stack->val->error_msg)->mn; i++)
 	Sciprintf("%s",((NspSMatrix *) stack->val->error_msg)->S[i]);
+      if ( nsp_from_texmacs() == TRUE ) Sciprintf("\005");
       nsp_smatrix_resize((NspSMatrix *) stack->val->error_msg,0,0);
     }
 }
