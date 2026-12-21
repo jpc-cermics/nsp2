@@ -10,7 +10,7 @@ Parse.c and nsp_io.c:
 A cell is sent as a single line exec("file",display=%t); so that exactly one
 status is produced for a cell.
 """
-import os, re, select, shutil, signal, subprocess, tempfile
+import base64, glob, hashlib, os, re, select, shutil, signal, subprocess, tempfile
 from ipykernel.kernelbase import Kernel
 from . import __version__
 
@@ -25,9 +25,15 @@ class NspProcess:
         nsp = os.environ.get('NSP_BIN') or shutil.which('nsp')
         if not nsp:
             raise RuntimeError('nsp executable not found (set NSP_BIN)')
+        env = dict(os.environ)
+        if not env.get('NSP_KERNEL_WINDOWS'):
+            # without display nsp still builds the figures (they are exported
+            # in the notebook): no graphic window is opened.
+            env.pop('DISPLAY', None)
+            env.pop('WAYLAND_DISPLAY', None)
         self.p = subprocess.Popen([nsp, '-nw', '-nb', '-texmacs'],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.PIPE, bufsize=0,
+                                  stderr=subprocess.PIPE, bufsize=0, env=env,
                                   start_new_session=True)
         self.buf = ''
         self.mode = 'skip'   # current output mode: skip (banner) or text
@@ -120,8 +126,10 @@ class NspKernel(Kernel):
     def __init__(self, **kw):
         super().__init__(**kw)
         self.tmp = tempfile.mkdtemp(prefix='nspkernel')
+        self.figs = {}          # figure id -> md5 of the last exported png
         self.nsp = NspProcess()
         self._wait_prompt()
+        self._define_export()
 
     # -- helpers -----------------------------------------------------------
     def _wait_prompt(self):
@@ -129,6 +137,42 @@ class NspKernel(Kernel):
             for k, v in self.nsp.events(10):
                 if k == 'prompt': return
                 if k == 'eof': raise RuntimeError('nsp exited at startup')
+
+    def _run_line(self, line):
+        """send one line to nsp and wait for its status and the next prompt."""
+        self.nsp.send(line)
+        status, got_prompt = None, False
+        while not (status and got_prompt):
+            for k, v in self.nsp.events(0.5):
+                if k == 'status': status = v
+                elif k == 'prompt': got_prompt = True
+                elif k == 'eof': return 'error'
+        return status
+
+    def _define_export(self):
+        f = os.path.join(self.tmp, 'export.sce')
+        with open(f, 'w') as fd:
+            fd.write('function nspk_export_figs(dir)\n'
+                     '  for i=winsid(), xs2png(i,sprintf("%s/fig%d.png",dir,i)); end\n'
+                     'endfunction\n')
+        self._run_line('exec("%s");' % f)
+
+    def _send_figures(self):
+        """export the open figures in png and send the new or modified ones."""
+        d = os.path.join(self.tmp, 'figs')
+        shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+        self._run_line('nspk_export_figs("%s");' % d)
+        seen = {}
+        for fn in sorted(glob.glob(os.path.join(d, 'fig*.png'))):
+            num = int(os.path.basename(fn)[3:-4])
+            data = open(fn, 'rb').read()
+            seen[num] = hashlib.md5(data).hexdigest()
+            if self.figs.get(num) != seen[num]:
+                self.send_response(self.iopub_socket, 'display_data', {
+                    'data': {'image/png': base64.b64encode(data).decode(),
+                             'text/plain': '<nsp figure %d>' % num},
+                    'metadata': {}})
+        self.figs = seen
 
     def _stream(self, name, text):
         text = ANSI.sub('', text)
@@ -140,7 +184,8 @@ class NspKernel(Kernel):
     def do_execute(self, code, silent, store_history=True,
                    user_expressions=None, allow_stdin=False, **kw):
         if self.nsp.p.poll() is not None:
-            self.nsp = NspProcess(); self._wait_prompt()
+            self.nsp = NspProcess(); self._wait_prompt(); self._define_export()
+            self.figs = {}
         fname = os.path.join(self.tmp, 'cell.sce')
         with open(fname, 'w') as f:
             f.write(code + '\n')
@@ -163,6 +208,8 @@ class NspKernel(Kernel):
                 elif k == 'eof':
                     status = status or 'error'; got_prompt = True
                     err.append('nsp process died')
+        if not silent:
+            self._send_figures()
         if status == 'ok':
             return {'status': 'ok', 'execution_count': self.execution_count,
                     'payload': [], 'user_expressions': {}}

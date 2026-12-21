@@ -8,4 +8,9 @@ execution (`channel:status`) are separated, variables persist between cells.
     python3 -m nsp_kernel install --nsp /path/to/bin/nsp    # --user install
     jupyter notebook   # or jupyter lab / jupyter console --kernel=nsp ; choose "Nsp"
 
-Needs `jupyter` and `ipykernel`. Not done yet: figures (png), completion, help.
+Figures: after each cell the open figures are exported with `xs2png` and the new
+or modified ones are shown under the cell. By default nsp is started without
+`DISPLAY` so that no graphic window is opened; set `NSP_KERNEL_WINDOWS=1` to keep
+the windows.
+
+Needs `jupyter` and `ipykernel`. Not done yet: completion, help.
