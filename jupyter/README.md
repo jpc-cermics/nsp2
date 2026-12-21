@@ -3,14 +3,58 @@
 A cell is run by an `nsp -nw -nb -texmacs` process (see the protocol in
 `nsp_kernel/kernel.py`): output, errors (`channel:error`) and the end of
 execution (`channel:status`) are separated, variables persist between cells.
+Each cell is written in a temporary file and run with `exec(file,display=%t)`,
+so that exactly one status is produced per cell.
+
+## Requirements
+
+`python3` with `jupyter_client` and `ipykernel` (and `jupyter notebook`,
+`jupyter lab` or `jupyter console` as a front end). nsp must be built
+(`bin/nsp` and `bin/scilex`).
+
+## Install
 
     cd jupyter
-    python3 -m nsp_kernel install --nsp /path/to/bin/nsp    # --user install
-    jupyter notebook   # or jupyter lab / jupyter console --kernel=nsp ; choose "Nsp"
+    python3 -m nsp_kernel install --nsp /path/to/nsp2/bin/nsp
 
-Figures: after each cell the open figures are exported with `xs2png` and the new
-or modified ones are shown under the cell. By default nsp is started without
-`DISPLAY` so that no graphic window is opened; set `NSP_KERNEL_WINDOWS=1` to keep
-the windows.
+This writes a kernelspec named `nsp` in `~/.local/share/jupyter/kernels/nsp`
+(the full path of `nsp` and the path of this directory are recorded in it).
+The command must be run again if the kernelspec has changed (for example
+after an update of this directory) or if nsp is moved. Restart the running
+kernels after an update.
 
-Needs `jupyter` and `ipykernel`. Not done yet: completion, help.
+Check with `jupyter kernelspec list`; remove with
+`jupyter kernelspec uninstall nsp`.
+
+## Use
+
+    jupyter notebook                  # then New > Nsp
+    jupyter lab                       # if installed
+    jupyter console --kernel=nsp      # text only: figures are not displayed
+
+A first cell to try:
+
+    x=0:0.1:6; plot2d(x,sin(x))
+
+Execute a notebook from the command line (also a way to test the kernel):
+
+    jupyter nbconvert --to notebook --execute --allow-errors test.ipynb
+
+## Behaviour
+
+* Errors are reported as Jupyter errors (red in a notebook) and the nsp
+  session goes on. A syntax error in a cell is an error of the whole cell.
+* Interrupt (the stop button, or `jupyter console` Ctrl-C) stops a running
+  cell, for example `while %t, end`, and the session stays usable.
+* Figures: after each cell the open figures are exported with `xs2png` and the
+  new or modified ones are shown under the cell. By default nsp is started
+  without `DISPLAY` and `WAYLAND_DISPLAY` so that no graphic window is opened;
+  set `NSP_KERNEL_WINDOWS=1` in the environment of the kernel to keep the
+  windows (the figures are also shown in the cell).
+* `plot2d()` without argument runs a demo.
+* The ANSI colors of nsp output are removed.
+
+## Not done
+
+Completion (Tab) and help (Shift-Tab): nsp itself has no completion.
+Syntax highlighting uses the `octave` mode of CodeMirror.
