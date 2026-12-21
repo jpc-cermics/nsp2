@@ -18,6 +18,15 @@ ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
 STX, ETX = '\x02', '\x05'
 
 
+def _die_with_parent():
+    """child preexec: receive SIGTERM when the kernel process dies (Linux)."""
+    try:
+        import ctypes
+        ctypes.CDLL('libc.so.6', use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+    except Exception:
+        pass
+
+
 class NspProcess:
     """nsp child process and decoder of its output."""
 
@@ -27,20 +36,63 @@ class NspProcess:
             raise RuntimeError('nsp executable not found (set NSP_BIN)')
         env = dict(os.environ)
         cmd = [nsp, '-nw', '-nb', '-texmacs']
+        self.broadway = None
         if not env.get('NSP_KERNEL_WINDOWS'):
-            # no graphic window: nsp still builds the figures (they are
-            # exported in the notebook). The script bin/nsp must be bypassed
-            # since it sets DISPLAY when it is empty: run scilex directly.
+            # nsp needs a display to build its figures (they are exported in
+            # the notebook). To avoid graphic windows on the desktop we give
+            # it a private GTK Broadway display, which shows nothing locally.
+            # DISPLAY and WAYLAND_DISPLAY must be removed (the Wayland
+            # socket is found by default even without WAYLAND_DISPLAY), and
+            # the script bin/nsp is bypassed since it sets DISPLAY again.
             env.pop('DISPLAY', None)
             env.pop('WAYLAND_DISPLAY', None)
             cmd = self._scilex_command(nsp, env) or cmd
+            self._start_broadway(env)
         self.p = subprocess.Popen(cmd,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, bufsize=0, env=env,
-                                  start_new_session=True)
+                                  start_new_session=True,
+                                  preexec_fn=_die_with_parent)
         self.buf = ''
         self.mode = 'skip'   # current output mode: skip (banner) or text
         self.dec = __import__('codecs').getincrementaldecoder('utf-8')('replace')
+
+    def _start_broadway(self, env):
+        """start a private gtk4-broadwayd and set env to use it. If it is not
+        available graphic windows will be opened on the desktop."""
+        import time
+        bw = shutil.which('gtk4-broadwayd')
+        rt = env.get('XDG_RUNTIME_DIR')
+        if not bw or not rt:
+            return
+        import socket
+        for n in range(50, 150):
+            sock = os.path.join(rt, 'broadway%d.socket' % n)
+            if not os.path.exists(sock):
+                break
+            # a socket left by a dead kernel can be reused
+            try:
+                c = socket.socket(socket.AF_UNIX); c.connect(sock); c.close()
+            except ConnectionRefusedError:
+                os.unlink(sock)
+                break
+            except OSError:
+                pass
+        else:
+            return
+        http = os.path.join(rt, 'nspkernel-broadway%d-http.socket' % n)
+        if os.path.exists(http):
+            os.unlink(http)
+        self.broadway = subprocess.Popen(
+            [bw, '-u', http, ':%d' % n], stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True, preexec_fn=_die_with_parent)
+        self.broadway_files = [sock, http]
+        for _ in range(100):
+            if os.path.exists(sock): break
+            time.sleep(0.05)
+        env['GDK_BACKEND'] = 'broadway'
+        env['BROADWAY_DISPLAY'] = ':%d' % n
 
     @staticmethod
     def _scilex_command(nsp, env):
@@ -71,6 +123,16 @@ class NspProcess:
             os.killpg(self.p.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+        if self.broadway is not None:
+            try:
+                os.killpg(self.broadway.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            self.broadway.wait()
+            for f in self.broadway_files:
+                try: os.unlink(f)
+                except OSError: pass
+            self.broadway = None
 
     def events(self, timeout=None):
         """Read available data and return the list of decoded events:
@@ -202,6 +264,7 @@ class NspKernel(Kernel):
     def do_execute(self, code, silent, store_history=True,
                    user_expressions=None, allow_stdin=False, **kw):
         if self.nsp.p.poll() is not None:
+            self.nsp.kill()
             self.nsp = NspProcess(); self._wait_prompt(); self._define_export()
             self.figs = {}
         fname = os.path.join(self.tmp, 'cell.sce')

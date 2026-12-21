@@ -50,12 +50,14 @@ Execute a notebook from the command line (also a way to test the kernel):
 * Interrupt (the stop button, or `jupyter console` Ctrl-C) stops a running
   cell, for example `while %t, end`, and the session stays usable.
 * Figures: after each cell the open figures are exported with `xs2png` and the
-  new or modified ones are shown under the cell. By default nsp is started
-  without `DISPLAY` and `WAYLAND_DISPLAY` (and `scilex` is run directly: the
-  script `bin/nsp` would set `DISPLAY=unix:0.0` again) so that no graphic window
-  is opened;
-  set `NSP_KERNEL_WINDOWS=1` in the environment of the kernel to keep the
-  windows (the figures are also shown in the cell).
+  new or modified ones are shown under the cell. nsp needs a GTK display to
+  build its figures, so that no graphic window is opened on the desktop the
+  kernel starts a private `gtk4-broadwayd` (a GTK display which shows nothing
+  locally, package `libgtk-4-bin`) and runs `scilex` on it, with `DISPLAY` and
+  `WAYLAND_DISPLAY` removed (`scilex` is run directly: the script `bin/nsp` would
+  set `DISPLAY=unix:0.0` again). Without `gtk4-broadwayd` the graphic windows
+  open normally. Set `NSP_KERNEL_WINDOWS=1` in the environment of the kernel to
+  always keep the windows (the figures are also shown in the cell).
 * `plot2d()` without argument runs a demo.
 * The ANSI colors of nsp output are removed.
 
