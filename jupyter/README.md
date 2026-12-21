@@ -51,7 +51,9 @@ Execute a notebook from the command line (also a way to test the kernel):
   cell, for example `while %t, end`, and the session stays usable.
 * Figures: after each cell the open figures are exported with `xs2png` and the
   new or modified ones are shown under the cell. By default nsp is started
-  without `DISPLAY` and `WAYLAND_DISPLAY` so that no graphic window is opened;
+  without `DISPLAY` and `WAYLAND_DISPLAY` (and `scilex` is run directly: the
+  script `bin/nsp` would set `DISPLAY=unix:0.0` again) so that no graphic window
+  is opened;
   set `NSP_KERNEL_WINDOWS=1` in the environment of the kernel to keep the
   windows (the figures are also shown in the cell).
 * `plot2d()` without argument runs a demo.

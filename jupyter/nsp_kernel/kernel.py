@@ -26,18 +26,36 @@ class NspProcess:
         if not nsp:
             raise RuntimeError('nsp executable not found (set NSP_BIN)')
         env = dict(os.environ)
+        cmd = [nsp, '-nw', '-nb', '-texmacs']
         if not env.get('NSP_KERNEL_WINDOWS'):
-            # without display nsp still builds the figures (they are exported
-            # in the notebook): no graphic window is opened.
+            # no graphic window: nsp still builds the figures (they are
+            # exported in the notebook). The script bin/nsp must be bypassed
+            # since it sets DISPLAY when it is empty: run scilex directly.
             env.pop('DISPLAY', None)
             env.pop('WAYLAND_DISPLAY', None)
-        self.p = subprocess.Popen([nsp, '-nw', '-nb', '-texmacs'],
+            cmd = self._scilex_command(nsp, env) or cmd
+        self.p = subprocess.Popen(cmd,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, bufsize=0, env=env,
                                   start_new_session=True)
         self.buf = ''
         self.mode = 'skip'   # current output mode: skip (banner) or text
         self.dec = __import__('codecs').getincrementaldecoder('utf-8')('replace')
+
+    @staticmethod
+    def _scilex_command(nsp, env):
+        """command running scilex without the bin/nsp script, which gives
+        the value of SCI (set in env). None if it cannot be found."""
+        try:
+            with open(nsp) as f:
+                m = re.search(r'^\s*SCI="([^"]+)"', f.read(4000), re.M)
+        except (OSError, UnicodeDecodeError):
+            return None
+        scilex = os.path.join(os.path.dirname(os.path.abspath(nsp)), 'scilex')
+        if not m or not os.access(scilex, os.X_OK):
+            return None
+        env.setdefault('SCI', m.group(1))
+        return [scilex, '-nw', '-nb', '-texmacs']
 
     def send(self, line):
         self.p.stdin.write((line + '\n').encode())
