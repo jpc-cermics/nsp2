@@ -8,23 +8,41 @@ so that exactly one status is produced per cell.
 
 ## Requirements
 
-`python3` with `jupyter_client` and `ipykernel` (and `jupyter notebook`,
-`jupyter lab` or `jupyter console` as a front end). nsp must be built
-(`bin/nsp` and `bin/scilex`).
+* `python3` (>= 3.8) on Linux, with `ipykernel` and `jupyter_client` (installed
+  by `pip`), and a front end: `jupyter notebook`, `jupyter lab` or
+  `jupyter console`.
+* nsp, **recent enough**: this kernel needs the `-texmacs` mode with the
+  `error` and `status` channels (nsp2 master after December 2026). With an older
+  nsp the first cell says so ("this nsp does not support the kernel protocol").
+* For the figures without graphic window: GTK4 and `gtk4-broadwayd` (see below).
 
 ## Install
+
+With pip (for example for colleagues, in a virtual environment or on a server):
+
+    pip install ./jupyter            # from the nsp2 sources (later: pip install nsp-kernel)
+    nsp-kernel install --nsp /path/to/nsp   # optional, see below
+
+The package ships the kernelspec `nsp` (in `<prefix>/share/jupyter/kernels`), so
+that jupyter sees the kernel "Nsp" as soon as the package is installed in the
+python environment of jupyter. nsp itself is not part of the package: it is
+found with, in this order, the environment variable `NSP_BIN`, the `nsp` of the
+`PATH` (a symbolic link is fine). `nsp-kernel install` writes a kernelspec which
+records the path of nsp (`--nsp`, else the `PATH`), for the current user
+(`--user`, the default), the current python environment (`--sys-prefix`) or
+`--prefix PREFIX`; a user kernelspec has priority over the one of the package.
+
+From the source tree, without pip:
 
     cd jupyter
     python3 -m nsp_kernel install
 
-nsp is the `bin/nsp` of the source tree containing this directory (else the
-`nsp` of the PATH); use `--nsp /full/path/to/bin/nsp` to choose another one.
-
-This writes a kernelspec named `nsp` in `~/.local/share/jupyter/kernels/nsp`
-(the full path of `nsp` and the path of this directory are recorded in it).
-The command must be run again if the kernelspec has changed (for example
-after an update of this directory) or if nsp is moved. Restart the running
-kernels after an update.
+nsp is then the `bin/nsp` of the source tree containing this directory (else the
+`nsp` of the PATH); use `--nsp /full/path/to/bin/nsp` to choose another one. The
+kernelspec records the path of this directory (`PYTHONPATH`) and of nsp. The
+command must be run again if the kernelspec has changed (for example after an
+update of this directory) or if nsp is moved. Restart the running kernels after
+an update.
 
 Check with `jupyter kernelspec list`; remove with
 `jupyter kernelspec uninstall nsp`.

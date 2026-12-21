@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nsp-kernel"
+dynamic = ["version"]
+description = "Jupyter kernel for nsp, the scientific software of the nsp2 project"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = ["ipykernel>=6.0", "jupyter_client>=7.0"]
+keywords = ["jupyter", "kernel", "nsp"]
+classifiers = [
+    "Framework :: Jupyter",
+    "License :: OSI Approved :: GNU General Public License v2 (GPLv2)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/jpc-cermics/nsp2"
+
+[project.scripts]
+nsp-kernel = "nsp_kernel.__main__:cli"
+
+[tool.setuptools]
+packages = ["nsp_kernel"]
+
+[tool.setuptools.dynamic]
+version = { attr = "nsp_kernel.__version__" }
+
+# the kernelspec seen by jupyter when the package is installed with pip
+# (<prefix>/share/jupyter/kernels/nsp)
+[tool.setuptools.data-files]
+"share/jupyter/kernels/nsp" = ["kernelspec/kernel.json"]

@@ -10,7 +10,7 @@ Parse.c and nsp_io.c:
 A cell is sent as a single line exec("file",display=%t); so that exactly one
 status is produced for a cell.
 """
-import base64, glob, hashlib, os, re, select, shutil, signal, subprocess, tempfile
+import base64, glob, hashlib, os, re, select, shutil, signal, subprocess, tempfile, time
 from ipykernel.kernelbase import Kernel
 from . import __version__
 
@@ -76,7 +76,7 @@ class NspProcess:
         possible graphic windows will be opened on the desktop and self.notice
         says why."""
         import time
-        scilex = os.path.join(os.path.dirname(os.path.abspath(nsp)), 'scilex')
+        scilex = os.path.join(os.path.dirname(os.path.realpath(nsp)), 'scilex')
         major = self._gtk_major(scilex)
         daemon = {4: 'gtk4-broadwayd', 3: 'broadwayd'}.get(major)
         bw = shutil.which(daemon) if daemon else None
@@ -133,7 +133,7 @@ class NspProcess:
                 m = re.search(r'^\s*SCI="([^"]+)"', f.read(4000), re.M)
         except (OSError, UnicodeDecodeError):
             return None
-        scilex = os.path.join(os.path.dirname(os.path.abspath(nsp)), 'scilex')
+        scilex = os.path.join(os.path.dirname(os.path.realpath(nsp)), 'scilex')
         if not m or not os.access(scilex, os.X_OK):
             return None
         env.setdefault('SCI', m.group(1))
@@ -243,22 +243,34 @@ class NspKernel(Kernel):
         super().__init__(**kw)
         self.tmp = tempfile.mkdtemp(prefix='nspkernel')
         self.figs = {}          # figure id -> md5 of the last exported png
-        self.nsp = NspProcess()
-        self._wait_prompt()
-        self._define_export()
+        self.startup_error = None
+        self.nsp = None
+        try:
+            self.nsp = NspProcess()
+            self._wait_prompt()
+            self._define_export()
+        except Exception as e:       # reported in the first cell
+            self.startup_error = str(e)
+            if self.nsp is not None: self.nsp.kill()
 
     # -- helpers -----------------------------------------------------------
     def _wait_prompt(self):
-        while True:
-            for k, v in self.nsp.events(10):
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            for k, v in self.nsp.events(1):
                 if k == 'prompt': return
                 if k == 'eof': raise RuntimeError('nsp exited at startup')
+        raise RuntimeError('nsp did not give a prompt after 60 s')
 
-    def _run_line(self, line):
-        """send one line to nsp and wait for its status and the next prompt."""
+    def _run_line(self, line, timeout=None):
+        """send one line to nsp and wait for its status and the next prompt.
+        Returns None if nothing came back before timeout (seconds)."""
         self.nsp.send(line)
         status, got_prompt = None, False
+        t0 = time.time()
         while not (status and got_prompt):
+            if timeout and time.time() - t0 > timeout:
+                return None
             for k, v in self.nsp.events(0.5):
                 if k == 'status': status = v
                 elif k == 'prompt': got_prompt = True
@@ -271,7 +283,11 @@ class NspKernel(Kernel):
             fd.write('function nspk_export_figs(dir)\n'
                      '  for i=winsid(), xs2png(i,sprintf("%s/fig%d.png",dir,i)); end\n'
                      'endfunction\n')
-        self._run_line('exec("%s");' % f)
+        if self._run_line('exec("%s");' % f, timeout=20) is None:
+            raise RuntimeError(
+                'this nsp does not support the kernel protocol (no status '
+                'after an instruction in "nsp -nw -texmacs" mode): '
+                'a more recent version of nsp is needed')
 
     def _send_figures(self):
         """export the open figures in png and send the new or modified ones."""
@@ -299,6 +315,14 @@ class NspKernel(Kernel):
     # -- kernel API --------------------------------------------------------
     def do_execute(self, code, silent, store_history=True,
                    user_expressions=None, allow_stdin=False, **kw):
+        if self.startup_error:
+            if not silent:
+                self.send_response(self.iopub_socket, 'error', {
+                    'ename': 'NspStartupError', 'evalue': self.startup_error,
+                    'traceback': ['nsp kernel: ' + self.startup_error]})
+            return {'status': 'error', 'execution_count': self.execution_count,
+                    'ename': 'NspStartupError', 'evalue': self.startup_error,
+                    'traceback': ['nsp kernel: ' + self.startup_error]}
         if self.nsp.p.poll() is not None:
             self.nsp.kill()
             self.nsp = NspProcess(); self._wait_prompt(); self._define_export()
@@ -356,10 +380,8 @@ class NspKernel(Kernel):
         self.nsp.interrupt()
 
     def do_shutdown(self, restart):
-        try:
+        if self.nsp is not None:
             self.nsp.send('quit')
-        except Exception:
-            pass
-        self.nsp.kill()
+            self.nsp.kill()
         shutil.rmtree(self.tmp, ignore_errors=True)
         return {'status': 'ok', 'restart': restart}
