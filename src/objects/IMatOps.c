@@ -670,6 +670,12 @@ NspIMatrix *nsp_imatrix_kron(NspIMatrix *A, NspIMatrix *B)
       Scierror("Error: arguments must have the same integer type\n");
       return NULLIMAT;
     }
+  /* each dimension must fit in an int before the matrix is created */
+  if ( (double) A->m*B->m > INT_MAX || (double) A->n*B->n > INT_MAX )
+    {
+      Scierror("Error: matrix got from kronecker product is too large\n");
+      return NULLIMAT;
+    }
   if ((Loc = nsp_imatrix_create(NVOID,B->m*A->m,B->n*A->n,A->itype)) == NULLIMAT) 
     return(NULLIMAT);
   if ( Loc->mn == 0 ) return(Loc);
