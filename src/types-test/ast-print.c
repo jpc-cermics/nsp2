@@ -379,8 +379,9 @@ static void nsp_print_string_as_read_for_html(const char *str,char string_delim,
 	    if ((unsigned char) *str >= 0x80 || isprint((unsigned char) *str))
 	      {
 		switch (*str ) {
-		case '<' : Sciprintf("%s","&lt;");break;
-		case '>' : Sciprintf("%s","&gt;");break;
+		case '<' : Sciprintf("%s",( target == nsp_pprint_latex ) ? "<" : "&lt;");break;
+		case '>' : Sciprintf("%s",( target == nsp_pprint_latex ) ? ">" : "&gt;");break;
+		case '&' : Sciprintf("%s",( target == nsp_pprint_latex ) ? "&" : "&amp;");break;
 		default:
 		  Sciprintf("%c",*str);
 		}
@@ -449,7 +450,7 @@ static int nsp_ast_pprint_opname(ast_wrap *ast, int indent, int pos, int pre,int
       else if ( strcmp(s,">=") == 0)
 	{s1 = "&gt;=";}
       else if ( strcmp(s,"<>") == 0)
-	{s1 = "&lt;&gt";}
+	{s1 = "&lt;&gt;";}
       else if ( strcmp(s,"~") == 0 )
 	{s1 = s;}
       else if ( strcmp(s,"&") == 0)
