@@ -4,16 +4,15 @@ function hist3d(f,T,A,leg,flags,ebox)
   def=list(35,45,'X@Y@Z',[2, 1, 4])
   if nargin <=0 then  //demo
     s_mat=['hist3d(10*rand(10,10));']
-    write(%io(2),s_mat);execstr(s_mat);
+    printf("%s\n",s_mat);execstr(s_mat);
     return;
   end
   if type(f,'short')=='l' then 
     [f,x,y]=f(1:3);
     sx=prod(size(x));
     sy=prod(size(y));
-    if [sx-1,sy-1]<>size(f) then 
-      write(%io(2),'f: Incompatible length ');
-      return;
+    if any([sx-1,sy-1]<>size(f)) then
+      error('hist3d: incompatible sizes of f, x and y');
     end
     dx=(x(2)-x(1))/nep;
     dy=(y(2)-y(1))/nep;
@@ -47,12 +46,10 @@ function hist3d(f,T,A,leg,flags,ebox)
   yy=matrix(y(matrix(indy,1,nnl*nnc)),nnl,nnc);
   zz=matrix(f,1,nl*nc).*.[c,d,b,b,a,a];
 
-  select nargin
-   case 1 then plot3d(xx,yy,zz,def(1),def(2),def(3),def(4),bnds) 
-   case 2 then plot3d(xx,yy,zz,T,def(2),def(3),def(4),bnds) 
-   case 3 then plot3d(xx,yy,zz,T,A,def(3),def(4),bnds) 
-   case 4 then plot3d(xx,yy,zz,T,A,leg,def(4),bnds) 
-   case 5 then plot3d(xx,yy,zz,T,A,leg,flags,bnds) 
-   case 6 then plot3d(xx,yy,zz,T,A,leg,flags,ebox) 
-  end
+  if nargin < 2 then T=def(1);end
+  if nargin < 3 then A=def(2);end
+  if nargin < 4 then leg=def(3);end
+  if nargin < 5 then flags=def(4);end
+  if nargin < 6 then ebox=bnds;end
+  plot3d(xx,yy,zz,theta=T,alpha=A,leg=leg,flag=flags,ebox=ebox);
 endfunction
