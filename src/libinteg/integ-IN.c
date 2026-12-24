@@ -459,7 +459,7 @@ int int_ode(Stack stack, int rhs, int opt, int lhs)
     case fix:
     case rk:
     case roots:
-      Scierror("%s: method %s is to be implemented \n",methode, NspFname(stack));
+      Scierror("%s: method %s is to be implemented\n",NspFname(stack),Table[methode]);
       return RET_BUG;
     }
   return 0;
