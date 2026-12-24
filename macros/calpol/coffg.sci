@@ -47,9 +47,8 @@ function [Ns,d]=coffg(Fs)
       for l=1:n1 do
 	signe=(-1)^(kk+l);
 	col=[1:kk-1,kk+1:n1];row=[1:l-1,l+1:n1];
-	Ns(kk,l)=-signe*det(Fs(row,col))
+	Ns(kk,l)=signe*det(Fs(row,col))
       end
     end
   end
-  Ns=-Ns;
 endfunction
