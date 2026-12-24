@@ -1086,6 +1086,8 @@ int nsp_set_attribute_util(NspObject *ob, NspTypeBase *type,const char *attr,Nsp
 {
   AttrTab *attrs;
   int item,ok=0;
+  /* setters store or read the data of @val: expand unexpanded matrices (1:n) */
+  if ( IsMat(val) && Mat2double((NspMatrix *) val) == NULLMAT ) return FAIL;
   while (type != NULL)
     {
       attrs = type->attrs ;

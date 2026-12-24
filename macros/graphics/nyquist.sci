@@ -26,6 +26,7 @@ function nyquist(varargin,varargopt)
     return;
   end
   dt = varargopt.find['dt',def=1];
+  if dt <= 0 then dt = 1;end // unspecified sampling period
   step =  varargopt.find['step',def='auto'];
   if dom.equal['c'] then fmax=1.d3; else fmax=1/(2*dt),end
   fmax= varargopt.find['fmax',def=fmax];

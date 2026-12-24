@@ -37,6 +37,7 @@ function [frq,rep,splitf]=repfreq_common(s_arg,varargopt)
   end
   // dt 
   dt=varargopt.find['dt',def = 1];
+  if dt <= 0 then dt = 1;end // unspecified sampling period
   if dom.equal['c'] then fmax=1.E3;else fmax=1/(2*dt),end
   // step 
   step=varargopt.find['step',def = 'auto'];

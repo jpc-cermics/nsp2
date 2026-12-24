@@ -64,6 +64,8 @@ function [frq,bnds,splitf]=calfrq_common(hnum,hden,fmin,fmax,dom = 'c',dt = 1)
 
   // undefined is considered as c 
   if dom == 'u' then dom = 'c';end 
+  // unspecified sampling period (dt=-1) is taken as 1
+  if dt <= 0 then dt = 1;end
     
   if or(dom==['d','s','u']) then
     nyq_frq=1/2/dt;

@@ -14,6 +14,7 @@ function []=gainplot(sl,fmin,fmax,pas,comments)
       // sl,fmin,fmax [,pas] [,comments]
       if sl_type =='r' then dom= sl.get_dom[]; else dom = sl.dom;end
       if sl_type =='r' then dt= sl.get_dt[]; else dt = sl.dt;end
+      if dt <= 0 then dt = 1;end // unspecified sampling period
       if dom=='u' then dom = 'c';end
       select nargin
 	case 1 then
