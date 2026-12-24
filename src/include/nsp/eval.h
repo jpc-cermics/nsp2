@@ -4,6 +4,7 @@
 #include <nsp/objectf.h> 
 
 extern int nsp_parse_eval_file(char *Str, int display,int echo, int errcatch, int pause,int mtlb);
+extern int nsp_parse_eval_file_step(char *Str, int display,int echo, int errcatch, int pause,int mtlb,int step);
 extern int nsp_parse_eval_from_string(const char *Str,int display,int echo, int errcatch,int pause);
 extern int nsp_parse_eval_from_smat(NspSMatrix *M,int display,int echo, int errcatch,int pause);
 extern int nsp_parse_eval_from_multistring(const char *Str,int display,int echo, int errcatch,int pause);

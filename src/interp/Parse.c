@@ -58,7 +58,8 @@ int debug = 0;
 int debugI =0 ;
 #endif
 
-static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause);
+static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause,int step);
+static int ParseEvalStep(PList plist);
 static int DirParseAndXdrSave (Tokenizer *T,const char *Dir);
 
 /*
@@ -101,6 +102,22 @@ void controlC_handler_void (int sig)
 
 int nsp_parse_eval_file(char *Str, int display,int echo, int errcatch, int pause,int mtlb)
 {
+  return nsp_parse_eval_file_step(Str,display,echo,errcatch,pause,mtlb,FALSE);
+}
+
+/**
+ * nsp_parse_eval_file_step:
+ * @step: %TRUE or %FALSE 
+ *
+ * same as nsp_parse_eval_file() but when @step is %TRUE each top level 
+ * instruction of the file is displayed and a return is waited before 
+ * its evaluation.
+ *
+ * Return value: an integer
+ **/
+
+int nsp_parse_eval_file_step(char *Str, int display,int echo, int errcatch, int pause,int mtlb,int step)
+{
   FILE *input;
   Tokenizer T;
   int rep;
@@ -121,7 +138,7 @@ int nsp_parse_eval_file(char *Str, int display,int echo, int errcatch, int pause
   /* reset the line counter */
   /* Calling the evaluator */
   if ( stack != NULL) stack->file_name =  Str;
-  rep = ParseEvalLoop(&T,display,errcatch,pause);
+  rep = ParseEvalLoop(&T,display,errcatch,pause,step);
   if ( rep == RET_EOF || rep == RET_QUIT ) rep = 0;
   if ( rep == RET_CTRLC ) 
     {
@@ -175,7 +192,7 @@ int nsp_parse_eval_from_string(const char *Str,int display,int echo, int errcatc
   file_name = NspFileName1(stack);
   if ( stack != NULL ) stack->file_name = NULL;
   /* Calling the evaluator */
-  rep = ParseEvalLoop(&T,display,errcatch,pause);
+  rep = ParseEvalLoop(&T,display,errcatch,pause,FALSE);
   if ( rep == RET_EOF ) 
     {
       rep = 0;
@@ -231,7 +248,7 @@ int nsp_parse_eval_from_smat(NspSMatrix *M,int display,int echo, int errcatch,in
   file_name = NspFileName1(stack);
   if ( stack != NULL ) stack->file_name = NULL;
   /* Calling the evaluator */
-  rep = ParseEvalLoop(&T,display,errcatch,pause);
+  rep = ParseEvalLoop(&T,display,errcatch,pause,FALSE);
   /* normal return  */
   if ( rep == RET_EOF || rep == RET_QUIT ) rep = 0;
   if ( rep == RET_CTRLC ) 
@@ -313,7 +330,7 @@ int nsp_parse_eval_from_std(int display)
   nsp_tokenizer_init(&T);
   while (1)
     {
-      int rep = ParseEvalLoop(&T,TRUE,FALSE,TRUE);
+      int rep = ParseEvalLoop(&T,TRUE,FALSE,TRUE,FALSE);
       switch (rep ) 
 	{
 	case RET_QUIT :
@@ -515,7 +532,7 @@ static int DirParseAndXdrSave(Tokenizer *T,const char *Dir)
   Cell *C;
   NspList *L;
   if (nsp_new_frame("datas") == FAIL ) return FAIL;
-  if (( rep = ParseEvalLoop(T,0,FALSE,TRUE)) < 0 && rep != RET_EOF ) 
+  if (( rep = ParseEvalLoop(T,0,FALSE,TRUE,FALSE)) < 0 && rep != RET_EOF ) 
     {
       nsp_frame_delete() ;
       return rep;
@@ -576,7 +593,7 @@ static void texmacs_status(const char *status)
  * Return value: 
  */
 
-static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause)
+static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause,int step)
 {
   NspObject **Ob;
   static __thread int count = 0;
@@ -626,6 +643,14 @@ static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause)
 	      /*nsp_plist_print(plist,0);*/ /* fully parenthesized */
 	      if (debug) nsp_plist_pretty_print(plist,0,TRUE,4,FALSE,90);
 	      if (debug) Sciprintf("====Eval===\n");
+	      if ( step == TRUE && ParseEvalStep(plist) == FAIL ) 
+		{
+		  /* the user asked to stop the execution */
+		  count--;
+		  err = RET_QUIT;
+		  nsp_plist_destroy(&plist);
+		  goto ret_err;
+		}
 	      if (Sciprint_diary_on()) nsp_diary_print_plist(plist);
 	      if ((err =nsp_eval(plist,*stack,first,0,0,display)) < 0) 
 		{
@@ -673,6 +698,24 @@ static int ParseEvalLoop(Tokenizer *T, int display,int errcatch,int pause)
   stack->val->errcatch= errcatch_cur; 
   stack->val->pause= pause_cur;
   return err;
+}
+
+
+/*
+ * ParseEvalStep:
+ * displays the instruction to be evaluated and waits for a return.
+ * Returns FAIL if the execution is to be stopped (q or end of input).
+ */
+
+static int ParseEvalStep(PList plist)
+{
+  Tokenizer T;
+  char buf[1024];
+  int buf_size=1024, len_line, eof;
+  nsp_plist_pretty_print(plist,0,FALSE,4,FALSE,90);
+  nsp_tokenizer_init(&T);
+  T.token_readline(&T,"step (return to continue, q to stop):",buf,&buf_size,&len_line,&eof);
+  return ( eof == TRUE || strcmp(buf,"q") == 0 ) ? FAIL : OK;
 }
 
 

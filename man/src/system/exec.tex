@@ -10,7 +10,7 @@
   [ok,renv]=exec(pathname, display=%t|%f, echo=%t|%f,
                  env=hashtable,
                  errcatch=%t| %f,
-                 pausecatch=%t|%f)
+                 pausecatch=%t|%f, step=%t|%f)
   ok=exec(fname, display=%t|%f, echo=%t|%f,
            errcatch=%t| %f) 
   exec pathname
@@ -21,7 +21,7 @@
   \begin{varlist}
     \vname{pathname}: a string giving the path of the file to be executed.
     \vname{fname}: a function name (not a primitive).
-    \vname{display, echo, errcatch, pausecatch}: booleans optional values
+    \vname{display, echo, errcatch, pausecatch, step}: booleans optional values
     \vname{env, renv}: hash tables. 
     \vname{ok}: a boolean returned when \verb!errcatch! is et to \verb!%t!.
   \end{varlist}
@@ -47,6 +47,11 @@
       error message can be obtained with the \verb!lasterror! function.
     \item \verb!pausecatch!: default value is false. When set to true, 
       pause are not evaluated during the code execution. 
+    \item \verb!step!: default value is false. When set to true, each 
+      top level instruction of the file (a complete \verb!for! or 
+      \verb!if! block is one instruction) is displayed and a return is 
+      waited before its evaluation. Entering \verb!q! stops the 
+      execution. Only used when executing a file.
     \item \verb!env!: when given it gives an environment in which the 
       evaluation has to be done. In that case, the execution will 
       be performed in a private environment and the execution script 

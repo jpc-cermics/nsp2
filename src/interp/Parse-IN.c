@@ -154,17 +154,18 @@ static int int_parseevalfile_gen(Stack stack, int rhs, int opt, int lhs,int mtlb
   NspHash *H=NULL,*E=NULL;
   char *fname= NULL;
   int errcatch_all, pausecatch_all;
-  int display=FALSE,echo =FALSE,errcatch=FALSE,rep,pausecatch=FALSE,ret=RET_BUG;
+  int display=FALSE,echo =FALSE,errcatch=FALSE,rep,pausecatch=FALSE,step=FALSE,ret=RET_BUG;
   int_types T[] = {string,new_opts, t_end} ;
   nsp_option opts[] ={{ "display",s_bool,NULLOBJ,-1},
 		      { "echo",s_bool,NULLOBJ,-1},
 		      { "env", obj_check,NULLOBJ,-1},
 		      { "errcatch",s_bool,NULLOBJ,-1},
 		      { "pausecatch",s_bool,NULLOBJ,-1},
+		      { "step",s_bool,NULLOBJ,-1},
 		      { NULL,t_end,NULLOBJ,-1}};
   if ( rhs >=1 && IsNspPListObj(stack,1) )  return int_execf(stack,rhs,opt,lhs);
   CheckLhs(0,2);
-  if ( GetArgs(stack,rhs,opt,T,&fname,&opts,&display,&echo,&nsp_type_hash,&E,&errcatch,&pausecatch) == FAIL) 
+  if ( GetArgs(stack,rhs,opt,T,&fname,&opts,&display,&echo,&nsp_type_hash,&E,&errcatch,&pausecatch,&step) == FAIL) 
     return RET_BUG;
 
   /* update the current exec dir in stack, old value is returned in old 
@@ -193,15 +194,15 @@ static int int_parseevalfile_gen(Stack stack, int rhs, int opt, int lhs,int mtlb
 	      goto err;
 	    }
 	}
-      rep =nsp_parse_eval_file(fname_expanded,display,echo,errcatch_all,
-			       (pausecatch_all == TRUE) ? FALSE: TRUE,mtlb);
+      rep =nsp_parse_eval_file_step(fname_expanded,display,echo,errcatch_all,
+			       (pausecatch_all == TRUE) ? FALSE: TRUE,mtlb,step);
       if ( rep >= 0 && lhs == 2 ) H=nsp_current_frame_to_hash(); 
       nsp_frame_delete();
     }
   else 
     {
-      rep =nsp_parse_eval_file(fname_expanded,display,echo,errcatch_all,
-			       (pausecatch_all == TRUE) ? FALSE: TRUE,mtlb);
+      rep =nsp_parse_eval_file_step(fname_expanded,display,echo,errcatch_all,
+			       (pausecatch_all == TRUE) ? FALSE: TRUE,mtlb,step);
     }
   if ( rep < 0 )
     {
