@@ -10,6 +10,7 @@ function demo_main_window()
       {'Buttons: Radio buttons',  "demo_radio_buttons"}
       {'Buttons: Toggle buttons',  "demo_toggle_buttons"}
       {'Cairo Drawing',  "demo_cairo"}
+      {'Code notebook',  "demo_code_notebook"}
       {'Calendar',  "demo_calendar"}
       {'Cursor',  "demo_cursor"}
       {'Display and Screen', "demo_display_screen"}

@@ -32,6 +32,7 @@
 #include <nsp/seval.h>
 #include <nsp/nspthreads.h>
 #include <gtk/gtk.h> 
+#include <nsp/gtksci.h> /* start_sci_gtk */
 
 extern  sci_interface  Matrix_Interf   ;extern  interface_info  Matrix_Interf_Info   ;
 extern  sci_interface  SMatrix_Interf  ;extern  interface_info  SMatrix_Interf_Info  ;
@@ -476,6 +477,34 @@ static void nsp_check_stack( Stack stack, int rhs, int opt, int lhs,char *messag
 }
 #endif
 
+#ifdef NSP_GTK_BINDINGS
+/* With nsp -nw gtk is only initialised when a menu or a graphic window
+ * is used, but creating a widget with a gtk_xxx function before that
+ * crashes. Returns FAIL if gtk cannot be initialised (no display) and
+ * the function to be called creates an object.
+ */
+
+static int nsp_gtk_interface_init(Stack stack)
+{
+  int ok;
+  if ( nsp_check_events_activated() == TRUE || ! nsp_in_main_thread() ) return OK;
+#if GTK_CHECK_VERSION(4,0,0)
+  ok = gtk_init_check();
+#else
+  ok = gtk_init_check(NULL,NULL);
+#endif
+  /* gtk4: after a first failure gtk_init_check() returns TRUE */
+  if ( ok && gdk_display_get_default() != NULL )
+    {
+      start_sci_gtk();
+      return OK;
+    }
+  if ( strstr(NspFname(stack),"_new") == NULL ) return OK;
+  Scierror("%s: gtk cannot be initialised (no display)\n",NspFname(stack));
+  return FAIL;
+}
+#endif
+
 int nsp_interfaces(int i, int num, Stack stack, int rhs, int opt, int lhs)
 {
   int ret;
@@ -500,6 +529,15 @@ int nsp_interfaces(int i, int num, Stack stack, int rhs, int opt, int lhs)
   else
     {
       /** Standard interfaces **/
+#ifdef NSP_GTK_BINDINGS
+      if ( (Interfaces[i].fonc == gtk_Interf
+#ifdef NSP_GTK4
+	    || Interfaces[i].fonc == gtksource_Interf
+#endif
+	    ) && nsp_gtk_interface_init(stack) == FAIL )
+	ret = RET_BUG;
+      else
+#endif
       if ( Interfaces[i].main_thread == TRUE && ! nsp_in_main_thread() )
 	ret = nsp_num_interface_executed_in_main_thread(Interfaces[i].fonc,num,&stack,rhs,opt,lhs);
       else

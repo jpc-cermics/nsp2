@@ -693,6 +693,7 @@ static int nspgobject_get_property(NspGObject *self, Stack stack,int rhs,int opt
   g_object_get_property(self->obj, param_name, &value);
   ret = nspg_value_as_nspobject(&value, TRUE);
   g_value_unset(&value);
+  if (ret == NULL) return RET_BUG;
   MoveObj(stack,1,ret);
   return 1;
 }
@@ -995,6 +996,7 @@ nspgobject_emit(NspGObject *self, Stack stack,int rhs,int opt,int lhs)
   if ((query.return_type & ~G_SIGNAL_TYPE_STATIC_SCOPE) != G_TYPE_NONE) {
     nsp_ret = nspg_value_as_nspobject(&ret, TRUE);
     g_value_unset(&ret);
+    if (nsp_ret == NULL) return RET_BUG;
     MoveObj(stack,1,nsp_ret);
     return 1;
   } else {
@@ -1077,6 +1079,7 @@ nspgobject_chain_from_overridden(NspGObject *self, Stack stack,int rhs,int opt,i
   if ((query.return_type & ~G_SIGNAL_TYPE_STATIC_SCOPE) != G_TYPE_NONE) {
     nsp_ret = nspg_value_as_nspobject(&ret, TRUE);
     g_value_unset(&ret);
+    if (nsp_ret == NULL) return RET_BUG;
     MoveObj(stack,1,nsp_ret);
     return 1;
   } else {
@@ -2354,6 +2357,19 @@ nspg_value_as_nspobject(const GValue *value, gboolean copy_boxed)
 	  NspObject *O = g_value_get_boxed(value);
 	  return (O == NULL) ? NULL : nsp_object_copy_and_name(NVOID, O);
 	}
+      if ( G_VALUE_TYPE(value) == G_TYPE_STRV )
+	{
+	  /* NULL terminated array of strings: a column string matrix */
+	  gchar **strv = g_value_get_boxed(value);
+	  int i, n = (strv == NULL) ? 0 : g_strv_length(strv);
+	  NspSMatrix *S = nsp_smatrix_create_with_length(NVOID,n,(n == 0) ? 0 : 1,-1);
+	  if ( S == NULL) return NULL;
+	  for ( i = 0 ; i < n ; i++)
+	    if ((S->S[i] = new_nsp_string(strv[i])) == NULL) return NULL;
+	  return NSP_OBJECT(S);
+	}
+      if ( g_value_get_boxed(value) == NULL)
+	return (NspObject *) nsp_none_create(NVOID,NULL);
       type= nsp_type_from_gtype(G_VALUE_TYPE(value));
       if ( type == NULL)
 	{

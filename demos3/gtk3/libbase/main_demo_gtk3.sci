@@ -162,6 +162,7 @@ function main_demo_gtk3()
 		 { "", "CSS Theming", "", "", child0 }, 
 		 { "changedisplay", "Change Display", "demo_changedisplay.sci", "demo_changedisplay", "" }, 
 		 { "clipboard", "Clipboard", "demo_clipboard.sci", "demo_clipboard", "" }, 
+		 { "code_notebook", "Code Notebook", "demo_code_notebook.sci", "demo_code_notebook", "" }, 
 		 { "colorsel", "Color Chooser", "demo_color_selection.sci", "demo_color_selection", "" }, 
 		 { "combobox", "Combo Boxes", "demo_combobox.sci", "demo_combobox", "" }, 
 		 { "cursors", "Cursors", "demo_cursors.sci", "demo_cursors", "" }, 

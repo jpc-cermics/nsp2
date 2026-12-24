@@ -1403,6 +1403,12 @@ NspMatrix *nsp_mat_kron(NspMatrix *A, NspMatrix *B)
   char type ;
   NspMatrix *Loc;
   type = ( A->rc_type == 'c' || B->rc_type == 'c') ? 'c' : 'r' ;
+  /* each dimension must fit in an int before the matrix is created */
+  if ( (double) A->m*B->m > INT_MAX || (double) A->n*B->n > INT_MAX )
+    {
+      Scierror("Error: matrix got from kronecker product is too large\n");
+      return NULLMAT;
+    }
   if ((Loc = nsp_matrix_create(NVOID,type,B->m*A->m,B->n*A->n)) == NULLMAT) 
     return(NULLMAT);
   if ( Loc->mn == 0 ) return(Loc);
