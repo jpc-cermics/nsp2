@@ -62,6 +62,7 @@ demo_3d_14_info="tobedone";
 demo_3d_15_info="tobedone";
 
 graphic_test_3d = build_demo_list("demo_3d",13);
+graphic_test_3d($+1) = list("Christmas tree","not-used","demo_christmas_tree");
 
 // ----------------------------
 // organize the previous list  for graphic demo widget
