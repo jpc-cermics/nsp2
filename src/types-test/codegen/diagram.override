@@ -692,6 +692,13 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
       if (nsp_list_insert(((NspDiagram *) self)->obj->children,obj,0) == FAIL ) return RET_BUG;
     }
   nsp_diagram_insert_relink((NspDiagram *) self,orig,obj);
+  /* the diagram may already be displayed */
+  if ( ((NspGraphic *) self)->obj->Fig != NULL ) 
+    {
+      NspGraphic *G = (NspGraphic *) obj;
+      G->type->link_figure(G,((NspGraphic *) self)->obj->Fig,((NspGraphic *) self)->obj->Axe);
+      nsp_graphic_invalidate(G);
+    }
   return 0;
 }
 

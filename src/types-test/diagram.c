@@ -1029,14 +1029,21 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
       if (nsp_list_insert(((NspDiagram *) self)->obj->children,obj,0) == FAIL ) return RET_BUG;
     }
   nsp_diagram_insert_relink((NspDiagram *) self,orig,obj);
+  /* the diagram may already be displayed */
+  if ( ((NspGraphic *) self)->obj->Fig != NULL ) 
+    {
+      NspGraphic *G = (NspGraphic *) obj;
+      G->type->link_figure(G,((NspGraphic *) self)->obj->Fig,((NspGraphic *) self)->obj->Axe);
+      nsp_graphic_invalidate(G);
+    }
   return 0;
 }
 
 
-#line 1037 "diagram.c"
+#line 1044 "diagram.c"
 
 
-#line 701 "codegen/diagram.override"
+#line 708 "codegen/diagram.override"
 /* used for the paste of a multiselection 
  * insert a list of objects which are in a diagram. 
  */
@@ -1117,7 +1124,7 @@ static int _wrap_diagram_insert_diagram(void *self,Stack stack, int rhs, int opt
 }
 
 
-#line 1121 "diagram.c"
+#line 1128 "diagram.c"
 
 
 #line 532 "codegen/diagram.override"
@@ -1146,7 +1153,7 @@ static int _wrap_diagram_get_selection(void *self,Stack stack, int rhs, int opt,
 
 
 
-#line 1150 "diagram.c"
+#line 1157 "diagram.c"
 
 
 #line 559 "codegen/diagram.override"
@@ -1172,7 +1179,7 @@ static int _wrap_diagram_get_selection_copy(void *self,Stack stack, int rhs, int
 }
 
 
-#line 1176 "diagram.c"
+#line 1183 "diagram.c"
 
 
 #line 583 "codegen/diagram.override"
@@ -1189,10 +1196,10 @@ static int _wrap_diagram_get_selection_as_diagram(void *self,Stack stack, int rh
 }
 
 
-#line 1193 "diagram.c"
+#line 1200 "diagram.c"
 
 
-#line 797 "codegen/diagram.override"
+#line 804 "codegen/diagram.override"
 /* check if we are over an object */
 
 static int _wrap_diagram_check_pointer(void *self,Stack stack, int rhs, int opt, int lhs)
@@ -1223,10 +1230,10 @@ static int _wrap_diagram_check_pointer(void *self,Stack stack, int rhs, int opt,
   return Max(lhs,1);
 }
 
-#line 1227 "diagram.c"
+#line 1234 "diagram.c"
 
 
-#line 783 "codegen/diagram.override"
+#line 790 "codegen/diagram.override"
 
 static int _wrap_diagram_get_nobjs(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1239,7 +1246,7 @@ static int _wrap_diagram_get_nobjs(void *self,Stack stack, int rhs, int opt, int
 }
 
 
-#line 1243 "diagram.c"
+#line 1250 "diagram.c"
 
 
 static NspMethods diagram_methods[] = {
@@ -1332,7 +1339,7 @@ static int _wrap_diagram_set_children(void *self, char *attr, NspObject *O)
 }
 
 
-#line 1336 "diagram.c"
+#line 1343 "diagram.c"
 static NspObject *_wrap_diagram_get_children(void *self,const char *attr)
 {
   NspList *ret;
@@ -1358,7 +1365,7 @@ int _wrap_nsp_extractelts_diagram(Stack stack, int rhs, int opt, int lhs)
   return int_nspgraphic_extract(stack,rhs,opt,lhs);
 }
 
-#line 1362 "diagram.c"
+#line 1369 "diagram.c"
 
 
 #line 222 "codegen/diagram.override"
@@ -1370,7 +1377,7 @@ int _wrap_nsp_setrowscols_diagram(Stack stack, int rhs, int opt, int lhs)
   return int_graphic_set_attribute(stack,rhs,opt,lhs);
 }
 
-#line 1374 "diagram.c"
+#line 1381 "diagram.c"
 
 
 /*----------------------------------------------------
@@ -1405,7 +1412,7 @@ void nsp_initialize_Diagram_types(void)
   new_type_diagram(T_BASE);
 }
 
-#line 829 "codegen/diagram.override"
+#line 836 "codegen/diagram.override"
 
 /* inserted verbatim at the end */
 
@@ -2997,4 +3004,4 @@ NspDiagram *nsp_diagram_from_gridblock(char *name,void *B)
   return D;
 }
 
-#line 3001 "diagram.c"
+#line 3008 "diagram.c"
