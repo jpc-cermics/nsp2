@@ -82,8 +82,7 @@ function popup_menu(items,win,xc,yc)
 endfunction
 
 function graph_menu(win,x,y)
-  global('GR');
-  G=GR('win'+string(win));
+  G=graph_of(win);
   G.hilite_near_pt[[x,y]];
   kind=G.check_pointer[[x,y]];
   items=list();
@@ -115,9 +114,8 @@ endfunction
 
 // entries activated through popup_action of the popup menu
 function objet_menuitem_response(w,args)
-  global('GR');
   x=args(2);y=args(3);win=args(4);
-  G=GR('win'+string(win));
+  G=graph_of(win);
   xset('window',win);
   select args(1)
    case 1 then G.new_node[[x,y]];
@@ -167,12 +165,18 @@ function objet_menuitem_response(w,args)
   end
 endfunction
 
+// the graph displayed in window win
+function G=graph_of(win)
+  if nargin < 1 then win=xget('window');end
+  F=get_figure(win);
+  A=F.children(1);
+  G=A.children(1);
+endfunction
+
 function graph_attach(win,G)
-  global('GR');
   F=get_figure(win);
   A=F.children(1);
   A.children(1)=G;
-  GR('win'+string(win))=G;
   F.invalidate[];
 endfunction
 
@@ -223,11 +227,10 @@ function graph_layout(win,engine)
 endfunction
 
 function graph_eventhandler(win,x,y,ibut,imask)
-  global('GR');
   global('graph_busy');
   if graph_busy == 1 then return;end
   graph_busy=1;
-  G=GR('win'+string(win));
+  G=graph_of(win);
   if ibut==-1 then
     xinfo('Mouse position is ('+string(x)+','+string(y)+')');
   elseif ibut==0 then
@@ -241,20 +244,12 @@ function graph_eventhandler(win,x,y,ibut,imask)
 endfunction
 
 function [n,tail,head,x,y]=the_graph(win)
-  global('GR');
   if nargin < 1 then win=xget('window');end
-  G=GR('win'+string(win));
+  G=graph_of(win);
   [n,tail,head,x,y]=G.get_graph[];
 endfunction
 
-function G=graph_of(win)
-  global('GR');
-  if nargin < 1 then win=xget('window');end
-  G=GR('win'+string(win));
-endfunction
-
 function win=graph_editor()
-  global('GR');
   global('graph_busy');
   graph_busy=0;
   xinit(name='Graph editor',cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
@@ -267,16 +262,10 @@ function win=graph_editor()
   seteventhandler('graph_eventhandler');
 endfunction
 
-if ~exists('GR','global') then
-  global('GR');
-  GR=hash_create(6);
-end
-
 // a small example, not created if graph_no_example exists (see graph_big.sce)
 if ~exists('graph_no_example') then
 graph_editor();
-global('GR');
-G=GR('win'+string(xget('window')));
+G=graph_of();
 i1=G.add_node[[15,50]];
 i2=G.add_node[[50,80]];
 i3=G.add_node[[50,20]];
