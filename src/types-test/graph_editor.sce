@@ -1,0 +1,197 @@
+// A small metanet-like graph editor using the Graph, Node and Arc objects.
+//
+// left button : select and move a node, an arc or an arc control point
+// right button: menu
+// new arc     : click the tail node, then left clicks for the intermediate
+//               points, and right click on the head node
+// Delete key  : delete the selected node (with its arcs) or arc
+//
+// [n,tail,head,x,y] = the_graph() returns the graph of the editor window.
+
+function w=find_drawing(widget)
+// the drawing widget (GtkDrawingArea or GtkGLArea) of a graphic window
+  w=[];
+  if is(widget,%types.GtkDrawingArea) || is(widget,%types.GtkGLArea) then
+    w=widget;return;
+  end
+  L=widget.get_children[];
+  for i=1:length(L)
+    w=find_drawing(L(i));
+    if type(w,'short')<>'m' then return;end
+  end
+endfunction
+
+function popup_action(action,parameter,args)
+// an entry of a popup menu is activated: args=list(kind,fargs)
+// kind=1: objet_menuitem_response, kind=2: menuitem_response
+  select args(1)
+   case 1 then objet_menuitem_response(action,args(2));
+   case 2 then menuitem_response(action,args(2));
+  end
+endfunction
+
+function popup_menu(items,win,xc,yc)
+// (xc,yc): pixel position of the pointer in the drawing area, as given
+// to the event handler.
+// gtk4: GtkMenu does not exist anymore, the popup menu is a
+// GtkPopoverMenu built from a GMenu. items is a list of
+// list(label,sensitive,kind,fargs), an empty label gives a separator
+// (a new section).
+  global('popup_current');
+  F=get_figure(win);
+  drawing=find_drawing(nsp_graphic_widget(win));
+  if type(drawing,'short')=='m' then return;end
+  // remove the previous popup if any
+  if exists('popup_current','global') && ~isempty(popup_current) then
+    popup_current.unparent[];
+    popup_current=[];
+  end
+  menu = g_menu_new();
+  section = g_menu_new();
+  group = g_simple_action_group_new();
+  for i=1:length(items)
+    it=items(i);
+    if it(1)=='' then
+      menu.append_section["",section];
+      section = g_menu_new();
+      continue;
+    end
+    name='a'+string(i);
+    group.add_action_entries[[name,"",""]];
+    action = group.lookup_action[name];
+    action.set_enabled[it(2)];
+    action.connect["activate",popup_action,list(it(3),it(4))];
+    section.append_item[g_menu_item_new(it(1),'dm.'+name)];
+  end
+  menu.append_section["",section];
+  popover = gtk_popover_menu_new_from_model(menu);
+  popover.set_parent[drawing];
+  popover.set_has_arrow[%f];
+  popover.set_pointing_to[gdk_rectangle_new(xc,yc,1,1)];
+  popover.insert_action_group["dm",group];
+  popup_current=popover;
+  popover.popup[];
+endfunction
+
+function graph_menu(win,x,y)
+  global('GR');
+  G=GR('win'+string(win));
+  G.hilite_near_pt[[x,y]];
+  kind=G.check_pointer[[x,y]];
+  items=list();
+  select kind
+   case 'node' then
+    items($+1)=list('New arc from node',%t,1,list(2,x,y,win));
+    items($+1)=list('Delete node',%t,1,list(3,x,y,win));
+   case 'arc' then
+    items($+1)=list('Add control point',%t,1,list(4,x,y,win));
+    items($+1)=list('Remove control point',%t,1,list(5,x,y,win));
+    items($+1)=list('Delete arc',%t,1,list(3,x,y,win));
+   else
+    items($+1)=list('New node',%t,1,list(1,x,y,win));
+    items($+1)=list('New arc',%t,1,list(6,x,y,win));
+    items($+1)=list('',%t,1,list());
+    items($+1)=list('Print graph',%t,1,list(7,x,y,win));
+    items($+1)=list('Save as...',%t,1,list(8,x,y,win));
+    items($+1)=list('Open...',%t,1,list(9,x,y,win));
+  end
+  popup_menu(items,win,x,y);
+endfunction
+
+// entries activated through popup_action of the popup menu
+function objet_menuitem_response(w,args)
+  global('GR');
+  x=args(2);y=args(3);win=args(4);
+  G=GR('win'+string(win));
+  xset('window',win);
+  select args(1)
+   case 1 then G.new_node[[x,y]];
+   case 2 then G.new_arc[[x,y]];
+   case 3 then G.delete_hilited[];
+   case 4 then G.add_control[[x,y]];
+   case 5 then G.remove_control[[x,y]];
+   case 6 then G.new_arc[];
+   case 7 then
+    [n,tail,head,xn,yn]=G.get_graph[];
+    print(n);print(tail);print(head);print(xn);print(yn);
+   case 8 then
+    fname=xgetfile();
+    if fname <> "" then save(fname,graph=G);end
+   case 9 then
+    fname=xgetfile();
+    if fname <> "" then
+      load(fname);
+      if exists('graph','local') then
+        graph_attach(win,graph);
+      end
+    end
+  end
+endfunction
+
+function graph_attach(win,G)
+  global('GR');
+  F=get_figure(win);
+  A=F.children(1);
+  A.children(1)=G;
+  GR('win'+string(win))=G;
+  F.invalidate[];
+endfunction
+
+function graph_eventhandler(win,x,y,ibut,imask)
+  global('GR');
+  global('graph_busy');
+  if graph_busy == 1 then return;end
+  graph_busy=1;
+  G=GR('win'+string(win));
+  if ibut==-1 then
+    xinfo('Mouse position is ('+string(x)+','+string(y)+')');
+  elseif ibut==0 then
+    G.select_and_move[[x,y]];
+  elseif ibut==2 then
+    graph_menu(win,x,y);
+  elseif ibut == 65288 || ibut == 65535
+    G.delete_hilited[];
+  end
+  graph_busy=0;
+endfunction
+
+function [n,tail,head,x,y]=the_graph(win)
+  global('GR');
+  if nargin < 1 then win=xget('window');end
+  G=GR('win'+string(win));
+  [n,tail,head,x,y]=G.get_graph[];
+endfunction
+
+function win=graph_editor()
+  global('GR');
+  global('graph_busy');
+  graph_busy=0;
+  xinit(name='Graph editor',cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
+  xsetech(frect=[0,0,100,100],fixed=%t,axesflag=2,clip=%f);
+  F=get_current_figure();
+  A=F.children(1);
+  A.clip=%t;
+  win=F.id;
+  graph_attach(win,graph_create());
+  seteventhandler('graph_eventhandler');
+endfunction
+
+if ~exists('GR','global') then
+  global('GR');
+  GR=hash_create(6);
+end
+
+graph_editor();
+
+// a small example
+global('GR');
+G=GR('win'+string(xget('window')));
+i1=G.add_node[[15,50]];
+i2=G.add_node[[50,80]];
+i3=G.add_node[[50,20]];
+i4=G.add_node[[85,50]];
+G.add_arc[i1,i2];
+G.add_arc[i1,i3];
+G.add_arc[i2,i4];
+G.add_arc[i3,i4];
+G.add_arc[i2,i3];

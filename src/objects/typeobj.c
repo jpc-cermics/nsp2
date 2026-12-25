@@ -80,6 +80,9 @@ extern void *new_type_contour(type_mode mode);
 extern void *new_type_contour3d(type_mode mode);
 extern void *new_type_curve(type_mode mode);
 extern void *new_type_diagram(type_mode mode);
+extern void *new_type_node(type_mode mode);
+extern void *new_type_arc(type_mode mode);
+extern void *new_type_graph(type_mode mode);
 extern void *new_type_fec(type_mode mode);
 extern void *new_type_figure(type_mode mode);
 extern void *new_type_figuredata(type_mode mode);
@@ -608,6 +611,9 @@ void primitive_types_register(void)
   new_type_block(T_BASE);
   new_type_link(T_BASE);
   new_type_diagram(T_BASE);
+  new_type_node(T_BASE);
+  new_type_arc(T_BASE);
+  new_type_graph(T_BASE);
   /* initialize nsp gtk objects types */
   nsp_init_gtk_types(); 
   /* cells */

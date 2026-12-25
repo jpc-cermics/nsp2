@@ -61,6 +61,9 @@ extern  sci_interface  None_Interf ;extern  interface_info  None_Interf_Info ;
 extern  sci_interface  Menus_Interf ;extern  interface_info  Menus_Interf_Info ;
 extern  sci_interface  Hobj_Interf ;extern  interface_info  Hobj_Interf_Info ;
 extern  sci_interface  Diagram_Interf ;extern  interface_info  Diagram_Interf_Info ;
+extern  sci_interface  Node_Interf ;extern  interface_info  Node_Interf_Info ;
+extern  sci_interface  Arc_Interf ;extern  interface_info  Arc_Interf_Info ;
+extern  sci_interface  Graph_Interf ;extern  interface_info  Graph_Interf_Info ;
 extern  sci_interface  Block_Interf ;extern  interface_info  Block_Interf_Info ;
 extern  sci_interface  Link_Interf ;extern  interface_info  Link_Interf_Info ;
 extern  sci_interface  ClassA_Interf ;extern  interface_info  ClassA_Interf_Info ;
@@ -264,6 +267,9 @@ InterfTab Interfaces[]={
   {Menus_Interf,Menus_Interf_Info,NSP_MAIN_THREAD},
   {Hobj_Interf,Hobj_Interf_Info},
   {Diagram_Interf,Diagram_Interf_Info},
+  {Node_Interf,Node_Interf_Info},
+  {Arc_Interf,Arc_Interf_Info},
+  {Graph_Interf,Graph_Interf_Info},
   {Block_Interf,Block_Interf_Info},
   {Link_Interf,Link_Interf_Info},
   {ClassA_Interf,ClassA_Interf_Info},

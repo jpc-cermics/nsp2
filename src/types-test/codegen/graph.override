@@ -1,0 +1,709 @@
+/* -*- Mode: C -*- */
+%%
+include-start Graph
+/* inserted at the start of include file */
+#include <nsp/figure.h>
+
+%%
+include-public Graph
+
+/* inserted at the end of public part of include file */
+extern int nsp_graph_select_lock(NspGraph *G,double pt[2], NspObject **O, int *cp, int *lock_c);
+extern void nsp_graph_locks_update(NspGraph *G,NspObject *O);
+
+%%
+include-private Graph
+
+static void nsp_draw_graph(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data);
+static void nsp_translate_graph(NspGraphic *o,const double *tr);
+static void nsp_rotate_graph(NspGraphic *o,double *R);
+static void nsp_scale_graph(NspGraphic *o,double *alpha);
+static int nsp_getbounds_graph(NspGraphic *o,double *bounds);
+static void nsp_graph_link_figure(NspGraphic *G, void *F, void *A);
+static void nsp_graph_unlink_figure(NspGraphic *G, void *F);
+static NspList *nsp_graph_children(NspGraphic *Obj);
+static void nsp_graph_recompute_pointers(nsp_graph *g);
+
+%%
+headers
+#include <nsp/objects.h>
+#include <nsp/graphics-new/Graphics.h>
+#include <nsp/matrix.h>
+#include "nsp/node.h"
+#include "nsp/arc.h"
+#include "nsp/figure.h"
+#include "nsp/axes.h"
+#include "nsp/graph.h"
+
+%%
+init
+
+Init portion
+
+%%
+override-type Graph
+  /* inserted verbatim in the type definition */
+  type->gtk_methods = TRUE;
+  ((NspTypeGraphic *) type->surtype)->draw = nsp_draw_graph;
+  ((NspTypeGraphic *) type->surtype)->translate =nsp_translate_graph ;
+  ((NspTypeGraphic *) type->surtype)->rotate =nsp_rotate_graph  ;
+  ((NspTypeGraphic *) type->surtype)->scale =nsp_scale_graph  ;
+  ((NspTypeGraphic *) type->surtype)->bounds =nsp_getbounds_graph  ;
+  ((NspTypeGraphic *) type->surtype)->link_figure = nsp_graph_link_figure;
+  ((NspTypeGraphic *) type->surtype)->unlink_figure = nsp_graph_unlink_figure;
+  ((NspTypeGraphic *) type->surtype)->children = (children_func *) nsp_graph_children ;
+
+%%
+override-int-create-final Graph
+  /* verbatim in create/load/full_copy interface use %(ret)s for returned value */
+  nsp_graph_recompute_pointers(H->obj);
+
+%%
+modulename atk
+
+%%
+ignore-glob
+  *_get_type
+
+%%
+override nsp_extractelts_graph kwargs
+
+extern function int_nspgraphic_extract;
+
+int _wrap_nsp_extractelts_graph(Stack stack, int rhs, int opt, int lhs)
+{
+  return int_nspgraphic_extract(stack,rhs,opt,lhs);
+}
+
+%%
+override nsp_setrowscols_graph kwargs
+
+extern function int_graphic_set_attribute;
+
+int _wrap_nsp_setrowscols_graph(Stack stack, int rhs, int opt, int lhs)
+{
+  return int_graphic_set_attribute(stack,rhs,opt,lhs);
+}
+
+%%
+override Graph.graph_add_node kwargs
+
+#define NODE_RADIUS 2.5
+#define GRAPH_ARC_COLOR 1
+
+static void graph_link_new_object(NspGraph *G,NspObject *O)
+{
+  NspGraphic *Gr = (NspGraphic *) O;
+  Gr->type->link_figure(Gr,((NspGraphic *) G)->obj->Fig,((NspGraphic *) G)->obj->Axe);
+  nsp_graphic_invalidate(Gr);
+}
+
+/* number the nodes from 1 in their order in the list */
+
+static int graph_renumber(NspGraph *G)
+{
+  int num=0;
+  Cell *C;
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ && IsNode(C->O) ) 
+      {
+	((NspNode *) C->O)->obj->num = ++num;
+	nsp_graphic_invalidate((NspGraphic *) C->O);
+      }
+  return num;
+}
+
+static NspNode *graph_get_node(NspGraph *G,int num)
+{
+  Cell *C;
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ && IsNode(C->O) && ((NspNode *) C->O)->obj->num == num) 
+      return (NspNode *) C->O;
+  return NULL;
+}
+
+/* add a node centered at pt (frame coordinates) */
+
+static NspNode *graph_new_node_at(NspGraph *G,const double pt[2])
+{
+  double rect[]={pt[0]-NODE_RADIUS,pt[1]+NODE_RADIUS,2*NODE_RADIUS,2*NODE_RADIUS};
+  gr_lock l;
+  NspNode *N = nsp_node_create("node",NULL,rect,2,1,8,0,l,NULL);
+  if ( N == NULL) return NULL;
+  if ( nsp_list_end_insert(G->obj->children,NSP_OBJECT(N)) == FAIL) return NULL;
+  graph_link_new_object(G,NSP_OBJECT(N));
+  graph_renumber(G);
+  return N;
+}
+
+/* connect end lp (0: tail, 1: head) of arc A to node N */
+
+static int graph_connect(NspArc *A,int lp,NspNode *N)
+{
+  NspTypeGRint *bn = GR_INT(NSP_OBJECT(N)->basetype->interface);
+  NspTypeGRint *ba = GR_INT(NSP_OBJECT(A)->basetype->interface);
+  gr_port p = {NSP_OBJECT(A),NULL,lp,0}, q = {NSP_OBJECT(N),NULL,0,0};
+  double pt[2];
+  int port = bn->set_lock_connection(NSP_OBJECT(N),0,-1,&p);
+  if ( port < 0 ) return FAIL;
+  q.port = port;
+  ba->set_lock_connection(NSP_OBJECT(A),lp,0,&q);
+  bn->get_lock_pos(NSP_OBJECT(N),0,pt);
+  ba->set_lock_pos(NSP_OBJECT(A),lp,pt,FALSE,LD_ANY);
+  return OK;
+}
+
+static int graph_get_pixel_pt(Stack stack,NspGraph *G,double *pt)
+{
+  NspMatrix *M;
+  if ((M = GetRealMat(stack,1)) == NULLMAT ) return FAIL;
+  CheckLength(NspFname(stack),1,M,2);
+  nsp_axes_i2f(((NspGraphic *) G)->obj->Axe,(int) M->R[0],(int) M->R[1],pt);
+  return OK;
+}
+
+/* the node, or else the arc, at position pt */
+
+static NspObject *graph_select_obj(NspGraph *G,const double pt[2])
+{
+  int pass;
+  Cell *C;
+  for ( pass = 0 ; pass < 2 ; pass++)
+    for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+      if ( C->O != NULLOBJ && IsNode(C->O) == (pass == 0) ) 
+	{
+	  NspTypeGRint *bf = GR_INT(C->O->basetype->interface);
+	  int cp;
+	  if ( bf->contains_pt(C->O,pt) || (pass == 1 && bf->control_near_pt(C->O,pt,&cp)))
+	    return C->O;
+	}
+  return NULL;
+}
+
+static void graph_hilite(NspGraph *G,NspObject *O)
+{
+  Cell *C;
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ ) 
+      {
+	NspTypeGRint *bf = GR_INT(C->O->basetype->interface);
+	bf->set_hilited(C->O,C->O == O);
+      }
+}
+
+static int graph_arc_ends(NspArc *A,int *tail,int *head)
+{
+  NspObject *T = A->obj->lock1.port.object_id, *H = A->obj->lock2.port.object_id;
+  if ( T == NULL || H == NULL ) return FAIL;
+  if ( tail != NULL ) *tail = ((NspNode *) T)->obj->num;
+  if ( head != NULL ) *head = ((NspNode *) H)->obj->num;
+  return OK;
+}
+
+/* delete the hilited objects and the arcs incident to a deleted node */
+
+static void graph_delete_hilited(NspGraph *G)
+{
+  NspList *L = G->obj->children;
+  int pass;
+  /* arcs first, while their end nodes still exist */
+  for ( pass = 0 ; pass < 2 ; pass++)
+    {
+      int i=1;
+      Cell *C = L->first;
+      while ( C != NULLCELL ) 
+	{
+	  Cell *next = C->next;
+	  int del = FALSE;
+	  if ( C->O != NULLOBJ && IsNode(C->O) == (pass == 1) ) 
+	    {
+	      del = ((NspGraphic *) C->O)->obj->hilited;
+	      if ( pass == 0 ) 
+		{
+		  NspArc *A = (NspArc *) C->O;
+		  NspObject *T = A->obj->lock1.port.object_id, *H = A->obj->lock2.port.object_id;
+		  if ( (T != NULL && ((NspGraphic *) T)->obj->hilited)
+		       || (H != NULL && ((NspGraphic *) H)->obj->hilited)) del = TRUE;
+		}
+	    }
+	  if ( del ) 
+	    {
+	      nsp_graphic_invalidate((NspGraphic *) C->O);
+	      nsp_list_delete_elt(L,i);
+	    }
+	  else i++;
+	  C = next;
+	}
+    }
+  graph_renumber(G);
+}
+
+/* move object O with the mouse until the button is released */
+
+static int graph_move_obj(NspGraph *G,NspObject *O,const double pt[2])
+{
+  nsp_figure *Fig = (((NspGraphic *) G)->obj->Fig);
+  BCG *Xgc= Fig->Xgc;
+  NspTypeGRint *bf = GR_INT(O->basetype->interface);
+  double mpt[2],prev[2]= {pt[0],pt[1]},ptwork[2];
+  int ix,iy,ibutton=0,imask,cp=-1;
+  if ( IsArc(O) && bf->control_near_pt(O,pt,&cp) == TRUE ) 
+    bf->move_control_init(O,cp,ptwork);
+  else
+    cp = -1;
+  nsp_set_cursor(Xgc,"move");
+  while ( ibutton != -5 ) 
+    {
+      Xgc->graphic_engine->xgetmouse(Xgc,"one",&ibutton,&imask,&ix,&iy,FALSE,TRUE,TRUE,FALSE);
+      if ( ibutton == -100 ) return ibutton; /* window destroyed */
+      nsp_axes_i2f(((NspGraphic *) G)->obj->Axe,ix,iy,mpt);
+      nsp_graphic_invalidate((NspGraphic *) O);
+      if ( cp >= 0 ) 
+	arc_move_control(G,(NspArc *) O,mpt,cp,ptwork);
+      else
+	{
+	  double tr[2]={mpt[0]-prev[0],mpt[1]-prev[1]};
+	  NspGraphic *Gr = (NspGraphic *) O;
+	  Gr->type->translate(Gr,tr);
+	  if ( IsNode(O) ) nsp_graph_locks_update(G,O);
+	}
+      nsp_graphic_invalidate((NspGraphic *) O);
+      prev[0]=mpt[0]; prev[1]=mpt[1];
+    }
+  nsp_set_cursor(Xgc,NULL);
+  return ibutton;
+}
+
+/* draw an arc: left click on the tail node, left clicks for the
+ * intermediate points, right click (or left click) on the head node.
+ */
+
+static void graph_arc_point(NspArc *A,int i,const double pt[2])
+{
+  A->obj->poly->R[i]=pt[0];
+  A->obj->poly->R[i+A->obj->poly->m]=pt[1];
+}
+
+static int graph_interactive_arc(NspGraph *G,const double *start)
+{
+  BCG *Xgc= ((nsp_figure*) (((NspGraphic *) G)->obj->Fig))->Xgc;
+  NspArc *A = NULL;
+  NspNode *tail = NULL, *head = NULL;
+  NspObject *O;
+  double mpt[2];
+  int ix,iy,ibutton,imask,cp,lock_c,count=0;
+
+  Xgc->graphic_engine->xinfo(Xgc,"Arc: click the tail node, then points, right click on the head node");
+  if ((A= arc_create_n("arc",1,GRAPH_ARC_COLOR,1)) == NULL) return FAIL;
+  if ( nsp_list_end_insert(G->obj->children,NSP_OBJECT(A)) == FAIL) return FAIL;
+  graph_link_new_object(G,NSP_OBJECT(A));
+
+  if ( start != NULL ) 
+    {
+      mpt[0]=start[0]; mpt[1]=start[1];
+      if ( nsp_graph_select_lock(G,mpt,&O,&cp,&lock_c) != 0 ) tail = (NspNode *) O;
+    }
+
+  while ( 1 ) 
+    {
+      if ( tail != NULL && count == 0 ) 
+	{
+	  /* fix the first point and add the floating one */
+	  graph_arc_point(A,0,tail->obj->lock.pt);
+	  if ( nsp_matrix_add_rows(A->obj->poly,1,0.0)== FAIL ) return FAIL;
+	  count = 1;
+	  graph_arc_point(A,count,tail->obj->lock.pt);
+	}
+      Xgc->graphic_engine->xgetmouse(Xgc,"one",&ibutton,&imask,&ix,&iy,FALSE,TRUE,TRUE,FALSE);
+      if ( ibutton == -100 ) return OK; /* window destroyed */
+      nsp_axes_i2f(((NspGraphic *) G)->obj->Axe,ix,iy,mpt);
+      nsp_graphic_invalidate((NspGraphic *) A);
+      O = NULL;
+      if ( nsp_graph_select_lock(G,mpt,&O,&cp,&lock_c) == 0 ) O = NULL;
+      if ( tail == NULL ) 
+	{
+	  if ( ibutton == 2 ) break;
+	  if ( ibutton == 0 && O != NULL) tail = (NspNode *) O;
+	  continue;
+	}
+      graph_arc_point(A,count,mpt);
+      nsp_graphic_invalidate((NspGraphic *) A);
+      if ( ibutton == 2 ) 
+	{
+	  head = (NspNode *) O;
+	  break;
+	}
+      if ( ibutton == 0 ) 
+	{
+	  if ( O != NULL && (O != NSP_OBJECT(tail) || count >= 2) ) 
+	    {
+	      head = (NspNode *) O;
+	      break;
+	    }
+	  if ( O == NULL ) 
+	    {
+	      if ( nsp_matrix_add_rows(A->obj->poly,1,0.0)== FAIL ) return FAIL;
+	      count++;
+	      graph_arc_point(A,count,mpt);
+	    }
+	}
+    }
+
+  nsp_graphic_invalidate((NspGraphic *) A);
+  if ( tail == NULL || head == NULL || (head == tail && count < 2)) 
+    {
+      /* not a valid arc */
+      nsp_list_delete_elt(G->obj->children,nsp_list_length(G->obj->children));
+      return OK;
+    }
+  if ( graph_connect(A,0,tail) == FAIL || graph_connect(A,1,head) == FAIL) return FAIL;
+  nsp_graphic_invalidate((NspGraphic *) A);
+  return OK;
+}
+
+
+static int _wrap_graph_add_node(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  NspMatrix *M;
+  NspNode *N;
+  CheckRhs(1,1);
+  CheckLhs(0,1);
+  if ((M = GetRealMat(stack,1)) == NULLMAT ) return RET_BUG;
+  CheckLength(NspFname(stack),1,M,2);
+  if ((N = graph_new_node_at(self,M->R)) == NULL) return RET_BUG;
+  if ( nsp_move_double(stack,1,(double) N->obj->num) == FAIL)  return RET_BUG;
+  return 1;
+}
+
+%%
+override Graph.graph_add_arc kwargs
+
+static int _wrap_graph_add_arc(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  NspGraph *G = self;
+  NspNode *T,*H;
+  NspArc *A;
+  int tail,head;
+  CheckRhs(2,2);
+  CheckLhs(0,1);
+  if ( GetScalarInt(stack,1,&tail) == FAIL) return RET_BUG;
+  if ( GetScalarInt(stack,2,&head) == FAIL) return RET_BUG;
+  if ((T= graph_get_node(G,tail)) == NULL || (H= graph_get_node(G,head)) == NULL)
+    {
+      Scierror("%s: no such node\n",NspFname(stack));
+      return RET_BUG;
+    }
+  if ( tail == head ) 
+    {
+      Scierror("%s: a loop needs intermediate points, draw it with new_arc\n",NspFname(stack));
+      return RET_BUG;
+    }
+  if ((A= arc_create_n("arc",2,GRAPH_ARC_COLOR,1)) == NULL) return RET_BUG;
+  if ( nsp_list_end_insert(G->obj->children,NSP_OBJECT(A)) == FAIL) return RET_BUG;
+  graph_link_new_object(G,NSP_OBJECT(A));
+  if ( graph_connect(A,0,T) == FAIL || graph_connect(A,1,H) == FAIL) return RET_BUG;
+  nsp_graphic_invalidate((NspGraphic *) A);
+  return 0;
+}
+
+%%
+override Graph.graph_new_node kwargs
+
+static int _wrap_graph_new_node(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  double pt[2];
+  CheckRhs(1,1);
+  if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
+  graph_hilite(self,NULL);
+  if ( graph_new_node_at(self,pt) == NULL) return RET_BUG;
+  return 0;
+}
+
+%%
+override Graph.graph_new_arc kwargs
+
+static int _wrap_graph_new_arc(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  double pt[2];
+  CheckRhs(0,1);
+  if ( rhs == 1 ) 
+    {
+      if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
+    }
+  graph_hilite(self,NULL);
+  if ( graph_interactive_arc(self, (rhs == 1) ? pt : NULL) == FAIL) return RET_BUG;
+  return 0;
+}
+
+%%
+override Graph.graph_select_and_move kwargs
+
+static int _wrap_graph_select_and_move(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  double pt[2];
+  NspObject *O;
+  CheckRhs(1,1);
+  if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
+  O = graph_select_obj(self,pt);
+  graph_hilite(self,O);
+  if ( O != NULL) graph_move_obj(self,O,pt);
+  return 0;
+}
+
+%%
+override Graph.graph_hilite_near_pt kwargs
+
+static int _wrap_graph_hilite_near_pt(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  double pt[2];
+  CheckRhs(1,1);
+  if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
+  graph_hilite(self,graph_select_obj(self,pt));
+  return 0;
+}
+
+%%
+override Graph.graph_check_pointer kwargs
+
+static int _wrap_graph_check_pointer(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  double pt[2];
+  NspObject *O;
+  const char *kind="";
+  CheckRhs(1,1);
+  if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
+  if ((O = graph_select_obj(self,pt)) != NULL) kind = IsNode(O) ? "node" : "arc";
+  if ( nsp_move_string(stack,1,kind,-1) == FAIL)  return RET_BUG;
+  return 1;
+}
+
+%%
+override Graph.graph_add_control kwargs
+
+static int _wrap_graph_add_control(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  double pt[2];
+  NspObject *O;
+  CheckRhs(1,1);
+  if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
+  O = graph_select_obj(self,pt);
+  if ( O != NULL && IsArc(O) ) 
+    {
+      nsp_graphic_invalidate((NspGraphic *) O);
+      if ( arc_add_control((NspArc *) O,pt) == FAIL) return RET_BUG;
+      nsp_graphic_invalidate((NspGraphic *) O);
+    }
+  return 0;
+}
+
+%%
+override Graph.graph_remove_control kwargs
+
+static int _wrap_graph_remove_control(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  double pt[2];
+  NspObject *O;
+  CheckRhs(1,1);
+  if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
+  O = graph_select_obj(self,pt);
+  if ( O != NULL && IsArc(O) ) 
+    {
+      nsp_graphic_invalidate((NspGraphic *) O);
+      if ( arc_remove_control((NspArc *) O,pt) == FAIL) return RET_BUG;
+      nsp_graphic_invalidate((NspGraphic *) O);
+    }
+  return 0;
+}
+
+%%
+override Graph.graph_delete_hilited kwargs
+
+static int _wrap_graph_delete_hilited(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  CheckRhs(0,0);
+  graph_delete_hilited(self);
+  return 0;
+}
+
+%%
+override Graph.graph_get_graph kwargs
+
+static int _wrap_graph_get_graph(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  NspGraph *G = self;
+  NspMatrix *T,*H,*X,*Y;
+  Cell *C;
+  int n, m=0, i=0;
+  CheckRhs(0,0);
+  CheckLhs(1,5);
+  n = graph_renumber(G);
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ && IsArc(C->O) && graph_arc_ends((NspArc *) C->O,NULL,NULL) == OK) m++;
+  if ((T = nsp_matrix_create(NVOID,'r',1,m)) == NULLMAT) return RET_BUG;
+  if ((H = nsp_matrix_create(NVOID,'r',1,m)) == NULLMAT) return RET_BUG;
+  if ((X = nsp_matrix_create(NVOID,'r',1,n)) == NULLMAT) return RET_BUG;
+  if ((Y = nsp_matrix_create(NVOID,'r',1,n)) == NULLMAT) return RET_BUG;
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    {
+      int tail,head;
+      if ( C->O == NULLOBJ ) continue;
+      if ( IsNode(C->O) ) 
+	{
+	  NspNode *N = (NspNode *) C->O;
+	  X->R[N->obj->num-1] = N->obj->lock.pt[0];
+	  Y->R[N->obj->num-1] = N->obj->lock.pt[1];
+	}
+      else if ( graph_arc_ends((NspArc *) C->O,&tail,&head) == OK) 
+	{
+	  T->R[i]=tail; H->R[i]=head; i++;
+	}
+    }
+  if ( nsp_move_double(stack,1,(double) n) == FAIL)  return RET_BUG;
+  MoveObj(stack,2,NSP_OBJECT(T));
+  MoveObj(stack,3,NSP_OBJECT(H));
+  MoveObj(stack,4,NSP_OBJECT(X));
+  MoveObj(stack,5,NSP_OBJECT(Y));
+  return Max(lhs,1);
+}
+
+%%
+last
+
+/* inserted verbatim at the end */
+
+/* arcs are drawn first, nodes are drawn over them */
+
+static void nsp_draw_graph(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data)
+{
+  NspGraph *P = (NspGraph *) Obj;
+  Cell *C;
+  int pass;
+  if ( Obj->obj->show == FALSE ) return ;
+  for ( pass = 0 ; pass < 2 ; pass++)
+    for ( C = P->obj->children->first; C != NULLCELL; C = C->next )
+      if ( C->O != NULLOBJ && IsNode(C->O) == (pass == 1) ) 
+	{
+	  NspGraphic *G= (NspGraphic *) C->O;
+	  G->type->draw(Xgc,G,rect,data);
+	}
+}
+
+static void nsp_translate_graph(NspGraphic *Obj,const double *tr)
+{
+  Cell *C;
+  nsp_graphic_invalidate(Obj);
+  for ( C = ((NspGraph *) Obj)->obj->children->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ ) ((NspGraphic *) C->O)->type->translate((NspGraphic *) C->O,tr);
+  nsp_graphic_invalidate(Obj);
+}
+
+static void nsp_rotate_graph(NspGraphic *Obj,double *R) {}
+
+static void nsp_scale_graph(NspGraphic *Obj,double *alpha) {}
+
+static int nsp_getbounds_graph(NspGraphic *Obj,double *bounds)
+{
+  bounds[0]=0; bounds[1]=0; bounds[2]=100; bounds[3]=100;
+  return TRUE;
+}
+
+static void nsp_graph_link_figure(NspGraphic *G, void *F, void *A)
+{
+  nsp_graphic_link_figure(G, F, A);
+  nsp_list_link_figure(((NspGraph *) G)->obj->children,F,A);
+}
+
+static void nsp_graph_unlink_figure(NspGraphic *G, void *F)
+{
+  nsp_graphic_unlink_figure(G, F);
+  nsp_list_unlink_figure(((NspGraph *) G)->obj->children,F);
+}
+
+static NspList *nsp_graph_children(NspGraphic *Obj)
+{
+  return  ((NspGraph *) Obj)->obj->children;
+}
+
+/* lock points: only nodes can receive the ends of an arc */
+
+int nsp_graph_select_lock(NspGraph *G,double pt[2], NspObject **O, int *cp, int *lock_c)
+{
+  Cell *C;
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ && IsNode(C->O) ) 
+      {
+	NspTypeGRint *bf = GR_INT(C->O->basetype->interface);
+	if ( bf->lock_near_pt(C->O,pt,cp) == TRUE ) 
+	  {
+	    *O = C->O;
+	    *lock_c = bf->is_lock_connectable(C->O,*cp);
+	    return 1;
+	  }
+      }
+  return 0;
+}
+
+/* move the ends of the arcs locked to node O */
+
+void nsp_graph_locks_update(NspGraph *G,NspObject *O)
+{
+  NspTypeGRint *bf = GR_INT(O->basetype->interface);
+  int np = bf->get_number_of_ports(O,0), j;
+  double pt[2];
+  bf->get_lock_pos(O,0,pt);
+  for ( j= 0 ; j < np ; j++) 
+    {
+      gr_port p;
+      if ( bf->get_lock_connection(O,0,j,&p)== OK && p.object_id != NULL) 
+	{
+	  NspObject *A = p.object_id; 
+	  nsp_graphic_invalidate((NspGraphic *) A);
+	  GR_INT(A->basetype->interface)->set_lock_pos(A,p.lock,pt,FALSE,LD_ANY);
+	  nsp_graphic_invalidate((NspGraphic *) A);
+	}
+    }
+}
+
+/* after a load or a full copy, restore the cross references from the
+ * addresses saved in the object_sid fields.
+ */
+
+static void *graph_get_address(NspList *L,void *old)
+{
+  Cell *C;
+  for ( C = L->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ ) 
+      {
+	void *sid = IsNode(C->O) ? ((NspNode *) C->O)->obj->object_sid : ((NspArc *) C->O)->obj->object_sid;
+	if ( sid == old ) return C->O;
+      }
+  return NULL;
+}
+
+static void nsp_graph_recompute_pointers(nsp_graph *g)
+{
+  Cell *C;
+  for ( C = g->children->first; C != NULLCELL; C = C->next )
+    {
+      NspTypeGRint *bf;
+      int i,j,n;
+      if ( C->O == NULLOBJ ) continue;
+      bf = GR_INT(C->O->basetype->interface);
+      n = bf->get_number_of_locks(C->O);
+      for ( i = 0 ; i < n ; i++) 
+	{
+	  int np = bf->get_number_of_ports(C->O,i);
+	  for ( j= 0 ; j < np ; j++) 
+	    {
+	      gr_port p;
+	      if ( bf->get_lock_connection(C->O,i,j,&p)== OK && p.object_sid != NULL) 
+		{
+		  p.object_id = graph_get_address(g->children,p.object_sid );
+		  p.object_sid = NULL;
+		  bf->unset_lock_connection(C->O,i,j);
+		  bf->set_lock_connection(C->O,i,j,&p);
+		}
+	    }
+	}
+    }
+}

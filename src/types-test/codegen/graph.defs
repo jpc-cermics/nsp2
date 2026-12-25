@@ -1,0 +1,88 @@
+;; -*- scheme -*-
+;; a graph made of Node and Arc objects
+
+(define-objectref Graph
+  (in-module "Graph")
+  (parent "Graphic")
+  (c-name "NspGraph")
+  (fields
+   '("NspList*" "children") ;; nodes and arcs of the graph
+   )
+  (gtype-id "Graph")
+)
+
+(define-function extractelts_graph
+  (c-name "nsp_extractelts_graph")
+  (return-type "none")
+)
+
+(define-function setrowscols_graph
+  (c-name "nsp_setrowscols_graph")
+  (return-type "none")
+)
+
+(define-method add_node
+  (of-object "Graph")
+  (c-name "graph_add_node")
+  (return-type "none")
+)
+
+(define-method add_arc
+  (of-object "Graph")
+  (c-name "graph_add_arc")
+  (return-type "none")
+)
+
+(define-method new_node
+  (of-object "Graph")
+  (c-name "graph_new_node")
+  (return-type "none")
+)
+
+(define-method new_arc
+  (of-object "Graph")
+  (c-name "graph_new_arc")
+  (return-type "none")
+)
+
+(define-method select_and_move
+  (of-object "Graph")
+  (c-name "graph_select_and_move")
+  (return-type "none")
+)
+
+(define-method hilite_near_pt
+  (of-object "Graph")
+  (c-name "graph_hilite_near_pt")
+  (return-type "none")
+)
+
+(define-method check_pointer
+  (of-object "Graph")
+  (c-name "graph_check_pointer")
+  (return-type "none")
+)
+
+(define-method add_control
+  (of-object "Graph")
+  (c-name "graph_add_control")
+  (return-type "none")
+)
+
+(define-method remove_control
+  (of-object "Graph")
+  (c-name "graph_remove_control")
+  (return-type "none")
+)
+
+(define-method delete_hilited
+  (of-object "Graph")
+  (c-name "graph_delete_hilited")
+  (return-type "none")
+)
+
+(define-method get_graph
+  (of-object "Graph")
+  (c-name "graph_get_graph")
+  (return-type "none")
+)

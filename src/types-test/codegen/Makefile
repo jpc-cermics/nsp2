@@ -10,7 +10,7 @@ ALL=  classa.defs classb.defs classaref.defs classbref.defs \
 	surf.defs box3d.defs objs3d.defs points3d.defs polyhedron.defs \
 	polyline3d.defs spolyhedron.defs string3d.defs compound.defs \
 	gmatrix1.defs fec.defs contour3d.defs block.defs link.defs \
-	connector.defs diagram.defs grimage.defs epoints.defs sharedlib.defs \
+	connector.defs diagram.defs node.defs arc.defs graph.defs grimage.defs epoints.defs sharedlib.defs \
 	hm.defs ast.defs astv.defs bvar.defs gpixbuf.defs \
 	stochdec.defs bson.defs classc.defs gridblock.defs linearsys.defs
 
@@ -91,6 +91,9 @@ clean:
 ../link.c : link.defs  link.override
 ../diagram.c : diagram.defs  diagram.override
 ../connector.c : connector.defs  connector.override
+../node.c : node.defs  node.override
+../arc.c : arc.defs  arc.override
+../graph.c : graph.defs  graph.override
 ../grimage.c : grimage.defs grimage-types.defs grimage.override
 ../interface.c : interface.defs
 ../sharedlib.c : sharedlib.defs sharedlib-types.defs sharedlib.override

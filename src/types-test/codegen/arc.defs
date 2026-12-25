@@ -1,0 +1,50 @@
+;; -*- scheme -*-
+
+(define-objectref Arc
+  (in-module "Arc")
+  (parent "Graphic")
+  (c-name "NspArc")
+  (implements "GRint")
+  (fields
+   '("void*" "object_sid" "hidden")
+   '("int" "color")
+   '("int" "thickness")
+   '("int" "background")
+   '("NspMatrix*" "poly")
+   '("grl_lock" "lock1" "hidden" ) 
+   '("grl_lock" "lock2" "hidden" ) 
+  )
+  (gtype-id "Arc")
+)
+
+(define-struct grl_lock 
+  (in-module "Arc")
+  (parent "Graphic")
+  (c-name "grl_lock")
+  (gtype-id "grl_lock")
+)
+
+;; just to give a name the code is overriden 
+;; 
+
+(define-method translate
+  (of-object "Arc")
+  (c-name "arc_translate")
+  (return-type "int")
+  )
+
+(define-method set_pos
+  (of-object "Arc")
+  (c-name "arc_set_pos")
+  (return-type "int")
+  )
+
+(define-method resize
+  (of-object "Arc")
+  (c-name "arc_resize")
+  (return-type "int")
+  )
+
+
+
+
