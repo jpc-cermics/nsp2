@@ -1064,7 +1064,18 @@ static void connector_unlock( NspConnector *B,int lp)
 
 static void  nsp_destroy_gr_lock(gr_lock *locks,NspConnector *H)
 {
-  connector_unlock(H,0);
+  /* detach the links without connector_unlock: it invalidates the
+   * connector, whose graphic part has already been freed.
+   */
+  int j;
+  for ( j = 0 ; j < H->obj->lock.n_ports ; j++) 
+    {
+      gr_port *port = H->obj->lock.ports+j;
+      NspObject *O = port->object_id;
+      if ( O == NULLOBJ ) continue;
+      GR_INT(O->basetype->interface)->unset_lock_connection(O,port->lock,port->port);
+      port->object_id = NULL;
+    }
   FREE(H->obj->lock.ports);
 }
 
