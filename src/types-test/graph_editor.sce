@@ -9,10 +9,10 @@
 // [n,tail,head,x,y] = the_graph() returns the graph of the editor window.
 //
 // G being the graph of a window (see graph_of):
-//   G.set_node[i,value=[...],color=c]
+//   G.set_node[i,value=[...],color=c,size=s]  (s: factor of the default size)
 //   G.set_arc[k,value=[...],color=c,thickness=t]
 //   [node_values,arc_values] = G.get_values[]  (one column per node or arc)
-//   [node_colors,arc_colors,arc_thickness] = G.get_style[]
+//   [node_colors,arc_colors,arc_thickness,node_sizes] = G.get_style[]
 
 function w=find_drawing(widget)
 // the drawing widget (GtkDrawingArea or GtkGLArea) of a graphic window
@@ -90,6 +90,7 @@ function graph_menu(win,x,y)
     items($+1)=list('New arc from node',%t,1,list(2,x,y,win));
     items($+1)=list('Values...',%t,1,list(10,x,y,win));
     items($+1)=list('Color...',%t,1,list(11,x,y,win));
+    items($+1)=list('Size...',%t,1,list(13,x,y,win));
     items($+1)=list('Delete node',%t,1,list(3,x,y,win));
    case 'arc' then
     items($+1)=list('Add control point',%t,1,list(4,x,y,win));
@@ -152,6 +153,10 @@ function objet_menuitem_response(w,args)
    case 12 then
     c=x_choose(string((1:8)'),'Thickness');
     if c>0 then G.set_selected[thickness=c];end
+   case 13 then
+    sizes=['0.5';'0.75';'1';'1.5';'2';'3'];
+    c=x_choose(sizes,'Size (factor of the default size)');
+    if c>0 then G.set_selected[size=evstr(sizes(c))];end
   end
 endfunction
 
