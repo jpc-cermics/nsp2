@@ -282,6 +282,9 @@ int nsp_connector_xdr_save(XDR *xdrs, NspConnector *M)
   if (nsp_xdr_save_i(xdrs, M->obj->color) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->thickness) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->background) == FAIL) return FAIL;
+  if (nsp_xdr_save_array_d(xdrs, M->obj->r, 4) == FAIL) return FAIL;
+  if (nsp_xdr_save_i(xdrs, M->obj->lock.n_ports) == FAIL) return FAIL;
+  if (nsp_xdr_save_i(xdrs, M->obj->lock.fixed) == FAIL) return FAIL;
   if (nsp_save_gr_lock(xdrs,&M->obj->lock,M) == FAIL) return FAIL;
   if ( nsp_graphic_xdr_save(xdrs, (NspGraphic *) M)== FAIL) return FAIL;
   return OK;
@@ -301,7 +304,11 @@ NspConnector  *nsp_connector_xdr_load_partial(XDR *xdrs, NspConnector *M)
   if (nsp_xdr_load_i(xdrs, &M->obj->color) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->thickness) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->background) == FAIL) return NULL;
+  if (nsp_xdr_load_array_d(xdrs, M->obj->r, 4) == FAIL) return NULL;
+  if (nsp_xdr_load_i(xdrs, &M->obj->lock.n_ports) == FAIL) return NULL;
+  if (nsp_xdr_load_i(xdrs, &M->obj->lock.fixed) == FAIL) return NULL;
   if (nsp_load_gr_lock(xdrs,&M->obj->lock,M) == FAIL) return NULL;
+  connector_update_locks(M);
   if (nsp_xdr_load_i(xdrs, &fid) == FAIL) return NULL;
   if ( fid == nsp_dynamic_id)
     {
@@ -324,7 +331,7 @@ static NspConnector  *nsp_connector_xdr_load(XDR *xdrs)
   return H;
 }
 
-#line 328 "connector.c"
+#line 335 "connector.c"
 /*
  * delete 
  */
@@ -491,7 +498,7 @@ NspConnector  *GetConnector(Stack stack, int i)
  * if type is non NULL it is a subtype which can be used to 
  * create a NspConnector instance 
  *-----------------------------------------------------*/
-#line 201 "codegen/connector.override"
+#line 208 "codegen/connector.override"
 /* override the code for connector creation */
 
 
@@ -558,7 +565,7 @@ NspConnector *nsp_connector_create_default(const char *name)
  return H;
 }
 
-#line 562 "connector.c"
+#line 569 "connector.c"
 /*
  * copy for gobject derived class  
  */
@@ -609,7 +616,7 @@ NspConnector *nsp_connector_full_copy(NspConnector *self)
  * i.e functions at Nsp level 
  *-------------------------------------------------------------------*/
 
-#line 273 "codegen/connector.override"
+#line 280 "codegen/connector.override"
 
 static int get_rect(Stack stack, int rhs, int opt, int lhs,double **val);
 
@@ -663,11 +670,11 @@ static int get_rect(Stack stack, int rhs, int opt, int lhs,double **val)
 
 
 
-#line 667 "connector.c"
+#line 674 "connector.c"
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 357 "codegen/connector.override"
+#line 364 "codegen/connector.override"
 
 /* translate */
 
@@ -684,10 +691,10 @@ static int _wrap_connector_translate(void  *self,Stack stack, int rhs, int opt, 
 
 }
 
-#line 688 "connector.c"
+#line 695 "connector.c"
 
 
-#line 375 "codegen/connector.override"
+#line 382 "codegen/connector.override"
 /* set_position */
 
 static int _wrap_connector_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs)
@@ -703,10 +710,10 @@ static int _wrap_connector_set_pos(void  *self,Stack stack, int rhs, int opt, in
 
 }
 
-#line 707 "connector.c"
+#line 714 "connector.c"
 
 
-#line 392 "codegen/connector.override"
+#line 399 "codegen/connector.override"
 /* resize */ 
 
 static int _wrap_connector_resize(void  *self, Stack stack, int rhs, int opt, int lhs)
@@ -721,7 +728,7 @@ static int _wrap_connector_resize(void  *self, Stack stack, int rhs, int opt, in
   return 1;
 }
 
-#line 725 "connector.c"
+#line 732 "connector.c"
 
 
 static NspMethods connector_methods[] = {
@@ -822,7 +829,7 @@ void nsp_initialize_Connector_types(void)
   new_type_connector(T_BASE);
 }
 
-#line 427 "codegen/connector.override"
+#line 434 "codegen/connector.override"
 
 /* methods for the graphic class 
  *
@@ -1546,4 +1553,4 @@ static int nsp_gr_lock_full_copy(NspConnector *C,gr_lock *lock_c,NspConnector *M
   return OK;
 }
 
-#line 1550 "connector.c"
+#line 1557 "connector.c"

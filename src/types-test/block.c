@@ -294,9 +294,12 @@ int nsp_block_xdr_save(XDR *xdrs, NspBlock *M)
   if ( nsp_xdr_save_i(xdrs,M->obj->color) == FAIL) return FAIL;
   if ( nsp_xdr_save_i(xdrs,M->obj->thickness) == FAIL) return FAIL;
   if ( nsp_xdr_save_i(xdrs,M->obj->background) == FAIL) return FAIL;
-  if ( nsp_xdr_save_i(xdrs,M->obj->n_locks) == FAIL) return FAIL;
+  /* a block which has not been drawn has no icon: this is coded by a
+   * negative number of locks, files with an icon keep the same format.
+   */
+  if ( nsp_xdr_save_i(xdrs,(M->obj->icon != NULL) ? M->obj->n_locks : -1 - M->obj->n_locks) == FAIL) return FAIL;
   if ( nsp_save_grb_lock(xdrs,M->obj->locks,M) == FAIL ) return FAIL;
-  if ( nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->icon)) == FAIL) return FAIL;
+  if ( M->obj->icon != NULL && nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->icon)) == FAIL) return FAIL;
   if ( nsp_xdr_save_i(xdrs,M->obj->draw_mode) == FAIL) return FAIL;
   /* the upper class */
   if ( nsp_graphic_xdr_save(xdrs, (NspGraphic *) M)== FAIL) return FAIL;
@@ -309,7 +312,7 @@ int nsp_block_xdr_save(XDR *xdrs, NspBlock *M)
 
 NspBlock  *nsp_block_xdr_load_partial(XDR *xdrs, NspBlock *M)
 {
-  int fid,id;
+  int fid,id,has_icon=TRUE;
   char name[NAME_MAXL];
   M->obj->ref_count=1;
   if ( nsp_xdr_load_i(xdrs,&id) == FAIL) return  NULLBLOCK;
@@ -320,11 +323,17 @@ NspBlock  *nsp_block_xdr_load_partial(XDR *xdrs, NspBlock *M)
   M->obj->object_sid = NSP_INT_TO_POINTER(id);
   /* the lock points */
   if ( nsp_xdr_load_i(xdrs,&M->obj->n_locks) == FAIL) return NULLBLOCK;
+  if ( M->obj->n_locks < 0 ) 
+    {
+      M->obj->n_locks = -1 - M->obj->n_locks;
+      has_icon = FALSE;
+    }
   if ( M->obj->locks != NULL) FREE(M->obj->locks);
   if (( M->obj->locks = malloc(M->obj->n_locks*sizeof(grb_lock))) == NULL )
     return NULLBLOCK;
   if ( nsp_load_grb_lock(xdrs,M->obj->locks,M) == FAIL ) return NULL;
-  if ((M->obj->icon= (NspGraphic *) nsp_object_xdr_load(xdrs))== NULL) return NULL;
+  M->obj->icon = NULL;
+  if ( has_icon && (M->obj->icon= (NspGraphic *) nsp_object_xdr_load(xdrs))== NULL) return NULL;
   if ( nsp_xdr_load_i(xdrs,&M->obj->draw_mode) == FAIL) return NULLBLOCK;
   if (nsp_xdr_load_i(xdrs, &fid) == FAIL) return NULL;
   if ( fid == nsp_dynamic_id)
@@ -348,7 +357,7 @@ static NspBlock  *nsp_block_xdr_load(XDR *xdrs)
   return H;
 }
 
-#line 352 "block.c"
+#line 361 "block.c"
 /*
  * delete 
  */
@@ -531,7 +540,7 @@ NspBlock  *GetBlock(Stack stack, int i)
  * if type is non NULL it is a subtype which can be used to 
  * create a NspBlock instance 
  *-----------------------------------------------------*/
-#line 256 "codegen/block.override"
+#line 265 "codegen/block.override"
 /* override the code for block creation */
 
 static NspBlock *nsp_block_create_void(const char *name,NspTypeBase *type)
@@ -625,7 +634,7 @@ NspBlock *nsp_block_create_default(const char *name)
  return H;
 }
 
-#line 629 "block.c"
+#line 638 "block.c"
 /*
  * copy for gobject derived class  
  */
@@ -684,7 +693,7 @@ NspBlock *nsp_block_full_copy(NspBlock *self)
  * i.e functions at Nsp level 
  *-------------------------------------------------------------------*/
 
-#line 355 "codegen/block.override"
+#line 364 "codegen/block.override"
 
 /* override the default int_create */
 
@@ -737,11 +746,11 @@ int int_block_create(Stack stack, int rhs, int opt, int lhs)
 }
 
 
-#line 741 "block.c"
+#line 750 "block.c"
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 438 "codegen/block.override"
+#line 447 "codegen/block.override"
 
 /* translate */
 
@@ -757,10 +766,10 @@ static int _wrap_block_translate(void  *self,Stack stack, int rhs, int opt, int 
   return 1;
 }
 
-#line 761 "block.c"
+#line 770 "block.c"
 
 
-#line 455 "codegen/block.override"
+#line 464 "codegen/block.override"
 /* set_position */
 
 static int _wrap_block_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs)
@@ -775,10 +784,10 @@ static int _wrap_block_set_pos(void  *self,Stack stack, int rhs, int opt, int lh
   return 1;
 }
 
-#line 779 "block.c"
+#line 788 "block.c"
 
 
-#line 471 "codegen/block.override"
+#line 480 "codegen/block.override"
 /* resize */
 
 static int _wrap_block_resize(void  *self, Stack stack, int rhs, int opt, int lhs)
@@ -793,10 +802,10 @@ static int _wrap_block_resize(void  *self, Stack stack, int rhs, int opt, int lh
   return 1;
 }
 
-#line 797 "block.c"
+#line 806 "block.c"
 
 
-#line 487 "codegen/block.override"
+#line 496 "codegen/block.override"
 
 /* fix a lock point position
  * in relative coordinates
@@ -816,10 +825,10 @@ static int _wrap_block_set_lock_pos(void  *self, Stack stack, int rhs, int opt, 
   return 1;
 }
 
-#line 820 "block.c"
+#line 829 "block.c"
 
 
-#line 508 "codegen/block.override"
+#line 517 "codegen/block.override"
 
 /*
  * reset the locks pos
@@ -842,7 +851,7 @@ static int _wrap_block_set_locks_pos(void  *self, Stack stack, int rhs, int opt,
 }
 
 
-#line 846 "block.c"
+#line 855 "block.c"
 
 
 static NspMethods block_methods[] = {
@@ -934,7 +943,7 @@ static AttrTab block_attrs[] = {
 /*-------------------------------------------
  * functions 
  *-------------------------------------------*/
-#line 417 "codegen/block.override"
+#line 426 "codegen/block.override"
 
 extern function int_nspgraphic_extract;
 
@@ -943,10 +952,10 @@ int _wrap_nsp_extractelts_block(Stack stack, int rhs, int opt, int lhs)
   return int_nspgraphic_extract(stack,rhs,opt,lhs);
 }
 
-#line 947 "block.c"
+#line 956 "block.c"
 
 
-#line 427 "codegen/block.override"
+#line 436 "codegen/block.override"
 
 extern function int_graphic_set_attribute;
 
@@ -956,7 +965,7 @@ int _wrap_nsp_setrowscols_block(Stack stack, int rhs, int opt, int lhs)
 }
 
 
-#line 960 "block.c"
+#line 969 "block.c"
 
 
 /*----------------------------------------------------
@@ -991,7 +1000,7 @@ void nsp_initialize_Block_types(void)
   new_type_block(T_BASE);
 }
 
-#line 532 "codegen/block.override"
+#line 541 "codegen/block.override"
 
 /* inserted verbatim at the end */
 
@@ -2046,4 +2055,4 @@ static void nsp_mstring(BCG *Xgc,int Dflag, int x, int y, char *StrMat, int *w, 
 
 
 
-#line 2050 "block.c"
+#line 2059 "block.c"

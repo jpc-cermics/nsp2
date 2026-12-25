@@ -154,6 +154,9 @@ int nsp_connector_xdr_save(XDR *xdrs, NspConnector *M)
   if (nsp_xdr_save_i(xdrs, M->obj->color) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->thickness) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->background) == FAIL) return FAIL;
+  if (nsp_xdr_save_array_d(xdrs, M->obj->r, 4) == FAIL) return FAIL;
+  if (nsp_xdr_save_i(xdrs, M->obj->lock.n_ports) == FAIL) return FAIL;
+  if (nsp_xdr_save_i(xdrs, M->obj->lock.fixed) == FAIL) return FAIL;
   if (nsp_save_gr_lock(xdrs,&M->obj->lock,M) == FAIL) return FAIL;
   if ( nsp_graphic_xdr_save(xdrs, (NspGraphic *) M)== FAIL) return FAIL;
   return OK;
@@ -173,7 +176,11 @@ NspConnector  *nsp_connector_xdr_load_partial(XDR *xdrs, NspConnector *M)
   if (nsp_xdr_load_i(xdrs, &M->obj->color) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->thickness) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->background) == FAIL) return NULL;
+  if (nsp_xdr_load_array_d(xdrs, M->obj->r, 4) == FAIL) return NULL;
+  if (nsp_xdr_load_i(xdrs, &M->obj->lock.n_ports) == FAIL) return NULL;
+  if (nsp_xdr_load_i(xdrs, &M->obj->lock.fixed) == FAIL) return NULL;
   if (nsp_load_gr_lock(xdrs,&M->obj->lock,M) == FAIL) return NULL;
+  connector_update_locks(M);
   if (nsp_xdr_load_i(xdrs, &fid) == FAIL) return NULL;
   if ( fid == nsp_dynamic_id)
     {

@@ -197,9 +197,12 @@ int nsp_block_xdr_save(XDR *xdrs, NspBlock *M)
   if ( nsp_xdr_save_i(xdrs,M->obj->color) == FAIL) return FAIL;
   if ( nsp_xdr_save_i(xdrs,M->obj->thickness) == FAIL) return FAIL;
   if ( nsp_xdr_save_i(xdrs,M->obj->background) == FAIL) return FAIL;
-  if ( nsp_xdr_save_i(xdrs,M->obj->n_locks) == FAIL) return FAIL;
+  /* a block which has not been drawn has no icon: this is coded by a
+   * negative number of locks, files with an icon keep the same format.
+   */
+  if ( nsp_xdr_save_i(xdrs,(M->obj->icon != NULL) ? M->obj->n_locks : -1 - M->obj->n_locks) == FAIL) return FAIL;
   if ( nsp_save_grb_lock(xdrs,M->obj->locks,M) == FAIL ) return FAIL;
-  if ( nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->icon)) == FAIL) return FAIL;
+  if ( M->obj->icon != NULL && nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->icon)) == FAIL) return FAIL;
   if ( nsp_xdr_save_i(xdrs,M->obj->draw_mode) == FAIL) return FAIL;
   /* the upper class */
   if ( nsp_graphic_xdr_save(xdrs, (NspGraphic *) M)== FAIL) return FAIL;
@@ -212,7 +215,7 @@ int nsp_block_xdr_save(XDR *xdrs, NspBlock *M)
 
 NspBlock  *nsp_block_xdr_load_partial(XDR *xdrs, NspBlock *M)
 {
-  int fid,id;
+  int fid,id,has_icon=TRUE;
   char name[NAME_MAXL];
   M->obj->ref_count=1;
   if ( nsp_xdr_load_i(xdrs,&id) == FAIL) return  NULLBLOCK;
@@ -223,11 +226,17 @@ NspBlock  *nsp_block_xdr_load_partial(XDR *xdrs, NspBlock *M)
   M->obj->object_sid = NSP_INT_TO_POINTER(id);
   /* the lock points */
   if ( nsp_xdr_load_i(xdrs,&M->obj->n_locks) == FAIL) return NULLBLOCK;
+  if ( M->obj->n_locks < 0 ) 
+    {
+      M->obj->n_locks = -1 - M->obj->n_locks;
+      has_icon = FALSE;
+    }
   if ( M->obj->locks != NULL) FREE(M->obj->locks);
   if (( M->obj->locks = malloc(M->obj->n_locks*sizeof(grb_lock))) == NULL )
     return NULLBLOCK;
   if ( nsp_load_grb_lock(xdrs,M->obj->locks,M) == FAIL ) return NULL;
-  if ((M->obj->icon= (NspGraphic *) nsp_object_xdr_load(xdrs))== NULL) return NULL;
+  M->obj->icon = NULL;
+  if ( has_icon && (M->obj->icon= (NspGraphic *) nsp_object_xdr_load(xdrs))== NULL) return NULL;
   if ( nsp_xdr_load_i(xdrs,&M->obj->draw_mode) == FAIL) return NULLBLOCK;
   if (nsp_xdr_load_i(xdrs, &fid) == FAIL) return NULL;
   if ( fid == nsp_dynamic_id)
