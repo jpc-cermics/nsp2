@@ -150,6 +150,7 @@ int nsp_node_xdr_save(XDR *xdrs, NspNode *M)
   if (nsp_xdr_save_i(xdrs, M->obj->thickness) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->background) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->num) == FAIL) return FAIL;
+  if (nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->val)) == FAIL) return FAIL;
   if (nsp_xdr_save_array_d(xdrs, M->obj->r, 4) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->lock.n_ports) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->lock.fixed) == FAIL) return FAIL;
@@ -173,6 +174,7 @@ NspNode  *nsp_node_xdr_load_partial(XDR *xdrs, NspNode *M)
   if (nsp_xdr_load_i(xdrs, &M->obj->thickness) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->background) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->num) == FAIL) return NULL;
+  if ((M->obj->val =(NspMatrix *) nsp_object_xdr_load(xdrs))== NULLMAT) return NULL;
   if (nsp_xdr_load_array_d(xdrs, M->obj->r, 4) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->lock.n_ports) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->lock.fixed) == FAIL) return NULL;
@@ -232,18 +234,23 @@ int nsp_node_create_partial(NspNode *H)
   H->obj->thickness = 0;
   H->obj->background = 0;
   H->obj->num = 0;
+  H->obj->val = NULLMAT;
   nsp_init_gr_lock(&H->obj->lock);
   return OK;
 }
 
 int nsp_node_check_values(NspNode *H)
 {
+  if ( H->obj->val == NULLMAT) 
+    {
+      if (( H->obj->val = nsp_matrix_create("val",'r',0,0)) == NULLMAT) return FAIL;
+    }
   if ( nsp_check_gr_lock(&H->obj->lock,H) == FAIL ) return FAIL;
   nsp_graphic_check_values((NspGraphic *) H);
   return OK;
 }
 
-NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,int thickness,int background,int num,gr_lock lock,NspTypeBase *type)
+NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,int thickness,int background,int num,NspMatrix* val,gr_lock lock,NspTypeBase *type)
 {
  NspNode *H  = nsp_node_create_void(name,type);
  if ( H ==  NULLNODE) return NULLNODE;
@@ -254,6 +261,7 @@ NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,i
   H->obj->thickness=thickness;
   H->obj->background=background;
   H->obj->num=num;
+  H->obj->val=val;
   /* H->obj->lock = lock; */
   node_update_locks(H);
  if ( nsp_node_check_values(H) == FAIL) return NULLNODE;
@@ -295,7 +303,7 @@ int int_node_create(Stack stack, int rhs, int opt, int lhs)
 
   if ( get_rect(stack,rhs,opt,lhs,&val)==FAIL) return RET_BUG;
   if ( get_optional_args(stack,rhs,opt,opts,&back,&color,&thickness) == FAIL) return RET_BUG;
-  if(( H = nsp_node_create(NVOID,NULL,val,color,thickness,back,0,l,NULL)) == NULLNODE) return RET_BUG;
+  if(( H = nsp_node_create(NVOID,NULL,val,color,thickness,back,0,NULL,l,NULL)) == NULLNODE) return RET_BUG;
   MoveObj(stack,1,(NspObject  *) H);
   return 1;
 } 
@@ -417,12 +425,23 @@ last
  *
  */
 
+/* the values separated by commas, empty string when there's no value */
+
+static void node_values_string(const NspMatrix *val,char *str,int size)
+{
+  int i,n=0;
+  str[0]='\0';
+  for ( i = 0 ; i < val->mn && n < size-1 ; i++) 
+    n += snprintf(str+n,size-n,(i==0) ? "%g" : ",%g",val->R[i]);
+}
+
 static void nsp_draw_node(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data)
 {
   NspNode *B = (NspNode *) Obj;
   double loc[6];
   int cpat, cwidth;
-  char str[16];
+  char str[128];
+  int c;
   if ( Obj->obj->show == FALSE ) return ;
   if ( ! nsp_graphic_intersect_rectangle((NspGraphic *) B, rect)) return ;
   cpat = Xgc->graphic_engine->xget_color(Xgc);
@@ -439,12 +458,24 @@ static void nsp_draw_node(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,voi
     }
   Xgc->graphic_engine->scale->drawarc(Xgc,loc);
   /* the node number */
-  Xgc->graphic_engine->xset_color(Xgc,B->obj->background);
+  /* black number on light colors */
+  c = B->obj->color;
+  Xgc->graphic_engine->xset_color(Xgc,(c == 3 || c == 4 || c == 7 || c == 8) ? 1 : B->obj->background);
   snprintf(str,sizeof(str),"%d",B->obj->num);
   Xgc->graphic_engine->displaystring(Xgc,str,
 				     XDouble2Pixel_d(Xgc->scales,B->obj->r[0]+B->obj->r[2]/2),
 				     YDouble2Pixel_d(Xgc->scales,B->obj->r[1]-B->obj->r[3]/2),
 				     FALSE,0,GR_STR_XCENTER,GR_STR_YCENTER);
+  /* the values, above the node */
+  if ( B->obj->val->mn > 0 ) 
+    {
+      node_values_string(B->obj->val,str,sizeof(str));
+      Xgc->graphic_engine->xset_color(Xgc,1);
+      Xgc->graphic_engine->displaystring(Xgc,str,
+					 XDouble2Pixel_d(Xgc->scales,B->obj->r[0]+B->obj->r[2]/2),
+					 YDouble2Pixel_d(Xgc->scales,B->obj->r[1]+1.5),
+					 FALSE,0,GR_STR_XCENTER,GR_STR_YCENTER);
+    }
   Xgc->graphic_engine->xset_color(Xgc,cpat);
   Xgc->graphic_engine->xset_thickness(Xgc,cwidth);
 }

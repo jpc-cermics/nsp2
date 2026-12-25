@@ -251,6 +251,7 @@ static int nsp_node_eq(NspNode *A, NspObject *B)
   if ( A->obj->thickness != loc->obj->thickness) return FALSE;
   if ( A->obj->background != loc->obj->background) return FALSE;
   if ( A->obj->num != loc->obj->num) return FALSE;
+  if ( NSP_OBJECT(A->obj->val)->type->eq(A->obj->val,loc->obj->val) == FALSE ) return FALSE;
   if ( nsp_eq_gr_lock(&A->obj->lock,&loc->obj->lock)== FALSE) return FALSE;
    return TRUE;
 }
@@ -286,6 +287,7 @@ int nsp_node_xdr_save(XDR *xdrs, NspNode *M)
   if (nsp_xdr_save_i(xdrs, M->obj->thickness) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->background) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->num) == FAIL) return FAIL;
+  if (nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->val)) == FAIL) return FAIL;
   if (nsp_xdr_save_array_d(xdrs, M->obj->r, 4) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->lock.n_ports) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->lock.fixed) == FAIL) return FAIL;
@@ -309,6 +311,7 @@ NspNode  *nsp_node_xdr_load_partial(XDR *xdrs, NspNode *M)
   if (nsp_xdr_load_i(xdrs, &M->obj->thickness) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->background) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->num) == FAIL) return NULL;
+  if ((M->obj->val =(NspMatrix *) nsp_object_xdr_load(xdrs))== NULLMAT) return NULL;
   if (nsp_xdr_load_array_d(xdrs, M->obj->r, 4) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->lock.n_ports) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->lock.fixed) == FAIL) return NULL;
@@ -336,7 +339,7 @@ static NspNode  *nsp_node_xdr_load(XDR *xdrs)
   return H;
 }
 
-#line 340 "node.c"
+#line 343 "node.c"
 /*
  * delete 
  */
@@ -347,6 +350,8 @@ void nsp_node_destroy_partial(NspNode *H)
    H->obj->ref_count--;
   if ( H->obj->ref_count == 0 )
    {
+    if ( H->obj->val != NULL ) 
+      nsp_matrix_destroy(H->obj->val);
   nsp_destroy_gr_lock(&H->obj->lock,H); 
     FREE(H->obj);
    }
@@ -408,6 +413,9 @@ int nsp_node_print(NspNode *M, int indent,const char *name, int rec_level)
   Sciprintf1(indent+2,"thickness=%d\n", M->obj->thickness);
   Sciprintf1(indent+2,"background=%d\n", M->obj->background);
   Sciprintf1(indent+2,"num=%d\n", M->obj->num);
+  if ( M->obj->val != NULL)
+    { if ( nsp_object_print(NSP_OBJECT(M->obj->val),indent+2,"val", rec_level+1)== FALSE ) return FALSE ;
+    }
   nsp_print_gr_lock(indent+2,&M->obj->lock,M);
   nsp_graphic_print((NspGraphic * ) M, indent+2,NULL,rec_level);
     Sciprintf1(indent+1,"}\n");
@@ -446,6 +454,10 @@ int nsp_node_latex(NspNode *M, int use_math,const char *name, int rec_level)
   Sciprintf1(indent+2,"\\verb|background|= \\numprint{%d}\n",M->obj->background);
   Sciprintf1(2,"\\\\\n");
   Sciprintf1(indent+2,"\\verb|num|= \\numprint{%d}\n",M->obj->num);
+  Sciprintf1(2,"\\\\\n");
+  if ( M->obj->val != NULL)
+    { if ( nsp_object_latex(NSP_OBJECT(M->obj->val),FALSE,"val", rec_level+1)== FALSE ) return FALSE ;
+    }
   Sciprintf1(2,"\\\\\n");
   nsp_print_gr_lock(indent+2,&M->obj->lock,M);
   Sciprintf1(2,"\\\\\n");
@@ -506,7 +518,7 @@ NspNode  *GetNode(Stack stack, int i)
  * if type is non NULL it is a subtype which can be used to 
  * create a NspNode instance 
  *-----------------------------------------------------*/
-#line 205 "codegen/node.override"
+#line 207 "codegen/node.override"
 /* override the code for node creation */
 
 
@@ -537,18 +549,23 @@ int nsp_node_create_partial(NspNode *H)
   H->obj->thickness = 0;
   H->obj->background = 0;
   H->obj->num = 0;
+  H->obj->val = NULLMAT;
   nsp_init_gr_lock(&H->obj->lock);
   return OK;
 }
 
 int nsp_node_check_values(NspNode *H)
 {
+  if ( H->obj->val == NULLMAT) 
+    {
+      if (( H->obj->val = nsp_matrix_create("val",'r',0,0)) == NULLMAT) return FAIL;
+    }
   if ( nsp_check_gr_lock(&H->obj->lock,H) == FAIL ) return FAIL;
   nsp_graphic_check_values((NspGraphic *) H);
   return OK;
 }
 
-NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,int thickness,int background,int num,gr_lock lock,NspTypeBase *type)
+NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,int thickness,int background,int num,NspMatrix* val,gr_lock lock,NspTypeBase *type)
 {
  NspNode *H  = nsp_node_create_void(name,type);
  if ( H ==  NULLNODE) return NULLNODE;
@@ -559,6 +576,7 @@ NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,i
   H->obj->thickness=thickness;
   H->obj->background=background;
   H->obj->num=num;
+  H->obj->val=val;
   /* H->obj->lock = lock; */
   node_update_locks(H);
  if ( nsp_node_check_values(H) == FAIL) return NULLNODE;
@@ -575,7 +593,7 @@ NspNode *nsp_node_create_default(const char *name)
  return H;
 }
 
-#line 579 "node.c"
+#line 597 "node.c"
 /*
  * copy for gobject derived class  
  */
@@ -610,6 +628,12 @@ NspNode *nsp_node_full_copy_partial(NspNode *H,NspNode *self)
   H->obj->thickness=self->obj->thickness;
   H->obj->background=self->obj->background;
   H->obj->num=self->obj->num;
+  if ( self->obj->val == NULL )
+    { H->obj->val = NULL;}
+  else
+    {
+      if ((H->obj->val = (NspMatrix *) nsp_object_full_copy_and_name("val", NSP_OBJECT(self->obj->val))) == NULLMAT) return NULL;
+    }
   if( nsp_gr_lock_full_copy(H,&H->obj->lock,self)== FAIL) return NULL;
   return H;
 }
@@ -627,7 +651,7 @@ NspNode *nsp_node_full_copy(NspNode *self)
  * i.e functions at Nsp level 
  *-------------------------------------------------------------------*/
 
-#line 279 "codegen/node.override"
+#line 287 "codegen/node.override"
 
 static int get_rect(Stack stack, int rhs, int opt, int lhs,double **val);
 
@@ -647,7 +671,7 @@ int int_node_create(Stack stack, int rhs, int opt, int lhs)
 
   if ( get_rect(stack,rhs,opt,lhs,&val)==FAIL) return RET_BUG;
   if ( get_optional_args(stack,rhs,opt,opts,&back,&color,&thickness) == FAIL) return RET_BUG;
-  if(( H = nsp_node_create(NVOID,NULL,val,color,thickness,back,0,l,NULL)) == NULLNODE) return RET_BUG;
+  if(( H = nsp_node_create(NVOID,NULL,val,color,thickness,back,0,NULL,l,NULL)) == NULLNODE) return RET_BUG;
   MoveObj(stack,1,(NspObject  *) H);
   return 1;
 } 
@@ -681,11 +705,11 @@ static int get_rect(Stack stack, int rhs, int opt, int lhs,double **val)
 
 
 
-#line 685 "node.c"
+#line 709 "node.c"
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 363 "codegen/node.override"
+#line 371 "codegen/node.override"
 
 /* translate */
 
@@ -702,10 +726,10 @@ static int _wrap_node_translate(void  *self,Stack stack, int rhs, int opt, int l
 
 }
 
-#line 706 "node.c"
+#line 730 "node.c"
 
 
-#line 381 "codegen/node.override"
+#line 389 "codegen/node.override"
 /* set_position */
 
 static int _wrap_node_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs)
@@ -721,10 +745,10 @@ static int _wrap_node_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs
 
 }
 
-#line 725 "node.c"
+#line 749 "node.c"
 
 
-#line 398 "codegen/node.override"
+#line 406 "codegen/node.override"
 /* resize */ 
 
 static int _wrap_node_resize(void  *self, Stack stack, int rhs, int opt, int lhs)
@@ -739,7 +763,7 @@ static int _wrap_node_resize(void  *self, Stack stack, int rhs, int opt, int lhs
   return 1;
 }
 
-#line 743 "node.c"
+#line 767 "node.c"
 
 
 static NspMethods node_methods[] = {
@@ -856,19 +880,30 @@ void nsp_initialize_Node_types(void)
   new_type_node(T_BASE);
 }
 
-#line 414 "codegen/node.override"
+#line 422 "codegen/node.override"
 
 /* methods for the graphic class 
  *
  *
  */
 
+/* the values separated by commas, empty string when there's no value */
+
+static void node_values_string(const NspMatrix *val,char *str,int size)
+{
+  int i,n=0;
+  str[0]='\0';
+  for ( i = 0 ; i < val->mn && n < size-1 ; i++) 
+    n += snprintf(str+n,size-n,(i==0) ? "%g" : ",%g",val->R[i]);
+}
+
 static void nsp_draw_node(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data)
 {
   NspNode *B = (NspNode *) Obj;
   double loc[6];
   int cpat, cwidth;
-  char str[16];
+  char str[128];
+  int c;
   if ( Obj->obj->show == FALSE ) return ;
   if ( ! nsp_graphic_intersect_rectangle((NspGraphic *) B, rect)) return ;
   cpat = Xgc->graphic_engine->xget_color(Xgc);
@@ -885,12 +920,24 @@ static void nsp_draw_node(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,voi
     }
   Xgc->graphic_engine->scale->drawarc(Xgc,loc);
   /* the node number */
-  Xgc->graphic_engine->xset_color(Xgc,B->obj->background);
+  /* black number on light colors */
+  c = B->obj->color;
+  Xgc->graphic_engine->xset_color(Xgc,(c == 3 || c == 4 || c == 7 || c == 8) ? 1 : B->obj->background);
   snprintf(str,sizeof(str),"%d",B->obj->num);
   Xgc->graphic_engine->displaystring(Xgc,str,
 				     XDouble2Pixel_d(Xgc->scales,B->obj->r[0]+B->obj->r[2]/2),
 				     YDouble2Pixel_d(Xgc->scales,B->obj->r[1]-B->obj->r[3]/2),
 				     FALSE,0,GR_STR_XCENTER,GR_STR_YCENTER);
+  /* the values, above the node */
+  if ( B->obj->val->mn > 0 ) 
+    {
+      node_values_string(B->obj->val,str,sizeof(str));
+      Xgc->graphic_engine->xset_color(Xgc,1);
+      Xgc->graphic_engine->displaystring(Xgc,str,
+					 XDouble2Pixel_d(Xgc->scales,B->obj->r[0]+B->obj->r[2]/2),
+					 YDouble2Pixel_d(Xgc->scales,B->obj->r[1]+1.5),
+					 FALSE,0,GR_STR_XCENTER,GR_STR_YCENTER);
+    }
   Xgc->graphic_engine->xset_color(Xgc,cpat);
   Xgc->graphic_engine->xset_thickness(Xgc,cwidth);
 }
@@ -1516,4 +1563,4 @@ static int nsp_gr_lock_full_copy(NspNode *C,gr_lock *lock_c,NspNode *M)
   return OK;
 }
 
-#line 1520 "node.c"
+#line 1567 "node.c"

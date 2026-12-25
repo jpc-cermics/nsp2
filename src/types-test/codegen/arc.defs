@@ -11,6 +11,7 @@
    '("int" "thickness")
    '("int" "background")
    '("NspMatrix*" "poly")
+   '("NspMatrix*" "val" "hidden")
    '("grl_lock" "lock1" "hidden" ) 
    '("grl_lock" "lock2" "hidden" ) 
   )

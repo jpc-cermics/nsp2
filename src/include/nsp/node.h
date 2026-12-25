@@ -68,6 +68,7 @@ struct _nsp_node {
   int thickness;
   int background;
   int num;
+  NspMatrix* val;
   gr_lock lock;
   int ref_count;
 };
@@ -98,7 +99,7 @@ NspNode *new_node();
 
 #define NULLNODE (NspNode*) 0
 
-extern NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,int thickness,int background,int num,gr_lock lock,NspTypeBase *type);
+extern NspNode *nsp_node_create(const char *name,void* object_sid,double* r,int color,int thickness,int background,int num,NspMatrix* val,gr_lock lock,NspTypeBase *type);
 extern NspNode *nsp_node_create_default(const char *name);
 
 /* from NspNodeObj.c */
@@ -127,7 +128,7 @@ extern int nsp_node_xdr_save(XDR  *xdrs, NspNode *M);
 
 /* inserted at the end of public part of include file */
 
-#line 131 "./node.h"
+#line 132 "./node.h"
 #endif /* NSP_INC_NspNode */ 
 
 #ifdef NspNode_Private 
@@ -193,6 +194,6 @@ static int nsp_eq_gr_lock(gr_lock *lock1,gr_lock *lock2);
 static void nsp_init_gr_lock(gr_lock *locks);
 static int nsp_gr_lock_full_copy(NspNode *C,gr_lock *lock_c,NspNode *M);
 
-#line 197 "./node.h"
+#line 198 "./node.h"
 #endif /* NspNode_Private */
 

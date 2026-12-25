@@ -86,3 +86,33 @@
   (c-name "graph_get_graph")
   (return-type "none")
 )
+
+(define-method set_node
+  (of-object "Graph")
+  (c-name "graph_set_node")
+  (return-type "none")
+)
+
+(define-method set_arc
+  (of-object "Graph")
+  (c-name "graph_set_arc")
+  (return-type "none")
+)
+
+(define-method set_selected
+  (of-object "Graph")
+  (c-name "graph_set_selected")
+  (return-type "none")
+)
+
+(define-method get_values
+  (of-object "Graph")
+  (c-name "graph_get_values")
+  (return-type "none")
+)
+
+(define-method get_style
+  (of-object "Graph")
+  (c-name "graph_get_style")
+  (return-type "none")
+)

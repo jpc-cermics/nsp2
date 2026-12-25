@@ -24,7 +24,7 @@
 
 
 
-#line 112 "codegen/arc.override"
+#line 113 "codegen/arc.override"
 #include <math.h>
 #include <nsp/objects.h>
 #include "nsp/arc.h"
@@ -108,7 +108,7 @@ NspTypeArc *new_type_arc(type_mode mode)
 
   type->init = (init_func *) init_arc;
 
-#line 127 "codegen/arc.override"
+#line 128 "codegen/arc.override"
   /* inserted verbatim in the type definition */
   type->gtk_methods = TRUE;
   /* here we override the method or its father class i.e Graphic */
@@ -130,7 +130,7 @@ NspTypeArc *new_type_arc(type_mode mode)
    */
   t_grint = new_type_grint(T_DERIVED);
   type->interface = (NspTypeBase * ) t_grint;
-#line 141 "codegen/arc.override"
+#line 142 "codegen/arc.override"
 
   t_grint->get_hilited 	=(gr_get_hilited *) arc_get_hilited;
   t_grint->set_hilited 	=(gr_set_hilited *) arc_set_hilited;
@@ -251,6 +251,7 @@ static int nsp_arc_eq(NspArc *A, NspObject *B)
   if ( A->obj->thickness != loc->obj->thickness) return FALSE;
   if ( A->obj->background != loc->obj->background) return FALSE;
   if ( NSP_OBJECT(A->obj->poly)->type->eq(A->obj->poly,loc->obj->poly) == FALSE ) return FALSE;
+  if ( NSP_OBJECT(A->obj->val)->type->eq(A->obj->val,loc->obj->val) == FALSE ) return FALSE;
   if ( nsp_eq_grl_lock(&A->obj->lock1,&loc->obj->lock1)== FALSE) return FALSE;
   if ( nsp_eq_grl_lock(&A->obj->lock2,&loc->obj->lock2)== FALSE) return FALSE;
    return TRUE;
@@ -269,7 +270,7 @@ static int nsp_arc_neq(NspArc *A, NspObject *B)
  * save 
  */
 
-#line 170 "codegen/arc.override"
+#line 171 "codegen/arc.override"
 
 /*
  * save 
@@ -287,6 +288,7 @@ int nsp_arc_xdr_save(XDR *xdrs, NspArc *M)
   if (nsp_xdr_save_i(xdrs, M->obj->thickness) == FAIL) return FAIL;
   if (nsp_xdr_save_i(xdrs, M->obj->background) == FAIL) return FAIL;
   if (nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->poly)) == FAIL) return FAIL;
+  if (nsp_object_xdr_save(xdrs,NSP_OBJECT(M->obj->val)) == FAIL) return FAIL;
   if ( nsp_save_grl_lock(xdrs,&M->obj->lock1,M) == FAIL ) return FAIL;
   if ( nsp_save_grl_lock(xdrs,&M->obj->lock2,M) == FAIL ) return FAIL;
   if (nsp_graphic_xdr_save(xdrs, (NspGraphic *) M)== FAIL) return FAIL;
@@ -308,6 +310,7 @@ NspArc  *nsp_arc_xdr_load_partial(XDR *xdrs, NspArc *M)
   if (nsp_xdr_load_i(xdrs, &M->obj->thickness) == FAIL) return NULL;
   if (nsp_xdr_load_i(xdrs, &M->obj->background) == FAIL) return NULL;
   if ((M->obj->poly =(NspMatrix *) nsp_object_xdr_load(xdrs))== NULLMAT) return NULL;
+  if ((M->obj->val =(NspMatrix *) nsp_object_xdr_load(xdrs))== NULLMAT) return NULL;
   if ( nsp_load_grl_lock(xdrs,&M->obj->lock1,M) == FAIL ) return NULL;
   if ( nsp_load_grl_lock(xdrs,&M->obj->lock2,M) == FAIL ) return NULL;
   if (nsp_xdr_load_i(xdrs, &fid) == FAIL) return NULL;
@@ -333,7 +336,7 @@ static NspArc  *nsp_arc_xdr_load(XDR *xdrs)
 }
 
 
-#line 337 "arc.c"
+#line 340 "arc.c"
 /*
  * delete 
  */
@@ -346,6 +349,8 @@ void nsp_arc_destroy_partial(NspArc *H)
    {
     if ( H->obj->poly != NULL ) 
       nsp_matrix_destroy(H->obj->poly);
+    if ( H->obj->val != NULL ) 
+      nsp_matrix_destroy(H->obj->val);
   nsp_destroy_grl_lock(&H->obj->lock1,H); 
   nsp_destroy_grl_lock(&H->obj->lock2,H); 
     FREE(H->obj);
@@ -409,6 +414,9 @@ int nsp_arc_print(NspArc *M, int indent,const char *name, int rec_level)
   if ( M->obj->poly != NULL)
     { if ( nsp_object_print(NSP_OBJECT(M->obj->poly),indent+2,"poly", rec_level+1)== FALSE ) return FALSE ;
     }
+  if ( M->obj->val != NULL)
+    { if ( nsp_object_print(NSP_OBJECT(M->obj->val),indent+2,"val", rec_level+1)== FALSE ) return FALSE ;
+    }
   nsp_print_grl_lock(indent+2,&M->obj->lock1,M);
   nsp_print_grl_lock(indent+2,&M->obj->lock2,M);
   nsp_graphic_print((NspGraphic * ) M, indent+2,NULL,rec_level);
@@ -447,6 +455,10 @@ int nsp_arc_latex(NspArc *M, int use_math,const char *name, int rec_level)
   Sciprintf1(2,"\\\\\n");
   if ( M->obj->poly != NULL)
     { if ( nsp_object_latex(NSP_OBJECT(M->obj->poly),FALSE,"poly", rec_level+1)== FALSE ) return FALSE ;
+    }
+  Sciprintf1(2,"\\\\\n");
+  if ( M->obj->val != NULL)
+    { if ( nsp_object_latex(NSP_OBJECT(M->obj->val),FALSE,"val", rec_level+1)== FALSE ) return FALSE ;
     }
   Sciprintf1(2,"\\\\\n");
   nsp_print_grl_lock(indent+2,&M->obj->lock1,M);
@@ -510,7 +522,7 @@ NspArc  *GetArc(Stack stack, int i)
  * if type is non NULL it is a subtype which can be used to 
  * create a NspArc instance 
  *-----------------------------------------------------*/
-#line 235 "codegen/arc.override"
+#line 238 "codegen/arc.override"
 /* override the code for arc creation */
 
 static NspArc *nsp_arc_create_void(const char *name,NspTypeBase *type)
@@ -536,6 +548,7 @@ int nsp_arc_create_partial(NspArc *H)
   H->obj->thickness = 0;
   H->obj->background = 0;
   H->obj->poly = NULLMAT;
+  H->obj->val = NULLMAT;
   nsp_init_grl_lock(&H->obj->lock1);
   nsp_init_grl_lock(&H->obj->lock2);
   return OK;
@@ -543,6 +556,10 @@ int nsp_arc_create_partial(NspArc *H)
 
 int nsp_arc_check_values(NspArc *H)
 {
+  if ( H->obj->val == NULLMAT) 
+    {
+      if (( H->obj->val = nsp_matrix_create("val",'r',0,0)) == NULLMAT) return FAIL;
+    }
   if ( H->obj->poly == NULLMAT) 
     {
       if (( H->obj->poly = nsp_matrix_create("poly",'r',0,0)) == NULLMAT)
@@ -554,7 +571,7 @@ int nsp_arc_check_values(NspArc *H)
   return OK;
 }
 
-NspArc *nsp_arc_create(const char *name,void* object_sid,int color,int thickness,int background,NspMatrix* poly,grl_lock lock1,grl_lock lock2,NspTypeBase *type)
+NspArc *nsp_arc_create(const char *name,void* object_sid,int color,int thickness,int background,NspMatrix* poly,NspMatrix* val,grl_lock lock1,grl_lock lock2,NspTypeBase *type)
 {
  NspArc *H  = nsp_arc_create_void(name,type);
  if ( H ==  NULLARC) return NULLARC;
@@ -568,6 +585,7 @@ NspArc *nsp_arc_create(const char *name,void* object_sid,int color,int thickness
       if (( H->obj->poly = nsp_matrix_copy(poly))== NULLMAT) return NULLARC;
       if (nsp_object_set_name(NSP_OBJECT(H->obj->poly),"lpt") == FAIL) return NULLARC;
     }
+  H->obj->val = val;
   H->obj->lock1 = lock1;
   H->obj->lock2 = lock2;
   H->obj->lock1.port.object_id = NULL;
@@ -585,7 +603,7 @@ NspArc *nsp_arc_create_default(const char *name)
  return H;
 }
 
-#line 589 "arc.c"
+#line 607 "arc.c"
 /*
  * copy for gobject derived class  
  */
@@ -624,6 +642,12 @@ NspArc *nsp_arc_full_copy_partial(NspArc *H,NspArc *self)
     {
       if ((H->obj->poly = (NspMatrix *) nsp_object_full_copy_and_name("poly", NSP_OBJECT(self->obj->poly))) == NULLMAT) return NULL;
     }
+  if ( self->obj->val == NULL )
+    { H->obj->val = NULL;}
+  else
+    {
+      if ((H->obj->val = (NspMatrix *) nsp_object_full_copy_and_name("val", NSP_OBJECT(self->obj->val))) == NULLMAT) return NULL;
+    }
   if( nsp_grl_lock_full_copy(H,&H->obj->lock1,self)== FAIL) return NULL;
   if( nsp_grl_lock_full_copy(H,&H->obj->lock2,self)== FAIL) return NULL;
   return H;
@@ -642,7 +666,7 @@ NspArc *nsp_arc_full_copy(NspArc *self)
  * i.e functions at Nsp level 
  *-------------------------------------------------------------------*/
 
-#line 315 "codegen/arc.override"
+#line 324 "codegen/arc.override"
 
 /* override the default int_create */
 
@@ -661,18 +685,18 @@ int int_arc_create(Stack stack, int rhs, int opt, int lhs)
   if ((M1=GetRealMat(stack,1)) == NULLMAT ) return FAIL;
   CheckCols(NspFname(stack),1,M1,2);
   if ( get_optional_args(stack,rhs,opt,opts,&color,&thickness) == FAIL) return RET_BUG;
-  if(( H = nsp_arc_create(NVOID,NULL,color,thickness,0,M1,l,l,NULL)) 
+  if(( H = nsp_arc_create(NVOID,NULL,color,thickness,0,M1,NULL,l,l,NULL)) 
     == NULLARC) return RET_BUG;
   MoveObj(stack,1,(NspObject  *) H);
   return 1;
 } 
 
 
-#line 672 "arc.c"
+#line 696 "arc.c"
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 384 "codegen/arc.override"
+#line 393 "codegen/arc.override"
 
 /* translate */
 
@@ -689,10 +713,10 @@ static int _wrap_arc_translate(void  *self,Stack stack, int rhs, int opt, int lh
 
 }
 
-#line 693 "arc.c"
+#line 717 "arc.c"
 
 
-#line 402 "codegen/arc.override"
+#line 411 "codegen/arc.override"
 /* set_position */
 
 static int _wrap_arc_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs)
@@ -708,10 +732,10 @@ static int _wrap_arc_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs)
 
 }
 
-#line 712 "arc.c"
+#line 736 "arc.c"
 
 
-#line 419 "codegen/arc.override"
+#line 428 "codegen/arc.override"
 /* resize */ 
 
 static int _wrap_arc_resize(void  *self, Stack stack, int rhs, int opt, int lhs)
@@ -726,7 +750,7 @@ static int _wrap_arc_resize(void  *self, Stack stack, int rhs, int opt, int lhs)
   return 1;
 }
 
-#line 730 "arc.c"
+#line 754 "arc.c"
 
 
 static NspMethods arc_methods[] = {
@@ -854,7 +878,7 @@ void nsp_initialize_Arc_types(void)
   new_type_arc(T_BASE);
 }
 
-#line 435 "codegen/arc.override"
+#line 444 "codegen/arc.override"
 
 /* inserted verbatim at the end */
 
@@ -864,7 +888,7 @@ static void nsp_draw_arc(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void
 {
   NspArc *L = (NspArc *) Obj;
   double loc[4];
-  int cpat, biconnected;
+  int cpat, cwidth, biconnected;
   /* only draw block which are in a frame */
   if ( Obj->obj->show == FALSE ) return ;
 
@@ -880,9 +904,13 @@ static void nsp_draw_arc(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void
     && arc_is_lock_connected(L,1)== TRUE ;
   cpat = Xgc->graphic_engine->xset_color(Xgc,
 					   (biconnected) ? L->obj->color : arc_unconnected_color);
+  cwidth = Xgc->graphic_engine->xget_thickness(Xgc);
+  Xgc->graphic_engine->xset_thickness(Xgc,L->obj->thickness);
   Xgc->graphic_engine->scale->drawpolyline(Xgc,L->obj->poly->R, L->obj->poly->R + L->obj->poly->m,
 					   L->obj->poly->m,0);
+  Xgc->graphic_engine->xset_thickness(Xgc,cwidth);
   nsp_draw_arc_arrow(Xgc,L);
+  nsp_draw_arc_values(Xgc,L);
   /* add hilited control points */ 
   Xgc->graphic_engine->xset_color(Xgc,lock_color);
   if ( Obj->obj->hilited == TRUE ) 
@@ -941,7 +969,7 @@ static void nsp_draw_arc_arrow(BCG *Xgc,NspArc *L)
   int i,m= L->obj->poly->m;
   double *x= L->obj->poly->R, *y = x + m; 
   double ux=0,uy=0,n=0,radius=0,vx[3],vy[3];
-  double len=2.5,width=1.0;
+  double len=2.5+0.25*Max(L->obj->thickness-1,0),width=1.0+0.2*Max(L->obj->thickness-1,0);
   NspObject *head = L->obj->lock2.port.object_id;
   /* direction of the last segment of non null length */
   for ( i = m-2 ; i >= 0 && n < 1.e-6 ; i--) 
@@ -960,6 +988,45 @@ static void nsp_draw_arc_arrow(BCG *Xgc,NspArc *L)
   vx[2]= vx[0] - len*ux + width*uy;
   vy[2]= vy[0] - len*uy - width*ux;
   Xgc->graphic_engine->scale->fillpolyline(Xgc,vx,vy,3,1);
+}
+
+/* the values separated by commas, empty string when there's no value */
+
+static void arc_values_string(const NspMatrix *val,char *str,int size)
+{
+  int i,n=0;
+  str[0]='\0';
+  for ( i = 0 ; i < val->mn && n < size-1 ; i++) 
+    n += snprintf(str+n,size-n,(i==0) ? "%g" : ",%g",val->R[i]);
+}
+
+/* the values are written near the middle of the arc, beside it */
+
+static void nsp_draw_arc_values(BCG *Xgc,NspArc *L)
+{
+  int i,m= L->obj->poly->m;
+  double *x= L->obj->poly->R, *y = x + m; 
+  double total=0,s=0,l=0,t,ux,uy,px,py;
+  char str[128];
+  if ( L->obj->val->mn == 0 || m < 2 ) return;
+  for ( i = 0 ; i < m-1 ; i++) total += hypot(x[i+1]-x[i],y[i+1]-y[i]);
+  if ( total < 1.e-6 ) return;
+  /* segment containing the middle of the polyline */
+  for ( i = 0 ; i < m-1 ; i++) 
+    {
+      l = hypot(x[i+1]-x[i],y[i+1]-y[i]);
+      if ( l > 0 && s + l >= total/2 ) break;
+      s += l;
+    }
+  t = (total/2 - s)/l;
+  ux = (x[i+1]-x[i])/l; uy = (y[i+1]-y[i])/l;
+  px = x[i] + t*(x[i+1]-x[i]) - 2.0*uy;
+  py = y[i] + t*(y[i+1]-y[i]) + 2.0*ux;
+  arc_values_string(L->obj->val,str,sizeof(str));
+  Xgc->graphic_engine->xset_color(Xgc,1);
+  Xgc->graphic_engine->displaystring(Xgc,str,XDouble2Pixel_d(Xgc->scales,px),
+				     YDouble2Pixel_d(Xgc->scales,py),
+				     FALSE,0,GR_STR_XCENTER,GR_STR_YCENTER);
 }
 
 static void nsp_translate_arc(NspGraphic *Obj,const double *tr)
@@ -1033,7 +1100,7 @@ NspArc *arc_create_n(const char *name,int n,int color,int thickness)
   l.port.object_sid = 0;
   if ((P =nsp_mat_zeros(n,2))== NULLMAT) return NULLARC;
   if (nsp_object_set_name(NSP_OBJECT(P),"lpt") == FAIL) return NULLARC;  
-  if(( L = nsp_arc_create(name,NULL,color,thickness,0,P,l,l,NULL)) 
+  if(( L = nsp_arc_create(name,NULL,color,thickness,0,P,NULL,l,l,NULL)) 
      == NULLARC) return NULLARC;
   return L;
 }
@@ -1734,4 +1801,4 @@ static int  nsp_grl_lock_full_copy(NspArc *C,grl_lock *Cl,NspArc *L)
   return OK;
 }
 
-#line 1738 "arc.c"
+#line 1805 "arc.c"

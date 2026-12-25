@@ -92,6 +92,7 @@ struct _nsp_arc {
   int thickness;
   int background;
   NspMatrix* poly;
+  NspMatrix* val;
   grl_lock lock1;
   grl_lock lock2;
   int ref_count;
@@ -123,7 +124,7 @@ NspArc *new_arc();
 
 #define NULLARC (NspArc*) 0
 
-extern NspArc *nsp_arc_create(const char *name,void* object_sid,int color,int thickness,int background,NspMatrix* poly,grl_lock lock1,grl_lock lock2,NspTypeBase *type);
+extern NspArc *nsp_arc_create(const char *name,void* object_sid,int color,int thickness,int background,NspMatrix* poly,NspMatrix* val,grl_lock lock1,grl_lock lock2,NspTypeBase *type);
 extern NspArc *nsp_arc_create_default(const char *name);
 
 /* from NspArcObj.c */
@@ -156,7 +157,7 @@ extern int arc_add_control(NspArc *L,const double pt[2]);
 extern int arc_remove_control(NspArc *L,const double pt[2]);
 extern NspArc *arc_create_n(const char *name,int n,int color,int thickness);
 
-#line 160 "./arc.h"
+#line 161 "./arc.h"
 #endif /* NSP_INC_NspArc */ 
 
 #ifdef NspArc_Private 
@@ -179,6 +180,7 @@ static int lock_color=10;
 /* set of method for parent class graphic  */
 static void nsp_draw_arc(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data);
 static void nsp_draw_arc_arrow(BCG *Xgc,NspArc *L);
+static void nsp_draw_arc_values(BCG *Xgc,NspArc *L);
 static void nsp_translate_arc(NspGraphic *o,const double *tr);
 static void nsp_rotate_arc(NspGraphic *o,double *R);
 static void nsp_scale_arc(NspGraphic *o,double *alpha);
@@ -222,6 +224,6 @@ static int nsp_eq_grl_lock(grl_lock *lock1,grl_lock *lock2);
 static void nsp_init_grl_lock(grl_lock *locks);
 static int  nsp_grl_lock_full_copy(NspArc *C,grl_lock *Cl,NspArc *L);
 
-#line 226 "./arc.h"
+#line 228 "./arc.h"
 #endif /* NspArc_Private */
 

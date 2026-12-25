@@ -12,6 +12,7 @@
    '("int" "thickness")
    '("int" "background")
    '("int" "num")
+   '("NspMatrix*" "val" "hidden")
    '("gr_lock" "lock" "hidden" ) 
   )
   (gtype-id "Node")

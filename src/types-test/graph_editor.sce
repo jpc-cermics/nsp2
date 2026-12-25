@@ -7,6 +7,12 @@
 // Delete key  : delete the selected node (with its arcs) or arc
 //
 // [n,tail,head,x,y] = the_graph() returns the graph of the editor window.
+//
+// G being the graph of a window (see graph_of):
+//   G.set_node[i,value=[...],color=c]
+//   G.set_arc[k,value=[...],color=c,thickness=t]
+//   [node_values,arc_values] = G.get_values[]  (one column per node or arc)
+//   [node_colors,arc_colors,arc_thickness] = G.get_style[]
 
 function w=find_drawing(widget)
 // the drawing widget (GtkDrawingArea or GtkGLArea) of a graphic window
@@ -82,10 +88,15 @@ function graph_menu(win,x,y)
   select kind
    case 'node' then
     items($+1)=list('New arc from node',%t,1,list(2,x,y,win));
+    items($+1)=list('Values...',%t,1,list(10,x,y,win));
+    items($+1)=list('Color...',%t,1,list(11,x,y,win));
     items($+1)=list('Delete node',%t,1,list(3,x,y,win));
    case 'arc' then
     items($+1)=list('Add control point',%t,1,list(4,x,y,win));
     items($+1)=list('Remove control point',%t,1,list(5,x,y,win));
+    items($+1)=list('Values...',%t,1,list(10,x,y,win));
+    items($+1)=list('Color...',%t,1,list(11,x,y,win));
+    items($+1)=list('Thickness...',%t,1,list(12,x,y,win));
     items($+1)=list('Delete arc',%t,1,list(3,x,y,win));
    else
     items($+1)=list('New node',%t,1,list(1,x,y,win));
@@ -125,6 +136,22 @@ function objet_menuitem_response(w,args)
         graph_attach(win,graph);
       end
     end
+   case 10 then
+    str=x_dialog('Values (empty to remove)','');
+    // cancel gives an empty matrix
+    if type(str,'short')=='s' then
+      str=catenate(str,sep=' ');
+      ok=execstr('v=['+str+']',errcatch=%t);
+      if ok then G.set_selected[value=v];
+      else lasterror(); x_message('Invalid values');end
+    end
+   case 11 then
+    colors=['black';'blue';'green';'cyan';'red';'magenta';'yellow'];
+    c=x_choose(colors,'Color');
+    if c>0 then G.set_selected[color=c];end
+   case 12 then
+    c=x_choose(string((1:8)'),'Thickness');
+    if c>0 then G.set_selected[thickness=c];end
   end
 endfunction
 
@@ -162,6 +189,12 @@ function [n,tail,head,x,y]=the_graph(win)
   [n,tail,head,x,y]=G.get_graph[];
 endfunction
 
+function G=graph_of(win)
+  global('GR');
+  if nargin < 1 then win=xget('window');end
+  G=GR('win'+string(win));
+endfunction
+
 function win=graph_editor()
   global('GR');
   global('graph_busy');
@@ -195,3 +228,7 @@ G.add_arc[i1,i3];
 G.add_arc[i2,i4];
 G.add_arc[i3,i4];
 G.add_arc[i2,i3];
+G.set_node[i1,value=10,color=3];
+G.set_node[i4,value=-10,color=5];
+for k=1:4 do G.set_arc[k,value=[k+2,1]];end
+G.set_arc[5,value=2,color=5,thickness=4];
