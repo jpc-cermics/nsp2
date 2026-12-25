@@ -116,3 +116,9 @@
   (c-name "graph_get_style")
   (return-type "none")
 )
+
+(define-method set_positions
+  (of-object "Graph")
+  (c-name "graph_set_positions")
+  (return-type "none")
+)

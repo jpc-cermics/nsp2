@@ -465,6 +465,96 @@ static int graph_get_options(Stack stack,int rhs,int opt,NspMatrix **value,int *
   return get_optional_args(stack,rhs,opt,opts,color,thickness,value,size);
 }
 
+/* move the nodes to new positions. The arcs become straight lines, but
+ * an arc going the other way, or a duplicated arc, gets a bend so that
+ * both can be seen. Loops keep their shape.
+ */
+
+static int graph_reshape_arc(NspGraph *G,NspArc *A,int rank)
+{
+  NspNode *T = (NspNode *) A->obj->lock1.port.object_id;
+  NspNode *H = (NspNode *) A->obj->lock2.port.object_id;
+  const double *a= T->obj->lock.pt, *b = H->obj->lock.pt;
+  int n = (rank == 0) ? 2 : 3;
+  double ux,uy,l,offset;
+  nsp_graphic_invalidate((NspGraphic *) A);
+  if ( nsp_matrix_resize(A->obj->poly,n,2) == FAIL) return FAIL;
+  graph_arc_point(A,0,a);
+  graph_arc_point(A,n-1,b);
+  if ( n == 3 ) 
+    {
+      double mid[2];
+      ux = b[0]-a[0]; uy = b[1]-a[1];
+      l = Max(hypot(ux,uy),1.e-6);
+      /* on the left of the arc: opposite arcs go to opposite sides */
+      offset = 2*NODE_RADIUS*rank;
+      mid[0] = (a[0]+b[0])/2 - offset*uy/l;
+      mid[1] = (a[1]+b[1])/2 + offset*ux/l;
+      graph_arc_point(A,1,mid);
+    }
+  nsp_graphic_invalidate((NspGraphic *) A);
+  return OK;
+}
+
+static int graph_set_positions(NspGraph *G,const double *x,const double *y)
+{
+  Cell *C,*C1;
+  /* move the loops with their node, then the nodes */
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    {
+      NspArc *A;
+      NspNode *T;
+      int i,m;
+      if ( C->O == NULLOBJ || ! IsArc(C->O) || graph_arc_ends((NspArc *) C->O,NULL,NULL) == FAIL) continue;
+      A = (NspArc *) C->O;
+      T = (NspNode *) A->obj->lock1.port.object_id;
+      if ( (NspObject *) T != A->obj->lock2.port.object_id ) continue;
+      nsp_graphic_invalidate((NspGraphic *) A);
+      m = A->obj->poly->m;
+      for ( i = 0 ; i < m ; i++) 
+	{
+	  A->obj->poly->R[i] += x[T->obj->num-1] - T->obj->lock.pt[0];
+	  A->obj->poly->R[i+m] += y[T->obj->num-1] - T->obj->lock.pt[1];
+	}
+      nsp_graphic_invalidate((NspGraphic *) A);
+    }
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    if ( C->O != NULLOBJ && IsNode(C->O) ) 
+      {
+	NspNode *N = (NspNode *) C->O;
+	NspGraphic *Gr = (NspGraphic *) N;
+	double tr[2] = { x[N->obj->num-1] - N->obj->lock.pt[0], y[N->obj->num-1] - N->obj->lock.pt[1]};
+	Gr->type->translate(Gr,tr);
+      }
+  for ( C = G->obj->children->first; C != NULLCELL; C = C->next )
+    {
+      NspArc *A;
+      NspObject *T,*H;
+      int rank=0, opposite=FALSE;
+      if ( C->O == NULLOBJ || ! IsArc(C->O) || graph_arc_ends((NspArc *) C->O,NULL,NULL) == FAIL) continue;
+      A = (NspArc *) C->O;
+      T = A->obj->lock1.port.object_id; H = A->obj->lock2.port.object_id;
+      if ( T == H ) continue;
+      /* number of previous arcs between the same nodes in the same
+       * direction, and existence of an arc in the other direction.
+       */
+      for ( C1 = G->obj->children->first; C1 != NULLCELL; C1 = C1->next )
+	{
+	  NspArc *A1;
+	  if ( C1->O == NULLOBJ || ! IsArc(C1->O) || C1 == C ) continue;
+	  A1 = (NspArc *) C1->O;
+	  if ( A1->obj->lock1.port.object_id == H && A1->obj->lock2.port.object_id == T) opposite=TRUE;
+	}
+      for ( C1 = G->obj->children->first; C1 != C; C1 = C1->next )
+	if ( C1->O != NULLOBJ && IsArc(C1->O) 
+	     && ((NspArc *) C1->O)->obj->lock1.port.object_id == T 
+	     && ((NspArc *) C1->O)->obj->lock2.port.object_id == H) rank++;
+      if ( opposite ) rank++;
+      if ( graph_reshape_arc(G,A,rank) == FAIL) return FAIL;
+    }
+  return OK;
+}
+
 static int _wrap_graph_add_node(void *self,Stack stack, int rhs, int opt, int lhs)
 {
   NspMatrix *M;
@@ -782,6 +872,23 @@ static int _wrap_graph_get_style(void *self,Stack stack, int rhs, int opt, int l
   MoveObj(stack,3,NSP_OBJECT(AT));
   MoveObj(stack,4,NSP_OBJECT(NS));
   return Max(lhs,1);
+}
+
+%%
+override Graph.graph_set_positions kwargs
+
+static int _wrap_graph_set_positions(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  NspMatrix *X,*Y;
+  int n;
+  CheckRhs(2,2);
+  if ((X = GetRealMat(stack,1)) == NULLMAT ) return RET_BUG;
+  if ((Y = GetRealMat(stack,2)) == NULLMAT ) return RET_BUG;
+  n = graph_renumber(self);
+  CheckLength(NspFname(stack),1,X,n);
+  CheckLength(NspFname(stack),2,Y,n);
+  if ( graph_set_positions(self,X->R,Y->R) == FAIL) return RET_BUG;
+  return 0;
 }
 
 %%

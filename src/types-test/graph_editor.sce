@@ -9,6 +9,8 @@
 // [n,tail,head,x,y] = the_graph() returns the graph of the editor window.
 //
 // G being the graph of a window (see graph_of):
+//   graph_layout(win,engine)  automatic placement with graphviz
+//   G.set_positions[x,y]
 //   G.set_node[i,value=[...],color=c,size=s]  (s: factor of the default size)
 //   G.set_arc[k,value=[...],color=c,thickness=t]
 //   [node_values,arc_values] = G.get_values[]  (one column per node or arc)
@@ -103,6 +105,7 @@ function graph_menu(win,x,y)
     items($+1)=list('New node',%t,1,list(1,x,y,win));
     items($+1)=list('New arc',%t,1,list(6,x,y,win));
     items($+1)=list('',%t,1,list());
+    items($+1)=list('Layout...',%t,1,list(14,x,y,win));
     items($+1)=list('Print graph',%t,1,list(7,x,y,win));
     items($+1)=list('Save as...',%t,1,list(8,x,y,win));
     items($+1)=list('Open...',%t,1,list(9,x,y,win));
@@ -157,6 +160,10 @@ function objet_menuitem_response(w,args)
     sizes=['0.5';'0.75';'1';'1.5';'2';'3'];
     c=x_choose(sizes,'Size (factor of the default size)');
     if c>0 then G.set_selected[size=evstr(sizes(c))];end
+   case 14 then
+    engines=['dot';'neato';'fdp';'circo';'twopi'];
+    c=x_choose(engines,'Graphviz layout');
+    if c>0 then graph_layout(win,engines(c));end
   end
 endfunction
 
@@ -167,6 +174,52 @@ function graph_attach(win,G)
   A.children(1)=G;
   GR('win'+string(win))=G;
   F.invalidate[];
+endfunction
+
+// automatic placement of the nodes with graphviz. engine is one of
+// 'dot', 'neato', 'fdp', 'circo', 'twopi' (all but dot need the graphviz
+// neato_layout plugin, package libgvplugin-neato-layout8 on Ubuntu).
+function graph_layout(win,engine)
+  if nargin < 1 then win=xget('window');end
+  if nargin < 2 then engine='dot';end
+  G=graph_of(win);
+  [n,tail,head]=G.get_graph[];
+  if n < 2 then return;end
+  A=agraph_create(type='digraph');
+  // sprintf: string() would pad the numbers with blanks
+  A.add_nodes[sprintf('%d',(1:n)')];
+  if size(tail,'*') > 0 then A.add_edges[[sprintf('%d',tail'),sprintf('%d',head')]];end
+  fname=getenv('NSP_TMPDIR')+'/graph_layout.plain';
+  if file('exists',fname) then file('delete',fname);end
+  A.layout[engine];
+  ok=execstr('A.render[''plain'',fname]',errcatch=%t);
+  if ~ok then lasterror();end
+  if ~file('exists',fname) then
+    x_message('Graphviz failed with engine '+engine);
+    return;
+  end
+  f=fopen(fname,mode='r');S=f.get_smatrix[];f.close[];
+  // lines: node name x y ...
+  xn=zeros(1,n);yn=zeros(1,n);count=0;
+  for i=1:size(S,'*')
+    if length(S(i)) > 5 && part(S(i),1:5) == 'node ' then
+      [name,u,v]=sscanf(S(i),'node %s %f %f');
+      k=evstr(name);xn(k)=u;yn(k)=v;count=count+1;
+    end
+  end
+  if count <> n then x_message('Graphviz failed with engine '+engine);return;end
+  // fit in the drawing frame, keeping the aspect ratio
+  F=get_figure(win);
+  r=F.children(1).frect;
+  w=[r(3)-r(1),r(4)-r(2)];
+  dx=max(xn)-min(xn);dy=max(yn)-min(yn);
+  sc=1.e10;
+  if dx > 0 then sc=min(sc,0.84*w(1)/dx);end
+  if dy > 0 then sc=min(sc,0.84*w(2)/dy);end
+  if sc == 1.e10 then sc=1;end
+  xn=(r(1)+r(3))/2 + sc*(xn - (max(xn)+min(xn))/2);
+  yn=(r(2)+r(4))/2 + sc*(yn - (max(yn)+min(yn))/2);
+  G.set_positions[xn,yn];
 endfunction
 
 function graph_eventhandler(win,x,y,ibut,imask)
