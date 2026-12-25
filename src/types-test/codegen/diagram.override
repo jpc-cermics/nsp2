@@ -595,6 +595,57 @@ static int _wrap_diagram_get_selection_as_diagram(void *self,Stack stack, int rh
 
 %%
 override Diagram.diagram_insert
+/* Scripts connect links to objects and then insert them, but insert 
+ * stores copies: lock connections must be moved from the original @orig 
+ * to the copy @copy, and the connections of @copy which point to the 
+ * original of an already inserted object must point to the inserted one.
+ * Note that a copy shares its obj field with the original.
+ */
+
+static void nsp_diagram_insert_relink(NspDiagram *D,NspObject *orig,NspObject *copy)
+{
+  Cell *C;
+  for ( C = D->obj->children->first; C != NULLCELL; C = C->next )
+    {
+      NspTypeGRint *bf;
+      int i,j,n;
+      if ( C->O == NULLOBJ ) continue;
+      bf = GR_INT(C->O->basetype->interface);
+      n = bf->get_number_of_locks(C->O);
+      for ( i = 0 ; i < n ; i++) 
+	{
+	  int np = bf->get_number_of_ports(C->O,i);
+	  for ( j = 0 ; j < np ; j++) 
+	    {
+	      gr_port p;
+	      NspObject *peer = NULLOBJ;
+	      if ( bf->get_lock_connection(C->O,i,j,&p) != OK || p.object_id == NULL) continue;
+	      if ( p.object_id == orig ) 
+		peer = copy;
+	      else if ( C->O == copy ) 
+		{
+		  Cell *C1;
+		  for ( C1 = D->obj->children->first; C1 != NULLCELL; C1 = C1->next )
+		    if ( C1->O == p.object_id ) break;
+		  if ( C1 != NULLCELL ) continue;
+		  for ( C1 = D->obj->children->first; C1 != NULLCELL; C1 = C1->next )
+		    if ( C1->O != NULLOBJ 
+			 && ((NspBlock *) C1->O)->obj == ((NspBlock *) p.object_id)->obj ) 
+		      {
+			peer = C1->O;
+			break;
+		      }
+		}
+	      if ( peer == NULLOBJ || peer == p.object_id ) continue;
+	      p.object_id = peer;
+	      /* set_lock_connection does not overwrite a used port */
+	      bf->unset_lock_connection(C->O,i,j);
+	      bf->set_lock_connection(C->O,i,j,&p);
+	    }
+	}
+    }
+}
+
 /* insert an object in a frame. 
  *
  */
@@ -604,18 +655,20 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
   NspBlock  *B; 
   NspLink *L;
   NspConnector *C;
-  NspObject *obj=NULL;
+  NspObject *obj=NULL, *orig=NULL;
   int flag = TRUE;
   CheckRhs(1,1);
   CheckLhs(-1,0);
   if ( IsBlockObj(stack,1) )
     { 
+      if ((orig=(NspObject *) GetBlock(stack,1)) == NULL) return RET_BUG;
       if ((B=GetBlockCopy(stack,1)) == NULLBLOCK) return RET_BUG;
       /* B->obj->frame = ((NspDiagram *) self)->obj; */
       obj = NSP_OBJECT(B);
     }
   else if ( IsLinkObj(stack,1))
     { 
+      if ((orig=(NspObject *) GetLink(stack,1)) == NULL) return RET_BUG;
       if ((L=GetLinkCopy(stack,1)) == NULLLINK) return RET_BUG;
       /* L->obj->frame = ((NspDiagram *) self)->obj; */
       obj = NSP_OBJECT(L);
@@ -623,6 +676,7 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
     }
   else if ( IsConnectorObj(stack,1))
     { 
+      if ((orig=(NspObject *) GetConnector(stack,1)) == NULL) return RET_BUG;
       if ((C=GetConnectorCopy(stack,1)) == NULLCONNECTOR) return RET_BUG;
       /* C->obj->frame = ((NspDiagram *) self)->obj; */
       obj = NSP_OBJECT(C);
@@ -637,6 +691,7 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
     {
       if (nsp_list_insert(((NspDiagram *) self)->obj->children,obj,0) == FAIL ) return RET_BUG;
     }
+  nsp_diagram_insert_relink((NspDiagram *) self,orig,obj);
   return 0;
 }
 

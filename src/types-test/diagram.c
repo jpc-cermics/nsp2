@@ -932,6 +932,57 @@ static int _wrap_diagram_delete_hilited(void *self,Stack stack, int rhs, int opt
 
 
 #line 598 "codegen/diagram.override"
+/* Scripts connect links to objects and then insert them, but insert 
+ * stores copies: lock connections must be moved from the original @orig 
+ * to the copy @copy, and the connections of @copy which point to the 
+ * original of an already inserted object must point to the inserted one.
+ * Note that a copy shares its obj field with the original.
+ */
+
+static void nsp_diagram_insert_relink(NspDiagram *D,NspObject *orig,NspObject *copy)
+{
+  Cell *C;
+  for ( C = D->obj->children->first; C != NULLCELL; C = C->next )
+    {
+      NspTypeGRint *bf;
+      int i,j,n;
+      if ( C->O == NULLOBJ ) continue;
+      bf = GR_INT(C->O->basetype->interface);
+      n = bf->get_number_of_locks(C->O);
+      for ( i = 0 ; i < n ; i++) 
+	{
+	  int np = bf->get_number_of_ports(C->O,i);
+	  for ( j = 0 ; j < np ; j++) 
+	    {
+	      gr_port p;
+	      NspObject *peer = NULLOBJ;
+	      if ( bf->get_lock_connection(C->O,i,j,&p) != OK || p.object_id == NULL) continue;
+	      if ( p.object_id == orig ) 
+		peer = copy;
+	      else if ( C->O == copy ) 
+		{
+		  Cell *C1;
+		  for ( C1 = D->obj->children->first; C1 != NULLCELL; C1 = C1->next )
+		    if ( C1->O == p.object_id ) break;
+		  if ( C1 != NULLCELL ) continue;
+		  for ( C1 = D->obj->children->first; C1 != NULLCELL; C1 = C1->next )
+		    if ( C1->O != NULLOBJ 
+			 && ((NspBlock *) C1->O)->obj == ((NspBlock *) p.object_id)->obj ) 
+		      {
+			peer = C1->O;
+			break;
+		      }
+		}
+	      if ( peer == NULLOBJ || peer == p.object_id ) continue;
+	      p.object_id = peer;
+	      /* set_lock_connection does not overwrite a used port */
+	      bf->unset_lock_connection(C->O,i,j);
+	      bf->set_lock_connection(C->O,i,j,&p);
+	    }
+	}
+    }
+}
+
 /* insert an object in a frame. 
  *
  */
@@ -941,18 +992,20 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
   NspBlock  *B; 
   NspLink *L;
   NspConnector *C;
-  NspObject *obj=NULL;
+  NspObject *obj=NULL, *orig=NULL;
   int flag = TRUE;
   CheckRhs(1,1);
   CheckLhs(-1,0);
   if ( IsBlockObj(stack,1) )
     { 
+      if ((orig=(NspObject *) GetBlock(stack,1)) == NULL) return RET_BUG;
       if ((B=GetBlockCopy(stack,1)) == NULLBLOCK) return RET_BUG;
       /* B->obj->frame = ((NspDiagram *) self)->obj; */
       obj = NSP_OBJECT(B);
     }
   else if ( IsLinkObj(stack,1))
     { 
+      if ((orig=(NspObject *) GetLink(stack,1)) == NULL) return RET_BUG;
       if ((L=GetLinkCopy(stack,1)) == NULLLINK) return RET_BUG;
       /* L->obj->frame = ((NspDiagram *) self)->obj; */
       obj = NSP_OBJECT(L);
@@ -960,6 +1013,7 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
     }
   else if ( IsConnectorObj(stack,1))
     { 
+      if ((orig=(NspObject *) GetConnector(stack,1)) == NULL) return RET_BUG;
       if ((C=GetConnectorCopy(stack,1)) == NULLCONNECTOR) return RET_BUG;
       /* C->obj->frame = ((NspDiagram *) self)->obj; */
       obj = NSP_OBJECT(C);
@@ -974,14 +1028,15 @@ static int _wrap_diagram_insert(void *self,Stack stack, int rhs, int opt, int lh
     {
       if (nsp_list_insert(((NspDiagram *) self)->obj->children,obj,0) == FAIL ) return RET_BUG;
     }
+  nsp_diagram_insert_relink((NspDiagram *) self,orig,obj);
   return 0;
 }
 
 
-#line 982 "diagram.c"
+#line 1037 "diagram.c"
 
 
-#line 646 "codegen/diagram.override"
+#line 701 "codegen/diagram.override"
 /* used for the paste of a multiselection 
  * insert a list of objects which are in a diagram. 
  */
@@ -1062,7 +1117,7 @@ static int _wrap_diagram_insert_diagram(void *self,Stack stack, int rhs, int opt
 }
 
 
-#line 1066 "diagram.c"
+#line 1121 "diagram.c"
 
 
 #line 532 "codegen/diagram.override"
@@ -1091,7 +1146,7 @@ static int _wrap_diagram_get_selection(void *self,Stack stack, int rhs, int opt,
 
 
 
-#line 1095 "diagram.c"
+#line 1150 "diagram.c"
 
 
 #line 559 "codegen/diagram.override"
@@ -1117,7 +1172,7 @@ static int _wrap_diagram_get_selection_copy(void *self,Stack stack, int rhs, int
 }
 
 
-#line 1121 "diagram.c"
+#line 1176 "diagram.c"
 
 
 #line 583 "codegen/diagram.override"
@@ -1134,10 +1189,10 @@ static int _wrap_diagram_get_selection_as_diagram(void *self,Stack stack, int rh
 }
 
 
-#line 1138 "diagram.c"
+#line 1193 "diagram.c"
 
 
-#line 742 "codegen/diagram.override"
+#line 797 "codegen/diagram.override"
 /* check if we are over an object */
 
 static int _wrap_diagram_check_pointer(void *self,Stack stack, int rhs, int opt, int lhs)
@@ -1168,10 +1223,10 @@ static int _wrap_diagram_check_pointer(void *self,Stack stack, int rhs, int opt,
   return Max(lhs,1);
 }
 
-#line 1172 "diagram.c"
+#line 1227 "diagram.c"
 
 
-#line 728 "codegen/diagram.override"
+#line 783 "codegen/diagram.override"
 
 static int _wrap_diagram_get_nobjs(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1184,7 +1239,7 @@ static int _wrap_diagram_get_nobjs(void *self,Stack stack, int rhs, int opt, int
 }
 
 
-#line 1188 "diagram.c"
+#line 1243 "diagram.c"
 
 
 static NspMethods diagram_methods[] = {
@@ -1277,7 +1332,7 @@ static int _wrap_diagram_set_children(void *self, char *attr, NspObject *O)
 }
 
 
-#line 1281 "diagram.c"
+#line 1336 "diagram.c"
 static NspObject *_wrap_diagram_get_children(void *self,const char *attr)
 {
   NspList *ret;
@@ -1303,7 +1358,7 @@ int _wrap_nsp_extractelts_diagram(Stack stack, int rhs, int opt, int lhs)
   return int_nspgraphic_extract(stack,rhs,opt,lhs);
 }
 
-#line 1307 "diagram.c"
+#line 1362 "diagram.c"
 
 
 #line 222 "codegen/diagram.override"
@@ -1315,7 +1370,7 @@ int _wrap_nsp_setrowscols_diagram(Stack stack, int rhs, int opt, int lhs)
   return int_graphic_set_attribute(stack,rhs,opt,lhs);
 }
 
-#line 1319 "diagram.c"
+#line 1374 "diagram.c"
 
 
 /*----------------------------------------------------
@@ -1350,7 +1405,7 @@ void nsp_initialize_Diagram_types(void)
   new_type_diagram(T_BASE);
 }
 
-#line 774 "codegen/diagram.override"
+#line 829 "codegen/diagram.override"
 
 /* inserted verbatim at the end */
 
@@ -2942,4 +2997,4 @@ NspDiagram *nsp_diagram_from_gridblock(char *name,void *B)
   return D;
 }
 
-#line 2946 "diagram.c"
+#line 3001 "diagram.c"

@@ -414,7 +414,7 @@ function F= diagram()
 // La fonction F.insert doit tenir compte de cela 
 // et metre à jour les pointeurs.
   
-  F=%types.GFrame.new[[0,0,100,100],[0,0,100,100],-1];
+  F=diagram_create();
   B1=%types.Block.new[[10,80,10,10],color=6,background=7];
   F.insert[B1];
   B2=%types.Block.new[[25,80,10,10],color=6,background=7];
@@ -422,7 +422,7 @@ function F= diagram()
   B3=%types.Block.new[[40,80,10,10],color=6,background=7];
   F.insert[B3];
   // we fix the lock points 
-  B4=%types.Block.new[[40,80,10,10],color=6,background=7];
+  B4=%types.Block.new[[55,80,10,10],color=6,background=7];
   // ior(dir,ishift(type,4))
   // with :
   // dir = LD_NORTH=0, LD_SOUTH=1, LD_EAST=2, LD_WEST=3, LD_ANY=4;
@@ -448,7 +448,7 @@ F=get_current_figure();
 A=F.children(1);
 A.clip = %t; // do or do not clip inside the axes frame.
 winid= 'win'+string(F.id);
-D=diagram_create()
+D=diagram();
 GF(winid)= D;
 A=F.children(1);
 A.children(1)=D;
