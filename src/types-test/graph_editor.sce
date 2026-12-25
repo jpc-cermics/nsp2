@@ -214,9 +214,9 @@ if ~exists('GR','global') then
   GR=hash_create(6);
 end
 
+// a small example, not created if graph_no_example exists (see graph_big.sce)
+if ~exists('graph_no_example') then
 graph_editor();
-
-// a small example
 global('GR');
 G=GR('win'+string(xget('window')));
 i1=G.add_node[[15,50]];
@@ -232,3 +232,4 @@ G.set_node[i1,value=10,color=3];
 G.set_node[i4,value=-10,color=5];
 for k=1:4 do G.set_arc[k,value=[k+2,1]];end
 G.set_arc[5,value=2,color=5,thickness=4];
+end

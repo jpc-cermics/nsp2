@@ -924,7 +924,10 @@ static void nsp_draw_node(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,voi
   c = B->obj->color;
   Xgc->graphic_engine->xset_color(Xgc,(c == 3 || c == 4 || c == 7 || c == 8) ? 1 : B->obj->background);
   snprintf(str,sizeof(str),"%d",B->obj->num);
-  Xgc->graphic_engine->displaystring(Xgc,str,
+  /* the number is not written when it does not fit in the disc */
+  if ( XDouble2Pixel_d(Xgc->scales,B->obj->r[0]+B->obj->r[2]) 
+       - XDouble2Pixel_d(Xgc->scales,B->obj->r[0]) >= 7*strlen(str) )
+    Xgc->graphic_engine->displaystring(Xgc,str,
 				     XDouble2Pixel_d(Xgc->scales,B->obj->r[0]+B->obj->r[2]/2),
 				     YDouble2Pixel_d(Xgc->scales,B->obj->r[1]-B->obj->r[3]/2),
 				     FALSE,0,GR_STR_XCENTER,GR_STR_YCENTER);
@@ -1356,10 +1359,9 @@ void node_unset_lock_connection(NspNode *B,int i,int port)
     {
       B->obj->lock.ports[port].object_id = NULL;
     }
-  /* invalidate is only requested if the connected 
-   * links is equal tozéro 
+  /* no invalidation here: this is also called when the node is destroyed,
+   * after its graphic part has been freed.
    */
-  nsp_graphic_invalidate((NspGraphic *) B);
 }
 
 /**
@@ -1563,4 +1565,4 @@ static int nsp_gr_lock_full_copy(NspNode *C,gr_lock *lock_c,NspNode *M)
   return OK;
 }
 
-#line 1567 "node.c"
+#line 1569 "node.c"
