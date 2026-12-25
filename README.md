@@ -42,7 +42,8 @@ sudo apt install \
   coinor-libclp-dev libglpk-dev libgmp-dev \
   libsuitesparse-dev libqhull-dev libfftw3-dev \
   libsndfile1-dev libasound2-dev portaudio19-dev \
-  libgvc-dev libmongoc-dev libbson-dev libgirepository-1.0-dev
+  libgvc-dev libgvplugin-neato-layout8 libmongoc-dev libbson-dev \
+  libgirepository-1.0-dev
 ```
 
 | Feature | Package(s) |
@@ -60,7 +61,7 @@ sudo apt install \
 | Convex hull | `libqhull-dev` |
 | FFT | `libfftw3-dev` |
 | Sound | `libsndfile1-dev`, `libasound2-dev`, `portaudio19-dev` |
-| Graphviz | `libgvc-dev` |
+| Graphviz | `libgvc-dev`; `libgvplugin-neato-layout8` (run time: `neato`, `fdp`, `circo` and `twopi` layouts, `dot` needs nothing more) |
 | MongoDB | `libmongoc-dev`, `libbson-dev` |
 | HTML help browser | `libwebkitgtk-6.0-dev` (`libwebkit2gtk-4.1-dev` with `--with-gtk3`) |
 
