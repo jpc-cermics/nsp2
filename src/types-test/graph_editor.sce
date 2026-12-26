@@ -13,8 +13,10 @@
 //
 // G being a graph:
 //   graph_layout(G,engine)  automatic placement with graphviz
+//   graph_export_dot(G,fname), G=graph_import_dot(fname)
+//   graph_render(G,'file.pdf')  drawing made by graphviz
 //   G.set_positions[x,y]
-//   G.set_bends[k,x,y]      intermediate points of arc k
+//   G.set_bends[k,x,y], [x,y]=G.get_bends[k]  intermediate points of arc k
 //   G.set_node[i,value=[...],color=c,size=s]  (s: factor of the default size)
 //   G.set_arc[k,value=[...],color=c,thickness=t]
 //   [node_values,arc_values] = G.get_values[]  (one column per node or arc)
@@ -72,7 +74,7 @@ function graph_layout(G,engine,rect=[0,0,100,100])
         [a,b]=sscanf(str,'%f %f');u($+1)=a;v($+1)=b;
         for q=1:2 do p=strindex(str,' ');str=part(str,p(1)+1:length(str));end
       end
-      if np > 4 then bx(k)=matrix(u(4:3:np-3),1,-1);by(k)=matrix(v(4:3:np-3),1,-1);end
+      if np > 4 && tail(k) <> head(k) then bx(k)=matrix(u(4:3:np-3),1,-1);by(k)=matrix(v(4:3:np-3),1,-1);end
     end
   end
   if count <> n then x_message('Graphviz failed with engine '+engine);return;end
@@ -92,6 +94,201 @@ function graph_layout(G,engine,rect=[0,0,100,100])
   for k=1:m
     if ~isempty(bx(k)) then G.set_bends[k,cx + sc*(bx(k)-mx), cy + sc*(by(k)-my)];end
   end
+endfunction
+
+// names of the graph colors 1,2,... in DOT files
+function names=graph_color_names()
+  names=['black','blue','green','cyan','red','magenta','yellow','white'];
+endfunction
+
+function name=graph_color_name(c)
+  names=graph_color_names();
+  if c >= 1 && c <= size(names,'*') then name=names(c);else name='black';end
+endfunction
+
+// words of str separated by sep
+function words=graph_words(str,sep)
+  words=m2s([]);
+  while length(str) > 0 do
+    p=strindex(str,sep);
+    if isempty(p) then words($+1,1)=str;return;end
+    if p(1) > 1 then words($+1,1)=part(str,1:p(1)-1);end
+    str=part(str,p(1)+1:length(str));
+  end
+endfunction
+
+// values "v1,v2,..." of a label, [] if they are not numbers
+function v=graph_dot_values(str)
+  v=[];
+  words=graph_words(str,',');
+  for i=1:size(words,'*')
+    ok=execstr('[u]=sscanf(words(i),''%f'')',errcatch=%t);
+    if ~ok then lasterror();v=[];return;end
+    v(1,i)=u;
+  end
+endfunction
+
+// writes G in the DOT file fname, keeping positions, sizes, colors,
+// thickness and values. The unit of G is 7.5 points.
+function graph_export_dot(G,fname)
+  u=7.5;
+  [n,tail,head,x,y]=G.get_graph[];
+  [nv,av]=G.get_values[];
+  [nc,ac,at,ns]=G.get_style[];
+  S=['digraph G {';
+     '  pad=0.2;';
+     '  node [shape=circle, fixedsize=true, style=filled, fontsize=10];';
+     '  edge [fontsize=10];'];
+  for i=1:n
+    str=sprintf('  %d [pos=""%.10g,%.10g!"", width=%.10g, color=%s, fillcolor=%s',...
+                i,u*x(i),u*y(i),5*ns(i)*u/72,graph_color_name(nc(i)),graph_color_name(nc(i)));
+    // white numbers on dark colors, as in the editor. fontcolor can not be
+    // used: it would also apply to the values written outside the node
+    if or(nc(i) == [1,2,5,6]) then
+      str=str+sprintf(', label=<<font color=""white"">%d</font>>',i);
+    else
+      str=str+sprintf(', label=""%d""',i);
+    end
+    if size(nv,1) > 0 then
+      v=nv(:,i);v=v(~isnan(v));
+      if ~isempty(v) then // the values are written above the node, as in the editor
+        str=str+sprintf(', xlabel=""%s"", xlp=""%.10g,%.10g""',catenate(sprintf('%.10g',v),sep=','),...
+                        u*x(i),u*(y(i)+2.5*ns(i))+9);
+      end
+    end
+    S($+1,1)=str+'];';
+  end
+  for k=1:size(tail,'*')
+    t=tail(k);h=head(k);
+    [bx,by]=G.get_bends[k];
+    px=u*[x(t),bx,x(h)];py=u*[y(t),by,y(h)];
+    m=size(px,'*');
+    // the line starts on the border of the tail node and stops before
+    // the arrow, which touches the head node
+    d=[px(2)-px(1),py(2)-py(1)];
+    if norm(d) > 0 then d=d/norm(d);px(1)=px(1)+2.5*ns(t)*u*d(1);py(1)=py(1)+2.5*ns(t)*u*d(2);end
+    d=[px(m)-px(m-1),py(m)-py(m-1)];
+    if norm(d) > 0 then d=d/norm(d);else d=[1,0];end
+    ex=px(m)-2.5*ns(h)*u*d(1);ey=py(m)-2.5*ns(h)*u*d(2);
+    px(m)=ex-10*d(1);py(m)=ey-10*d(2);
+    // a polyline written as cubic Bezier curves
+    pos=sprintf('e,%.10g,%.10g %.10g,%.10g',ex,ey,px(1),py(1));
+    for i=2:m
+      pos=pos+sprintf(' %.10g,%.10g %.10g,%.10g %.10g,%.10g',px(i-1),py(i-1),px(i),py(i),px(i),py(i));
+    end
+    str=sprintf('  %d -> %d [pos=""%s"", color=%s, penwidth=%d',t,h,pos,graph_color_name(ac(k)),at(k));
+    if size(av,1) > 0 then
+      v=av(:,k);v=v(~isnan(v));
+      if ~isempty(v) then
+        // label position: beside the middle of the middle segment
+        j=max(1,floor(m/2));
+        d=[px(j+1)-px(j),py(j+1)-py(j)];
+        if norm(d) > 0 then d=d/norm(d);end
+        str=str+sprintf(', label=""%s"", lp=""%.10g,%.10g""',catenate(sprintf('%.10g',v),sep=','),...
+                        (px(j)+px(j+1))/2-14*d(2),(py(j)+py(j+1))/2+14*d(1));
+      end
+    end
+    S($+1,1)=str+'];';
+  end
+  S($+1,1)='}';
+  f=fopen(fname,mode='w');f.put_smatrix[S];f.close[];
+endfunction
+
+// reads a graph from the DOT file fname. Arcs are directed, the names of
+// the nodes are lost and so are the labels which are not numbers. A
+// layout is computed when the file does not give the node positions.
+function G=graph_import_dot(fname)
+  u=7.5;
+  A=agread(fname);
+  G=graph_create();
+  names=m2s([]);nodes=list();
+  ok=execstr('N=A.fstnode[]',errcatch=%t);
+  while ok do
+    names($+1,1)=N.nameof[];nodes($+1)=N;
+    ok=execstr('N=A.nxtnode[N]',errcatch=%t);
+  end
+  lasterror();
+  colors=graph_color_names();
+  positioned=%t;
+  for i=1:size(names,'*')
+    N=nodes(i);
+    pos=N.agget['pos'];
+    if pos == '' then
+      positioned=%f;
+      G.add_node[[0,0]];
+    else
+      [a,b]=sscanf(pos,'%f,%f');
+      G.add_node[[a,b]/u];
+    end
+    c=N.agget['fillcolor'];
+    if c == '' then c=N.agget['color'];end
+    j=find(colors == c);
+    if ~isempty(j) then G.set_node[i,color=j(1)];end
+    if N.agget['fixedsize'] == 'true' && N.agget['width'] <> '' then
+      [w]=sscanf(N.agget['width'],'%f');
+      if w > 0 then G.set_node[i,size=w*72/(5*u)];end
+    end
+    v=graph_dot_values(N.agget['xlabel']);
+    if ~isempty(v) then G.set_node[i,value=v];end
+  end
+  k=0;bends=list();
+  for i=1:size(names,'*')
+    ok=execstr('E=A.fstout[nodes(i)]',errcatch=%t);
+    while ok do
+      H=E.head[];
+      j=find(names == H.nameof[]);
+      G.add_arc[i,j(1)];k=k+1;
+      c=find(colors == E.agget['color']);
+      if ~isempty(c) then G.set_arc[k,color=c(1)];end
+      if E.agget['penwidth'] <> '' then
+        [w]=sscanf(E.agget['penwidth'],'%f');
+        G.set_arc[k,thickness=max(1,round(w))];
+      end
+      v=graph_dot_values(E.agget['label']);
+      if ~isempty(v) then G.set_arc[k,value=v];end
+      // pos: "e,x,y x1,y1 x2,y2 ..." (cubic Bezier curves)
+      pos=E.agget['pos'];
+      px=[];py=[];
+      if pos <> '' then
+        words=graph_words(graph_words(pos,';')(1),' ');
+        for l=1:size(words,'*')
+          if or(part(words(l),1) == ['e','s']) then continue;end
+          [a,b]=sscanf(words(l),'%f,%f');
+          px($+1)=a;py($+1)=b;
+        end
+      end
+      np=size(px,'*');
+      if np > 4 then
+        bends($+1)=list(k,matrix(px(4:3:np-3),1,-1)/u,matrix(py(4:3:np-3),1,-1)/u);
+      end
+      ok=execstr('E=A.nxtout[E]',errcatch=%t);
+    end
+    lasterror();
+  end
+  // the graphviz nodes and arcs must be destroyed before their graph A,
+  // nsp crashes otherwise
+  nodes=list();N=[];E=[];H=[];
+  if positioned then
+    for i=1:length(bends)
+      G.set_bends[bends(i)(1),bends(i)(2),bends(i)(3)];
+    end
+  else
+    graph_layout(G,'dot');
+  end
+endfunction
+
+// draws G with graphviz in the file fname, whose suffix gives the format
+// (pdf, svg, png, ...). With the engine nop2 the positions are kept (it
+// needs the graphviz neato_layout plugin), 'dot', 'neato', ... compute
+// new ones.
+function graph_render(G,fname,engine='nop2')
+  words=graph_words(fname,'.');
+  if size(words,'*') < 2 then error('graph_render: the file name needs a suffix');end
+  tmp=getenv('NSP_TMPDIR')+'/graph_render.dot';
+  graph_export_dot(G,tmp);
+  A=agread(tmp);
+  A.layout[engine];
+  A.render[words($),fname];
 endfunction
 
 function G=graph_editor(G,edit=%t)
@@ -181,6 +378,9 @@ function G=graph_editor(G,edit=%t)
       items($+1)=list('Print graph',%t,list(7,x,y,win));
       items($+1)=list('Save as...',%t,list(8,x,y,win));
       items($+1)=list('Open...',%t,list(9,x,y,win));
+      items($+1)=list('Import DOT...',%t,list(16,x,y,win));
+      items($+1)=list('Export DOT...',%t,list(17,x,y,win));
+      items($+1)=list('Render...',%t,list(18,x,y,win));
       items($+1)=list('',%t,list());
       items($+1)=list('Quit',%t,list(15,x,y,win));
     end
@@ -239,6 +439,26 @@ function G=graph_editor(G,edit=%t)
       if c>0 then A=get_figure(win).children(1);
         graph_layout(G,engines(c),rect=A.frect);end
      case 15 then xdel(win);
+     case 16 then
+      fname=xgetfile();
+      if fname <> "" then
+        ok=execstr('H=graph_import_dot(fname)',errcatch=%t);
+        if ok then
+          graph_attach(win,H);
+          graph_fit(win,H);
+        else lasterror(); x_message('Cannot read '+fname);end
+      end
+     case {17,18} then
+      fname=xgetfile(save=%t);
+      if fname <> "" then
+        if args(1) == 17 then
+          ok=execstr('graph_export_dot(G,fname)',errcatch=%t);
+        else
+          if isempty(strindex(fname,'.')) then fname=fname+'.pdf';end
+          ok=execstr('graph_render(G,fname)',errcatch=%t);
+        end
+        if ~ok then x_message(['Cannot write '+fname;lasterror()]);end
+      end
     end
   endfunction
 
@@ -258,6 +478,16 @@ function G=graph_editor(G,edit=%t)
     w=nsp_graphic_widget(win);
     w.set_data[graph=G];
     F.invalidate[];
+  endfunction
+
+  // the drawing frame of the window is changed to contain the nodes of G
+  function graph_fit(win,G)
+    [n,tail,head,x,y]=G.get_graph[];
+    if n == 0 then return;end
+    xset('window',win);
+    xsetech(frect=[min(0,min(x)-5),min(0,min(y)-5),max(100,max(x)+5),max(100,max(y)+5)],...
+            fixed=%t,axesflag=2,clip=%f);
+    get_figure(win).invalidate[];
   endfunction
 
   function graph_eventhandler(win,x,y,ibut,imask)

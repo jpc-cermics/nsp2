@@ -128,3 +128,9 @@
   (c-name "graph_set_bends")
   (return-type "none")
 )
+
+(define-method get_bends
+  (of-object "Graph")
+  (c-name "graph_get_bends")
+  (return-type "none")
+)

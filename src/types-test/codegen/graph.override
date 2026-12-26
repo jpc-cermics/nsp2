@@ -600,15 +600,20 @@ static int _wrap_graph_add_arc(void *self,Stack stack, int rhs, int opt, int lhs
       Scierror("%s: no such node\n",NspFname(stack));
       return RET_BUG;
     }
-  if ( tail == head ) 
-    {
-      Scierror("%s: a loop needs intermediate points, draw it with new_arc\n",NspFname(stack));
-      return RET_BUG;
-    }
-  if ((A= arc_create_n("arc",2,GRAPH_ARC_COLOR,1)) == NULL) return RET_BUG;
+  /* a loop gets two intermediate points above its node */
+  if ((A= arc_create_n("arc",(tail == head) ? 4 : 2,GRAPH_ARC_COLOR,1)) == NULL) return RET_BUG;
   if ( nsp_list_end_insert(G->obj->children,NSP_OBJECT(A)) == FAIL) return RET_BUG;
   graph_link_new_object(G,NSP_OBJECT(A));
   if ( graph_connect(A,0,T) == FAIL || graph_connect(A,1,H) == FAIL) return RET_BUG;
+  if ( tail == head ) 
+    {
+      int i;
+      for ( i = 1 ; i <= 2 ; i++) 
+	{
+	  double pt[2]= { T->obj->lock.pt[0] + (2*i-3)*2*NODE_RADIUS, T->obj->lock.pt[1] + 3*NODE_RADIUS};
+	  graph_arc_point(A,i,pt);
+	}
+    }
   nsp_graphic_invalidate((NspGraphic *) A);
   return 0;
 }
@@ -909,9 +914,7 @@ static int _wrap_graph_set_positions(void *self,Stack stack, int rhs, int opt, i
 %%
 override Graph.graph_set_bends kwargs
 
-/* G.set_bends[k,x,y]: the intermediate points of arc k. Loops are
- * not changed.
- */
+/* G.set_bends[k,x,y]: the intermediate points of arc k */
 
 static int _wrap_graph_set_bends(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -930,7 +933,6 @@ static int _wrap_graph_set_bends(void *self,Stack stack, int rhs, int opt, int l
       Scierror("%s: no such arc\n",NspFname(stack));
       return RET_BUG;
     }
-  if ( A->obj->lock1.port.object_id == A->obj->lock2.port.object_id ) return 0;
   a = ((NspNode *) A->obj->lock1.port.object_id)->obj->lock.pt;
   b = ((NspNode *) A->obj->lock2.port.object_id)->obj->lock.pt;
   n = X->mn + 2;
@@ -945,6 +947,38 @@ static int _wrap_graph_set_bends(void *self,Stack stack, int rhs, int opt, int l
   graph_arc_point(A,n-1,b);
   nsp_graphic_invalidate((NspGraphic *) A);
   return 0;
+}
+
+%%
+override Graph.graph_get_bends kwargs
+
+/* [x,y]=G.get_bends[k]: the intermediate points of arc k */
+
+static int _wrap_graph_get_bends(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  NspArc *A;
+  NspMatrix *X,*Y;
+  int num,i,n,m;
+  CheckRhs(1,1);
+  CheckLhs(1,2);
+  if ( GetScalarInt(stack,1,&num) == FAIL) return RET_BUG;
+  if ((A = graph_get_arc(self,num)) == NULL) 
+    {
+      Scierror("%s: no such arc\n",NspFname(stack));
+      return RET_BUG;
+    }
+  m = A->obj->poly->m;
+  n = Max(m-2,0);
+  if ((X = nsp_matrix_create(NVOID,'r',(n > 0) ? 1 : 0,n)) == NULLMAT) return RET_BUG;
+  if ((Y = nsp_matrix_create(NVOID,'r',(n > 0) ? 1 : 0,n)) == NULLMAT) return RET_BUG;
+  for ( i = 0 ; i < n ; i++) 
+    {
+      X->R[i] = A->obj->poly->R[i+1];
+      Y->R[i] = A->obj->poly->R[i+1+m];
+    }
+  MoveObj(stack,1,NSP_OBJECT(X));
+  MoveObj(stack,2,NSP_OBJECT(Y));
+  return Max(lhs,1);
 }
 
 %%
