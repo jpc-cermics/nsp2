@@ -393,7 +393,7 @@ int int_ode_events(Stack stack, int dae, NspObject *f, NspObject *jac, NspObject
         lrw += (2*op_ml+op_mu+1)*neq + 2*(neq/(op_ml+op_mu+1)+1);
       else
         lrw += neq*neq;
-      /* the dense jacobian case of this ddaskr (modified for scicos) stores
+      /* the dense jacobian case of this (locally modified) ddaskr stores
        * h, sqrt(uround) and ewt after the matrix before calling jac.
        */
       if ( jac != NULL ) lrw += neq + 2;
