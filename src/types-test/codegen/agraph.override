@@ -75,9 +75,19 @@ static NspAgraph *nsp_agraphof(NspAgnode * N);
 static NspAgnode *nsp_agtail(NspAgedge* E);
 static NspAgnode *nsp_aghead(NspAgedge* E);
 
-/* ref counts */
-static int nsp_agattr_refcount_set(void *obj,int itype, int offset);
-/* static int nsp_agattr_refcount_get(Agraph_t *obj,int itype); */
+/* the cgraph graphs are closed when nsp does not reference them or their
+ * nodes and edges anymore 
+ */
+typedef struct _nsp_ag_info nsp_ag_info;
+struct _nsp_ag_info {
+  int count;           /* number of nsp objects using the graph */
+  GVC_t *gvc;          /* layout context */
+  Agraph_t *layout;    /* graph or subgraph which has a layout */
+};
+static void nsp_ag_hold(void *key,void *obj);
+static nsp_ag_info *nsp_ag_get_info(void *obj);
+static void nsp_ag_release(void *key);
+static void nsp_ag_free_layout(void *obj);
 
 %%
 headers
@@ -160,48 +170,40 @@ int int_agraph_create(Stack stack, int rhs, int opt, int lhs)
       Scierror("Error: failed to create a graph\n");
       return RET_BUG;
     }
-  nsp_agattr_refcount_set(g,AGRAPH,0);
   MoveObj(stack,1,(NspObject  *) H);
   return 1;
 } 
 
 
 %%
+override-int-create-final Agraph
+  /* verbatim in create/load/full_copy */
+  nsp_ag_hold(H->obj,H->obj->graph);
+
+%%
+override-int-create-final Agnode
+  /* verbatim in create/load/full_copy */
+  nsp_ag_hold(H->obj,H->obj->node);
+
+%%
+override-int-create-final Agedge
+  /* verbatim in create/load/full_copy */
+  nsp_ag_hold(H->obj,H->obj->edge);
+
+%%
 override-destroy-prelim  Agraph
    /* verbatim in destroy */
-   int l = nsp_agattr_refcount_set(H->obj->graph,AGRAPH,-1);
-   /* Sciprintf("Warning: graph refcount is %d\n",l); */
-   if ( l <= 0) 
-     {
-       /* Sciprintf("Warning: agclose called\n"); */
-       if ( H->obj->gvc != NULL) 
-	 {
-	   gvFreeLayout(H->obj->gvc,H->obj->graph);
-	 }
-       agclose(H->obj->graph);
-       if ( H->obj->gvc != NULL) 
-	 {
-	   gvFreeContext(H->obj->gvc);
-	 }
-     }
-   
+   nsp_ag_release(H->obj);
+
 %%
 override-destroy-prelim  Agnode
    /* verbatim in destroy */
-   int l = nsp_agattr_refcount_set(H->obj->node,AGNODE,-1);
-   /* Sciprintf("Warning: node refcount is %d\n",l); */
-   if ( l <= 0) 
-     {
-     }
+   nsp_ag_release(H->obj);
+
 %%
 override-destroy-prelim  Agedge
    /* verbatim in destroy */
-   int l = nsp_agattr_refcount_set(H->obj->edge,AGEDGE,-1);
-   /* Sciprintf("Warning: edge refcount is %d\n",l); */
-   if ( l <= 0) 
-     {
-              
-     }
+   nsp_ag_release(H->obj);
 
 
 %%
@@ -476,25 +478,27 @@ static int nsp_gv_write(NspAgraph * g,void *chan)
 
 static int nsp_gv_layout(NspAgraph *G, char *mode)
 {
-  if ( G->obj->gvc == NULL ) 
-    {
-      G->obj->gvc = gvContext();
-    }
-  gvLayout(G->obj->gvc, G->obj->graph, mode);
+  nsp_ag_info *info = nsp_ag_get_info(G->obj->graph);
+  if ( info == NULL ) return FALSE;
+  if ( info->gvc == NULL ) info->gvc = gvContext();
+  nsp_ag_free_layout(G->obj->graph);
+  if ( gvLayout(info->gvc, G->obj->graph, mode) == 0 ) 
+    info->layout = G->obj->graph;
   return TRUE;
 }
 
 static int nsp_gv_render(NspAgraph *G, char *mode, char *filename)
 {
   FILE* file;
-  if ( G->obj->gvc == NULL ) 
+  nsp_ag_info *info = nsp_ag_get_info(G->obj->graph);
+  if ( info == NULL || info->layout == NULL ) 
     {
       Scierror("render: you should call layout first\n");
       return FALSE;
     }
   if (( file = fopen(filename, "w"))== NULL) 
     return FALSE;
-  gvRender(G->obj->gvc, G->obj->graph, mode, file);
+  gvRender(info->gvc, G->obj->graph, mode, file);
   fclose(file);
   return TRUE;
 }
@@ -544,7 +548,6 @@ static NspAgedge *nsp_agfstout(NspAgraph * g, NspAgnode *n)
       Scierror("Error: first out edge was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(e1,AGEDGE,+1);
   return nsp_agedge_create(NVOID,e1,NULL);
 }
 
@@ -556,7 +559,6 @@ static NspAgedge *nsp_agnxtout(NspAgraph * g, NspAgedge *e)
       Scierror("Error: next out edge node was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(e1,AGEDGE,+1);
   return nsp_agedge_create(NVOID,e1,NULL);
 }
 
@@ -568,7 +570,6 @@ static NspAgedge *nsp_agfstin(NspAgraph * g, NspAgnode *n)
       Scierror("Error: first in edge was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(e1,AGEDGE,+1);
   return nsp_agedge_create(NVOID,e1,NULL);
 }
 
@@ -580,7 +581,6 @@ static NspAgedge *nsp_agnxtin(NspAgraph * g, NspAgedge *e)
       Scierror("Error: next in edge was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(e1,AGEDGE,+1);
   return nsp_agedge_create(NVOID,e1,NULL);
 }
 
@@ -592,7 +592,6 @@ static NspAgedge *nsp_agfstedge(NspAgraph * g, NspAgnode *n)
       Scierror("Error: first edge node was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(e1,AGEDGE,+1);
   return nsp_agedge_create(NVOID,e1,NULL);
 }
 
@@ -604,7 +603,6 @@ static NspAgedge *nsp_agnxtedge(NspAgraph * g, NspAgedge *e, NspAgnode *n)
       Scierror("Error: next edge was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(e1,AGEDGE,+1);
   return nsp_agedge_create(NVOID,e1,NULL);
 }
 
@@ -670,7 +668,6 @@ static NspAgraph *nsp_agparent(NspAgraph * G)
       Scierror("Error: failed to create a graph\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(p,AGRAPH,+1);
   return P;
 }
 
@@ -690,7 +687,6 @@ static NspAgraph *nsp_agroot(NspAgraph * G)
       return NULL;
     }
   /* take care that the two graphs share the same (Agraph_t *) */
-  nsp_agattr_refcount_set(g,AGRAPH,+1);
   return R;
 }
 
@@ -703,7 +699,6 @@ static NspAgnode *nsp_agfstnode(NspAgraph * g)
       Scierror("Error: first node was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(n,AGNODE,+1);
   return nsp_agnode_create(NVOID,n,NULL);
 }
 
@@ -715,7 +710,6 @@ static NspAgnode *nsp_aglstnode(NspAgraph * g)
       Scierror("Error: last node was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(n,AGNODE,+1);
   return nsp_agnode_create(NVOID,n,NULL);
 }
 
@@ -727,7 +721,6 @@ static NspAgnode *nsp_agnxtnode(NspAgraph * g, NspAgnode *n)
       Scierror("Error: next node was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(n1,AGNODE,+1);
   return nsp_agnode_create(NVOID,n1,NULL);
 }
 
@@ -739,7 +732,6 @@ static NspAgnode *nsp_agprvnode(NspAgraph * g, NspAgnode *n)
       Scierror("Error: previous node was not found\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(n1,AGNODE,+1);
   return nsp_agnode_create(NVOID,n1,NULL);
 }
 
@@ -751,7 +743,6 @@ static NspAgnode *nsp_agfindnode_by_name(NspAgraph * g, char *name)
       Scierror("Error: node with name=%s was not found\n",name);
       return NULL;
     }
-  nsp_agattr_refcount_set(n,AGNODE,+1);
   return nsp_agnode_create(NVOID,n,NULL);
 }
 
@@ -760,6 +751,7 @@ static NspAgnode *nsp_agfindnode_by_name(NspAgraph * g, char *name)
 
 static int nsp_agaddnodes(NspAgraph *G, NspSMatrix *S)
 {
+  nsp_ag_free_layout(G->obj->graph);
   int i;
   for ( i = 0 ; i < S->mn ; i++) 
     if ( agnode(G->obj->graph, S->S[i],1) == NULL) 
@@ -774,6 +766,7 @@ static int nsp_agaddnodes(NspAgraph *G, NspSMatrix *S)
 
 static int nsp_agaddedges(NspAgraph *G, NspSMatrix *S)
 {
+  nsp_ag_free_layout(G->obj->graph);
   int i;
   if ( S->n != 2 ) 
     {
@@ -830,6 +823,7 @@ static char *nsp_agnameof_e(NspAgedge * E)
 
 static NspAgraph *nsp_agsubg(NspAgraph * G, char *name) 
 {
+  nsp_ag_free_layout(G->obj->graph);
   Agraph_t *g = ((Agraph_t *) G->obj->graph);
   Agraph_t *s;
   NspAgraph *S;
@@ -843,7 +837,6 @@ static NspAgraph *nsp_agsubg(NspAgraph * G, char *name)
       Scierror("Error: failed to create a subgraph\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(s,AGRAPH,+1);
   return S;
 }
 
@@ -862,7 +855,6 @@ static NspAgraph *nsp_agfstsubg(NspAgraph * G)
       Scierror("Error: failed to create a graph\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(s,AGRAPH,+1);
   return S;
 }
 
@@ -881,12 +873,12 @@ static NspAgraph *nsp_agnxtsubg(NspAgraph * G)
       Scierror("Error: failed to create a graph\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(s,AGRAPH,+1);
   return S;
 }
 
 static int nsp_agdelsubg(NspAgraph * G,NspAgraph * Gsub)
 {
+  nsp_ag_free_layout(G->obj->graph);
   Agraph_t *g = ((Agraph_t *) G->obj->graph);
   Agraph_t *gsub = ((Agraph_t *) Gsub->obj->graph);
   agdelsubg(g,gsub);
@@ -907,7 +899,6 @@ static NspAgraph *nsp_agraphof(NspAgnode * N)
       Scierror("Error: failed to create a graph\n");
       return NULL;
     }
-  nsp_agattr_refcount_set(g,AGRAPH,+1);
   return G;
 }
 
@@ -928,7 +919,6 @@ static NspAgnode *nsp_aghead(NspAgedge* E)
 	Scierror("Error: failed to get the head of an edge \n");
       return NULL;
     }
-  nsp_agattr_refcount_set(n,AGNODE,+1);
   return nsp_agnode_create(NVOID,n,NULL);
 }
 
@@ -944,7 +934,6 @@ static NspAgnode *nsp_agtail(NspAgedge* E)
       else
 	Scierror("Error: failed to get the tail of an edge \n");
     }
-  nsp_agattr_refcount_set(n,AGNODE,+1);
   return nsp_agnode_create(NVOID,n,NULL);
 }
 
@@ -996,11 +985,13 @@ int nsp_agraph_fill_from_b(Agraph_t *g, NspBMatrix *B)
 
 int nsp_agdelnode(NspAgraph *g, NspAgnode *n)
 {
+  nsp_ag_free_layout(g->obj->graph);
   return agdelnode(g->obj->graph,n->obj->node);
 }
 
 int nsp_agdeledge(NspAgraph *g,NspAgedge *e)
 {
+  nsp_ag_free_layout(g->obj->graph);
   return agdeledge(g->obj->graph,e->obj->edge);
 }
 
@@ -1038,41 +1029,70 @@ void nsp_aginit(NspAgraph * g, int kind, char *rec_name,
 void nsp_agclean(NspAgraph * g, int kind, char *rec_name);
 
 
-static int nsp_agattr_refcount_set(void *vo,int itype, int offset)
-{
-  Agraph_t *obj = vo;
-  /* Agsym_t *a = NULL; */
-  gulong l;
-  gchar *end, buf[32];
-  gchar *ret = agget(obj,"refcount");
-  if ( ret == NULL) 
-    {
-      l=1;
-    }
-  else
-    {
-      l = strtoul (ret, &end,10);
-    }
-  l += offset;
-  sprintf(buf,"%ld",l);
-  agsafeset(obj,"refcount",buf,"");
-  /* a = agattr( obj->root,itype,"refcount",buf); 
-  if ( a == NULL) 
-    {
-      Sciprintf("Error: failed to add refcount attribute to object.\n");
-    }
-  */
-  return l;
-} 
+/* nsp objects do not count references on a single cgraph object but on
+ * the root graph: it must remain alive as long as one of its nodes, edges
+ * or subgraphs is referenced by nsp. The nsp side is kept in two tables
+ * so that destroying a nsp object never accesses the cgraph object, which
+ * may have been deleted by delnode, deledge or delsubg.
+ */
 
-#if 0
-static int nsp_agattr_refcount_get(Agraph_t *obj,int itype)
+
+static GHashTable *nsp_ag_objects = NULL; /* nsp object -> root graph */
+static GHashTable *nsp_ag_roots = NULL;   /* root graph -> nsp_ag_info */
+
+static nsp_ag_info *nsp_ag_get_info(void *obj)
 {
-  gchar *end;
-  gchar *ret = agget(obj,"refcount");
-  return ( ret == NULL) ? 1 : strtol (ret, &end,10);
+  return ( nsp_ag_roots == NULL) ? NULL : g_hash_table_lookup(nsp_ag_roots,agroot(obj));
 }
-#endif 
+
+static void nsp_ag_hold(void *key,void *obj)
+{
+  Agraph_t *root;
+  nsp_ag_info *info;
+  if ( obj == NULL ) return;
+  if ( nsp_ag_objects == NULL ) 
+    {
+      nsp_ag_objects = g_hash_table_new(g_direct_hash,g_direct_equal);
+      nsp_ag_roots = g_hash_table_new_full(g_direct_hash,g_direct_equal,NULL,g_free);
+    }
+  root = agroot(obj);
+  if ((info = g_hash_table_lookup(nsp_ag_roots,root)) == NULL) 
+    {
+      info = g_new0(nsp_ag_info,1);
+      g_hash_table_insert(nsp_ag_roots,root,info);
+    }
+  info->count++;
+  g_hash_table_insert(nsp_ag_objects,key,root);
+}
+
+static void nsp_ag_release(void *key)
+{
+  Agraph_t *root;
+  nsp_ag_info *info;
+  GVC_t *gvc;
+  if ( nsp_ag_objects == NULL ) return;
+  if ((root = g_hash_table_lookup(nsp_ag_objects,key)) == NULL) return;
+  g_hash_table_remove(nsp_ag_objects,key);
+  info = g_hash_table_lookup(nsp_ag_roots,root);
+  if ( --info->count > 0 ) return;
+  gvc = info->gvc;
+  if ( info->layout != NULL ) gvFreeLayout(gvc,info->layout);
+  g_hash_table_remove(nsp_ag_roots,root);
+  agclose(root);
+  if ( gvc != NULL ) gvFreeContext(gvc);
+}
+
+/* a layout is not valid anymore when the graph is modified, and graphviz
+ * crashes if it is used or freed afterwards.
+ */
+
+static void nsp_ag_free_layout(void *obj)
+{
+  nsp_ag_info *info = nsp_ag_get_info(obj);
+  if ( info == NULL || info->layout == NULL ) return;
+  gvFreeLayout(info->gvc,info->layout);
+  info->layout = NULL;
+} 
 
 
 

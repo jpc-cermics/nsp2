@@ -265,9 +265,6 @@ function G=graph_import_dot(fname)
     end
     lasterror();
   end
-  // the graphviz nodes and arcs must be destroyed before their graph A,
-  // nsp crashes otherwise
-  nodes=list();N=[];E=[];H=[];
   if positioned then
     for i=1:length(bends)
       G.set_bends[bends(i)(1),bends(i)(2),bends(i)(3)];

@@ -185,10 +185,20 @@ static NspAgraph *nsp_agraphof(NspAgnode * N);
 static NspAgnode *nsp_agtail(NspAgedge* E);
 static NspAgnode *nsp_aghead(NspAgedge* E);
 
-/* ref counts */
-static int nsp_agattr_refcount_set(void *obj,int itype, int offset);
-/* static int nsp_agattr_refcount_get(Agraph_t *obj,int itype); */
+/* the cgraph graphs are closed when nsp does not reference them or their
+ * nodes and edges anymore 
+ */
+typedef struct _nsp_ag_info nsp_ag_info;
+struct _nsp_ag_info {
+  int count;           /* number of nsp objects using the graph */
+  GVC_t *gvc;          /* layout context */
+  Agraph_t *layout;    /* graph or subgraph which has a layout */
+};
+static void nsp_ag_hold(void *key,void *obj);
+static nsp_ag_info *nsp_ag_get_info(void *obj);
+static void nsp_ag_release(void *key);
+static void nsp_ag_free_layout(void *obj);
 
-#line 193 "./agraph.h"
+#line 203 "./agraph.h"
 #endif /* NspAgraph_Private */
 
