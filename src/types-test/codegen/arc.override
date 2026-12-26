@@ -60,6 +60,7 @@ include-private  Arc
 
 static double lock_size=1; /*  XXX a factoriser quelque part ... */ 
 static int lock_color=10;
+static int arc_halo_color=4; /* cyan */
 
 /* set of method for parent class graphic  */
 static void nsp_draw_arc(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data);
@@ -467,6 +468,15 @@ static void nsp_draw_arc(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void
   cpat = Xgc->graphic_engine->xset_color(Xgc,
 					   (biconnected) ? L->obj->color : arc_unconnected_color);
   cwidth = Xgc->graphic_engine->xget_thickness(Xgc);
+  if ( Obj->obj->hilited == TRUE ) 
+    {
+      /* a wider line under the arc shows that it is selected */
+      int color = Xgc->graphic_engine->xset_color(Xgc,arc_halo_color);
+      Xgc->graphic_engine->xset_thickness(Xgc,L->obj->thickness+8);
+      Xgc->graphic_engine->scale->drawpolyline(Xgc,L->obj->poly->R, L->obj->poly->R + L->obj->poly->m,
+					       L->obj->poly->m,0);
+      Xgc->graphic_engine->xset_color(Xgc,color);
+    }
   Xgc->graphic_engine->xset_thickness(Xgc,L->obj->thickness);
   Xgc->graphic_engine->scale->drawpolyline(Xgc,L->obj->poly->R, L->obj->poly->R + L->obj->poly->m,
 					   L->obj->poly->m,0);

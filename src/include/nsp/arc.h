@@ -176,6 +176,7 @@ static NspArc *nsp_arc_create_void(const char *name,NspTypeBase *type);
 
 static double lock_size=1; /*  XXX a factoriser quelque part ... */ 
 static int lock_color=10;
+static int arc_halo_color=4; /* cyan */
 
 /* set of method for parent class graphic  */
 static void nsp_draw_arc(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void *data);
@@ -224,6 +225,6 @@ static int nsp_eq_grl_lock(grl_lock *lock1,grl_lock *lock2);
 static void nsp_init_grl_lock(grl_lock *locks);
 static int  nsp_grl_lock_full_copy(NspArc *C,grl_lock *Cl,NspArc *L);
 
-#line 228 "./arc.h"
+#line 229 "./arc.h"
 #endif /* NspArc_Private */
 

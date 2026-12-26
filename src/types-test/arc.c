@@ -24,7 +24,7 @@
 
 
 
-#line 113 "codegen/arc.override"
+#line 114 "codegen/arc.override"
 #include <math.h>
 #include <nsp/objects.h>
 #include "nsp/arc.h"
@@ -108,7 +108,7 @@ NspTypeArc *new_type_arc(type_mode mode)
 
   type->init = (init_func *) init_arc;
 
-#line 128 "codegen/arc.override"
+#line 129 "codegen/arc.override"
   /* inserted verbatim in the type definition */
   type->gtk_methods = TRUE;
   /* here we override the method or its father class i.e Graphic */
@@ -130,7 +130,7 @@ NspTypeArc *new_type_arc(type_mode mode)
    */
   t_grint = new_type_grint(T_DERIVED);
   type->interface = (NspTypeBase * ) t_grint;
-#line 142 "codegen/arc.override"
+#line 143 "codegen/arc.override"
 
   t_grint->get_hilited 	=(gr_get_hilited *) arc_get_hilited;
   t_grint->set_hilited 	=(gr_set_hilited *) arc_set_hilited;
@@ -270,7 +270,7 @@ static int nsp_arc_neq(NspArc *A, NspObject *B)
  * save 
  */
 
-#line 171 "codegen/arc.override"
+#line 172 "codegen/arc.override"
 
 /*
  * save 
@@ -522,7 +522,7 @@ NspArc  *GetArc(Stack stack, int i)
  * if type is non NULL it is a subtype which can be used to 
  * create a NspArc instance 
  *-----------------------------------------------------*/
-#line 238 "codegen/arc.override"
+#line 239 "codegen/arc.override"
 /* override the code for arc creation */
 
 static NspArc *nsp_arc_create_void(const char *name,NspTypeBase *type)
@@ -666,7 +666,7 @@ NspArc *nsp_arc_full_copy(NspArc *self)
  * i.e functions at Nsp level 
  *-------------------------------------------------------------------*/
 
-#line 324 "codegen/arc.override"
+#line 325 "codegen/arc.override"
 
 /* override the default int_create */
 
@@ -696,7 +696,7 @@ int int_arc_create(Stack stack, int rhs, int opt, int lhs)
 /*-------------------------------------------
  * Methods
  *-------------------------------------------*/
-#line 393 "codegen/arc.override"
+#line 394 "codegen/arc.override"
 
 /* translate */
 
@@ -716,7 +716,7 @@ static int _wrap_arc_translate(void  *self,Stack stack, int rhs, int opt, int lh
 #line 717 "arc.c"
 
 
-#line 411 "codegen/arc.override"
+#line 412 "codegen/arc.override"
 /* set_position */
 
 static int _wrap_arc_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs)
@@ -735,7 +735,7 @@ static int _wrap_arc_set_pos(void  *self,Stack stack, int rhs, int opt, int lhs)
 #line 736 "arc.c"
 
 
-#line 428 "codegen/arc.override"
+#line 429 "codegen/arc.override"
 /* resize */ 
 
 static int _wrap_arc_resize(void  *self, Stack stack, int rhs, int opt, int lhs)
@@ -878,7 +878,7 @@ void nsp_initialize_Arc_types(void)
   new_type_arc(T_BASE);
 }
 
-#line 444 "codegen/arc.override"
+#line 445 "codegen/arc.override"
 
 /* inserted verbatim at the end */
 
@@ -905,6 +905,15 @@ static void nsp_draw_arc(BCG *Xgc,NspGraphic *Obj, const GdkRectangle *rect,void
   cpat = Xgc->graphic_engine->xset_color(Xgc,
 					   (biconnected) ? L->obj->color : arc_unconnected_color);
   cwidth = Xgc->graphic_engine->xget_thickness(Xgc);
+  if ( Obj->obj->hilited == TRUE ) 
+    {
+      /* a wider line under the arc shows that it is selected */
+      int color = Xgc->graphic_engine->xset_color(Xgc,arc_halo_color);
+      Xgc->graphic_engine->xset_thickness(Xgc,L->obj->thickness+8);
+      Xgc->graphic_engine->scale->drawpolyline(Xgc,L->obj->poly->R, L->obj->poly->R + L->obj->poly->m,
+					       L->obj->poly->m,0);
+      Xgc->graphic_engine->xset_color(Xgc,color);
+    }
   Xgc->graphic_engine->xset_thickness(Xgc,L->obj->thickness);
   Xgc->graphic_engine->scale->drawpolyline(Xgc,L->obj->poly->R, L->obj->poly->R + L->obj->poly->m,
 					   L->obj->poly->m,0);
@@ -1801,4 +1810,4 @@ static int  nsp_grl_lock_full_copy(NspArc *C,grl_lock *Cl,NspArc *L)
   return OK;
 }
 
-#line 1805 "arc.c"
+#line 1814 "arc.c"
