@@ -521,9 +521,11 @@ case "$host" in
    *-*-mingw32*)
     MINGW32=yes
     NSP_SCRIPT=nsp-gcwin32.g
-    LIBXDR_LOCAL="libxdr"
+    LIBXDR_LOCAL="libxdr-n"
     LIBXDR=
     LIBXDRA=libs/xdr.a
+    # headers missing in mingw needed to compile libxdr-n
+    LIBXDR_CPPFLAGS="-I./win32"
     MENUSOBJS=WOBJS
     BLPR_SCRIPTS=
     SED_CYGDRIVE='$(CYGDRIVE)'
@@ -2305,6 +2307,7 @@ AC_SUBST(GUILIB)
 AC_SUBST(GZVT)
 AC_SUBST(LIBXDR_LOCAL)
 AC_SUBST(LIBXDR)
+AC_SUBST(LIBXDR_CPPFLAGS)
 AC_SUBST(LIBXDRA)
 AC_SUBST(XDR)
 AC_SUBST(WINXFLAGS)

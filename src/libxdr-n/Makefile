@@ -11,7 +11,7 @@ OBJSF =
 
 include ../../Makefile.incl
 
-CFLAGS = $(CC_OPTIONS) -I. -I./nspxdr
+CFLAGS = $(CC_OPTIONS) -I. $(LIBXDR_CPPFLAGS) -I./nspxdr
 
 FFLAGS = $(FC_OPTIONS)
 

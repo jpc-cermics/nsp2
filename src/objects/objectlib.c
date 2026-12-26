@@ -960,13 +960,10 @@ NspObject *nsp_object_serialize(const NspObject *O)
       nsp_list_destroy(buf.L);
       return NULLOBJ;
     }
-#if defined(__APPLE__)
-  typedef int (*readproc_f)(void *, void *, int);
-  typedef int (*writeproc_f)(void *, void *, int);
-  xdrrec_create(&xdrs,0,0,(char *) &buf,(readproc_f) readproc,(writeproc_f) writeproc);
-#else
-  xdrrec_create(&xdrs,0,0,(char *) &buf,readproc,writeproc);
-#endif
+  {
+    typedef int (*rec_f)(void *, void *, int);
+    xdrrec_create(&xdrs,0,0,(char *) &buf,(rec_f) readproc,(rec_f) writeproc);
+  }
   rep= O->type->save(&xdrs,O);
   if ( rep != FAIL) 
     {
