@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab 5.5.2 (https://www.scilab.org), file
+// modules/cacsd/macros/ric_desc.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [X1,X2,zero]=ric_desc(H,E)
 //[X1,X2,zero]=ric_desc(H [,E])  Descriptor Riccati solver with
 // hamiltonian matrices as inputs.

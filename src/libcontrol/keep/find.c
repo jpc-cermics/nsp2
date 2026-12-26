@@ -1,3 +1,13 @@
+/*
+ * Copyright (C) 1999 - INRIA - Serge Steer
+ *
+ * Derived from Scilab 5.5.2 (https://www.scilab.org), file
+ * modules/core/src/fortran/find.f
+ * This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+ * Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+ * under the GNU GPL, version 2 or any later version.
+ */
+
 /* find.f -- translated by f2c (version 19961017). */
 
 #include "ctrlpack.h"

@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab 5.5.2 (https://www.scilab.org), file
+// modules/cacsd/macros/entropy.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [enx,X,Y,eny]=entropy(S,gama)
 // Computation of the entropy at gama of a linear system S
 // [enx,X,Y,eny]=entropy(S,gama)

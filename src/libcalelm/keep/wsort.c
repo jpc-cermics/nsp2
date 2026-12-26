@@ -1,3 +1,13 @@
+/*
+ * Copyright (C) INRIA
+ *
+ * Derived from Scilab 5.0 (https://www.scilab.org), file
+ * modules/elementary_functions/src/fortran/wsort.f
+ * This file is licensed under the CeCILL v2 (http://www.cecill.info).
+ * Pursuant to article 5.3.4 of the CeCILL v2, it is distributed in nsp
+ * under the GNU GPL, version 2 or any later version.
+ */
+
 /* wsort.f -- translated by f2c (version 19961017).
  *
  *
