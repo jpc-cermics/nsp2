@@ -36,6 +36,37 @@
 
 #include "maxplus.h"
 
+/* check the description of a graph: nnodes must be positive and ij must be 
+ * a 2 x narcs matrix of node numbers in [1,nnodes]. To be called before
+ * converting ij to int.
+ */
+
+static int check_graph(Stack stack,const NspMatrix *Ij,int narcs,int nnodes)
+{
+  int i;
+  if ( nnodes < 1 )
+    {
+      Scierror("%s: number of nodes must be a positive integer\n",NspFname(stack));
+      return FAIL;
+    }
+  if ( Ij->mn != 2*narcs || ( Ij->mn != 0 && Ij->m != 2 ))
+    {
+      Scierror("%s: first argument should be a 2x%d matrix, one column per weight\n",
+	       NspFname(stack),narcs);
+      return FAIL;
+    }
+  for( i=0 ; i < Ij->mn ; i++)
+    {
+      double node = Ij->R[i];
+      if ( !(node >= 1 && node <= nnodes && node == floor(node)) )
+	{
+	  Scierror("%s: node numbers should be integers in [1,%d]\n",NspFname(stack),nnodes);
+	  return FAIL;
+	}
+    }
+  return OK;
+}
+
 static int int_maxp_howard(Stack stack, int rhs, int opt, int lhs)
 { 
   NspMatrix *Ij,*a,*Chi,*V,*Pi,*NIterations,*NComponents;
@@ -46,13 +77,13 @@ static int int_maxp_howard(Stack stack, int rhs, int opt, int lhs)
   CheckLhs(5,5);
 
   if ((Ij = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
+  if ((a = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
+  if ( GetScalarInt(stack,3,&nnodes) == FAIL) return RET_BUG;
+  if ( check_graph(stack,Ij,a->mn,nnodes) == FAIL) return RET_BUG;
   if ((Ij = Mat2int(Ij))  == NULLMAT)  return RET_BUG;
   ij = (int *) Ij->R;
   /* in Howard... matrices are numbered starting from zero */
   for( i=0 ; i < Ij->mn ; i++) ij[i]--;
-
-  if ((a = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
-  if ( GetScalarInt(stack,3,&nnodes) == FAIL) return RET_BUG;
   if ((Chi = nsp_matrix_create(NVOID,'r',nnodes,ncolumns)) == NULLMAT) return RET_BUG;
   if ((V = nsp_matrix_create(NVOID,'r',nnodes,ncolumns)) == NULLMAT) return RET_BUG;
   if ((Pi = nsp_matrix_create(NVOID,'r',nnodes,ncolumns)) == NULLMAT) return RET_BUG;
@@ -61,21 +92,21 @@ static int int_maxp_howard(Stack stack, int rhs, int opt, int lhs)
   /* these three matrices are used as int * */
   Pi->convert = 'i'; NIterations->convert = 'i' ; NComponents->convert = 'i';
 
-  errorflag =Howard(ij,a->R,nnodes,a->m,Chi->R,V->R,(int *) Pi->R,
+  errorflag =Howard(ij,a->R,nnodes,a->mn,Chi->R,V->R,(int *) Pi->R,
 		    (int *) NIterations->R,(int *) NComponents->R,verbosemode);
   switch (errorflag)
     {
     case 1:
-      sciprint("Error in Howard: input matrix has one empty row");
+      Scierror("%s: input matrix has one empty row\n",NspFname(stack));
       return RET_BUG;
     case 3:
-      sciprint("Error in Howard: number of nodes must be a positive integer");
+      Scierror("%s: number of nodes must be a positive integer\n",NspFname(stack));
       return RET_BUG;
     case 4:
-      sciprint("Error in Howard: number of arcs must be a positive integer");
+      Scierror("%s: number of arcs must be a positive integer\n",NspFname(stack));
       return RET_BUG;
     case 5:
-      sciprint("AARRGH... error in Howard: maximal number of iterations is reached\n");
+      Scierror("%s: maximal number of iterations is reached\n",NspFname(stack));
       return RET_BUG;
     }
 
@@ -99,14 +130,19 @@ static int int_maxp_semi_howard(Stack stack, int rhs, int opt, int lhs)
   CheckLhs(5,5);
 
   if ((Ij = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
+  if ((a = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
+  if ( GetScalarInt(stack,3,&nnodes) == FAIL) return RET_BUG;
+  if ((T = GetRealMatCopy(stack,4)) == NULLMAT)  return RET_BUG;
+  if ( T->mn != a->mn )
+    {
+      Scierror("%s: second and fourth arguments should have the same size\n",NspFname(stack));
+      return RET_BUG;
+    }
+  if ( check_graph(stack,Ij,a->mn,nnodes) == FAIL) return RET_BUG;
   if ((Ij = Mat2int(Ij))  == NULLMAT)  return RET_BUG;
   ij = (int *) Ij->R;
   /* in Howard... matrices are numbered starting from zero */
   for( i=0 ; i < Ij->mn ; i++) ij[i]--;
-
-  if ((a = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
-  if ( GetScalarInt(stack,3,&nnodes) == FAIL) return RET_BUG;
-  if ((T = GetRealMatCopy(stack,4)) == NULLMAT)  return RET_BUG;
 
   if ((Chi = nsp_matrix_create(NVOID,'r',nnodes,ncolumns)) == NULLMAT) return RET_BUG;
   if ((V = nsp_matrix_create(NVOID,'r',nnodes,ncolumns)) == NULLMAT) return RET_BUG;
@@ -116,24 +152,24 @@ static int int_maxp_semi_howard(Stack stack, int rhs, int opt, int lhs)
   /* these three matrices are used as int * */
   Pi->convert = 'i'; NIterations->convert = 'i' ; NComponents->convert = 'i';
 
-  errorflag =Semi_Howard(ij,a->R,T->R,nnodes,a->m,Chi->R,V->R,(int *) Pi->R,
+  errorflag =Semi_Howard(ij,a->R,T->R,nnodes,a->mn,Chi->R,V->R,(int *) Pi->R,
 			 (int *) NIterations->R,(int *) NComponents->R,verbosemode);
   switch (errorflag)
     {
     case 1:
-      sciprint("Error in Semi Howard: input matrix has one empty row");
+      Scierror("%s: input matrix has one empty row\n",NspFname(stack));
       return RET_BUG;
     case 2: 
-      sciprint("Error in Semi Howard: weight matrix has a circuit with non positive weight");
+      Scierror("%s: weight matrix has a circuit with non positive weight\n",NspFname(stack));
       return RET_BUG;
     case 3:
-      sciprint("Error in Semi Howard: number of nodes must be a positive integer");
+      Scierror("%s: number of nodes must be a positive integer\n",NspFname(stack));
       return RET_BUG;
     case 4:
-      sciprint("Error in Semi Howard: number of arcs must be a positive integer");
+      Scierror("%s: number of arcs must be a positive integer\n",NspFname(stack));
       return RET_BUG;
     case 5:
-      sciprint("AARRGH... Semi error in Howard: maximal number of iterations is reached\n");
+      Scierror("%s: maximal number of iterations is reached\n",NspFname(stack));
       return RET_BUG;
     }
 
@@ -203,12 +239,12 @@ static int int_maxp_sparse2full(Stack stack, int rhs, int opt, int lhs)
   CheckLhs(1,1);
 
   if ((Ij = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
-  if ((Ij = Mat2int(Ij))  == NULLMAT)  return RET_BUG;
-  ij = (int *) Ij->R;
-  /* in Howard... matrices are numbered starting from zero */
   if ((a = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
   if ( GetScalarInt(stack,3,&nnodes) == FAIL) return RET_BUG;
-  narcs=a->m;
+  narcs=a->mn;
+  if ( check_graph(stack,Ij,narcs,nnodes) == FAIL) return RET_BUG;
+  if ((Ij = Mat2int(Ij))  == NULLMAT)  return RET_BUG;
+  ij = (int *) Ij->R;
   if ((Res = nsp_matrix_create(NVOID,'r',nnodes,nnodes)) == NULLMAT) return RET_BUG;
   for (I=0; I< Res->mn; I++ ) Res->R[I] = -HUGE_VAL;
   for (I=0; I< narcs; I++)
@@ -230,6 +266,11 @@ static int int_maxp_in_span(Stack stack, int rhs, int opt, int lhs)
   if ((A = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
   if ((B = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
   if ( GetScalarDouble(stack,3,&precision)  == FAIL)  return RET_BUG;
+  if ( B->mn != A->m )
+    {
+      Scierror("%s: second argument should be a vector of size %d\n",NspFname(stack),A->m);
+      return RET_BUG;
+    }
   is =in_span(A->R,A->m,A->n,B->R,precision);
   if ( nsp_move_double(stack,1,(double)is) == FAIL) return RET_BUG;
   return 1;
@@ -248,6 +289,11 @@ static int int_maxp_weakbasis(Stack stack, int rhs, int opt, int lhs)
 
   if ((A = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
   if ((GetScalarDouble(stack,2,&precision)) == FAIL)  return RET_BUG;
+  if ( A->m < 1 || A->n < 1 )
+    {
+      Scierror("%s: first argument should be a non empty matrix\n",NspFname(stack));
+      return RET_BUG;
+    }
   weakbasis(A->R,A->m,A->n,&S,&q,precision);
   if ((Res = nsp_matrix_create(NVOID,'r',A->m,q)) == NULLMAT) return RET_BUG;
   for (i=0; i< Res->mn; i++) Res->R[i]= S[i];
@@ -269,6 +315,11 @@ static int int_maxp_weakbasis2(Stack stack, int rhs, int opt, int lhs)
 
   if ((A = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
   if ((GetScalarDouble(stack,2,&precision)) == FAIL)  return RET_BUG;
+  if ( A->m < 1 || A->n < 1 )
+    {
+      Scierror("%s: first argument should be a non empty matrix\n",NspFname(stack));
+      return RET_BUG;
+    }
   weakbasis2(A->R,A->m,A->n,&S,&q,precision);
 
   if ((Res = nsp_matrix_create(NVOID,'r',A->m,q)) == NULLMAT) return RET_BUG;
@@ -316,7 +367,7 @@ static int int_maxp_product(Stack stack, int rhs, int opt, int lhs)
 static int int_maxp_rowbasis(Stack stack, int rhs, int opt, int lhs)
 { 
   int q,i;
-  double *U;
+  double *U = NULL; /* not set when there is no generator */
   double precision; 
   NspMatrix *A,*B,*Res;
 
@@ -326,9 +377,14 @@ static int int_maxp_rowbasis(Stack stack, int rhs, int opt, int lhs)
   if ((A = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
   if ((B = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
   if ((GetScalarDouble(stack,3,&precision)) == FAIL)  return RET_BUG;
+  if ( A->mn != B->mn )
+    {
+      Scierror("%s: first and second arguments should have the same size\n",NspFname(stack));
+      return RET_BUG;
+    }
 
-  rowbasis(A->R,A->n,B->R,&U,&q,precision);
-  if ((Res = nsp_matrix_create(NVOID,'r',A->n,q)) == NULLMAT) return RET_BUG;
+  rowbasis(A->R,A->mn,B->R,&U,&q,precision);
+  if ((Res = nsp_matrix_create(NVOID,'r',A->mn,q)) == NULLMAT) return RET_BUG;
   for (i=0; i < Res->mn; i++) Res->R[i]= U[i];
   MoveObj(stack,1,(NspObject *) Res);
   free(U);
@@ -340,7 +396,7 @@ static int int_maxp_rowbasis(Stack stack, int rhs, int opt, int lhs)
 static int int_maxp_solve2(Stack stack, int rhs, int opt, int lhs)
 { 
   int q,i;
-  double *S;
+  double *S = NULL; /* not set when there is no solution */
   double precision; 
 
   NspMatrix *A,*B,*Res;
@@ -350,6 +406,12 @@ static int int_maxp_solve2(Stack stack, int rhs, int opt, int lhs)
   if ((A = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
   if ((B = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
   if ((GetScalarDouble(stack,3,&precision)) == FAIL)  return RET_BUG;
+  CheckSameDims(NspFname(stack),1,2,A,B);
+  if ( A->mn == 0 )
+    {
+      Scierror("%s: first argument should be a non empty matrix\n",NspFname(stack));
+      return RET_BUG;
+    }
 
   q=maxp_solve2(A->R,A->m,A->n,B->R,&S,precision);
   if ((Res = nsp_matrix_create(NVOID,'r',A->n,q)) == NULLMAT) return RET_BUG;
@@ -364,7 +426,7 @@ static int int_maxp_solve2(Stack stack, int rhs, int opt, int lhs)
 static int int_maxp_solve3(Stack stack, int rhs, int opt, int lhs)
 { 
   int q,i;
-  double *S;
+  double *S = NULL; /* not set when there is no solution */
   double precision; 
 
   NspMatrix *A,*B, *Res;
@@ -374,6 +436,12 @@ static int int_maxp_solve3(Stack stack, int rhs, int opt, int lhs)
   if ((A = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
   if ((B = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
   if ((GetScalarDouble(stack,3,&precision)) == FAIL)  return RET_BUG;
+  CheckSameDims(NspFname(stack),1,2,A,B);
+  if ( A->mn == 0 )
+    {
+      Scierror("%s: first argument should be a non empty matrix\n",NspFname(stack));
+      return RET_BUG;
+    }
 
   q=maxp_solve3(A->R,A->m,A->n,B->R,&S,precision);
   if ((Res = nsp_matrix_create(NVOID,'r',A->n,q)) == NULLMAT) return RET_BUG;
@@ -423,14 +491,15 @@ static int int_maxp_ford_bellman(Stack stack, int rhs, int opt, int lhs)
   CheckLhs(1,3);
 
   if ((Ij = GetRealMatCopy(stack,1)) == NULLMAT)  return RET_BUG;
+  if ((a = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
+  if ( GetScalarInt(stack,3,&nnodes) == FAIL) return RET_BUG;
+  if ( GetScalarInt(stack,4,&entry) == FAIL) return RET_BUG;
+
+  if ( check_graph(stack,Ij,a->mn,nnodes) == FAIL) return RET_BUG;
   if ((Ij = Mat2int(Ij))  == NULLMAT)  return RET_BUG;
   ij = (int *) Ij->R;
   /* in Howard... matrices are numbered starting from zero */
   for( i=0 ; i < Ij->mn ; i++) ij[i]--;
-
-  if ((a = GetRealMatCopy(stack,2)) == NULLMAT)  return RET_BUG;
-  if ( GetScalarInt(stack,3,&nnodes) == FAIL) return RET_BUG;
-  if ( GetScalarInt(stack,4,&entry) == FAIL) return RET_BUG;
 
   if ((A = nsp_matrix_create(NVOID,'r',nnodes,ncolumns)) == NULLMAT) return RET_BUG;
   if ((Pi = nsp_matrix_create(NVOID,'r',nnodes,ncolumns)) == NULLMAT) return RET_BUG;
@@ -439,15 +508,15 @@ static int int_maxp_ford_bellman(Stack stack, int rhs, int opt, int lhs)
   /* these three matrices are used as int * */
   Pi->convert = 'i'; B->convert = 'i' ;  pi = (int *) Pi->R;
 
-  errorflag =FordBellman(ij,a->R,nnodes,a->n,entry-1,A->R,pi,(int *) B->R);
+  errorflag =FordBellman(ij,a->R,nnodes,a->mn,entry-1,A->R,pi,(int *) B->R);
 
   switch (errorflag)
     {
     case 2:
-      sciprint("Error in FordBellman: initial point is out of range");
+      Scierror("%s: initial point is out of range\n",NspFname(stack));
       return RET_BUG;
     case 1:
-      sciprint("Error in FordBellman: the digraph has a circuit with positive weight");
+      Scierror("%s: the digraph has a circuit with positive weight\n",NspFname(stack));
       return RET_BUG;
     }
   for (i=0 ; i < Pi->mn ; i++) pi[i]++;

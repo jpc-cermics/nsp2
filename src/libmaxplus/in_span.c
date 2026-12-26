@@ -201,7 +201,7 @@ void weakbasis(double *A,int n,int p, double **B, int *q, double precision)
     }
   printf("end of second pass in weakbasis: n generators =%d\n",S+1);
   /* it remains to generate the output */
-  *B=(double *)calloc(n*(S+1), sizeof(double));
+  *B=(double *)calloc((size_t) n*(S+1), sizeof(double));
   if (*B==NULL)
     {
       printf("error in weakbasis... cannot allocate memory for the output\n");

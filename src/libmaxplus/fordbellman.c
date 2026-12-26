@@ -27,13 +27,13 @@
 
 int FordBellman(int *ij,double *A,int nnodes, int narcs, int initial, double *u, int *policy, int *niterations)
 {  
-  int i,j,improved,horizon;
+  int i,j,improved=0,horizon;
     if ((initial<0)||(initial>=nnodes))
       {
 	printf("Error: initial point is out of range!\n");
 	return(2);
       }
-    for (i=0; i<=nnodes; i++)
+    for (i=0; i<nnodes; i++)
 	{
 	  u[i]=EPSILON;  
 	}
