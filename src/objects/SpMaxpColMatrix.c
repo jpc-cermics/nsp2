@@ -2761,13 +2761,24 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_diag_create(NspSpMaxpColMatrix *Diag, in
 }
 
 
+/* max-plus product of two numbers: -Inf, the max-plus zero, is absorbing 
+ * even with +Inf, as for full max-plus matrices.
+ */
+
+static double mp_times(double x, double y)
+{
+  if ( x == -HUGE_VAL || y == -HUGE_VAL ) return -HUGE_VAL;
+  return x + y;
+}
+
 /**
  * nsp_spmaxpcolmatrix_mult:
  * @A: a #NspSpMaxpColMatrix
  * @B: a #NspSpMaxpColMatrix
  * 
- * returns @Ax@B  by the method of gustafson,acm t.o.m.s. 
- * vol 4 (1978) p250. 
+ * max-plus product @Ax@B, C(i,j) = max_k (A(i,k)+B(k,j)), by the method 
+ * of gustafson,acm t.o.m.s. vol 4 (1978) p250. The elements which are 
+ * not stored are equal to -Inf.
  * 
  * Return value: a new  #NspSpMaxpColMatrix or %NULLSPMAXPCOL
  **/
@@ -2775,155 +2786,83 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_diag_create(NspSpMaxpColMatrix *Diag, in
 NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_mult(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *B)
 {
   NspSpMaxpColMatrix *C = NULLSPMAXPCOL;
-  NspMatrix *x = NULLMAT;
+  double *x = NULL;
   int *xb = NULL, *pxb = NULL;
-  int i, j, k, v, ip, jp, kp, neli, final_neli;
-  char type = 'r';
-  if ( A->rc_type == 'c' || B->rc_type == 'c' ) type = 'c';
+  int i, j, k, v, jp, kp, neli, ip;
+  if ( A->rc_type != 'r' || B->rc_type != 'r' ) 
+    {
+      Scierror("Error: product of complex sparse max-plus matrices is not supported\n");
+      return NULLSPMAXPCOL;
+    }
   if ( A->n != B->m ) 
     {
       Scierror("SpMult : incompatible arguments\n");
-      return(NULLSPMAXPCOL);
+      return NULLSPMAXPCOL;
     }
 
-  if ( (C =nsp_spmaxpcolmatrix_create(NVOID,type, A->m,B->n)) == NULLSPMAXPCOL ) return NULLSPMAXPCOL; 
+  if ( (C =nsp_spmaxpcolmatrix_create(NVOID,'r', A->m,B->n)) == NULLSPMAXPCOL ) 
+    return NULLSPMAXPCOL; 
   
   if ( A->m == 0 || B->n ==0 ) return C;
 
-  /* XXXX A unique alloc here should be better 
-   * x of size 2*C->m xb = (int *) (x+C->m) ; pxb = xb+C->m
-   * assuming strlen(double)=2*strlen(int);
-   */ 
-
-  /*  x is a one-dimensional array of size ge the number of rows of c, 
-   *  used to store elements of current row of c in full (non-sparse) form.
+  /*  x stores the current column of C in full form, xb[k]=i if x[k] is 
+   *  set for column i and pxb contains the row indices which are set.
    */
-  if ( (x = nsp_matrix_create(NVOID,type,(int) 1, C->m)) == NULLMAT ) goto err;
-  /*  xb is an array of same size as x. xb(j)=i if c(j,i) != 0.
-   */
+  if ( (x = malloc(C->m*sizeof(double))) == NULL) goto err;
   if ( (xb =nsp_alloc_int(C->m)) == NULL) goto err;
-  /*  pxb is used to store the effective non nul indices of row i of C 
-   *  (act as a pointer to x at the end).
-   */
   if ( (pxb =nsp_alloc_int(C->m)) == NULL) goto err;
 
-  /* initialize the non-zero-element indicator for row i of c. */
   for (v = 0 ; v < C->m ; v++ )  xb[v] = -1;
 
-  /* process the columns of B */
   for (i = 0 ; i < B->n ; i++) 
     {
-      neli = 0;  /* to count the number of a priori non nul elements of column i of C */
       SpCol *Bi = B->D[i];
       SpCol *Ci = C->D[i];
-      /*  process column i of B */
+      neli = 0;
       for (jp = 0  ; jp <  Bi->size  ; jp++) 
 	{
 	  SpCol *Aj;
-	  /* j is the current row-index for B i.e B(j,i) */
 	  j = Bi->J[jp] ;
-	  /* column j of A */
 	  Aj = A->D[j];
-	  /*  We process the column j of  A. For efficiency we separate the real case 
-           *  from the 3 complex cases (which are nevertheless treated together)
-	   */
-	  if ( C->rc_type == 'r' )
-	    for (kp = 0 ; kp < Aj->size ; kp++) 
-	      {
-		/* getting non nul A(k,j) */
-		k = Aj->J[kp]; 
-		/* check if contribution already exixts to C(k,i) */
-		if ( xb[k] != i )
-		  { 
-		    xb[k] = i; pxb[neli] = k; neli++; x->R[k]=0.00;
-		  }
-		/* A(k,j)*B(j,i) */
-		x->R[k] += Aj->R[kp] * Bi->R[jp];
-	      }
-	  else 
-	    for (kp = 0 ; kp < Aj->size ; kp++) 
-	      {
-		/* getting non nul b(j,k) */
-		k = Aj->J[kp];
-		/* check if contribution already exixts to c(i,k) */
-		if ( xb[k] != i )
-		  { 
-		    xb[k] = i; pxb[neli] = k; neli++; x->C[k].r = 0.00; x->C[k].i = 0.00;
-		  }
-		if ( A->rc_type == 'r') 
-		  {
-		    x->C[k].i += Aj->R[kp] * Bi->C[jp].i;
-		    x->C[k].r += Aj->R[kp] * Bi->C[jp].r;
-		  }
-		else if ( B->rc_type == 'r' ) 
-		  {
-		    x->C[k].i += Aj->C[kp].i * Bi->R[jp];
-		    x->C[k].r += Aj->C[kp].r * Bi->R[jp];
-		  }
-		else 
-		  {
-		    x->C[k].r += Aj->C[kp].r * Bi->C[jp].r -  Aj->C[kp].i* Bi->C[jp].i;
-		    x->C[k].i += Aj->C[kp].i * Bi->C[jp].r +  Aj->C[kp].r* Bi->C[jp].i;
-		  }
-	      }
-	}
-      /* we have now computed c(.,i) in expanded form and stored it in x,xb 
-       * pxb[0..neli-1] contains all the non nul row indices (so point to
-       * values to retrieve from x) but their are not in order (and so the sort) 
-       * we store them in C and exclude number which have cancelled during computation 
-       */
-      
-      nsp_qsort_int(pxb,NULL,FALSE,neli,'i');
-      /* nsp_qsort_bp_int(pxb, neli, NULL, FALSE, 'i'); */
-
-      /* but as cancellation is unlikely to occur we allocate first the column
-       * with the a priori non null element number neli 
-       */
-      if ( nsp_spmaxpcolmatrix_resize_col(C,i,neli) == FAIL ) goto err;
-      final_neli = neli;
-      ip = 0;
-      if ( C->rc_type == 'r' )  /* real case */
-	{
-	  for (k = 0 ; k < neli ; k++)  
-	    { 
-	      v = pxb[k];
-	      if ( x->R[v] != 0.00 )  /* take care of cancellation */
-		{
-		  Ci->J[ip] = v; 
-		  Ci->R[ip] = x->R[v];
-		  ip++;
+	  for (kp = 0 ; kp < Aj->size ; kp++) 
+	    {
+	      double val = mp_times(Aj->R[kp],Bi->R[jp]);
+	      k = Aj->J[kp]; 
+	      if ( xb[k] != i )
+		{ 
+		  xb[k] = i; pxb[neli] = k; neli++; x[k] = -HUGE_VAL;
 		}
-	      else
-		final_neli--;  /* cancellation occurs => final resize */
+	      if ( val > x[k] ) x[k] = val;
 	    }
 	}
-      else   /* complex case */
-	{
-          for (k = 0 ; k < neli ; k++)
-            {
-	      v = pxb[k];
-	      if ( x->C[v].r != 0.00  || x->C[v].i != 0.00 ) /* take care of cancellation */
-		{
-		  Ci->J[ip] = v;
-		  Ci->C[ip] = x->C[v];
-		  ip++;
-		}
-	      else
-		final_neli--; /* cancellation occurs => final resize */
-            }
-        }
-      if ( final_neli < neli )
-	if ( nsp_spmaxpcolmatrix_resize_col(C,i,final_neli) == FAIL ) goto err;
+
+      nsp_qsort_int(pxb,NULL,FALSE,neli,'i');
+
+      if ( nsp_spmaxpcolmatrix_resize_col(C,i,neli) == FAIL ) goto err;
+      ip = 0;
+      for (k = 0 ; k < neli ; k++)  
+	{ 
+	  v = pxb[k];
+	  /* -Inf values are not stored */
+	  if ( x[v] != -HUGE_VAL )
+	    {
+	      Ci->J[ip] = v; 
+	      Ci->R[ip] = x[v];
+	      ip++;
+	    }
+	}
+      if ( ip < neli )
+	if ( nsp_spmaxpcolmatrix_resize_col(C,i,ip) == FAIL ) goto err;
     }
   FREE(pxb);
   FREE(xb);
-  nsp_matrix_destroy(x);
+  free(x);
   return C;
 
  err:
   FREE(pxb);
   FREE(xb);
-  nsp_matrix_destroy(x);
+  free(x);
   nsp_spmaxpcolmatrix_destroy(C);
   return NULLSPMAXPCOL;
 }
@@ -2935,7 +2874,7 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_mult(NspSpMaxpColMatrix *A, NspSpMaxpCol
  * @B: a #NspMatrix
  * @Res: a #NspMatrix (if NULL space is allocated otherwise Res hold the result)
  *                     
- * @Ax@B when @B is a full matrix and returns the result as a full matrix.
+ * max-plus product @Ax@B when @B is a full matrix, the result is a full matrix.
  * 
  * Return value: a new  #NspMatrix or %NULLMAT (in case of failure)
  **/
@@ -2943,26 +2882,25 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_mult(NspSpMaxpColMatrix *A, NspSpMaxpCol
 NspMatrix *nsp_spmaxpcolmatrix_mult_sp_m(NspSpMaxpColMatrix *A, NspMatrix *B, NspMatrix *Res)
 {
   NspMatrix *C = NULLMAT;
-  int j, jp, kp,size;
-  const int inc=1;
-  char type = 'r';
-  double zero=0.0;
-  SpCol *Ajp;
-  if ( A->rc_type == 'c' || B->rc_type == 'c' ) type = 'c';
+  int i, j, jp, kp;
+  double *Bj, *Cj;
+  if ( A->rc_type != 'r' || B->rc_type != 'r' ) 
+    {
+      Scierror("Error: product of complex sparse max-plus matrices is not supported\n");
+      return NULLMAT;
+    }
   if ( A->n != B->m )
     {
       Scierror("SpMult : incompatible arguments\n");
       return NULLMAT;
     }
-
   if ( Res == NULL )
     {
-      if ( (C =nsp_matrix_create(NVOID,type,A->m,B->n)) == NULLMAT ) return NULLMAT;
+      if ( (C =nsp_matrix_create(NVOID,'r',A->m,B->n)) == NULLMAT ) return NULLMAT;
     }
   else  
     {
-      /* Res should hold the result verify if it is valid... */
-      if ( Res->m != A->m || Res->n != B->n || Res->rc_type != type )
+      if ( Res->m != A->m || Res->n != B->n || Res->rc_type != 'r' )
 	{
 	  Scierror("SpMult : result badly allocated\n");
 	  return NULLMAT;
@@ -2970,77 +2908,18 @@ NspMatrix *nsp_spmaxpcolmatrix_mult_sp_m(NspSpMaxpColMatrix *A, NspMatrix *B, Ns
       C = Res;
     }
 
-  /* initialize to 0.0 */
-  size=(type == 'c') ? 2*C->mn : C->mn;
-  nsp_dset(&size,&zero,C->R,&inc);
+  for ( i = 0 ; i < C->mn ; i++ ) C->R[i] = -HUGE_VAL;
 
-  if ( A->rc_type == 'r' )
-    {
-      if ( B->rc_type == 'r' )      /* A real, B real */
-	{
-	  double *Bj, *Cj, coef;
-	  for ( j = 0, Bj=B->R, Cj=C->R ; j < B->n ; j++, Bj+=B->m, Cj+=C->m )
-	    {
-	      for (jp = 0 ; jp <  A->n  ; jp++)
-		{
-		  Ajp = A->D[jp]; coef = Bj[jp];
-		  for (kp = 0 ; kp < Ajp->size ; kp++)
-		    Cj[Ajp->J[kp]] += Ajp->R[kp]*coef;
-		}
-	    }
-	}
-      else                          /* A real, B complex */
-	{
-	  doubleC *Bj, *Cj, coef;
-	  for ( j = 0, Bj=B->C, Cj=C->C ; j < B->n ; j++, Bj+=B->m, Cj+=C->m )
-	    {
-	      for (jp = 0 ; jp <  A->n  ; jp++)
-		{
-		  Ajp = A->D[jp]; coef = Bj[jp];
-		  for (kp = 0 ; kp < Ajp->size ; kp++)
-		    {
-		      Cj[Ajp->J[kp]].r += Ajp->R[kp]*coef.r;
-		      Cj[Ajp->J[kp]].i += Ajp->R[kp]*coef.i;
-		    }
-		}
-	    }
-	}
-    }
-  else
-    {
-      if ( B->rc_type == 'r' )      /* A complex, B real */
-	{
-	  double *Bj, coef; doubleC *Cj;
-	  for ( j = 0, Bj=B->R, Cj=C->C ; j < B->n ; j++, Bj+=B->m, Cj+=C->m )
-	    {
-	      for (jp = 0 ; jp <  A->n  ; jp++)
-		{
-		  Ajp = A->D[jp]; coef = Bj[jp];
-		  for (kp = 0 ; kp < Ajp->size ; kp++)
-		    {
-		      Cj[Ajp->J[kp]].r += Ajp->C[kp].r*coef;
-		      Cj[Ajp->J[kp]].i += Ajp->C[kp].i*coef;
-		    }
-		}
-	    }
-	}
-      else                          /* A complex, B complex */
-	{
-	  doubleC *Bj, *Cj, coef;
-	  for ( j = 0, Bj=B->C, Cj=C->C ; j < B->n ; j++, Bj+=B->m, Cj+=C->m )
-	    {
-	      for (jp = 0 ; jp <  A->n  ; jp++)
-		{
-		  Ajp = A->D[jp]; coef = Bj[jp];
-		  for (kp = 0 ; kp < Ajp->size ; kp++)
-		    {
-		      Cj[Ajp->J[kp]].r += Ajp->C[kp].r*coef.r - Ajp->C[kp].i*coef.i;
-		      Cj[Ajp->J[kp]].i += Ajp->C[kp].r*coef.i + Ajp->C[kp].i*coef.r;
-		    }
-		}
-	    }
-	}
-    }
+  for ( j = 0, Bj=B->R, Cj=C->R ; j < B->n ; j++, Bj+=B->m, Cj+=C->m )
+    for (jp = 0 ; jp <  A->n  ; jp++)
+      {
+	SpCol *Ajp = A->D[jp];
+	for (kp = 0 ; kp < Ajp->size ; kp++)
+	  {
+	    double val = mp_times(Ajp->R[kp],Bj[jp]);
+	    if ( val > Cj[Ajp->J[kp]] ) Cj[Ajp->J[kp]] = val;
+	  }
+      }
   return C;
 }
 /**
@@ -3049,69 +2928,53 @@ NspMatrix *nsp_spmaxpcolmatrix_mult_sp_m(NspSpMaxpColMatrix *A, NspMatrix *B, Ns
  * @B: a #NspMatrix
  * @Res: a #NspMatrix (if NULL space is allocated otherwise Res hold the result)
  *                     
- * @A' * @B when @B is a full matrix and returns the result as a full matrix.
+ * max-plus product @A' x @B when @B is a full matrix, the result is a full 
+ * matrix.
  * 
  * Return value: a new  #NspMatrix or %NULLMAT (in case of failure)
  **/
 
-extern NspSpRowMatrix *nsp_spcolmatrix_cast_to_sprow(NspSpColMatrix *M);
-extern NspSpColMatrix *nsp_sprowmatrix_cast_to_spcol(NspSpRowMatrix *M);
-
 NspMatrix *nsp_spmaxpcolmatrix_pmult_sp_m(NspSpMaxpColMatrix *A, NspMatrix *B, NspMatrix *Res)
 {
   NspMatrix *C = NULLMAT;
-  NspSpRowMatrix *AA;
-  int k;
-  char type='r';
-
-  if ( A->rc_type == 'c' || B->rc_type == 'c' ) type = 'c';
-
-  /* A' has dimensions A->n x A->m so compatibility condition is: */
-  if ( A->m != B->m )
+  int i, j, k;
+  double *Bj, *Cj;
+  if ( A->rc_type != 'r' || B->rc_type != 'r' ) 
     {
-      Scierror("SptMult : incompatible arguments\n");
+      Scierror("Error: product of complex sparse max-plus matrices is not supported\n");
       return NULLMAT;
     }
-
+  if ( A->m != B->m )
+    {
+      Scierror("SpMult : incompatible arguments\n");
+      return NULLMAT;
+    }
   if ( Res == NULL )
     {
-      if ( (C =nsp_matrix_create(NVOID,type,A->n,B->n)) == NULLMAT ) return NULLMAT;
+      if ( (C =nsp_matrix_create(NVOID,'r',A->n,B->n)) == NULLMAT ) return NULLMAT;
     }
   else  
     {
-      /* Res should hold the result verify if it is valid... */
-      if ( Res->m != A->n || Res->n != B->n || Res->rc_type != type )
+      if ( Res->m != A->n || Res->n != B->n || Res->rc_type != 'r' )
 	{
-	  Scierror("SptMult : result badly allocated\n");
+	  Scierror("SpMult : result badly allocated\n");
 	  return NULLMAT;
 	}
       C = Res;
     }
 
-  AA = nsp_spcolmatrix_cast_to_sprow((NspSpColMatrix *) A);
-
-  if ( B->rc_type == 'c' )  /* B should be conjugated */
-    {
-      for ( k = 0 ; k < B->mn ; k++ )
-	B->C[k].i = - B->C[k].i;
-    }
-
-  nsp_sprowmatrix_mult_sp_m(AA, B, C);
-
-  if ( C->rc_type == 'c' )
-    {
-      for ( k = 0 ; k < B->mn ; k++ )
-	C->C[k].i = - C->C[k].i;
-    }
-
-  if ( B->rc_type == 'c' )   /* return to initial state for B */
-    {
-      for ( k = 0 ; k < B->mn ; k++ )
-	B->C[k].i = - B->C[k].i;
-    }
-  
-  nsp_sprowmatrix_cast_to_spcol(AA);
-
+  for ( j = 0, Bj=B->R, Cj=C->R ; j < B->n ; j++, Bj+=B->m, Cj+=C->m )
+    for ( i = 0 ; i < A->n ; i++ )
+      {
+	SpCol *Ai = A->D[i];
+	double temp = -HUGE_VAL;
+	for ( k = 0 ; k < Ai->size ; k++ )
+	  {
+	    double val = mp_times(Ai->R[k],Bj[Ai->J[k]]);
+	    if ( val > temp ) temp = val;
+	  }
+	Cj[i] = temp;
+      }
   return C;
 }
 
@@ -3120,7 +2983,7 @@ NspMatrix *nsp_spmaxpcolmatrix_pmult_sp_m(NspSpMaxpColMatrix *A, NspMatrix *B, N
  * @X: a #NspMatrix
  * @A: a #NspSpMaxpColMatrix
  * 
- * @Xx@A when @X is full 
+ * max-plus product @X x @A when @X is full, the result is a full matrix.
  * 
  * Return value: a new  #NspMatrix or %NULLMAT
  **/
@@ -3128,92 +2991,35 @@ NspMatrix *nsp_spmaxpcolmatrix_pmult_sp_m(NspSpMaxpColMatrix *A, NspMatrix *B, N
 NspMatrix *nsp_spmaxpcolmatrix_mult_m_sp(NspMatrix *X,NspSpMaxpColMatrix *A)
 {
   int i, j, k;
-  char rtype = 'c';
   NspMatrix *B;
+  double *Bij;
+  if ( A->rc_type != 'r' || X->rc_type != 'r' ) 
+    {
+      Scierror("Error: product of complex sparse max-plus matrices is not supported\n");
+      return NULLMAT;
+    }
+  if ( X->n != A->m )
+    {
+      Scierror("SpMult : incompatible arguments\n");
+      return NULLMAT;
+    }
 
-  if ( A->rc_type == 'r' && X->rc_type == 'r' ) rtype = 'r';
-
-  if ( (B = nsp_matrix_create(NVOID,rtype,X->m,A->n)) == NULLMAT ) 
+  if ( (B = nsp_matrix_create(NVOID,'r',X->m,A->n)) == NULLMAT ) 
     return NULLMAT;
 
-  /* la suite est pas belle ... */
-
-  if ( rtype == 'r' )
+  Bij = B->R;
+  for ( j = 0 ; j < B->n ; j++ )
     {
-      double *Bij = B->R;
-      for ( j = 0 ; j < B->n ; j++ )
+      SpCol *Aj = A->D[j];
+      for ( i = 0 ; i < B->m ; i++ )
 	{
-	  SpCol *Aj = A->D[j];
-	  for ( i = 0 ; i < B->m ; i++ )
+	  double temp = -HUGE_VAL;
+	  for ( k = 0 ; k < Aj->size ; k++ )
 	    {
-	      double temp = 0.0;
-	      for ( k = 0 ; k < Aj->size ; k++ )
-		temp += X->R[i+Aj->J[k]*X->m]* Aj->R[k];
-	      *Bij = temp;
-	      Bij++;
+	      double val = mp_times(X->R[i+Aj->J[k]*X->m],Aj->R[k]);
+	      if ( val > temp ) temp = val;
 	    }
-	}
-    }
-  else if ( A->rc_type == 'r' && X->rc_type == 'c' ) 
-    {
-      doubleC *Bij = B->C;
-      for ( j = 0 ; j < B->n ; j++ )
-	{
-	  SpCol *Aj = A->D[j];
-	  for ( i = 0 ; i < B->m ; i++ )
-	    {
-	      doubleC temp = {0.0, 0.0};
-	      for ( k = 0 ; k < Aj->size ; k++ )
-		{
-		  doubleC Z= X->C[i+Aj->J[k]*X->m];
-		  temp.r += Z.r* Aj->R[k];
-		  temp.i += Z.i* Aj->R[k];
-		}
-	      *Bij = temp;
-	      Bij++;
-	    }
-	}
-    }
-  else if ( A->rc_type == 'c' && X->rc_type == 'r' ) 
-    {
-      doubleC *Bij = B->C;
-      for ( j = 0 ; j < B->n ; j++ )
-	{
-	  SpCol *Aj = A->D[j];
-	  for ( i = 0 ; i < B->m ; i++ )
-	    {
-	      doubleC temp = {0.0, 0.0};
-	      for ( k = 0 ; k < Aj->size ; k++ )
-		{
-		  double Z= X->R[i+Aj->J[k]*X->m];
-		  doubleC W= Aj->C[k];
-		  temp.r += Z* W.r;
-		  temp.i += Z* W.i;
-		}
-	      *Bij = temp;
-	      Bij++;
-	    }
-	}
-    }
-  else
-    {
-      doubleC *Bij = B->C;
-      for ( j = 0 ; j < B->n ; j++ )
-	{
-	  SpCol *Aj = A->D[j];
-	  for ( i = 0 ; i < B->m ; i++ )
-	    {
-	      doubleC temp = {0.0, 0.0};
-	      for ( k = 0 ; k < Aj->size ; k++ )
-		{
-		  doubleC Z= X->C[i+Aj->J[k]*X->m];
-		  doubleC W= Aj->C[k];
-		  temp.r += Z.r* W.r - Z.i* W.i;
-		  temp.i += Z.r* W.i + Z.i* W.r;
-		}
-	      *Bij = temp;
-	      Bij++;
-	    }
+	  *Bij++ = temp;
 	}
     }
   return B;
@@ -3222,84 +3028,41 @@ NspMatrix *nsp_spmaxpcolmatrix_mult_m_sp(NspMatrix *X,NspSpMaxpColMatrix *A)
 
 /**
  * nsp_spmaxpcolmatrix_mult_scalar:
- * @val: pointer to a double or a double C
- * @val_type: 'r' if val point to a double and 'c' if val point to a complex
- * @A: a NspSpMaxpColMatrix
+ * @val: pointer to the scalar
+ * @val_type: 'r' 
+ * @A: a #NspSpMaxpColMatrix
  * 
- * Do the operation A <- scalar * A  (that is A is modified in place)
- *
+ * max-plus product of @A by a scalar, i.e. @val is added to the elements
+ * of @A. @A is changed.
+ * 
  * Return value: %OK or %FAIL
  **/
 
 int nsp_spmaxpcolmatrix_mult_scalar(double *val, char val_type, NspSpMaxpColMatrix *A)
 {
   int i, k;
-  double scal=0.0;
-  doubleC scalc; 
-  Boolean zero_flag, was_complexified = FALSE;
+  double v = *val;
 
-  if ( val_type == 'r' )
+  if ( val_type != 'r' || A->rc_type != 'r' ) 
     {
-      scal = *val;
-      zero_flag = scal == 0.0 ? TRUE : FALSE;
+      Scierror("Error: product of complex sparse max-plus matrices is not supported\n");
+      return FAIL;
     }
-  else
+  for ( i = 0 ; i < A->n ; i++ )
     {
-      scalc.r = val[0]; scalc.i = val[1];
-      zero_flag = (scalc.r == 0.0 && scalc.i == 0.0) ? TRUE : FALSE;
-    }
-
-  if ( zero_flag )
-    {
-      for ( i=0 ; i < A->n ; i++ ) 
+      SpCol *Ai = A->D[i];
+      int ndel = 0;
+      for ( k = 0 ; k < Ai->size ; k++ )
 	{
-	  if ( A->D[i]->size != 0 ) 
-	    {
-	      FREE( A->D[i]->J);
-	      FREE( A->D[i]->R);
-	      A->D[i]->size =0;
-	    }
+	  Ai->R[k] = mp_times(Ai->R[k],v);
+	  if ( Ai->R[k] == -HUGE_VAL ) { Ai->J[k] = -1; ndel++;}
 	}
-      return OK;
+      if ( ndel != 0 ) 
+	{
+	  nsp_spmaxpcolmatrix_compress_col_simple(A,i);
+	  if ( nsp_spmaxpcolmatrix_resize_col(A,i,Ai->size-ndel) == FAIL ) return FAIL;
+	}
     }
-
-  if ( val_type == 'c' && A->rc_type == 'r' )
-    {
-       if ( nsp_spmaxpcolmatrix_complexify(A) == FAIL )
-	return FAIL;
-      was_complexified = TRUE;
-   }
-
-  if ( A->rc_type == 'r' )       /* scalar and matrix real */
-    {
-      for ( i = 0 ; i < A->n ; i++)
-	for ( k=0; k < A->D[i]->size ; k++ ) 
-	  A->D[i]->R[k] *= scal;
-    }
-  else if ( val_type == 'r' )    /* scalar real but matrix cmplx */
-    {
-      for ( i = 0 ; i < A->n ; i++)
-	for ( k=0; k < A->D[i]->size ; k++ ) 
-	  {
-	    A->D[i]->C[k].r *= scal; A->D[i]->C[k].i *= scal;
-	  }
-    }
-  else if ( was_complexified )   /* scalar is cmplx but matrix initially real */
-    {
-      for ( i = 0 ; i < A->n ; i++)
-	for ( k=0; k < A->D[i]->size ; k++ ) 
-	  {
-	    A->D[i]->C[k].i = A->D[i]->C[k].r * scalc.i;
-	    A->D[i]->C[k].r *= scalc.r;
-	  }
-    }
-  else                           /* scalar and matrix both cmplx */
-    {
-      for ( i = 0 ; i < A->n ; i++)
-	for ( k=0 ; k < A->D[i]->size ; k++ ) 
-	  nsp_prod_c(&A->D[i]->C[k],&scalc);
-    }
-
   return OK;
 }
 

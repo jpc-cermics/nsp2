@@ -1426,7 +1426,7 @@ static int int_spmaxpcolmatrix_mult_gen(Stack stack, int rhs, int opt, int lhs, 
 	{
 	  /* A * <non-nul-scalar> **/
 	  if ((HMat1 = GetSpMaxpColCopy(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
-	  if (nsp_spmaxpcolmatrix_mult_scal(HMat1,HMat2) != OK) return RET_BUG;
+	  if (nsp_spmaxpcolmatrix_mult_scalar(HMat2->D[0]->R,HMat2->rc_type,HMat1) != OK) return RET_BUG;
 	  NSP_OBJECT(HMat1)->ret_pos = 1;
 	}
     }
@@ -1444,7 +1444,7 @@ static int int_spmaxpcolmatrix_mult_gen(Stack stack, int rhs, int opt, int lhs, 
 	  /* since Mat1 is scalar we store the result in Mat2 so we 
 	     must copy it **/
 	  if ((HMat2 = GetSpMaxpColCopy(stack,2)) == NULLSPMAXPCOL) return RET_BUG;
-	  if (nsp_spmaxpcolmatrix_mult_scal(HMat2,HMat1) != OK) return RET_BUG;
+	  if (nsp_spmaxpcolmatrix_mult_scalar(HMat1->D[0]->R,HMat1->rc_type,HMat2) != OK) return RET_BUG;
 	  NSP_OBJECT(HMat2)->ret_pos = 1;
 	}
     }
@@ -1467,12 +1467,13 @@ static int int_spmaxpcolmatrix_mult(Stack stack, int rhs, int opt, int lhs)
 static int int_spmaxpcolmatrix_mult_sp_m(Stack stack, int rhs, int opt, int lhs)
 {
   NspSpMaxpColMatrix *HMat1;
-  NspMatrix *HMat2, *HMat3;
+  NspMaxpMatrix *HMat2;
+  NspMatrix *HMat3;
   CheckRhs(2,2);
   CheckLhs(1,1);
 
   if ((HMat1 = GetSpMaxpCol(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
-  if ((HMat2 = GetMat (stack, 2)) == NULLMAT) return RET_BUG;
+  if ((HMat2 = GetRealMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
 
   if ( HMat2->m == 1 && HMat2->n == 1 )
     {
@@ -1482,8 +1483,8 @@ static int int_spmaxpcolmatrix_mult_sp_m(Stack stack, int rhs, int opt, int lhs)
     }
   else if ( HMat1->n == HMat2->m )
     {
-      if ( (HMat3 = nsp_spmaxpcolmatrix_mult_sp_m(HMat1, HMat2, NULLMAT)) == NULLMAT ) return RET_BUG;
-      MoveObj(stack,1,(NspObject *) HMat3);
+      if ( (HMat3 = nsp_spmaxpcolmatrix_mult_sp_m(HMat1, (NspMatrix *) HMat2, NULLMAT)) == NULLMAT ) return RET_BUG;
+      MoveObj(stack,1,NSP_OBJECT(nsp_matrix_cast_to_mpmatrix(HMat3)));
     }
   else
     {
@@ -1501,17 +1502,18 @@ static int int_spmaxpcolmatrix_mult_sp_m(Stack stack, int rhs, int opt, int lhs)
 static int int_spmaxpcolmatrix_pmult_sp_m(Stack stack, int rhs, int opt, int lhs)
 {
   NspSpMaxpColMatrix *HMat1;
-  NspMatrix *HMat2, *HMat3;
+  NspMaxpMatrix *HMat2;
+  NspMatrix *HMat3;
   CheckRhs(2,2);
   CheckLhs(1,1);
 
   if ((HMat1 = GetSpMaxpCol(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
-  if ((HMat2 = GetMat (stack, 2)) == NULLMAT) return RET_BUG;
+  if ((HMat2 = GetRealMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
 
   if ( HMat1->m == HMat2->m )
     {
-      if ( (HMat3 = nsp_spmaxpcolmatrix_pmult_sp_m(HMat1, HMat2, NULLMAT)) == NULLMAT ) return RET_BUG;
-      MoveObj(stack,1,(NspObject *) HMat3);
+      if ( (HMat3 = nsp_spmaxpcolmatrix_pmult_sp_m(HMat1, (NspMatrix *) HMat2, NULLMAT)) == NULLMAT ) return RET_BUG;
+      MoveObj(stack,1,NSP_OBJECT(nsp_matrix_cast_to_mpmatrix(HMat3)));
     }
   else
     {
@@ -1530,11 +1532,12 @@ static int int_spmaxpcolmatrix_pmult_sp_m(Stack stack, int rhs, int opt, int lhs
 static int int_spmaxpcolmatrix_mult_m_sp(Stack stack, int rhs, int opt, int lhs)
 {
   NspSpMaxpColMatrix *HMat2;
-  NspMatrix *HMat1, *HMat3;
+  NspMaxpMatrix *HMat1;
+  NspMatrix *HMat3;
   CheckRhs(2,2);
   CheckLhs(1,1);
 
-  if ((HMat1 = GetMat (stack, 1)) == NULLMAT) return RET_BUG;
+  if ((HMat1 = GetRealMpMat(stack,1)) == NULLMAXPMAT) return RET_BUG;
   if ((HMat2 = GetSpMaxpCol(stack,2)) == NULLSPMAXPCOL) return RET_BUG;
 
   if ( HMat1->m == 1 && HMat1->n == 1 )
@@ -1545,8 +1548,8 @@ static int int_spmaxpcolmatrix_mult_m_sp(Stack stack, int rhs, int opt, int lhs)
     }
   else if ( HMat1->n == HMat2->m )
     {
-      if ( (HMat3 = nsp_spmaxpcolmatrix_mult_m_sp(HMat1, HMat2)) == NULLMAT ) return RET_BUG;
-      MoveObj(stack,1,(NspObject *) HMat3);
+      if ( (HMat3 = nsp_spmaxpcolmatrix_mult_m_sp((NspMatrix *) HMat1, HMat2)) == NULLMAT ) return RET_BUG;
+      MoveObj(stack,1,NSP_OBJECT(nsp_matrix_cast_to_mpmatrix(HMat3)));
     }
   else
     {
