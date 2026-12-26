@@ -1,3 +1,13 @@
+/*
+ * Copyright (C) INRIA - F Delebecque
+ *
+ * Derived from Scilab (https://www.scilab.org), file
+ * modules/cacsd/src/fortran/expan.f
+ * This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+ * Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+ * under the GNU GPL, version 2 or any later version.
+ */
+
 /* expan.f -- translated by f2c (version 19961017).
  *    F Delebecque INRIA 1986, Copyright INRIA 
  */

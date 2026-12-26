@@ -1,3 +1,11 @@
+// Copyright (C) 2010 - INRIA - Serge Steer
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/tf2ss.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function sl=tf2ss(h,tol)
   // Transfer function to state-space.
   //Syntax : sl=tf2ss(h [,tol])

@@ -1,3 +1,12 @@
+// Copyright (C) INRIA
+// Copyright (C) - 2014, 2018 - Samuel GOUGEON <sgougeon@free.fr>
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/pfss.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function elts=pfss(S,rmax,cord)
   //Syntax : elts=pfss(S)
   //Partial fraction decomposition of the linear system S (in state-space form):

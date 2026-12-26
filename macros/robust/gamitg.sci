@@ -1,3 +1,11 @@
+// Copyright (C) INRIA - P. Gahinet
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/gamitg.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [gopt]=gamitg(g,r,PREC,options)
   //[gopt]=gamitg(G,r,PREC,options);
   //

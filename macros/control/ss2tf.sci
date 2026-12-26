@@ -1,3 +1,11 @@
+// Copyright (C)  1985-2010 - INRIA - Serge Steer
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/ss2tf.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [h,num,den]=ss2tf(sl,rmax)
   // State-space to transfer function.
   // Syntax:

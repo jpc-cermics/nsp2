@@ -1,3 +1,11 @@
+// Copyright (C) 2000- 2016 INRIA
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/smga.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [a,b1,b2,c1,c2,d11,d12,d21,d22]=smga(slp,r)
 // Matrix extractions (for use with h_inf,lft and other);
 // Utility function

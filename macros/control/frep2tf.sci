@@ -1,3 +1,12 @@
+// Copyright (C) INRIA - Serge Steer
+// Copyright (C) ENPC
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/frep2tf.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [best_h,best_w]=frep2tf(frq,repf,dg,dom,tols,weight)
   // iterative use of frep2tf_b jpc fd 1997 
 

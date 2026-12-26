@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/dt_ility.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [m1,m2,u2,sl2]=dt_ility(sl,tol)
   //dual of st_ility
   //detectability means m1=0;

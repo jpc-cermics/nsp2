@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/lqg2stan.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [P,m]=lqg2stan(P22,Q,R)
   //P = standard plant for LQG control problem
   //described by the triple (A,B,C)

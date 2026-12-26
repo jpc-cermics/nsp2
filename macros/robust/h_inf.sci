@@ -1,3 +1,11 @@
+// Copyright (C) INRIA - F. Delebecque
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/h_inf.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [Sk,rk,mu]=h_inf(P,r,mumin,mumax,nmax)
 // H-infinity optimal control for the continuous-time plant P
 // P is the plant (linear system)given in state-space form or in transfer form,

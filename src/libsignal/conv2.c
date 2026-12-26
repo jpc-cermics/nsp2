@@ -1,4 +1,14 @@
 /*
+ * Copyright (C) 2012 - INRIA - Serge STEER
+ *
+ * Derived from Scilab (https://www.scilab.org), file
+ * modules/signal_processing/src/c/conv2.c
+ * This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+ * Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+ * under the GNU GPL, version 2 or any later version.
+ */
+
+/*
  * Scilab ( http://www.scilab.org/ ) - This file is part of Scilab
  * Copyright (C) 2012 - INRIA - Serge STEER
  */

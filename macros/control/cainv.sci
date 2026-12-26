@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/cainv.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [X,dims,J,Y,k,Z]=cainv(Sl,Alfa,Beta,flag)
   //CA invariant subspace: dual of abinv
   //Finds orthogonal bases X and Y and output injection J

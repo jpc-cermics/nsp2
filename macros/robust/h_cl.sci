@@ -1,3 +1,11 @@
+// Copyright (C) INRIA - F. Delebecque
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/h_cl.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function Aclosed=h_cl(P,r,K)
 // [Aclosed]=h_cl(P,r,K)
 // Given the standard plant P (with r=size(P22)) and the controller K

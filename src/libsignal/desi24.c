@@ -1,3 +1,13 @@
+/*
+ * Copyright (C) INRIA
+ *
+ * Derived from Scilab (https://www.scilab.org), file
+ * modules/signal_processing/src/fortran/desi24.f
+ * This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+ * Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+ * under the GNU GPL, version 2 or any later version.
+ */
+
 #include "signal.h"
 
 /*!purpose 

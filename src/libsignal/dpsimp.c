@@ -1,3 +1,13 @@
+/*
+ * Copyright (C) 1990-2008 - INRIA - Serge STEER
+ *
+ * Derived from Scilab (https://www.scilab.org), file
+ * modules/polynomials/src/fortran/dpsimp.f
+ * This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+ * Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+ * under the GNU GPL, version 2 or any later version.
+ */
+
 #include <string.h> /* for memmove */
 #include "signal.h"
 

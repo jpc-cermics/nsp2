@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/ui_observer.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [UIobs,J,N]=ui_observer(Sys,reject,C1,D1,flag,Alfa,Beta)
   // ------------Unknown input observer------------------
   // Sys: (w,u) --> y  = (A,B,C2,D2) syslin linear system with two inputs

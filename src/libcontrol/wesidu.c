@@ -1,3 +1,13 @@
+/*
+ * Copyright (C) INRIA - F. Delebecque
+ *
+ * Derived from Scilab (https://www.scilab.org), file
+ * modules/cacsd/src/fortran/wesidu.f
+ * This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+ * Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+ * under the GNU GPL, version 2 or any later version.
+ */
+
 /*    calcul de la somme des residus de p/(a.b) 
  *    aux zeros de a 
  *    p=pr+i*pi=polynome de degre np a coefficients complexes 

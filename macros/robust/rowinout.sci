@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/rowinout.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [Inn,X,Gbar]=rowinout(G)
 // Inner-outer factorization (and row compression) of (lxp) G =:[A,B,C,D] with l>=p
 // G is assumed to be tall (l>=p) without zero on the imaginary axis

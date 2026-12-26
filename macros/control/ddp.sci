@@ -1,3 +1,11 @@
+// Copyright (C) INRIA - F. Delebecque
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/ddp.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [Closed,F,G]=ddp(Sys,zeroed,B1,D1,flag,Alfa,Beta)
   //--------------Exact disturbance decoupling----------
   // Given a linear system, and a subset of outputs, z, which are to

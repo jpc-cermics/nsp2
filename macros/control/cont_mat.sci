@@ -1,3 +1,11 @@
+// Copyright (C) INRIA
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/cont_mat.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function c=cont_mat(a,b)
   //c=cont_mat(a,b) or c=cont_mat(sl) is the controllability matrix.
   // of the pair a,b or of the system sl=[a,b,c,d] (syslin list)

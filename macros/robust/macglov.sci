@@ -1,3 +1,11 @@
+// Copyright (C) INRIA - F. Delebecque
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/macglov.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [P,r]=macglov(Sl)
 //[P,r]=macglov(Sl)
 //Standard plant for the Glover-McFarlane problem:

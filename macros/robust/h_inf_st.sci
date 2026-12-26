@@ -1,3 +1,11 @@
+// Copyright (C) INRIA - F. Delebecque
+//
+// Derived from Scilab (https://www.scilab.org), file
+// modules/cacsd/macros/h_inf_st.sci
+// This file is licensed under the CeCILL v2.1 (http://www.cecill.info).
+// Pursuant to article 5.3.4 of the CeCILL v2.1, it is distributed in nsp
+// under the GNU GPL, version 2 or any later version.
+
 function [Kopt,gamaopt]=h_inf_st(D,r)
 //compute a matrix K such that largest singular value of 
 //       Fl(D,r,K)=D11+D12 K inv(I-D22 K) D21
