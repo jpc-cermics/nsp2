@@ -58,17 +58,11 @@ static NspSpMaxpColMatrix *BinaryOp (NspSpMaxpColMatrix *,NspSpMaxpColMatrix *,B
 				 BopRight,int force_real);
 static NspSpMaxpColMatrix *BinaryOp_bis(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *B, BopLeft BinLeft, BopBoth BinBoth, 
 				    BopBothNull BinBothNull, BopRight BinRight);
-static void PlusLeft (SpCol *,char,int *,SpCol *,char,int);
-static void PlusBoth (SpCol *,char,int *,SpCol *,char,int,SpCol *,char,int);
-static void PlusRight (SpCol *,char,int *,SpCol *,char,int);
 
 static void MinusLeft (SpCol *,char,int *,SpCol *,char,int);
 static void MinusBoth (SpCol *,char,int *,SpCol *,char,int,SpCol *,char,int);
 static void MinusRight (SpCol *,char,int *,SpCol *,char,int);
 
-static void MultttLeft (SpCol *,char,int *,SpCol *,char,int);
-static void MultttBoth (SpCol *,char,int *,SpCol *,char,int,SpCol *,char,int);
-static void MultttRight (SpCol *,char,int *,SpCol *,char,int);
 
 static void DivttLeft (SpCol *,char,int *,SpCol *,char,int);
 static void DivttBoth (SpCol *,char,int *,SpCol *,char,int,SpCol *,char,int);
@@ -1101,7 +1095,6 @@ int nsp_spmaxpcolmatrix_get_elt(NspSpMaxpColMatrix *B, int i, int j)
 }
 
 
-
 /**
  * nsp_spmaxpcolmatrix_set_rowcol:
  * @A: a #NspSpMaxpColMatrix
@@ -1877,7 +1870,6 @@ int MaxpGenericMatSeRo(void *A, int Am, int An, int Amn,   index_vector *index,
 }
 
 
-
 /**
  * nsp_spmaxpcolmatrix_delete_rows:
  * @A: a #NspSpMaxpColMatrix
@@ -2237,7 +2229,6 @@ static NspSpMaxpColMatrix *SpExtract_G(NspSpMaxpColMatrix *A, NspObject *Rows, N
   if ( Loc != NULL) nsp_spmaxpcolmatrix_destroy(Loc);
   return NULL;
 }
-
 
 
 /**
@@ -3102,7 +3093,6 @@ int nsp_spmaxpcolmatrix_mult_scal_old(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix 
 }
 
 
-
 /**
  * nsp_spmaxpcolmatrix_complexify:
  * @A: a #NspSpMaxpColMatrix
@@ -3572,77 +3562,6 @@ static double plus(double x, double y, double xi, double yi, double *ival, char 
  *   XXXBoth   is used when A(i,j) !=    and B(i,j) != 0
  */
 
-static void PlusLeft(SpCol *Li, char Ltype, int *count, SpCol *Ai, char Atype, int k1)
-{
-  if ( Ltype == 'r') 
-    Li->R[*count] = Ai->R[k1];
-  else 
-    { 
-      if ( Atype == 'r' )
-	{
-	  Li->C[*count].r = Ai->R[k1];
-	  Li->C[*count].i = 0.00;
-	}
-      else 
-	{
-	  Li->C[*count].r = Ai->C[k1].r;
-	  Li->C[*count].i= Ai->C[k1].i;
-	}
-    }
-  (*count)++;
-}
-
-static void PlusBoth(SpCol *Li, char Ltype, int *count, SpCol *Ai, char Atype, int k1, SpCol *Bi, char Btype, int k2)
-{
-  if ( Ltype == 'r') 
-    {
-      Li->R[*count] =  Ai->R[k1]+ Bi->R[k2];
-      if ( Li->R[*count] != 0.00 ) (*count)++; 
-    }
-  else 
-    {
-      if ( Btype == 'r' )
-	{
-	  Li->C[*count].r =  Ai->C[k1].r+Bi->R[k2];
-	  Li->C[*count].i =  Ai->C[k1].i;
-	}
-      else 
-	{
-	  if ( Atype == 'r' ) 
-	    {
-	      Li->C[*count].r =  Ai->R[k1]+Bi->C[k2].r;
-	      Li->C[*count].i =  Bi->C[k2].i;
-	    }
-	  else 
-	    {
-	      Li->C[*count].r =   Ai->C[k1].r + Bi->C[k2].r;
-	      Li->C[*count].i =   Ai->C[k1].i + Bi->C[k2].i;
-	    }
-	}
-      if ( Li->C[*count].r  != 0.00||  Li->C[*count].i  != 0.00 ) (*count)++; 
-    }
-}
-
-
-static void PlusRight(SpCol *Li, char Ltype, int *count, SpCol *Bi, char Btype, int k1)
-{
-  if ( Ltype == 'r') 
-    Li->R[*count] = Bi->R[k1];
-  else 
-    {
-      if ( Btype == 'r' )
-	{
-	  Li->C[*count].r = Bi->R[k1];
-	  Li->C[*count].i = 0.00;
-	}
-      else 
-	{
-	  Li->C[*count].r = Bi->C[k1].r;
-	  Li->C[*count].i= Bi->C[k1].i;
-	}
-    }
-  (*count)++;
-}
 
 /*
  * Minus operator 
@@ -3725,44 +3644,6 @@ static void MinusRight(SpCol *Li, char Ltype, int *count, SpCol *Bi, char Btype,
  * Multtt ( term to term multiplication ) 
  */
 
-static void MultttLeft(SpCol *Li, char Ltype, int *count, SpCol *Ai, char Atype, int k1)
-{
-}
-
-static void MultttBoth(SpCol *Li, char Ltype, int *count, SpCol *Ai, char Atype, int k1, SpCol *Bi, char Btype, int k2)
-{
-  if ( Ltype == 'r') 
-    {
-      Li->R[*count] =  Ai->R[k1]*Bi->R[k2];
-      if ( Li->R[*count] != 0.00 ) (*count)++; 
-    }
-  else 
-    {
-      if ( Btype == 'r' )
-	{
-	  Li->C[*count].r =  Ai->C[k1].r*Bi->R[k2];
-	  Li->C[*count].i =  Ai->C[k1].i*Bi->R[k2];
-	}
-      else 
-	{
-	  if ( Atype == 'r' ) 
-	    {
-	      Li->C[*count].r =  Ai->R[k1]*Bi->C[k2].r;
-	      Li->C[*count].i =  Ai->R[k1]*Bi->C[k2].i;
-	    }
-	  else 
-	    {
-	      Li->C[*count].r =   Ai->C[k1].r * Bi->C[k2].r -   Ai->C[k1].i* Bi->C[k2].i;
-	      Li->C[*count].i =   Ai->C[k1].i * Bi->C[k2].r +   Ai->C[k1].r* Bi->C[k2].i;;
-	    }
-	}
-      if ( Li->C[*count].r  != 0.00||  Li->C[*count].i  != 0.00 ) (*count)++; 
-    }
-}
-
-static void MultttRight(SpCol *Li, char Ltype, int *count, SpCol *Bi, char Btype, int k1)
-{
-}
 
 /*
  * Divtt ( term to term multiplication ) 
@@ -3857,7 +3738,6 @@ static void DivttRight(SpCol *Li, char Ltype, int *count, SpCol *Bi, char Btype,
 }
 
 
-
 /*
  * and 
  */
@@ -3937,20 +3817,76 @@ static void OrBoth(SpCol *Li, char Ltype, int *count, SpCol *Ai, char Atype, int
 }
 
 
+/* merge of the columns of two sparse max-plus matrices of same size: max of
+ * the elements (inter == FALSE) or max-plus product of them (inter == TRUE).
+ * The elements which are not stored are equal to -Inf.
+ */
+
+static NspSpMaxpColMatrix *mp_merge(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *B, int inter)
+{
+  NspSpMaxpColMatrix *C;
+  int i;
+  if ( A->rc_type != 'r' || B->rc_type != 'r' ) 
+    {
+      Scierror("Error: operation on complex sparse max-plus matrices is not supported\n");
+      return NULLSPMAXPCOL;
+    }
+  if ( A->m != B->m || A->n != B->n ) 
+    {
+      Scierror("Error: incompatible dimensions\n");
+      return NULLSPMAXPCOL;
+    }
+  if ( (C =nsp_spmaxpcolmatrix_create(NVOID,'r',A->m,A->n)) == NULLSPMAXPCOL ) 
+    return NULLSPMAXPCOL;
+  for ( i = 0 ; i < A->n ; i++) 
+    {
+      SpCol *Ai = A->D[i], *Bi = B->D[i];
+      int k1 = 0, k2 = 0, count = 0;
+      if ( nsp_spmaxpcolmatrix_resize_col(C,i,Ai->size + Bi->size) == FAIL ) goto err;
+      while ( k1 < Ai->size || k2 < Bi->size ) 
+	{
+	  int j;
+	  double val;
+	  if ( k2 >= Bi->size || ( k1 < Ai->size && Ai->J[k1] < Bi->J[k2] )) 
+	    {
+	      j = Ai->J[k1]; val = inter ? -HUGE_VAL : Ai->R[k1]; k1++;
+	    }
+	  else if ( k1 >= Ai->size || Bi->J[k2] < Ai->J[k1] ) 
+	    {
+	      j = Bi->J[k2]; val = inter ? -HUGE_VAL : Bi->R[k2]; k2++;
+	    }
+	  else 
+	    {
+	      j = Ai->J[k1];
+	      val = inter ? mp_times(Ai->R[k1],Bi->R[k2]) : Max(Ai->R[k1],Bi->R[k2]);
+	      k1++; k2++;
+	    }
+	  if ( val != -HUGE_VAL ) 
+	    {
+	      C->D[i]->J[count] = j; C->D[i]->R[count] = val; count++;
+	    }
+	}
+      if ( nsp_spmaxpcolmatrix_resize_col(C,i,count) == FAIL ) goto err;
+    }
+  return C;
+ err:
+  nsp_spmaxpcolmatrix_destroy(C);
+  return NULLSPMAXPCOL;
+}
 
 /**
  * nsp_spmaxpcolmatrix_add:
  * @A: a #NspSpMaxpColMatrix
  * @B: a #NspSpMaxpColMatrix
  * 
- * A+B
+ * max-plus sum A+B, i.e. elementwise maximum.
  * 
  * Return value: a new  #NspSpMaxpColMatrix or %NULLSPMAXPCOL
  **/
 
 NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_add(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *B)
 {
-  return(BinaryOp(A,B,PlusLeft,PlusBoth,PlusRight,FALSE));
+  return mp_merge(A,B,FALSE);
 }
 
 /**
@@ -3972,14 +3908,14 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_sub(NspSpMaxpColMatrix *A, NspSpMaxpColM
  * @A: a #NspSpMaxpColMatrix
  * @B: a #NspSpMaxpColMatrix
  * 
- * A.*B
+ * max-plus A.*B, i.e. elementwise sum of the values.
  * 
  * Return value: a new  #NspSpMaxpColMatrix or %NULLSPMAXPCOL
  **/
 
 NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_multtt(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *B)
 {
-  return(BinaryOp(A,B,MultttLeft,MultttBoth,MultttRight,FALSE));
+  return mp_merge(A,B,TRUE);
 }
 
 /**
@@ -4011,9 +3947,6 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_or(NspSpMaxpColMatrix *A, NspSpMaxpColMa
 {
   return(BinaryOp(A,B,OrLeft,OrBoth,OrRight,TRUE));
 }
-
-
-
 
 
 /**
@@ -4246,7 +4179,6 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_scal_div_tt(NspSpMaxpColMatrix *A, NspSp
     }
   return Loc ;
 }
-
 
 
 #define SameDim(Mat1,Mat2) ( Mat1->m == Mat2->m && Mat1->n == Mat2->n  )
@@ -5128,229 +5060,77 @@ int nsp_spmaxpcolmatrix_clean(NspSpMaxpColMatrix *A, int rhs, double epsa, doubl
 }
 
 
-/**
- * nsp_spmaxpcolmatrix_maximinitt_g:
- * @A: a #NspSpMaxpColMatrix
- * @B: a #NspSpMaxpColMatrix
- * @flag: an integer 
- * @minmaxflag: an integer 
- * @err: an int pointer 
- * 
- * max or min (A,B)
- * 
- * Return value: a new  #NspSpMaxpColMatrix or %NULLSPMAXPCOL
- **/
+/* max(A,B) (minmaxflag == 1) or min(A,B) (minmaxflag == -1), the elements
+ * which are not stored being equal to -Inf. A is changed. If flag == 1 the
+ * returned matrix tells if the value comes from A (1) or from B (2), it has
+ * no element where A and B have none.
+ */
 
 NspSpMaxpColMatrix *
 nsp_spmaxpcolmatrix_maximinitt_g(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *B, int flag, int minmaxflag, int *err)
 {
-  /* Same philosophy as in BinaryOp **/
-  int i,count,icount,k1,k2,k;
-  NspSpMaxpColMatrix *Loc,*ILoc;
-  NspSpMaxpColMatrix *Indi=NULL;
-  char type = 'r';
+  NspSpMaxpColMatrix *Indi = NULLSPMAXPCOL, *C = NULLSPMAXPCOL;
+  int i;
   *err=FALSE;
-  if ( SameDim(A,B) ) 
+  if ( A->rc_type != 'r' || B->rc_type != 'r' ) 
     {
-      if ( A->rc_type == 'c' || B->rc_type == 'c' ) 
-	{
-	  Scierror("Error: Arguments must be real matrices\n");
-	  goto err;
-	}
-      /* storing indices **/
-      if ( flag == 1) 
-	{
-	  if (( Indi = nsp_spmaxpcolmatrix_create(NVOID,'r',A->m,A->n)) == NULLSPMAXPCOL ) 
-	    goto err;
-	}
-      /* Buffer */
-      if ((Loc =nsp_spmaxpcolmatrix_create(NVOID,type,A->m,1)) == NULLSPMAXPCOL ) goto err;
-      if (nsp_spmaxpcolmatrix_resize_col(Loc,0,A->m ) == FAIL) goto err;
-      /* Buffer for indices */
-      if ((ILoc =nsp_spmaxpcolmatrix_create(NVOID,type,A->m,1)) == NULLSPMAXPCOL ) goto err;
-      if (nsp_spmaxpcolmatrix_resize_col(ILoc,0,A->m ) == FAIL) goto err;
-      
-      for ( i = 0 ; i < A->n ; i++ ) 
-	{
-	  SpCol *Ai = A->D[i];
-	  SpCol *Bi = B->D[i];
-	  /* We explore the ith column of A and B in increasing order of rows
-	   *  and want to merge the rows found ( in increasing order ) 
-	   *  when a same row number appear in both A and B we call the 
-	   *  2-ary operator op 
-	   *  This is very near to a merge sort of two sorted arrays 
-	   */ 
-	  k1 = 0 ; k2 = 0 ; 
-	  count = 0 ;
-	  icount= 0;
-	  /* merge part **/
-	  while ( k1 < Ai->size && k2 <  Bi->size) 
-	    { 
-	      int j1,j2;
-	      j1 = Ai->J[k1] ;
-	      j2 = Bi->J[k2] ;
-	      if ( j1 < j2 ) 
-		{ 
-		  /* A != 0 and B == 0 **/
-		  if ( minmaxflag*Ai->R[k1] > 0 ) 
-		    {
-		      Loc->D[0]->J[count] = j1;
-		      Loc->D[0]->R[count] = Ai->R[k1];
-		      count++;
-		      if ( flag == 1) 
-			{
-			  ILoc->D[0]->J[icount] = j1;
-			  ILoc->D[0]->R[icount] = 1;
-			  icount++;
-			}
-		    }
-		  else 
-		    {
-		      if ( flag == 1) 
-			{
-			  ILoc->D[0]->J[icount] = j1;
-			  ILoc->D[0]->R[icount] = 2;
-			  icount++;
-			}
-		    }
-		  k1++; 
-		}
-	      else if ( j1 == j2 ) 
-		{ 
-		  /* A != 0 and B != 0 **/
-		  Loc->D[0]->J[count] = j1;
-		  if (  minmaxflag*Ai->R[k1] >=   minmaxflag*Bi->R[k2] )
-		    {
-		      Loc->D[0]->R[count]=  Ai->R[k1];
-		      if ( flag == 1) 
-			{
-			  ILoc->D[0]->J[icount] = j1;
-			  ILoc->D[0]->R[icount] = 1;
-			}
-		    }
-		  else
-		    {
-		      Loc->D[0]->R[count]=  Bi->R[k2];
-		      if ( flag == 1) 
-			{
-			  ILoc->D[0]->J[icount] = j1;
-			  ILoc->D[0]->R[icount] = 2;
-			}
-		    }
-		  count++;
-		  icount++;
-		  k1++; k2 ++; 
-		}
-	      else 
-		{ 
-		  /* A == 0 and B != 0 **/
-		  if (minmaxflag* Bi->R[k2] > 0 ) 
-		    {
-		      Loc->D[0]->J[count] = j2;
-		      Loc->D[0]->R[count] = Bi->R[k2];
-		      count++;
-		      if ( flag == 1) 
-			{
-			  ILoc->D[0]->J[icount] = j2;
-			  ILoc->D[0]->R[icount] = 2;
-			  icount++;
-			}
-		    }
-		  else
-		    {
-		      if ( flag == 1) 
-			{
-			  ILoc->D[0]->J[icount] = j2;
-			  ILoc->D[0]->R[icount] = 1;
-			  icount++;
-			}
-		    }
-		  k2++;
-		}
-	    }
-	  /* Keep inserting remaining arguments for A **/
-	  for ( k = k1 ; k < Ai->size ; k++) 
-	    { 
-	      if ( minmaxflag*Ai->R[k] > 0 ) 
-		{
-		  Loc->D[0]->J[count] = Ai->J[k];
-		  Loc->D[0]->R[count] = Ai->R[k];
-		  count++;
-		  if ( flag == 1) 
-		    {
-		      ILoc->D[0]->J[icount] = Ai->J[k];
-		      ILoc->D[0]->R[icount] = 1;
-		      icount++;
-		    }
-		  
-		}
-	      else
-		{
-		  if ( flag == 1) 
-		    {
-		      ILoc->D[0]->J[icount] = Ai->J[k];
-		      ILoc->D[0]->R[icount] = 2;
-		      icount++;
-		    }
-		}
-	    }
-	  /* Keep inserting remaining arguments for B **/
-	  for ( k = k2 ; k < Bi->size ; k++) 
-	    { 
-	      if ( minmaxflag* Bi->R[k] > 0 ) 
-		{
-		  Loc->D[0]->J[count] = Bi->J[k];
-		  Loc->D[0]->R[count] = Bi->R[k];
-		  count++;
-		  if ( flag == 1) 
-		    {
-		      ILoc->D[0]->J[icount] = Bi->J[k];
-		      ILoc->D[0]->R[icount] = 2;
-		      icount++;
-		    }
-		}
-	      else
-		{
-		  if ( flag == 1) 
-		    {
-		      ILoc->D[0]->J[icount] = Bi->J[k];
-		      ILoc->D[0]->R[icount] = 1;
-		      icount++;
-		    }
-		}
-	    }
-	  /* count is not set to the proper ith row dimension  */
-	  /* we resize A(i,:) and store Loc  **/
-	  if (nsp_spmaxpcolmatrix_resize_col(A,i,count)  == FAIL)
-	    goto err;
-	  /* use icopy and dcopy XXXX */
-	  for ( k =0 ; k < A->D[i]->size ; k++) 
-	    {
-	      A->D[i]->J[k] = Loc->D[0]->J[k];
-	      A->D[i]->R[k] = Loc->D[0]->R[k];
-	    }
-	  /* idem for max */
-	  if ( flag == 1)
-	    {
-	      if (nsp_spmaxpcolmatrix_resize_col(Indi,i,icount)  == FAIL) goto err;
-	      /* use icopy and dcopy XXXX */
-	      for ( k =0 ; k < Indi->D[i]->size ; k++) 
-		{
-		  Indi->D[i]->J[k] = ILoc->D[0]->J[k];
-		  Indi->D[i]->R[k] = ILoc->D[0]->R[k];
-		}
-	    }
-	}
-      nsp_spmaxpcolmatrix_destroy(Loc);
-      nsp_spmaxpcolmatrix_destroy(ILoc);
-      return(Indi);
+      Scierror("Error: Arguments must be real matrices\n");
+      goto err;
     }
-  else 
+  if ( A->m != B->m || A->n != B->n ) 
     {
       Scierror("Mat1 & Mat2 don't have same size \n");
       goto err;
     }
+  if ( (C =nsp_spmaxpcolmatrix_create(NVOID,'r',A->m,A->n)) == NULLSPMAXPCOL ) goto err;
+  if ( flag == 1 
+       && (Indi = nsp_spmaxpcolmatrix_create(NVOID,'r',A->m,A->n)) == NULLSPMAXPCOL ) 
+    goto err;
+
+  for ( i = 0 ; i < A->n ; i++) 
+    {
+      SpCol *Ai = A->D[i], *Bi = B->D[i];
+      int k1 = 0, k2 = 0, count = 0, icount = 0;
+      if ( nsp_spmaxpcolmatrix_resize_col(C,i,Ai->size + Bi->size) == FAIL ) goto err;
+      if ( flag == 1 
+	   && nsp_spmaxpcolmatrix_resize_col(Indi,i,Ai->size + Bi->size) == FAIL ) 
+	goto err;
+      while ( k1 < Ai->size || k2 < Bi->size ) 
+	{
+	  int j, from;
+	  double a = -HUGE_VAL, b = -HUGE_VAL, val;
+	  if ( k2 >= Bi->size || ( k1 < Ai->size && Ai->J[k1] < Bi->J[k2] )) 
+	    { j = Ai->J[k1]; a = Ai->R[k1++]; }
+	  else if ( k1 >= Ai->size || Bi->J[k2] < Ai->J[k1] ) 
+	    { j = Bi->J[k2]; b = Bi->R[k2++]; }
+	  else 
+	    { j = Ai->J[k1]; a = Ai->R[k1++]; b = Bi->R[k2++]; }
+	  from = ( minmaxflag == 1 ) ? (( a >= b ) ? 1 : 2) : (( a <= b ) ? 1 : 2);
+	  val = ( from == 1 ) ? a : b;
+	  if ( val != -HUGE_VAL ) 
+	    { C->D[i]->J[count] = j; C->D[i]->R[count] = val; count++; }
+	  if ( flag == 1 ) 
+	    { Indi->D[i]->J[icount] = j; Indi->D[i]->R[icount] = from; icount++; }
+	}
+      if ( nsp_spmaxpcolmatrix_resize_col(C,i,count) == FAIL ) goto err;
+      if ( flag == 1 && nsp_spmaxpcolmatrix_resize_col(Indi,i,icount) == FAIL ) goto err;
+    }
+  /* store the result in A */
+  for ( i = 0 ; i < A->n ; i++) 
+    {
+      SpCol *Ci = C->D[i];
+      if ( nsp_spmaxpcolmatrix_resize_col(A,i,Ci->size) == FAIL ) goto err;
+      if ( Ci->size != 0 ) 
+	{
+	  memcpy(A->D[i]->J,Ci->J,Ci->size*sizeof(int));
+	  memcpy(A->D[i]->R,Ci->R,Ci->size*sizeof(double));
+	}
+    }
+  nsp_spmaxpcolmatrix_destroy(C);
+  return Indi;
  err:
+  if ( C != NULLSPMAXPCOL ) nsp_spmaxpcolmatrix_destroy(C);
+  if ( Indi != NULLSPMAXPCOL ) nsp_spmaxpcolmatrix_destroy(Indi);
   *err=TRUE;
   return NULLSPMAXPCOL;
 }
@@ -5457,8 +5237,6 @@ static int nsp_spmaxpcol_resize(SpCol **col, int n, char rc_type)
  * 
  * Return value:  %OK or %FAIL
  **/
-
-
 
 
 int nsp_spmaxpcolmatrix_realpart(NspSpMaxpColMatrix *A)
@@ -5793,276 +5571,112 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_sum(NspSpMaxpColMatrix *A, int dim)
  * A is unchanged 
  */
 
-typedef int (*SpMaMi1) (NspSpMaxpColMatrix *A,NspSpMaxpColMatrix *M);
-typedef int (*SpMaMi2) (NspSpMaxpColMatrix *A,int j,NspSpMaxpColMatrix *M);
-typedef int (*SpMaMi3) (NspSpMaxpColMatrix *A,int j,NspSpMaxpColMatrix *M,int *count);
 
-/**
- * utility 
- **/
+/* max (minmaxflag == 1) or min (minmaxflag == -1) of a sparse max-plus
+ * matrix along dimension dim, the elements which are not stored being equal
+ * to -Inf. *Imax, created if lhs == 2, gets the indices of the first
+ * elements which realize the result.
+ */
 
-static NspSpMaxpColMatrix *SpMaxpColMaxiMini(NspSpMaxpColMatrix *A, int dim, NspMatrix **Imax, int lhs, SpMaMi1 F1, SpMaMi2 F2, SpMaMi3 F3)
+static NspSpMaxpColMatrix *SpMaxpColMaxiMini(NspSpMaxpColMatrix *A, int dim, NspMatrix **Imax, int lhs, int minmaxflag)
 {
   NspSpMaxpColMatrix *M=NULL;
-  int j;
-  int /* inc=1, */ imax,count;
+  double *val = NULL;
+  int *ind = NULL, *seen = NULL;
+  int i,k,nv,mr,mc;
   if ( A->m == 0 || A->n == 0 ) 
     {
       if ( lhs == 2) *Imax = nsp_matrix_create(NVOID,'r',0,0);
       return nsp_spmaxpcolmatrix_create(NVOID,'r',0,0);
     }
-  switch (dim) 
+  if ( A->rc_type != 'r' ) 
     {
+      Scierror("Error: Argument must be a real matrix\n");
+      return NULLSPMAXPCOL;
+    }
+  mr = (dim == 1) ? 1 : ((dim == 2) ? A->m : 1);
+  mc = (dim == 1) ? A->n : 1;
+  nv = mr*mc;
+  /* val: current result, ind: index realizing it (0 if only -Inf values were
+   * stored), seen: number of stored elements and for min the first absent one.
+   */
+  if ( (val = malloc(nv*sizeof(double))) == NULL ) goto err;
+  if ( (ind = calloc(nv,sizeof(int))) == NULL ) goto err;
+  if ( (seen = calloc(nv,sizeof(int))) == NULL ) goto err;
+  for ( k = 0 ; k < nv ; k++ ) val[k] = (minmaxflag == 1) ? -HUGE_VAL : HUGE_VAL;
 
-    case 0: 
-      if ((M =nsp_spmaxpcolmatrix_create(NVOID,A->rc_type,1,1)) == NULLSPMAXPCOL) return(NULLSPMAXPCOL);
-      imax = (*F1)(A,M);
-      /* Check if M was properly resized **/
-      if ( imax == 0 )  return NULLSPMAXPCOL;
-      
-      if ( lhs == 2 ) 
+  for ( i = 0 ; i < A->n ; i++ ) 
+    {
+      SpCol *Ai = A->D[i];
+      for ( k = 0 ; k < Ai->size ; k++) 
 	{
-	  if ((*Imax = nsp_matrix_create(NVOID,'r',1,1)) == NULLMAT)
-	    return NULLSPMAXPCOL; 
-	  (*Imax)->R[0] = imax;
+	  int j = Ai->J[k];
+	  int r = (dim == 1) ? i : ((dim == 2) ? j : 0);
+	  int pos = (dim == 1) ? j+1 : ((dim == 2) ? i+1 : j+1 + A->m*i);
+	  double v = Ai->R[k];
+	  seen[r]++;
+	  if ( ind[r] == 0 ? (minmaxflag*v >= minmaxflag*val[r]) : (minmaxflag*v > minmaxflag*val[r]) ) 
+	    { val[r] = v; ind[r] = pos;}
 	}
-      break;
-
-    case 1:
-      if ((M =nsp_spmaxpcolmatrix_create(NVOID,A->rc_type,1,A->n)) == NULLSPMAXPCOL)
-	return NULLSPMAXPCOL;
-      if ( lhs == 2) 
-	{
-	  if ((*Imax = nsp_matrix_create(NVOID,'r',1,A->n)) == NULLMAT) 
-	    return NULLSPMAXPCOL;
-	  for ( j= 0 ; j < A->n ; j++) 
-	    {
-	      (*Imax)->R[j]=(*F2)(A,j,M);
-	    }
-	}
-      else 
-	for ( j= 0 ; j < A->n ; j++) 
-	  {
-	    (*F2)(A,j,M);
-	  }
-      break ;
-
-    case 2:
-      if ((M =nsp_spmaxpcolmatrix_create(NVOID,A->rc_type,A->m,1)) == NULLSPMAXPCOL) 
-	return NULLSPMAXPCOL;
-      if (nsp_spmaxpcolmatrix_resize_col(M,0,A->m) == FAIL) return NULLSPMAXPCOL;
-      count =0;
-      /* inc = A->m; */
-      if ( lhs == 2) 
-	{
-	  if ((*Imax = nsp_matrix_create(NVOID,'r',A->m,1)) == NULLMAT) 
-	    return NULLSPMAXPCOL; 
-	  for ( j= 0 ; j < A->m ; j++) 
-	    {
-	      int imax =  (*F3)(A,j,M,&count);
-	      (*Imax)->R[j] = imax;
-	    }
-	}
-      else
-	for ( j= 0 ; j < A->m ; j++) 
-	  {
-	    (*F3)(A,j,M,&count);
-	  }
-      if (nsp_spmaxpcolmatrix_resize_col(M,0,count) == FAIL) return NULLSPMAXPCOL;
-      break;
     }
 
+  for ( k = 0 ; k < nv ; k++ ) 
+    {
+      int size = (dim == 1) ? A->m : ((dim == 2) ? A->n : A->m*A->n);
+      if ( seen[k] < size && minmaxflag == -1 ) 
+	{
+	  /* the minimum is -Inf, find its first position */
+	  int l;
+	  for ( l = 0 ; l < size ; l++ ) 
+	    {
+	      int col = (dim == 1) ? k : ((dim == 2) ? l : l / A->m);
+	      int row = (dim == 1) ? l : ((dim == 2) ? k : l % A->m);
+	      int q;
+	      for ( q = 0 ; q < A->D[col]->size ; q++ ) 
+		if ( A->D[col]->J[q] >= row ) break;
+	      if ( q == A->D[col]->size || A->D[col]->J[q] != row ) break;
+	    }
+	  val[k] = -HUGE_VAL; ind[k] = l+1;
+	}
+      else if ( ind[k] == 0 ) 
+	{
+	  val[k] = -HUGE_VAL; ind[k] = 1;
+	}
+    }
+
+  if ( (M =nsp_spmaxpcolmatrix_create(NVOID,'r',(dim == 2) ? A->m : 1,mc)) == NULLSPMAXPCOL) 
+    goto err;
+  if ( dim == 2 ) 
+    {
+      int count = 0;
+      if (nsp_spmaxpcolmatrix_resize_col(M,0,A->m) == FAIL) goto err;
+      for ( k = 0 ; k < A->m ; k++ ) 
+	if ( val[k] != -HUGE_VAL ) 
+	  { M->D[0]->J[count] = k; M->D[0]->R[count] = val[k]; count++;}
+      if (nsp_spmaxpcolmatrix_resize_col(M,0,count) == FAIL) goto err;
+    }
+  else 
+    {
+      for ( k = 0 ; k < mc ; k++ ) 
+	if ( val[k] != -HUGE_VAL ) 
+	  {
+	    if (nsp_spmaxpcolmatrix_resize_col(M,k,1) == FAIL) goto err;
+	    M->D[k]->J[0] = 0; M->D[k]->R[0] = val[k];
+	  }
+    }
+  if ( lhs == 2 ) 
+    {
+      if ((*Imax = nsp_matrix_create(NVOID,'r',mr,mc)) == NULLMAT) goto err;
+      for ( k = 0 ; k < nv ; k++ ) (*Imax)->R[k] = ind[k];
+    }
+  free(val); free(ind); free(seen);
   return M;
+ err:
+  free(val); free(ind); free(seen);
+  if ( M != NULL ) nsp_spmaxpcolmatrix_destroy(M);
+  return NULLSPMAXPCOL;
 }
 
-
-/**
- * SpMaxpColMaxi1:
- * @A: a #NspSpMaxpColMatrix
- * @M: a #NspSpMaxpColMatrix
- * 
- * M(1) = Maxi(A) max of all the elements 
- * 
- * 
- * Return value: the indice of the element of Matrix @A which realize the maximum 
- * (the indice is given as a global indice of a mxn Matrix).
- **/
-
-static int SpMaxpColMaxi1(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *M)
-{
-  int imax = 0,i,k;
-  double amax= -DBL_MAX; imax=-1;
-  /* find the max  */
-  for ( i = 0 ; i < A->n ; i++ ) 
-    {
-      for ( k = 0 ; k < A->D[i]->size ; k++) 
-	{
-	  if ( A->D[i]->R[k] > amax ) 
-	    {
-	      amax = A->D[i]->R[k];
-	      imax = (A->D[i]->J[k]+1)+A->m*i;
-	    }
-	}
-    }
-  if ( amax > 0.0 )
-    {
-      if (nsp_spmaxpcolmatrix_resize_col(M,0,1) == FAIL) return 0;
-      M->D[0]->J[0]=0;
-      M->D[0]->R[0]= amax;
-    }
-  else 
-    {
-      int kmax=0;
-      /* find a zero */
-      for ( i = 0 ; i < A->n ; i++ ) 
-	{
-	  kmax=0;
-	  for ( k = 0 ; k < A->D[i]->size ; k++) 
-	    {
-	      if ( kmax < A->D[i]->J[k] ) 
-		{
-		  break;
-		}
-	      kmax++;
-	    }
-	  if ( kmax < A->m ) break;
-	}
-      if ( kmax == A->m) 
-	{
-	  /* The max was really negative */
-	  if (nsp_spmaxpcolmatrix_resize_col(M,0,1) == FAIL) return 0;
-	  M->D[0]->J[0]=0;
-	  M->D[0]->R[0]= amax;
-	}
-      else
-	{
-	  /* the max is zero */
-	  imax = (kmax+1)+A->m*i;
-	}
-    }
-  return imax;
-}
-
-/**
- * SpMaxpColMaxi3:
- * @A: a #NspSpMaxpColMatrix
- * @j: 
- * @M: a #NspSpMaxpColMatrix
- * @count: 
- * 
- * utility : M(j)=Max A(j,:) : max of row j  
- *
- * Return value: the column indice which realize the max of row @j.
- **/
-
-static int SpMaxpColMaxi3(NspSpMaxpColMatrix *A, int j, NspSpMaxpColMatrix *M, int *count)
-{
-  int imax = 1,i,k;
-  double amax= -DBL_MAX;
-  /* find a first value */
-  for ( i = 0 ; i < A->n ; i++ ) 
-    {
-      for ( k = 0 ; k < A->D[i]->size ; k++) 
-	{
-	  if ( A->D[i]->J[k] == j ) 
-	    { amax = A->D[i]->R[k] ; imax = i+1; break;}
-	  if ( j < A->D[i]->J[k] ) break;
-	}
-      if ( amax != 0.0 ) break;
-    }
-  /* find the max */
-  for ( i = 0 ; i < A->n ; i++ ) 
-    {
-      int ok=-1;
-      for ( k = 0 ; k < A->D[i]->size ; k++) 
-	{
-	  if ( A->D[i]->J[k] == j ) { ok=k;break;}
-	  if ( j < A->D[i]->J[k] ) break;
-	}
-      if ( ok != -1 )
-	{
-	  if ( A->D[i]->R[ok] > amax ) 
-	    {
-	      amax = A->D[i]->R[ok];
-	      imax = i+1;
-	    }
-	}
-      else 
-	{
-	  /* max is realized by a zero */
-	  if ( 0 > amax )
-	    {
-	      amax = 0;
-	      imax = i+1;
-	    }
-	}
-    }
-  if ( amax != 0.0 )
-    {
-      M->D[0]->J[*count]= j;
-      M->D[0]->R[*count]= amax; (*count)++;
-    }
-  return imax;
-}
-
-
-/**
- * SpMaxpColMaxi2:
- * @A: a #NspSpMaxpColMatrix
- * @j: 
- * @M: a #NspSpMaxpColMatrix
- *
- * utility: M(j)=Max A(:,j) find the max of column j 
- * 
- * 
- * Return value: the row indice which realize the max of column @j.
- **/
-
-static int SpMaxpColMaxi2(NspSpMaxpColMatrix *A, int j, NspSpMaxpColMatrix *M)
-{
-  int imax = 0,k;
-  double amax= -DBL_MAX; imax=-1;
-  /* find the max */
-  for ( k = 0 ; k < A->D[j]->size ; k++) 
-    {
-      if ( A->D[j]->R[k]> amax ) 
-	{
-	  amax = A->D[j]->R[k];
-	  imax = A->D[j]->J[k]+1;
-	}
-    }
-  if ( amax > 0.0 )
-    {
-      if (nsp_spmaxpcolmatrix_resize_col(M,j,1) == FAIL) return 0;
-      M->D[j]->J[0]= 0;
-      M->D[j]->R[0]= amax;
-    }
-  else 
-    {
-      int kmax=0;
-      for ( k = 0 ; k < A->D[j]->size ; k++) 
-	{
-	  if ( kmax < A->D[j]->J[k] ) 
-	    {
-	      break;
-	    }
-	  kmax++;
-	}
-      if ( kmax == A->m) 
-	{
-	  /* The max was really negative */
-	  if (nsp_spmaxpcolmatrix_resize_col(M,j,1) == FAIL) return 0;
-	  M->D[j]->J[0]=0;
-	  M->D[j]->R[0]= amax;
-	}
-      else
-	{
-	  /* the max is zero */
-	  imax = (kmax+1);
-	}
-    }
-  return imax;
-}
 
 /**
  * nsp_spmaxpcolmatrix_maxi:
@@ -6087,199 +5701,9 @@ static int SpMaxpColMaxi2(NspSpMaxpColMatrix *A, int j, NspSpMaxpColMatrix *M)
 
 NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_maxi(NspSpMaxpColMatrix *A, int dim, NspMatrix **Imax, int lhs)
 {
-  return SpMaxpColMaxiMini(A,dim,Imax,lhs,SpMaxpColMaxi1,SpMaxpColMaxi2,SpMaxpColMaxi3);
+  return SpMaxpColMaxiMini(A,dim,Imax,lhs,1);
 }
 
-
-
-/**
- * SpMaxpColMini1:
- * @A: a #NspSpMaxpColMatrix
- * @M: a #NspSpMaxpColMatrix
- * 
- * M(1) = Mini(A) min of all the elements 
- * 
- * Return value: the indice of the element of Matrix @A which realize the minimum
- * (the indice is given as a global indice of a mxn Matrix).
- **/
-
-static int SpMaxpColMini1(NspSpMaxpColMatrix *A, NspSpMaxpColMatrix *M)
-{
-  int imin = 0,i,k;
-  double amin= DBL_MAX; imin=-1;
-  /* find the min  */
-  for ( i = 0 ; i < A->n ; i++ ) 
-    {
-      for ( k = 0 ; k < A->D[i]->size ; k++) 
-	{
-	  if ( A->D[i]->R[k] < amin ) 
-	    {
-	      amin = A->D[i]->R[k];
-	      imin = (A->D[i]->J[k]+1)+A->m*i;
-	    }
-	}
-    }
-  if ( amin < 0.0 )
-    {
-      if (nsp_spmaxpcolmatrix_resize_col(M,0,1) == FAIL) return 0;
-      M->D[0]->J[0]=0;
-      M->D[0]->R[0]= amin;
-    }
-  else 
-    {
-      int kmin=0;
-      /* find a sparse zero  */
-      for ( i = 0 ; i < A->n ; i++ ) 
-	{
-	  kmin=0;
-	  for ( k = 0 ; k < A->D[i]->size ; k++) 
-	    {
-	      if ( kmin < A->D[i]->J[k] ) 
-		{
-		  break;
-		}
-	      kmin++;
-	    }
-	  if ( kmin < A->m ) break;
-	}
-      if ( kmin == A->m) 
-	{
-	  /* The min was really positive */
-	  if (nsp_spmaxpcolmatrix_resize_col(M,0,1) == FAIL) return 0;
-	  M->D[0]->J[0]=0;
-	  M->D[0]->R[0]= amin;
-	}
-      else
-	{
-	  /* the min is zero */
-	  imin = (kmin+1)+A->m*i;
-	}
-    }
-  return imin;
-}
-
-
-
-/**
- * SpMaxpColMini3:
- * @A: a #NspSpMaxpColMatrix
- * @j: 
- * @M: a #NspSpMaxpColMatrix
- * @count: 
- * 
- * utility : M(j)=Min A(j,:) : min of row j  
- *
- * Return value: the column indice which realize the max of row @j.
- **/
-
-static int SpMaxpColMini3(NspSpMaxpColMatrix *A, int j, NspSpMaxpColMatrix *M, int *count)
-{
-  int imin = 1,i,k;
-  double amin= DBL_MAX;
-  /* find a first value */
-  for ( i = 0 ; i < A->n ; i++ ) 
-    {
-      for ( k = 0 ; k < A->D[i]->size ; k++) 
-	{
-	  if ( A->D[i]->J[k] == j ) 
-	    { amin = A->D[i]->R[k] ; imin = i+1; break;}
-	  if ( j < A->D[i]->J[k] ) break;
-	}
-      if ( amin != 0.0 ) break;
-    }
-  /* find the min */
-  for ( i = 0 ; i < A->n ; i++ ) 
-    {
-      int ok=-1;
-      for ( k = 0 ; k < A->D[i]->size ; k++) 
-	{
-	  if ( A->D[i]->J[k] == j ) { ok=k;break;}
-	  if ( j < A->D[i]->J[k] ) break;
-	}
-      if ( ok != -1 )
-	{
-	  if ( A->D[i]->R[ok] < amin ) 
-	    {
-	      amin = A->D[i]->R[ok];
-	      imin = i+1;
-	    }
-	}
-      else 
-	{
-	  /* min is realized by a zero */
-	  if ( 0 < amin )
-	    {
-	      amin = 0;
-	      imin = i+1;
-	    }
-	}
-    }
-  if ( amin != 0.0 )
-    {
-      M->D[0]->J[*count]= j;
-      M->D[0]->R[*count]= amin; (*count)++;
-    }
-  return imin;
-}
-
-
-/**
- * SpMaxpColMini2:
- * @A: a #NspSpMaxpColMatrix
- * @j: 
- * @M: a #NspSpMaxpColMatrix
- *
- * utility: M(j)=Min A(:,j) find the min of column j 
- * 
- * 
- * Return value: the row indice which realize the min of column @j.
- **/
-
-static int SpMaxpColMini2(NspSpMaxpColMatrix *A, int j, NspSpMaxpColMatrix *M)
-{
-  int imin = 0,k;
-  double amin= DBL_MAX; imin=-1;
-  /* find the min */
-  for ( k = 0 ; k < A->D[j]->size ; k++) 
-    {
-      if ( A->D[j]->R[k] < amin ) 
-	{
-	  amin = A->D[j]->R[k];
-	  imin = A->D[j]->J[k]+1;
-	}
-    }
-  if ( amin < 0.0 )
-    {
-      if (nsp_spmaxpcolmatrix_resize_col(M,j,1) == FAIL) return 0;
-      M->D[j]->J[0]= 0;
-      M->D[j]->R[0]= amin;
-    }
-  else 
-    {
-      int kmin=0;
-      for ( k = 0 ; k < A->D[j]->size ; k++) 
-	{
-	  if ( kmin < A->D[j]->J[k] ) 
-	    {
-	      break;
-	    }
-	  kmin++;
-	}
-      if ( kmin == A->m) 
-	{
-	  /* The min was really negative */
-	  if (nsp_spmaxpcolmatrix_resize_col(M,j,1) == FAIL) return 0;
-	  M->D[j]->J[0]=0;
-	  M->D[j]->R[0]= amin;
-	}
-      else
-	{
-	  /* the min is zero */
-	  imin = (kmin+1);
-	}
-    }
-  return imin;
-}
 
 /**
  * nsp_spmaxpcolmatrix_mini:
@@ -6305,9 +5729,8 @@ static int SpMaxpColMini2(NspSpMaxpColMatrix *A, int j, NspSpMaxpColMatrix *M)
 
 NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_mini(NspSpMaxpColMatrix *A, int dim, NspMatrix **Imin, int lhs)
 {
-  return SpMaxpColMaxiMini(A,dim,Imin,lhs,SpMaxpColMini1,SpMaxpColMini2,SpMaxpColMini3);
+  return SpMaxpColMaxiMini(A,dim,Imin,lhs,-1);
 }
-
 
 
 /*
@@ -6387,7 +5810,6 @@ int nsp_spmaxpcolmatrix_tril(NspSpMaxpColMatrix *A,int k)
 }
 
 
-
 /**
  * nsp_spmaxpcolmatrix_eye:
  * @m: an integer 
@@ -6407,7 +5829,7 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_eye(int m, int n)
     {
       if (nsp_spmaxpcolmatrix_resize_col(Loc,i,1)== FAIL) return NULLSPMAXPCOL;
       Loc->D[i]->J[0]= i;
-      Loc->D[i]->R[0]= 1.0;
+      Loc->D[i]->R[0]= 0.0;
     }
   return(Loc);
 }
@@ -6418,7 +5840,7 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_eye(int m, int n)
  * @A: a #NspSpMaxpColMatrix
  * 
  * generates a matrix with the same sparsity structure as A, 
- * but with ones in the nonzero positions
+ * but with max-plus units (zeros) in the nonzero positions
  * 
  * Return value: a new  #NspSpMaxpColMatrix or %NULLSPMAXPCOL
  **/
@@ -6434,7 +5856,7 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_spones(NspSpMaxpColMatrix *A)
 	{
 	  for ( j = 0 ; j < A->D[i]->size ; j++ ) 
 	    {
-	      Loc->D[i]->R[j]= 1.0;
+	      Loc->D[i]->R[j]= 0.0;
 	    }
 	}
       return(Loc);
@@ -6454,7 +5876,7 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_spones(NspSpMaxpColMatrix *A)
 	    }
 	  for ( j = 0 ; j < size ; j++ ) 
 	    {
-	      Loc->D[i]->R[j]= 1.0;
+	      Loc->D[i]->R[j]= 0.0;
 	    }
 	}
       return(Loc);
@@ -6483,7 +5905,7 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_ones(int m, int n)
       for ( k = 0 ; k < Loc->m ; k++) 
 	{
 	  Loc->D[i]->J[k]= k;
-	  Loc->D[i]->R[k]= 1.0;
+	  Loc->D[i]->R[k]= 0.0;
 	}
     }
   return(Loc);
@@ -6632,7 +6054,7 @@ static void  SpMaxpColUnary(NspSpMaxpColMatrix *A, Func1 F1, Func2 F2)
 	  for ( k=0; k < A->D[i]->size ; k++ ) 
 	    {
 	      A->D[i]->R[k] = (*F1)(A->D[i]->R[k]);
-	      if ( A->D[i]->R[k] == 0.0) 
+	      if ( A->D[i]->R[k] == -HUGE_VAL) 
 		{
 		  compress=1; A->D[i]->J[k]=-1;
 		}
@@ -6652,7 +6074,7 @@ static void  SpMaxpColUnary(NspSpMaxpColMatrix *A, Func1 F1, Func2 F2)
 	  for ( k=0; k < A->D[i]->size ; k++ ) 
 	    {
 	      (*F2)(&A->D[i]->C[k],&A->D[i]->C[k]);
-	      if ( A->D[i]->C[k].r == 0.0 &&  A->D[i]->C[k].i == 0.0 )
+	      if ( A->D[i]->C[k].r == -HUGE_VAL &&  A->D[i]->C[k].i == 0.0 )
 		{
 		  compress=1;
 		  A->D[i]->J[k]=-1;
@@ -6680,7 +6102,6 @@ void nsp_spmaxpcolmatrix_asin(NspSpMaxpColMatrix *A)
 {
   SpMaxpColUnary(A,asin,nsp_asin_c);
 }
-
 
 
 /**
@@ -7079,7 +6500,6 @@ void nsp_spmaxpcolmatrix_sin(NspSpMaxpColMatrix *A)
 {
   SpMaxpColUnary(A,sin,nsp_sin_c);
 }
-
 
 
 /**

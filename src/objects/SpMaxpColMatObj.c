@@ -1606,138 +1606,151 @@ static int int_spmaxpcolmatrix_dquote (Stack stack, int rhs, int opt, int lhs)
 
 #define SameDim(Mat1,Mat2) ( Mat1->m == Mat2->m && Mat1->n == Mat2->n  )
 
+/* max-plus sums: C = max(C,B) elementwise, or max(C,v) for a scalar */
+
+static void mp_max_full(NspMaxpMatrix *C, const NspMaxpMatrix *B)
+{
+  int i;
+  for ( i = 0 ; i < C->mn ; i++ ) if ( B->R[i] > C->R[i] ) C->R[i] = B->R[i];
+}
+
+static void mp_max_scalar(NspMaxpMatrix *C, double v)
+{
+  int i;
+  for ( i = 0 ; i < C->mn ; i++ ) if ( v > C->R[i] ) C->R[i] = v;
+}
+
+/* value of a 1x1 sparse matrix */
+
+static double mp_scalar_value(const NspSpMaxpColMatrix *A)
+{
+  return ( A->D[0]->size != 0 ) ? A->D[0]->R[0] : -HUGE_VAL;
+}
+
+/*
+ * Res= A + B
+ * with A and B sparse, a 1x1 matrix being added to all the elements. 
+ * The result is full if one operand is a scalar different from -Inf.
+ */
+
 static int int_spmaxpcolmatrix_plus(Stack stack, int rhs, int opt, int lhs)
 {
-  int flag ; 
-  NspSpMaxpColMatrix *A,*B;
+  NspSpMaxpColMatrix *A,*B,*S;
+  NspMaxpMatrix *C;
+  double v;
+  int pos;
   CheckRhs(2,2);
   CheckLhs(1,1);
   if ((A = GetSpMaxpCol(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
   if ((B = GetSpMaxpCol(stack,2)) == NULLSPMAXPCOL) return RET_BUG;
-  if ( A->m == 1 && A->n == 1) 
+  if ( A->rc_type != 'r' || B->rc_type != 'r' ) 
     {
-      NspMatrix *C=nsp_spmaxpcolmatrix_op_scal(B,A,&flag,'+');
-      if ( flag == 1) 
-	{
-	  NSP_OBJECT(B)->ret_pos = 1;
-	  return 1; 	  /* A was [] or [0] **/
-	}
-      else
-	{
-	  /* C = A + scal is returned in a Matrix **/
-	  MoveObj(stack,1,(NspObject *)C);
-	  return 1;
-	}
-    }
-  if ( B->m == 1 && B->n == 1 ) 
-    {
-      NspMatrix *C=nsp_spmaxpcolmatrix_op_scal(A,B,&flag,'+');
-      if ( flag == 1) 
-	{
-	  NSP_OBJECT(A)->ret_pos = 1;
-	  return 1; 	  /* B was [] or [0] **/
-	}
-      else
-	{
-	  /* C = A + scal is returned in a Matrix **/
-	  MoveObj(stack,1,(NspObject *)C);
-	  return 1;
-	}
+      Scierror("Error: sum of complex sparse max-plus matrices is not supported\n");
+      return RET_BUG;
     }
   if ( SameDim(A,B) ) 
     {
-      NspSpMaxpColMatrix *Res =nsp_spmaxpcolmatrix_add(A,B);
+      NspSpMaxpColMatrix *Res;
+      if ((Res =nsp_spmaxpcolmatrix_add(A,B)) == NULLSPMAXPCOL) return RET_BUG;
       MoveObj(stack,1,(NspObject *) Res);
       return 1;
     }
-  Scierror("Error: incompatible dimensions\n");
-  return RET_BUG;
+  if ( A->m == 1 && A->n == 1 ) { v = mp_scalar_value(A); S = B; pos = 2;}
+  else if ( B->m == 1 && B->n == 1 ) { v = mp_scalar_value(B); S = A; pos = 1;}
+  else 
+    {
+      Scierror("Error: incompatible dimensions\n");
+      return RET_BUG;
+    }
+  if ( v == -HUGE_VAL ) 
+    {
+      NSP_OBJECT(S)->ret_pos = pos;
+      return 1;
+    }
+  if ((C = nsp_spmaxpcolmatrix_to_mpmat(S)) == NULLMAXPMAT) return RET_BUG;
+  mp_max_scalar(C,v);
+  MoveObj(stack,1,(NspObject *) C);
+  return 1;
 }
 
 /*
- * {"plus_m_sp",int_spmaxpcolmatrix_plus_m_sp},
- *  {"plus_sp_m",int_spmaxpcolmatrix_plus_sp_m},
+ * Res= full + sparse
+ * with one sparse and one full operand, the result is full.
  */
 
 static int int_spmaxpcolmatrix_plus_m_sp(Stack stack, int rhs, int opt, int lhs)
 {
-  NspSpMaxpColMatrix *B;
-  NspMaxpMatrix *A,*Bfull=NULL;
+  NspSpMaxpColMatrix *S;
+  NspMaxpMatrix *A,*C;
   CheckRhs(2,2);
   CheckLhs(1,1);
-  if ((A = GetMpMat(stack,1)) == NULLMAXPMAT) return RET_BUG;
-  if ((B = GetSpMaxpCol(stack,2)) == NULLSPMAXPCOL) return RET_BUG;
-  if (( Bfull=nsp_spmaxpcolmatrix_to_mpmat(B)) == NULLMAXPMAT) return RET_BUG;
-
-  if ( SameDim(A,Bfull) ) 
+  if ((A = GetRealMpMat(stack,1)) == NULLMAXPMAT) return RET_BUG;
+  if ((S = GetSpMaxpCol(stack,2)) == NULLSPMAXPCOL) return RET_BUG;
+  if ( S->rc_type != 'r' ) 
     {
-      /* compute result in Bfull */
-      if (  nsp_mat_dadd((NspMatrix*) Bfull, (NspMatrix *) A)== FAIL) goto err;
-      MoveObj(stack,1,(NspObject *) Bfull );
-      return 1;
+      Scierror("Error: sum of complex sparse max-plus matrices is not supported\n");
+      return RET_BUG;
     }
-  if ( A->mn == 1) 
+  if ( SameDim(A,S) || A->mn == 1 ) 
     {
-      if ( nsp_mat_add_scalar_bis((NspMatrix*)Bfull,(NspMatrix*)A)== FAIL) goto err;
-      MoveObj(stack,1,(NspObject *) Bfull );
-      return 1;
+      if ((C = nsp_spmaxpcolmatrix_to_mpmat(S)) == NULLMAXPMAT) return RET_BUG;
+      if ( SameDim(A,S) ) 
+	mp_max_full(C,A);
+      else 
+	mp_max_scalar(C,A->R[0]);
     }
-  if ( B->m == 1 && B->n == 1) 
+  else if ( S->m == 1 && S->n == 1 ) 
     {
-      int rep;
-      if ((A = GetMpMatCopy(stack,1)) == NULLMAXPMAT) return RET_BUG;
-      rep= nsp_mat_add_scalar_bis((NspMatrix*) A,(NspMatrix*) Bfull);
-      nsp_mpmatrix_destroy(Bfull);
-      if (rep == FAIL) return RET_BUG;
-      NSP_OBJECT(A)->ret_pos = 1;
-      return 1;
+      if ((C = nsp_mpmatrix_copy(A)) == NULLMAXPMAT) return RET_BUG;
+      mp_max_scalar(C,mp_scalar_value(S));
     }
-  Scierror("Error: incompatible dimensions\n");
-  return RET_BUG;
- err:
-  nsp_mpmatrix_destroy(Bfull);
-  return RET_BUG;
+  else 
+    {
+      Scierror("Error: incompatible dimensions\n");
+      return RET_BUG;
+    }
+  MoveObj(stack,1,(NspObject *) C);
+  return 1;
 }
+
+/*
+ * Res= sparse + full
+ * with one sparse and one full operand, the result is full.
+ */
 
 static int int_spmaxpcolmatrix_plus_sp_m(Stack stack, int rhs, int opt, int lhs)
 {
-  NspSpMaxpColMatrix *A;
-  NspMaxpMatrix *B,*Afull=NULL;
+  NspSpMaxpColMatrix *S;
+  NspMaxpMatrix *A,*C;
   CheckRhs(2,2);
   CheckLhs(1,1);
-  if ((A = GetSpMaxpCol(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
-  if ((B = GetMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
-  if (( Afull= nsp_spmaxpcolmatrix_to_mpmat(A)) == NULLMAXPMAT) return RET_BUG;
-
-  if ( SameDim(Afull,B) ) 
+  if ((A = GetRealMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
+  if ((S = GetSpMaxpCol(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
+  if ( S->rc_type != 'r' ) 
     {
-      /* compute result in Afull */
-      if (  nsp_mat_dadd((NspMatrix*)Afull,(NspMatrix*)B)== FAIL) goto err;
-      MoveObj(stack,1,(NspObject *) Afull );
-      return 1;
+      Scierror("Error: sum of complex sparse max-plus matrices is not supported\n");
+      return RET_BUG;
     }
-  if ( B->mn == 1) 
+  if ( SameDim(A,S) || A->mn == 1 ) 
     {
-      if ( nsp_mat_add_scalar_bis((NspMatrix*)Afull,(NspMatrix*)B)== FAIL) goto err;
-      MoveObj(stack,1,(NspObject *) Afull );
-      return 1;
+      if ((C = nsp_spmaxpcolmatrix_to_mpmat(S)) == NULLMAXPMAT) return RET_BUG;
+      if ( SameDim(A,S) ) 
+	mp_max_full(C,A);
+      else 
+	mp_max_scalar(C,A->R[0]);
     }
-
-  if ( A->m == 1 && A->n == 1) 
+  else if ( S->m == 1 && S->n == 1 ) 
     {
-      int rep;
-      if ((B = GetMpMatCopy(stack,2)) == NULLMAXPMAT) return RET_BUG;
-      rep= nsp_mat_add_scalar_bis((NspMatrix*)B,(NspMatrix*)Afull);
-      nsp_mpmatrix_destroy(Afull);
-      if (rep == FAIL) return RET_BUG;
-      NSP_OBJECT(B)->ret_pos = 1;
-      return 1;
+      if ((C = nsp_mpmatrix_copy(A)) == NULLMAXPMAT) return RET_BUG;
+      mp_max_scalar(C,mp_scalar_value(S));
     }
-  Scierror("Error: incompatible dimensions\n");
-  return RET_BUG;
- err:
-  nsp_mpmatrix_destroy(Afull);
-  return RET_BUG;
+  else 
+    {
+      Scierror("Error: incompatible dimensions\n");
+      return RET_BUG;
+    }
+  MoveObj(stack,1,(NspObject *) C);
+  return 1;
 }
 
 
