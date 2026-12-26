@@ -29,9 +29,6 @@ extern int signal_transn (int *ityp, double *om, int *norma, double *vsn,
 extern int signal_dpsimp (double *a,const int *na,double *b,const int *nb,
 			  double *a1, int *na1, double *b1, int *nb1, double *w, int *ierr);
 
-extern int signal_cmpse2 (int *m, int *n, int *mode, F_dget * dgetx, F_dget * dgety,
-			  double *xa, double *xr, double *xi, double *zr, double *zi,
-			  int *ierr);
 
 extern void signal_amell (const double *du, double dk, double *dsn2, int n);
 extern void signal_bounn (double adeg, double acap12, double *vsn);
@@ -116,16 +113,7 @@ extern int signal_desib (int *nmaxi, int *maxdeg, double *vsnn, int *ndegn,
 			 double *zpi, int *nb, double *fact, double *c1,
 			 double *c0, double *sm, int *ierr, int *ndeg);
 
-extern int signal_dfft2 (double *a, double *b, int *nseg, int *n, int *nspn,
-			 int *isn, int *ierr, int *iw, int *lw);
 
-extern int signal_dfftbi (double *a, double *b, int *nseg, int *n, int *nspn,
-			  int *isn, int *ierr, int *lout, int *lnow,
-			  int *lused, int *lmax, int *lbook, double *rstak,
-			  int *istak);
-extern int signal_dfftmx (double *a, double *b, int *ntot, int *n, int *nspan,
-			  int *isn, int *m, int *kt, double *wt, double *ck,
-			  double *bt, double *sk, int *np, int *nfac);
 
 extern double signal_dsn2 (const double *du,const double *dk,const double *dq);
 extern int signal_filbut (double *fmin, double *fmax, int *atmin, int *atmax,
@@ -172,7 +160,6 @@ extern int signal_tscccf (const double *x,const double *y,const int *n, double *
 			  double *xymean,const int *lag, int *ierr);
 
 extern double signal_coshin (double *);
-extern int signal_fft842 (const int *,const int *, double *, double *, int *);
 extern double signal_dellk (double);
 extern double signal_arcosh (double *);
 extern double signal_arsinh (double *);

@@ -1,8 +1,40 @@
 #include "signal.h"
+#include "nsp/matrix.h"
 
 static double c_b2 = 0.;
 static int c1 = 1;
-static int c0 = 0;
+
+/* in place forward fft of x+%i*y, size m (a power of 2) 
+ * uses nsp_fft (fftw or fftpack).
+ */
+
+static int cmpse3_fft (int m, double *x, double *y)
+{
+  NspMatrix *A, *B;
+  int i;
+  if (m < 2 || (m & (m - 1)) != 0)
+    return FAIL;
+  if ((A = nsp_matrix_create (NVOID, 'c', 1, m)) == NULLMAT)
+    return FAIL;
+  for (i = 0; i < m; i++)
+    {
+      A->C[i].r = x[i];
+      A->C[i].i = y[i];
+    }
+  if ((B = nsp_fft (A)) == NULLMAT)
+    {
+      nsp_matrix_destroy (A);
+      return FAIL;
+    }
+  for (i = 0; i < m; i++)
+    {
+      x[i] = B->C[i].r;
+      y[i] = B->C[i].i;
+    }
+  nsp_matrix_destroy (A);
+  nsp_matrix_destroy (B);
+  return OK;
+}
 
 /*
  *    calcul de  correlations d'apres rabiner 
@@ -63,7 +95,11 @@ int signal_cmpse3 (int *m, int *n, int *mode, double *x, double *y,
 	  i1 = *m - *nbx;
 	  C2F(dcopy) (&i1, &x[1], &c1, &xi[*nbx + 1], &c1);
 	}
-      signal_fft842 (&c0, m, &xr[1], &xi[1], ierr);
+      *ierr = (cmpse3_fft (*m, &xr[1], &xi[1]) == FAIL);
+      if (*ierr > 0)
+	{
+	  return 0;
+	}
       i1 = lshft;
       for (i = 2; i <= i1; ++i)
 	{
@@ -121,7 +157,7 @@ int signal_cmpse3 (int *m, int *n, int *mode, double *x, double *y,
 	{
 	  xr[i] = 0.;
 	}
-      signal_fft842 (&c0, m, &xr[1], &xi[1], ierr);
+      *ierr = (cmpse3_fft (*m, &xr[1], &xi[1]) == FAIL);
       if (*ierr > 0)
 	{
 	  return 0;

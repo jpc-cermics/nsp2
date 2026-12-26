@@ -29,7 +29,6 @@ OBJSC = signal-IN.o \
 	desia.o \
 	desib.o \
 	dpsimp.o \
-	fft842.o \
 	remez.o \
 	romeg.o \
 	syredi.o \
@@ -40,12 +39,8 @@ OBJSC = signal-IN.o \
 
 PLUS=\
 	cheby.o \
-	cmpse2.o \
 	coeft.o \
 	deli1.o \
-	dfft2.o \
-	dfftbi.o \
-	dfftmx.o \
 	filbut.o \
 	freque.o \
 	hammin.o \
