@@ -31,6 +31,12 @@ for k=1:30
   // max and min of two matrices
   check(max(SA,SB),max(A,B));
   check(min(SA,SB),min(A,B));
+  // indices: 1 if the value comes from A, 2 from B, not stored if both are -Inf
+  I=find(a>-%inf | b>-%inf);
+  [x,i]=max(SA,SB); i=mp2m(full(i)); [y,j]=max(a,b);
+  if ~i(I).equal[j(I)] then pause;end
+  [x,i]=min(SA,SB); i=mp2m(full(i)); [y,j]=min(a,b);
+  if ~i(I).equal[j(I)] then pause;end
   // reductions, the indices are compared with those of the double matrices
   for dim=list('full','r','c') do
     if dim=='full' then
@@ -49,3 +55,11 @@ end
 e=-%inf*ones(3,3); e(1:4:9)=0;
 check(spmp_eye(3,3),e);
 check(spmp_ones(sparse(maxplus([1,-%inf;2,0]))),[0,-%inf;0,0]);
+
+// +Inf, -Inf being absorbing for the product
+A=maxplus([%inf,%inf,1;-%inf,2,-%inf]); B=maxplus([-%inf,3,%inf;4,-%inf,-%inf]);
+SA=sparse(A); SB=sparse(B);
+check(SA+SB,A+B);
+check(SA.*SB,A.*B);
+check(max(SA,SB),max(A,B));
+check(min(SA,SB),min(A,B));
