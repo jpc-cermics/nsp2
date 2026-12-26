@@ -30,6 +30,7 @@
 #include "nsp/ode_solvers.h"
 #include "nsp/eval.h"
 #include "integ.h"
+#include "integ-events.h"
 
 
 /*
@@ -306,7 +307,7 @@ int ode_prepare(int m, int n, NspObject *f, NspObject *jac, NspObject *args, ode
  * Return value: number of returned arguments.
  **/
 
-typedef enum {ode_default,adams,stiff,rk,rkd5,fix,discrete,roots} ode_method;
+typedef enum {ode_default,adams,stiff,rk,rkd5,fix,discrete,roots,ode_lsodar,ode_daskr} ode_method;
 
 static int int_ode_lsode(Stack stack,NspObject *f, NspObject *jac,NspObject *args,NspMatrix *y0,
 			 double t0,NspMatrix *time, double rtol, NspMatrix *Matol, int task,
@@ -364,7 +365,7 @@ int int_ode(Stack stack, int rhs, int opt, int lhs)
   char *type=NULL;
   NspMatrix *y0,*time,*w=NULL,*iw=NULL, *Matol=NULL;
   
-  const char *Table[] = {"default","adams","stiff","rk","rkd5","fix","discrete","roots", NULL};
+  const char *Table[] = {"default","adams","stiff","rk","rkd5","fix","discrete","roots","lsodar","daskr", NULL};
 
   int_types T[] = {realmatcopy,s_double,realmat,obj,new_opts, t_end} ;
 
@@ -438,7 +439,11 @@ int int_ode(Stack stack, int rhs, int opt, int lhs)
     }
 
 
-  /* to be adapted when fix, roots, etc... will be implemented */
+  if ( methode == roots || methode == ode_lsodar || methode == ode_daskr )
+    return int_ode_events(stack, methode == ode_daskr, f, jac, g, args, y0, t0, time,
+			  rtol, Matol, task, warn, lhs, odeoptions, ng);
+
+  /* to be adapted when fix, etc... will be implemented */
   if ( (methode != discrete && ( (task == 1 && lhs > 2) || (task > 1 && lhs > 3) )) || 
        (methode == discrete && lhs > 1)  )
     {
@@ -456,9 +461,12 @@ int int_ode(Stack stack, int rhs, int opt, int lhs)
        return int_ode_discrete(stack,f,args,y0,t0,time);
     case rkd5:
       return int_ode_dopri5(stack, f, args, y0, t0, time, rtol, Matol, task, warn, lhs, odeoptions);
+    case roots:
+    case ode_lsodar:
+    case ode_daskr:
+      break; /* done above */
     case fix:
     case rk:
-    case roots:
       Scierror("%s: method %s is to be implemented\n",NspFname(stack),Table[methode]);
       return RET_BUG;
     }

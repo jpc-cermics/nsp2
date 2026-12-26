@@ -25,7 +25,8 @@ x = ode(x0,t0,t,f) // or  x = ode(x0,t0,t,f,task=1)
     \vname{f}: nsp function or string (name of a C or fortran function dynamicaly linked to nsp) 
                defining the vector field of the differential equation.
     \vname{task=num}: output mode, num could be equal to 1 (the default), 2 or 3. See explanations hereafter.
-    \vname{type=method}: ode solver to use, method is a string among  "default", "adams", "stiff" or "rkd5".
+    \vname{type=method}: ode solver to use, method is a string among  "default", "adams", "stiff", "rkd5", "roots" (or "lsodar") and "daskr".
+    \vname{g=G, ng=n}: event function with \verb+n+ components, for "roots" and "daskr" (see below).
     \vname{atol=ea, rtol=er}: optional named argument, relative to the requested maximum error on a time step 
     (default values depends on the solver used). \verb+atol+ can be a vector of same size as 
     the vector \verb+x0+.
@@ -183,6 +184,35 @@ output arguments) an error is set.
 
   
 
+
+\itemdesc{event detection: type="roots" or type="lsodar"}
+The lsodar solver integrates the ode and stops at the first time where a component of
+$g(t,x)$ changes its sign. The arguments \verb+g+ and \verb+ng+ are required.
+\begin{quote}
+{\tt [x,rd,ier] = ode(x0,t0,t,f,type="roots",g=g,ng=n) \\
+     $\;$[x,tt,rd,ier] = ode(x0,t0,T,f,type="roots",g=g,ng=n,task=2)}
+\end{quote}
+The function \verb+g+ has the form \verb+z=g(t,x)+ and also receives the \verb+args+ values.
+If an event occurs, \verb+rd+ is the row vector \verb+[te,i1,i2,...]+ giving the event time and
+the indices of the components of \verb+g+ which vanish at time \verb+te+, and the last column of
+\verb+x+ is the state at time \verb+te+. Otherwise \verb+rd+ is empty. With \verb+task=2+ or
+\verb+3+ the integration never goes beyond the final time.
+
+\itemdesc{differential algebraic equations: type="daskr"}
+The ddaskr solver integrates $f(t,x,\dot{x}) = 0$. The first argument is the $d \times 2$ matrix
+\verb+[x0,xp0]+ of consistent initial values and \verb+f+ has the form \verb+r=f(t,x,xp)+.
+The solution \verb+x+ has $2d$ rows: the state and then its derivative. The optional jacobian
+has the form \verb+J=jac(t,x,xp,cj)+ and returns
+$\partial f/\partial x + c_j\, \partial f/\partial \dot{x}$. Events are detected if
+\verb+g+ and \verb+ng+ are given, with the same conventions as for "roots"; without them
+there is no \verb+rd+ output argument. Default tolerances: atol=1e-9, rtol=1e-7.
+
+With a banded jacobian (\verb+ml+ and \verb+mu+ in \verb+odeoptions+) \verb+jac+ returns a
+$(ml+mu+1) \times d$ matrix. The \verb+odeoptions+ entries of "daskr" are \verb+h0+,
+\verb+hmax+, \verb+ml+, \verb+mu+, \verb+mxord+, \verb+mxstep+ and \verb+tcrit+. Those of
+"roots" are \verb+h0+, \verb+hmax+, \verb+hmin+, \verb+ixpr+, \verb+ml+, \verb+mu+,
+\verb+mxordn+, \verb+mxords+, \verb+mxstep+ and \verb+tcrit+.
+
 \end{mandescription} 
 
 \begin{examples}
@@ -208,7 +238,16 @@ x - exp(-tt)
 // same thing using the dopri5 solver
 [x,tt] = ode(1,0,4,f1,task=2,type="rkd5")
 x - exp(-tt)
-\end{mintednsp}
+
+    // bouncing ball: stop when the ball reaches the ground
+    function yd=ball(t,y) yd=[y(2);-9.81]; endfunction
+    function z=ground(t,y) z=y(1); endfunction
+    [x,rd]=ode([10;0],0,0:0.5:3,ball,type="roots",g=ground,ng=1);
+
+    // differential algebraic equation: x1'=-x1, x2=x1^2
+    function r=res(t,y,yp) r=[yp(1)+y(1); y(2)-y(1)^2]; endfunction
+    x=ode([[1;1],[-1;-2]],0,0:0.5:2,res,type="daskr");
+  \end{mintednsp}
   
   
 \paragraph{example 2} The Brusselator. We want to solve:

@@ -7,7 +7,7 @@ SCIDIR1=..\..
 
 LIBRARY = integ.lib
 
-OBJSC = int3dnsp.obj dopri5nsp.obj integ-IN.obj
+OBJSC = int3dnsp.obj dopri5nsp.obj integ-IN.obj integ-events.obj
 
 OBJSF = ainvg.obj bnorm.obj cfode.obj  ewset.obj fnorm.obj intdy.obj lsoda.obj lsode.obj \
 	lsodi.obj prepj.obj prepji.obj prja.obj rscma1.obj rscom1.obj solsy.obj stoda.obj \
