@@ -907,6 +907,47 @@ static int _wrap_graph_set_positions(void *self,Stack stack, int rhs, int opt, i
 }
 
 %%
+override Graph.graph_set_bends kwargs
+
+/* G.set_bends[k,x,y]: the intermediate points of arc k. Loops are
+ * not changed.
+ */
+
+static int _wrap_graph_set_bends(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  NspArc *A;
+  NspMatrix *X,*Y;
+  const double *a,*b;
+  double pt[2];
+  int num,i,n;
+  CheckRhs(3,3);
+  if ( GetScalarInt(stack,1,&num) == FAIL) return RET_BUG;
+  if ((X = GetRealMat(stack,2)) == NULLMAT ) return RET_BUG;
+  if ((Y = GetRealMat(stack,3)) == NULLMAT ) return RET_BUG;
+  CheckSameDims(NspFname(stack),2,3,X,Y);
+  if ((A = graph_get_arc(self,num)) == NULL) 
+    {
+      Scierror("%s: no such arc\n",NspFname(stack));
+      return RET_BUG;
+    }
+  if ( A->obj->lock1.port.object_id == A->obj->lock2.port.object_id ) return 0;
+  a = ((NspNode *) A->obj->lock1.port.object_id)->obj->lock.pt;
+  b = ((NspNode *) A->obj->lock2.port.object_id)->obj->lock.pt;
+  n = X->mn + 2;
+  nsp_graphic_invalidate((NspGraphic *) A);
+  if ( nsp_matrix_resize(A->obj->poly,n,2) == FAIL) return RET_BUG;
+  graph_arc_point(A,0,a);
+  for ( i = 0 ; i < X->mn ; i++) 
+    {
+      pt[0]=X->R[i]; pt[1]=Y->R[i];
+      graph_arc_point(A,i+1,pt);
+    }
+  graph_arc_point(A,n-1,b);
+  nsp_graphic_invalidate((NspGraphic *) A);
+  return 0;
+}
+
+%%
 last
 
 /* inserted verbatim at the end */

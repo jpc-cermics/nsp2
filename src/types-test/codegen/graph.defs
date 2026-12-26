@@ -122,3 +122,9 @@
   (c-name "graph_set_positions")
   (return-type "none")
 )
+
+(define-method set_bends
+  (of-object "Graph")
+  (c-name "graph_set_bends")
+  (return-type "none")
+)

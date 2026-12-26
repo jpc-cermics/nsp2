@@ -1427,6 +1427,49 @@ static int _wrap_graph_set_positions(void *self,Stack stack, int rhs, int opt, i
 #line 1428 "graph.c"
 
 
+#line 911 "codegen/graph.override"
+
+/* G.set_bends[k,x,y]: the intermediate points of arc k. Loops are
+ * not changed.
+ */
+
+static int _wrap_graph_set_bends(void *self,Stack stack, int rhs, int opt, int lhs)
+{
+  NspArc *A;
+  NspMatrix *X,*Y;
+  const double *a,*b;
+  double pt[2];
+  int num,i,n;
+  CheckRhs(3,3);
+  if ( GetScalarInt(stack,1,&num) == FAIL) return RET_BUG;
+  if ((X = GetRealMat(stack,2)) == NULLMAT ) return RET_BUG;
+  if ((Y = GetRealMat(stack,3)) == NULLMAT ) return RET_BUG;
+  CheckSameDims(NspFname(stack),2,3,X,Y);
+  if ((A = graph_get_arc(self,num)) == NULL) 
+    {
+      Scierror("%s: no such arc\n",NspFname(stack));
+      return RET_BUG;
+    }
+  if ( A->obj->lock1.port.object_id == A->obj->lock2.port.object_id ) return 0;
+  a = ((NspNode *) A->obj->lock1.port.object_id)->obj->lock.pt;
+  b = ((NspNode *) A->obj->lock2.port.object_id)->obj->lock.pt;
+  n = X->mn + 2;
+  nsp_graphic_invalidate((NspGraphic *) A);
+  if ( nsp_matrix_resize(A->obj->poly,n,2) == FAIL) return RET_BUG;
+  graph_arc_point(A,0,a);
+  for ( i = 0 ; i < X->mn ; i++) 
+    {
+      pt[0]=X->R[i]; pt[1]=Y->R[i];
+      graph_arc_point(A,i+1,pt);
+    }
+  graph_arc_point(A,n-1,b);
+  nsp_graphic_invalidate((NspGraphic *) A);
+  return 0;
+}
+
+#line 1471 "graph.c"
+
+
 static NspMethods graph_methods[] = {
   {"add_node",(nsp_method *) _wrap_graph_add_node},
   {"add_arc",(nsp_method *) _wrap_graph_add_arc},
@@ -1445,6 +1488,7 @@ static NspMethods graph_methods[] = {
   {"get_values",(nsp_method *) _wrap_graph_get_values},
   {"get_style",(nsp_method *) _wrap_graph_get_style},
   {"set_positions",(nsp_method *) _wrap_graph_set_positions},
+  {"set_bends",(nsp_method *) _wrap_graph_set_bends},
   { NULL, NULL}
 };
 
@@ -1497,7 +1541,7 @@ int _wrap_nsp_extractelts_graph(Stack stack, int rhs, int opt, int lhs)
   return int_nspgraphic_extract(stack,rhs,opt,lhs);
 }
 
-#line 1501 "graph.c"
+#line 1545 "graph.c"
 
 
 #line 80 "codegen/graph.override"
@@ -1509,7 +1553,7 @@ int _wrap_nsp_setrowscols_graph(Stack stack, int rhs, int opt, int lhs)
   return int_graphic_set_attribute(stack,rhs,opt,lhs);
 }
 
-#line 1513 "graph.c"
+#line 1557 "graph.c"
 
 
 /*----------------------------------------------------
@@ -1544,7 +1588,7 @@ void nsp_initialize_Graph_types(void)
   new_type_graph(T_BASE);
 }
 
-#line 911 "codegen/graph.override"
+#line 952 "codegen/graph.override"
 
 /* inserted verbatim at the end */
 
@@ -1685,4 +1729,4 @@ static void nsp_graph_recompute_pointers(nsp_graph *g)
     }
 }
 
-#line 1689 "graph.c"
+#line 1733 "graph.c"

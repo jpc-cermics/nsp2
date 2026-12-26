@@ -14,6 +14,7 @@
 // G being a graph:
 //   graph_layout(G,engine)  automatic placement with graphviz
 //   G.set_positions[x,y]
+//   G.set_bends[k,x,y]      intermediate points of arc k
 //   G.set_node[i,value=[...],color=c,size=s]  (s: factor of the default size)
 //   G.set_arc[k,value=[...],color=c,thickness=t]
 //   [node_values,arc_values] = G.get_values[]  (one column per node or arc)
@@ -31,6 +32,9 @@ function graph_layout(G,engine,rect=[0,0,100,100])
   // sprintf: string() would pad the numbers with blanks
   A.add_nodes[sprintf('%d',(1:n)')];
   if size(tail,'*') > 0 then A.add_edges[[sprintf('%d',tail'),sprintf('%d',head')]];end
+  // the arcs are polylines which avoid the nodes
+  A.graphattr[splines='polyline'];
+  A.nodeattr[shape='circle'];
   fname=getenv('NSP_TMPDIR')+'/graph_layout.plain';
   if file('exists',fname) then file('delete',fname);end
   A.layout[engine];
@@ -42,25 +46,52 @@ function graph_layout(G,engine,rect=[0,0,100,100])
   end
   f=fopen(fname,mode='r');S=f.get_smatrix[];f.close[];
   // lines: node name x y ...
+  //        edge tail head n x1 y1 ... xn yn ...
+  // (xi,yi): control points of cubic Bezier curves. For a polyline, one
+  // point out of three is a vertex.
   xn=zeros(1,n);yn=zeros(1,n);count=0;
+  m=size(tail,'*');
+  bx=list();by=list();done=zeros(1,m);
+  for k=1:m do bx(k)=[];by(k)=[];end
   for i=1:size(S,'*')
-    if length(S(i)) > 5 && part(S(i),1:5) == 'node ' then
+    if length(S(i)) <= 5 then continue;end
+    select part(S(i),1:5)
+     case 'node ' then
       [name,u,v]=sscanf(S(i),'node %s %f %f');
       k=evstr(name);xn(k)=u;yn(k)=v;count=count+1;
+     case 'edge ' then
+      [t,h,np]=sscanf(S(i),'edge %s %s %d');
+      j=find(tail == evstr(t) & head == evstr(h) & done == 0);
+      if isempty(j) then continue;end
+      k=j(1);done(k)=1;
+      // skip the four first words
+      str=S(i);
+      for l=1:4 do p=strindex(str,' ');str=part(str,p(1)+1:length(str));end
+      u=[];v=[];
+      for l=1:np
+        [a,b]=sscanf(str,'%f %f');u($+1)=a;v($+1)=b;
+        for q=1:2 do p=strindex(str,' ');str=part(str,p(1)+1:length(str));end
+      end
+      if np > 4 then bx(k)=matrix(u(4:3:np-3),1,-1);by(k)=matrix(v(4:3:np-3),1,-1);end
     end
   end
   if count <> n then x_message('Graphviz failed with engine '+engine);return;end
-  // fit in the drawing frame, keeping the aspect ratio
+  // fit nodes and bends in the drawing frame, keeping the aspect ratio
   r=rect;
   w=[r(3)-r(1),r(4)-r(2)];
-  dx=max(xn)-min(xn);dy=max(yn)-min(yn);
+  xa=xn;ya=yn;
+  for k=1:m do xa=[xa,bx(k)];ya=[ya,by(k)];end
+  dx=max(xa)-min(xa);dy=max(ya)-min(ya);
   sc=1.e10;
   if dx > 0 then sc=min(sc,0.84*w(1)/dx);end
   if dy > 0 then sc=min(sc,0.84*w(2)/dy);end
   if sc == 1.e10 then sc=1;end
-  xn=(r(1)+r(3))/2 + sc*(xn - (max(xn)+min(xn))/2);
-  yn=(r(2)+r(4))/2 + sc*(yn - (max(yn)+min(yn))/2);
-  G.set_positions[xn,yn];
+  cx=(r(1)+r(3))/2;cy=(r(2)+r(4))/2;
+  mx=(max(xa)+min(xa))/2;my=(max(ya)+min(ya))/2;
+  G.set_positions[cx + sc*(xn-mx), cy + sc*(yn-my)];
+  for k=1:m
+    if ~isempty(bx(k)) then G.set_bends[k,cx + sc*(bx(k)-mx), cy + sc*(by(k)-my)];end
+  end
 endfunction
 
 function G=graph_editor(G,edit=%t)
