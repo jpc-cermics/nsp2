@@ -1,0 +1,123 @@
+% -*- mode: latex -*-
+\mansection{graph\_editor}
+\begin{mandesc}
+  \short{graph\_editor}{interactive editor for graphs}\\
+\end{mandesc}
+%-- Calling sequence section
+\begin{calling_sequence}
+\begin{verbatim}
+  exec('NSP/src/types-test/graph_editor.sce');
+  G=graph_create();
+  G=graph_editor(G,edit=%t)
+  graph_layout(G,engine,rect=[0,0,100,100])
+  G=graph_import_dot(fname)
+  graph_export_dot(G,fname)
+  graph_render(G,fname,engine='nop2')
+\end{verbatim}
+\end{calling_sequence}
+%-- Parameters
+\begin{parameters}
+  \begin{varlist}
+    \vname{G}: a \verb!Graph! object. An empty one is used when
+    \verb!graph_editor! has no argument.
+    \vname{edit}: boolean, \verb!%f! to only show the graph.
+    \vname{engine}: a Graphviz layout engine, \verb!'dot'!, \verb!'neato'!,
+    \verb!'fdp'!, \verb!'circo'! or \verb!'twopi'!.
+    \vname{rect}: \verb![xmin,ymin,xmax,ymax]!, rectangle which must contain the nodes.
+    \vname{fname}: a file name.
+  \end{varlist}
+\end{parameters}
+
+\begin{mandescription}
+  A small editor for directed graphs, with values on the nodes and on the
+  arcs. It is still experimental: it is not loaded at startup and must be
+  loaded with \verb!exec!.
+
+  \verb!G=graph_editor(G)! opens a graphic window, waits until this window
+  is closed (with the window button or the \emph{Quit} menu) and returns
+  the edited graph. With \verb!edit=%f! the graph is only shown and the
+  function returns at once; changes made afterwards on \verb!G! by script
+  are displayed.
+
+  \paragraph{Mouse and keyboard}
+  \begin{itemize}
+  \item left button: select and move a node, an arc or an intermediate
+    point of an arc;
+  \item right button: menu, which depends on what is under the pointer;
+  \item new arc: click on the tail node, left clicks for the intermediate
+    points, then click on the head node;
+  \item Delete or BackSpace key: delete the selected node (and its arcs)
+    or arc.
+  \end{itemize}
+
+  The menu of a node or of an arc changes its values and color, the size of
+  a node, the thickness of an arc, adds or removes intermediate points and
+  deletes the object. The menu of the background creates nodes and arcs,
+  computes a layout, saves and reads graphs, imports and exports DOT files
+  and draws the graph with Graphviz.
+
+  \paragraph{Methods of Graph objects}
+  Nodes and arcs are numbered from 1.
+  \begin{itemize}
+  \item \verb!i=G.add_node[[x,y]]! adds a node centered at \verb![x,y]!
+    and returns its number.
+  \item \verb!G.add_arc[i,j]! adds an arc from node \verb!i! to node
+    \verb!j!; \verb!i==j! gives a loop.
+  \item \verb![n,tail,head,x,y]=G.get_graph[]! returns the number of nodes,
+    the ends of the arcs and the positions of the nodes.
+  \item \verb!G.set_positions[x,y]! moves the nodes; the arcs become
+    straight lines.
+  \item \verb!G.set_bends[k,x,y]! sets the intermediate points of arc
+    \verb!k! and \verb![x,y]=G.get_bends[k]! returns them.
+  \item \verb!G.set_node[i,value=v,color=c,size=s]!: \verb!s! is a factor
+    of the default size.
+  \item \verb!G.set_arc[k,value=v,color=c,thickness=t]!.
+  \item \verb![node_values,arc_values]=G.get_values[]!: one column for each
+    node or arc, completed with \verb!%nan!.
+  \item \verb![node_colors,arc_colors,arc_thickness,node_sizes]=G.get_style[]!.
+  \end{itemize}
+  Graphs can be saved with \verb!save! and read with \verb!load!.
+
+  \paragraph{Layout}
+  \verb!graph_layout! moves the nodes of \verb!G! to the positions computed
+  by Graphviz, and draws the arcs as polylines which try to avoid the nodes.
+  Intermediate points set by hand are lost, except those of loops. All
+  engines but \verb!dot! need the \verb!neato_layout! plugin of Graphviz
+  (package \verb!libgvplugin-neato-layout8! on Ubuntu).
+
+  \paragraph{DOT files and drawings}
+  \verb!graph_export_dot! keeps the positions, sizes, colors, thickness and
+  values of the graph. When such a file is read back with
+  \verb!graph_import_dot! the arcs may be numbered differently. For other
+  DOT files, arcs are directed, node names and labels which are not numbers
+  are lost, and a layout is computed if the node positions are missing.
+
+  \verb!graph_render! draws the graph with Graphviz in a file whose suffix
+  gives the format (\verb!pdf!, \verb!svg!, \verb!png!, \ldots). The default
+  engine \verb!nop2! keeps the positions; it needs the \verb!neato_layout!
+  plugin. Another engine computes new positions.
+\end{mandescription}
+
+%--example
+\begin{examples}
+  \begin{mintednsp}{nsp}
+    exec('NSP/src/types-test/graph_editor.sce');
+    G=graph_create();
+    for i=1:5 do G.add_node[[10*i,10*i]];end
+    for i=1:4 do G.add_arc[i,i+1];end
+    G.add_arc[1,3]; G.add_arc[1,5];
+    G.set_node[1,value=10,color=3,size=1.5];
+    G.set_arc[1,value=[3,1],color=5,thickness=4];
+    graph_layout(G,'dot');
+    G=graph_editor(G);
+    graph_export_dot(G,'graph.dot');
+    graph_render(G,'graph.pdf');
+  \end{mintednsp}
+  See also the files \verb!graph_demo.sce! and \verb!graph_big.sce! in
+  \verb!NSP/src/types-test!.
+\end{examples}
+
+%-- see also
+\begin{manseealso}
+  \manlink{agraph}{agraph}
+\end{manseealso}

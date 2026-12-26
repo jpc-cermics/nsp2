@@ -1,0 +1,103 @@
+% -*- mode: latex -*-
+\mansection{agraph}
+\begin{mandesc}
+  \short{agraph}{interface with the Graphviz library}\\
+\end{mandesc}
+%-- Calling sequence section
+\begin{calling_sequence}
+\begin{verbatim}
+  G=agraph_create(type=str,name=str)
+  G=agraph_create(B,type=str,name=str)
+  G=agread(fname)
+\end{verbatim}
+\end{calling_sequence}
+%-- Parameters
+\begin{parameters}
+  \begin{varlist}
+    \vname{type}: \verb!'graph'! (default), \verb!'graphstrict'!,
+    \verb!'digraph'! or \verb!'digraphstrict'!. A strict graph has at most
+    one edge between two nodes.
+    \vname{name}: name of the graph.
+    \vname{B}: a square boolean adjacency matrix; the nodes are named
+    \verb!N0!, \verb!N1!, \ldots
+    \vname{fname}: a file in the DOT format.
+    \vname{G}: an \verb!Agraph! object.
+  \end{varlist}
+\end{parameters}
+
+\begin{mandescription}
+  An \verb!Agraph! object is a Graphviz graph. It is available when nsp is
+  built with Graphviz. Nodes are objects of type \verb!Agnode! and edges of
+  type \verb!Agedge!.
+
+  \paragraph{Methods of Agraph objects}
+  \begin{itemize}
+  \item Construction: \verb!add_nodes[names]! with a string matrix,
+    \verb!add_edges[E]! where each row of the string matrix \verb!E! gives
+    the two ends of an edge (these nodes must already exist),
+    \verb!delnode[n]!, \verb!deledge[e]!.
+  \item Information: \verb!nnodes[]!, \verb!nedges[]!, \verb!nameof[]!,
+    \verb!degree[n]!, \verb!isdirected[]!, \verb!isundirected[]!,
+    \verb!isstrict[]!.
+  \item Nodes: \verb!findnode[name]!, \verb!fstnode[]!, \verb!nxtnode[n]!,
+    \verb!lstnode[]!, \verb!prvnode[n]!.
+  \item Edges of a node \verb!n!: \verb!fstout[n]! and \verb!nxtout[e]!,
+    \verb!fstin[n]! and \verb!nxtin[e]!, \verb!fstedge[n]! and
+    \verb!nxtedge[e,n]!.
+  \item Subgraphs: \verb!subg[name]!, \verb!fstsubg[]!, \verb!nxtsubg[]!,
+    \verb!delsubg[S]!, \verb!parent[]!, \verb!root[]!.
+  \item Attributes: \verb!agget[name]!, \verb!agset[name=value]!,
+    default values \verb!graphattr[name=value]!, \verb!nodeattr[...]!,
+    \verb!edgeattr[...]! and their names \verb!graphattrs[]!,
+    \verb!nodeattrs[]!, \verb!edgeattrs[]!.
+  \item Layout and output: \verb!layout[engine]!,
+    \verb!render[format,fname]!, \verb!write[fname]!.
+  \end{itemize}
+  The functions which walk through nodes, edges or subgraphs raise an error
+  when there is no more element.
+
+  \verb!Agnode! objects have the methods \verb!nameof[]!, \verb!graphof[]!,
+  \verb!agget[name]! and \verb!agset[name=value]!. \verb!Agedge! objects
+  have the methods \verb!nameof[]!, \verb!head[]!, \verb!tail[]!,
+  \verb!agget[name]! and \verb!agset[name=value]!.
+
+  \paragraph{Layout and output}
+  \verb!layout! computes the positions with the engine \verb!'dot'!,
+  \verb!'neato'!, \verb!'fdp'!, \verb!'circo'!, \verb!'twopi'!, \ldots
+  All engines but \verb!dot! need the \verb!neato_layout! plugin of Graphviz.
+  \verb!render! must follow \verb!layout!; the layout has to be computed
+  again when nodes, edges or subgraphs are added or removed. The format is
+  one of those of \verb!dot -T?!, for instance \verb!'pdf'!, \verb!'svg'!,
+  \verb!'png'!, \verb!'plain'!, \verb!'dot'! or \verb!'json'!.
+  \verb!write! writes the graph in the DOT format.
+
+  A node or an edge must not be used after it has been removed from its
+  graph.
+\end{mandescription}
+
+%--example
+\begin{examples}
+  \begin{mintednsp}{nsp}
+    G=agraph_create(type='digraph');
+    G.add_nodes[['a','b','c']];
+    G.add_edges[['a','b';'b','c';'a','c']];
+    G.graphattr[rankdir='LR'];
+    a=G.findnode['a'];
+    a.agset[color='red'];
+    // edges going out of node a
+    ok=execstr('e=G.fstout[a]',errcatch=%t);
+    while ok do
+      printf("%s -> %s\n",a.nameof[],e.head[].nameof[]);
+      ok=execstr('e=G.nxtout[e]',errcatch=%t);
+    end
+    lasterror();
+    G.layout['dot'];
+    G.render['pdf','graph.pdf'];
+    G.write['graph.dot'];
+  \end{mintednsp}
+\end{examples}
+
+%-- see also
+\begin{manseealso}
+  \manlink{graph\_editor}{graph_editor}
+\end{manseealso}
