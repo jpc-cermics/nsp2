@@ -235,9 +235,18 @@ function graph_layout(win,engine)
 endfunction
 
 function graph_eventhandler(win,x,y,ibut,imask)
-  global('graph_busy');
-  if ibut == -1000 || graph_busy == 1 then return;end
-  graph_busy=1;
+  // events received while a previous one is processed are ignored
+  persistent(busy=%f);
+  // the close event is received when the window does not exist anymore
+  if ibut == -1000 || busy then return;end
+  busy=%t;
+  // busy must be reset even if an error occurs
+  ok=execstr('graph_process_event(win,x,y,ibut,imask)',errcatch=%t);
+  busy=%f;
+  if ~ok then printf('%s\n',catenate(lasterror(),sep='\n'));end
+endfunction
+
+function graph_process_event(win,x,y,ibut,imask)
   G=graph_of(win);
   if ibut==-1 then
     xinfo('Mouse position is ('+string(x)+','+string(y)+')');
@@ -248,7 +257,6 @@ function graph_eventhandler(win,x,y,ibut,imask)
   elseif ibut == 65288 || ibut == 65535
     G.delete_hilited[];
   end
-  graph_busy=0;
 endfunction
 
 function graph_quit(w,args)
@@ -258,9 +266,7 @@ function graph_quit(w,args)
 endfunction
 
 function G=graph_editor(G)
-  global('graph_busy');
   if nargin < 1 then G=graph_create();end
-  graph_busy=0;
   xinit(name='Graph editor',cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
   // the drawing frame contains [0,100]x[0,100] and all the nodes
   frect=[0,0,100,100];
