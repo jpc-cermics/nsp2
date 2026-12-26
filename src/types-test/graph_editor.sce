@@ -3,6 +3,7 @@
 // G=graph_create(); G.add_node[[15,50]]; ... 
 // G=graph_editor(G)  edit G, returns when the window is closed
 //                    (see graph_demo.sce)
+// graph_editor(G,edit=%f)  only show G, returns immediately
 //
 // left button : select and move a node, an arc or an arc control point
 // right button: menu
@@ -265,9 +266,10 @@ function graph_quit(w,args)
   gtk_main_quit();
 endfunction
 
-function G=graph_editor(G)
+function G=graph_editor(G,edit=%t)
   if nargin < 1 then G=graph_create();end
-  xinit(name='Graph editor',cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
+  if edit then title='Graph editor'; else title='Graph viewer';end
+  xinit(name=title,cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
   // the drawing frame contains [0,100]x[0,100] and all the nodes
   frect=[0,0,100,100];
   [n,tail,head,x,y]=G.get_graph[];
@@ -280,6 +282,8 @@ function G=graph_editor(G)
   A.clip=%t;
   win=F.id;
   graph_attach(win,G);
+  // without an event handler the graph can not be modified with the mouse
+  if ~edit then return;end
   seteventhandler('graph_eventhandler');
   // wait until the window is closed
   w=nsp_graphic_widget(win);
