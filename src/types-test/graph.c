@@ -639,11 +639,25 @@ static int graph_connect(NspArc *A,int lp,NspNode *N)
   return OK;
 }
 
+/* the methods using the mouse need the graph to be displayed */
+
+static int graph_check_window(Stack stack,NspGraph *G)
+{
+  nsp_figure *Fig = ((NspGraphic *) G)->obj->Fig;
+  if ( Fig == NULL || Fig->Xgc == NULL || ((NspGraphic *) G)->obj->Axe == NULL ) 
+    {
+      Scierror("%s: the graph is not displayed in a window\n",NspFname(stack));
+      return FAIL;
+    }
+  return OK;
+}
+
 static int graph_get_pixel_pt(Stack stack,NspGraph *G,double *pt)
 {
   NspMatrix *M;
   if ((M = GetRealMat(stack,1)) == NULLMAT ) return FAIL;
   CheckLength(NspFname(stack),1,M,2);
+  if ( graph_check_window(stack,G) == FAIL) return FAIL;
   nsp_axes_i2f(((NspGraphic *) G)->obj->Axe,(int) M->R[0],(int) M->R[1],pt);
   return OK;
 }
@@ -1054,10 +1068,10 @@ static int _wrap_graph_add_node(void *self,Stack stack, int rhs, int opt, int lh
   return 1;
 }
 
-#line 1058 "graph.c"
+#line 1072 "graph.c"
 
 
-#line 573 "codegen/graph.override"
+#line 587 "codegen/graph.override"
 
 static int _wrap_graph_add_arc(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1087,10 +1101,10 @@ static int _wrap_graph_add_arc(void *self,Stack stack, int rhs, int opt, int lhs
   return 0;
 }
 
-#line 1091 "graph.c"
+#line 1105 "graph.c"
 
 
-#line 604 "codegen/graph.override"
+#line 618 "codegen/graph.override"
 
 static int _wrap_graph_new_node(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1102,10 +1116,10 @@ static int _wrap_graph_new_node(void *self,Stack stack, int rhs, int opt, int lh
   return 0;
 }
 
-#line 1106 "graph.c"
+#line 1120 "graph.c"
 
 
-#line 617 "codegen/graph.override"
+#line 631 "codegen/graph.override"
 
 static int _wrap_graph_new_arc(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1116,14 +1130,15 @@ static int _wrap_graph_new_arc(void *self,Stack stack, int rhs, int opt, int lhs
       if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
     }
   graph_hilite(self,NULL);
+  if ( graph_check_window(stack,self) == FAIL) return RET_BUG;
   if ( graph_interactive_arc(self, (rhs == 1) ? pt : NULL) == FAIL) return RET_BUG;
   return 0;
 }
 
-#line 1124 "graph.c"
+#line 1139 "graph.c"
 
 
-#line 633 "codegen/graph.override"
+#line 648 "codegen/graph.override"
 
 static int _wrap_graph_select_and_move(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1137,10 +1152,10 @@ static int _wrap_graph_select_and_move(void *self,Stack stack, int rhs, int opt,
   return 0;
 }
 
-#line 1141 "graph.c"
+#line 1156 "graph.c"
 
 
-#line 648 "codegen/graph.override"
+#line 663 "codegen/graph.override"
 
 static int _wrap_graph_hilite_near_pt(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1151,10 +1166,10 @@ static int _wrap_graph_hilite_near_pt(void *self,Stack stack, int rhs, int opt, 
   return 0;
 }
 
-#line 1155 "graph.c"
+#line 1170 "graph.c"
 
 
-#line 660 "codegen/graph.override"
+#line 675 "codegen/graph.override"
 
 static int _wrap_graph_check_pointer(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1168,10 +1183,10 @@ static int _wrap_graph_check_pointer(void *self,Stack stack, int rhs, int opt, i
   return 1;
 }
 
-#line 1172 "graph.c"
+#line 1187 "graph.c"
 
 
-#line 675 "codegen/graph.override"
+#line 690 "codegen/graph.override"
 
 static int _wrap_graph_add_control(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1189,10 +1204,10 @@ static int _wrap_graph_add_control(void *self,Stack stack, int rhs, int opt, int
   return 0;
 }
 
-#line 1193 "graph.c"
+#line 1208 "graph.c"
 
 
-#line 694 "codegen/graph.override"
+#line 709 "codegen/graph.override"
 
 static int _wrap_graph_remove_control(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1210,10 +1225,10 @@ static int _wrap_graph_remove_control(void *self,Stack stack, int rhs, int opt, 
   return 0;
 }
 
-#line 1214 "graph.c"
+#line 1229 "graph.c"
 
 
-#line 713 "codegen/graph.override"
+#line 728 "codegen/graph.override"
 
 static int _wrap_graph_delete_hilited(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1222,10 +1237,10 @@ static int _wrap_graph_delete_hilited(void *self,Stack stack, int rhs, int opt, 
   return 0;
 }
 
-#line 1226 "graph.c"
+#line 1241 "graph.c"
 
 
-#line 723 "codegen/graph.override"
+#line 738 "codegen/graph.override"
 
 static int _wrap_graph_get_graph(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1265,10 +1280,10 @@ static int _wrap_graph_get_graph(void *self,Stack stack, int rhs, int opt, int l
   return Max(lhs,1);
 }
 
-#line 1269 "graph.c"
+#line 1284 "graph.c"
 
 
-#line 764 "codegen/graph.override"
+#line 779 "codegen/graph.override"
 
 static int _wrap_graph_set_node(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1288,10 +1303,10 @@ static int _wrap_graph_set_node(void *self,Stack stack, int rhs, int opt, int lh
   return 0;
 }
 
-#line 1292 "graph.c"
+#line 1307 "graph.c"
 
 
-#line 785 "codegen/graph.override"
+#line 800 "codegen/graph.override"
 
 static int _wrap_graph_set_arc(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1311,10 +1326,10 @@ static int _wrap_graph_set_arc(void *self,Stack stack, int rhs, int opt, int lhs
   return 0;
 }
 
-#line 1315 "graph.c"
+#line 1330 "graph.c"
 
 
-#line 806 "codegen/graph.override"
+#line 821 "codegen/graph.override"
 
 static int _wrap_graph_set_selected(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1332,10 +1347,10 @@ static int _wrap_graph_set_selected(void *self,Stack stack, int rhs, int opt, in
   return 0;
 }
 
-#line 1336 "graph.c"
+#line 1351 "graph.c"
 
 
-#line 825 "codegen/graph.override"
+#line 840 "codegen/graph.override"
 
 static int _wrap_graph_get_values(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1349,10 +1364,10 @@ static int _wrap_graph_get_values(void *self,Stack stack, int rhs, int opt, int 
   return Max(lhs,1);
 }
 
-#line 1353 "graph.c"
+#line 1368 "graph.c"
 
 
-#line 840 "codegen/graph.override"
+#line 855 "codegen/graph.override"
 
 static int _wrap_graph_get_style(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1390,10 +1405,10 @@ static int _wrap_graph_get_style(void *self,Stack stack, int rhs, int opt, int l
   return Max(lhs,1);
 }
 
-#line 1394 "graph.c"
+#line 1409 "graph.c"
 
 
-#line 879 "codegen/graph.override"
+#line 894 "codegen/graph.override"
 
 static int _wrap_graph_set_positions(void *self,Stack stack, int rhs, int opt, int lhs)
 {
@@ -1409,7 +1424,7 @@ static int _wrap_graph_set_positions(void *self,Stack stack, int rhs, int opt, i
   return 0;
 }
 
-#line 1413 "graph.c"
+#line 1428 "graph.c"
 
 
 static NspMethods graph_methods[] = {
@@ -1482,7 +1497,7 @@ int _wrap_nsp_extractelts_graph(Stack stack, int rhs, int opt, int lhs)
   return int_nspgraphic_extract(stack,rhs,opt,lhs);
 }
 
-#line 1486 "graph.c"
+#line 1501 "graph.c"
 
 
 #line 80 "codegen/graph.override"
@@ -1494,7 +1509,7 @@ int _wrap_nsp_setrowscols_graph(Stack stack, int rhs, int opt, int lhs)
   return int_graphic_set_attribute(stack,rhs,opt,lhs);
 }
 
-#line 1498 "graph.c"
+#line 1513 "graph.c"
 
 
 /*----------------------------------------------------
@@ -1529,7 +1544,7 @@ void nsp_initialize_Graph_types(void)
   new_type_graph(T_BASE);
 }
 
-#line 896 "codegen/graph.override"
+#line 911 "codegen/graph.override"
 
 /* inserted verbatim at the end */
 
@@ -1670,4 +1685,4 @@ static void nsp_graph_recompute_pointers(nsp_graph *g)
     }
 }
 
-#line 1674 "graph.c"
+#line 1689 "graph.c"

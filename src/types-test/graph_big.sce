@@ -3,14 +3,11 @@
 
 if ~exists('k') then k=30;end
 
-graph_no_example=%t;
 exec(getenv('NSP')+'/src/types-test/graph_editor.sce');
 
-function graph_big(k)
-  win=graph_editor();
-  xsetech(frect=[0,0,10*k,10*k],fixed=%t,axesflag=2,clip=%f);
-  G=graph_of(win);
+function G=graph_big(k)
   tic();
+  G=graph_create();
   J=4*rand(2,k*k)-2;
   for i=1:k
     for j=1:k
@@ -30,8 +27,8 @@ function graph_big(k)
   // the diagonal nodes are highlighted
   for i=1:k do G.set_node[(i-1)*k+i,color=5];end
   printf("graph with %d nodes and %d arcs built in %.2f s\n",k*k,m,toc());
-  F=get_figure(win);
-  F.invalidate[];
 endfunction
 
-graph_big(k);
+G=graph_big(k);
+// returns when the window is closed
+G=graph_editor(G);

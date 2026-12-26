@@ -1,14 +1,16 @@
 // A small metanet-like graph editor using the Graph, Node and Arc objects.
 //
+// G=graph_create(); G.add_node[[15,50]]; ... 
+// G=graph_editor(G)  edit G, returns when the window is closed
+//                    (see graph_demo.sce)
+//
 // left button : select and move a node, an arc or an arc control point
 // right button: menu
 // new arc     : click the tail node, then left clicks for the intermediate
 //               points, and right click on the head node
 // Delete key  : delete the selected node (with its arcs) or arc
 //
-// [n,tail,head,x,y] = the_graph() returns the graph of the editor window.
-//
-// G being the graph of a window (see graph_of):
+// G being a graph:
 //   graph_layout(win,engine)  automatic placement with graphviz
 //   G.set_positions[x,y]
 //   G.set_node[i,value=[...],color=c,size=s]  (s: factor of the default size)
@@ -108,6 +110,8 @@ function graph_menu(win,x,y)
     items($+1)=list('Print graph',%t,1,list(7,x,y,win));
     items($+1)=list('Save as...',%t,1,list(8,x,y,win));
     items($+1)=list('Open...',%t,1,list(9,x,y,win));
+    items($+1)=list('',%t,1,list());
+    items($+1)=list('Quit',%t,1,list(15,x,y,win));
   end
   popup_menu(items,win,x,y);
 endfunction
@@ -162,6 +166,7 @@ function objet_menuitem_response(w,args)
     engines=['dot';'neato';'fdp';'circo';'twopi'];
     c=x_choose(engines,'Graphviz layout');
     if c>0 then graph_layout(win,engines(c));end
+   case 15 then xdel(win);
   end
 endfunction
 
@@ -177,6 +182,9 @@ function graph_attach(win,G)
   F=get_figure(win);
   A=F.children(1);
   A.children(1)=G;
+  // kept with the window: graph_editor returns it when the window is closed
+  w=nsp_graphic_widget(win);
+  w.set_data[graph=G];
   F.invalidate[];
 endfunction
 
@@ -228,7 +236,7 @@ endfunction
 
 function graph_eventhandler(win,x,y,ibut,imask)
   global('graph_busy');
-  if graph_busy == 1 then return;end
+  if ibut == -1000 || graph_busy == 1 then return;end
   graph_busy=1;
   G=graph_of(win);
   if ibut==-1 then
@@ -243,40 +251,34 @@ function graph_eventhandler(win,x,y,ibut,imask)
   graph_busy=0;
 endfunction
 
-function [n,tail,head,x,y]=the_graph(win)
-  if nargin < 1 then win=xget('window');end
-  G=graph_of(win);
-  [n,tail,head,x,y]=G.get_graph[];
+function graph_quit(w,args)
+// the editor window is closed. "destroy" can not be used: with gtk4 it is
+// only emitted when nsp releases its reference on the window.
+  gtk_main_quit();
 endfunction
 
-function win=graph_editor()
+function G=graph_editor(G)
   global('graph_busy');
+  if nargin < 1 then G=graph_create();end
   graph_busy=0;
   xinit(name='Graph editor',cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
-  xsetech(frect=[0,0,100,100],fixed=%t,axesflag=2,clip=%f);
+  // the drawing frame contains [0,100]x[0,100] and all the nodes
+  frect=[0,0,100,100];
+  [n,tail,head,x,y]=G.get_graph[];
+  if n > 0 then
+    frect=[min(0,min(x)-5),min(0,min(y)-5),max(100,max(x)+5),max(100,max(y)+5)];
+  end
+  xsetech(frect=frect,fixed=%t,axesflag=2,clip=%f);
   F=get_current_figure();
   A=F.children(1);
   A.clip=%t;
   win=F.id;
-  graph_attach(win,graph_create());
+  graph_attach(win,G);
   seteventhandler('graph_eventhandler');
+  // wait until the window is closed
+  w=nsp_graphic_widget(win);
+  w.connect["unrealize",graph_quit];
+  gtk_main();
+  // the edited graph, it can differ from the initial one (Open...)
+  G=w.get_data['graph'];
 endfunction
-
-// a small example, not created if graph_no_example exists (see graph_big.sce)
-if ~exists('graph_no_example') then
-graph_editor();
-G=graph_of();
-i1=G.add_node[[15,50]];
-i2=G.add_node[[50,80]];
-i3=G.add_node[[50,20]];
-i4=G.add_node[[85,50]];
-G.add_arc[i1,i2];
-G.add_arc[i1,i3];
-G.add_arc[i2,i4];
-G.add_arc[i3,i4];
-G.add_arc[i2,i3];
-G.set_node[i1,value=10,color=3];
-G.set_node[i4,value=-10,color=5];
-for k=1:4 do G.set_arc[k,value=[k+2,1]];end
-G.set_arc[5,value=2,color=5,thickness=4];
-end

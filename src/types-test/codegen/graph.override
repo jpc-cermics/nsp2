@@ -153,11 +153,25 @@ static int graph_connect(NspArc *A,int lp,NspNode *N)
   return OK;
 }
 
+/* the methods using the mouse need the graph to be displayed */
+
+static int graph_check_window(Stack stack,NspGraph *G)
+{
+  nsp_figure *Fig = ((NspGraphic *) G)->obj->Fig;
+  if ( Fig == NULL || Fig->Xgc == NULL || ((NspGraphic *) G)->obj->Axe == NULL ) 
+    {
+      Scierror("%s: the graph is not displayed in a window\n",NspFname(stack));
+      return FAIL;
+    }
+  return OK;
+}
+
 static int graph_get_pixel_pt(Stack stack,NspGraph *G,double *pt)
 {
   NspMatrix *M;
   if ((M = GetRealMat(stack,1)) == NULLMAT ) return FAIL;
   CheckLength(NspFname(stack),1,M,2);
+  if ( graph_check_window(stack,G) == FAIL) return FAIL;
   nsp_axes_i2f(((NspGraphic *) G)->obj->Axe,(int) M->R[0],(int) M->R[1],pt);
   return OK;
 }
@@ -624,6 +638,7 @@ static int _wrap_graph_new_arc(void *self,Stack stack, int rhs, int opt, int lhs
       if ( graph_get_pixel_pt(stack,self,pt) == FAIL) return RET_BUG;
     }
   graph_hilite(self,NULL);
+  if ( graph_check_window(stack,self) == FAIL) return RET_BUG;
   if ( graph_interactive_arc(self, (rhs == 1) ? pt : NULL) == FAIL) return RET_BUG;
   return 0;
 }
