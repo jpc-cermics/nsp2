@@ -2,13 +2,14 @@
 \mansection{save}
 \begin{mandesc}
   \short{save}{machine independent binary save of variables}
+  \short{sci_save}{save variables in scicoslab binary format}
 \end{mandesc}
 
 %-- Calling sequence section
 \begin{calling_sequence}
   \begin{verbatim}
     save(filename,obj1,...,objn,name1=obj1,...,namen=objn)  
-    sci_save(filename,obj1,...,objn,name1=obj1,...,namen=objn)  
+    sci_save(filename,name1=obj1,...,namen=objn)  
   \end{verbatim}
 \end{calling_sequence}
 %-- Parameters
@@ -23,6 +24,14 @@
   in a given file. The given objects must have names and names can be given using the optional 
   variable mechanism i.e \verb+name=value+. Note that all nsp objects cannot be save as for example 
   a File object. The content of the file \verb+filename+ can be read back using the \verb+load+ command.
+
+  The \verb!sci_save! command is used to save variables in the binary format of scicoslab,
+  so that they can be reloaded in scicoslab with its \verb!load! command (or in nsp with
+  \verb!sci_load!). All the variables must be given using the \verb+name=value+ syntax and names
+  are truncated to 24 characters. The supported objects are real or complex matrices, sparse
+  matrices, boolean, integer and string matrices, lists and hash tables. A hash table is saved
+  as a scicoslab \verb!struct!, or as a \verb!tlist! or \verb!mlist! if it has a \verb!type! entry.
+  Integer matrices cannot be saved when they are elements of a list or of a hash table.
 \end{mandescription}
 %--example 
 \begin{examples}
@@ -31,10 +40,14 @@ a=rand(2,2);
     save('foo.dat',a,b=ones(4,2));
     clear a,b;
     load('foo.dat');
+
+    // save in scicoslab format
+    sci_save('foo.bin',a=a,b=ones(4,2));
+    sci_load('foo.bin');
   \end{mintednsp}
 \end{examples}
 %-- see also
 \begin{manseealso}
-  \manlink{load}{load}
+  \manlink{load}{load}, \manlink{sci_load}{load}
 \end{manseealso}
 
