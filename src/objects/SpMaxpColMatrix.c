@@ -5916,165 +5916,99 @@ NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_kron(NspSpMaxpColMatrix *A, NspSpMaxpCol
 /**
  * nsp_spmaxpcolmatrix_sum:
  * @A: a #NspSpMaxpColMatrix
- * @dim: 
+ * @dim: an integer
  * 
- * Sum = nsp_spmaxpcolmatrix_sum(A ,dim)
- *     A is unchanged 
+ * max-plus sum, i.e. maximum of the elements of @A. The elements which 
+ * are not stored are equal to -Inf, the max-plus zero, and Nan values 
+ * are ignored as for full max-plus matrices. A is unchanged.
  * if dim= 2 the sum for the column indices is computed 
  *       and a column vector is returned. 
  * if dim= 1 the sum for the row indices is computed 
  *       and a Row vector is returned.
  * if dim= 0 the full sum is computed 
  * 
- * 
  * Return value: a new  #NspSpMaxpColMatrix or %NULLSPMAXPCOL
  **/
 
 NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_sum(NspSpMaxpColMatrix *A, int dim)
 {
-  double S;
-  doubleC SC,C;
   NspSpMaxpColMatrix *Sum=NULL;
-  int i,k,count;
-  int inc=1;
+  double S;
+  int i,k,ndel;
+
+  if ( A->rc_type != 'r' ) 
+    {
+      Scierror("Error: sum of a complex max-plus matrix is not defined\n");
+      return NULLSPMAXPCOL;
+    }
 
   if ( A->m ==0 || A->n == 0) 
-    {
-      if ( dim == 0 )
-	{
-	  if ((Sum = nsp_spmaxpcolmatrix_create(NVOID,'r',1,1)) == NULLSPMAXPCOL) 
-	    return NULLSPMAXPCOL;
-	  if (nsp_spmaxpcolmatrix_resize_col(Sum,0,1)== FAIL) return NULLSPMAXPCOL;
-	  Sum->D[0]->J[0] = 0;
-	  Sum->D[0]->R[0] = 0.0;
-	  return Sum;
-	}
-      else 
-	return nsp_spmaxpcolmatrix_create(NVOID,'r',0,0);
-    }
+    return nsp_spmaxpcolmatrix_create(NVOID,'r',0,0);
 
   switch (dim)
     {
     default : 
       Sciprintf("Invalid dim flag '%d' assuming 0\n",dim);
 
-
     case 0:   /* sum of all elements */
 
-      if ((Sum =nsp_spmaxpcolmatrix_create(NVOID,A->rc_type,1,1)) == NULLSPMAXPCOL) 
+      if ((Sum =nsp_spmaxpcolmatrix_create(NVOID,'r',1,1)) == NULLSPMAXPCOL) 
 	return NULLSPMAXPCOL;
-      if ( A->rc_type == 'r' ) 
+      S = -HUGE_VAL;
+      for ( i= 0 ; i < A->n ; i++ ) 
+	for ( k = 0 ; k < A->D[i]->size ; k++) 
+	  if ( A->D[i]->R[k] > S ) S = A->D[i]->R[k];
+      if ( S != -HUGE_VAL ) 
 	{
-	  S=0;
-	  for ( i= 0 ; i < A->n ; i++ ) 
-	    S +=nsp_dsum(&A->D[i]->size,A->D[i]->R,&inc);
-	  if ( S != 0) 
-	    {
-	      if (nsp_spmaxpcolmatrix_resize_col(Sum,0,1) == FAIL) return NULLSPMAXPCOL;
-	      Sum->D[0]->R[0] = S;
-	      Sum->D[0]->J[0] = 0;
-	    }
-	}
-      else
-	{
-	  SC.r = SC.i = 0.0;
-	  for ( i= 0 ; i < A->n ; i++ ) 
-	    { 
-	      nsp_zsum(&C,&A->D[i]->size,A->D[i]->C,&inc); 
-	      SC.r += C.r;SC.i += C.i;
-	    }
-	  if ( SC.r  != 0.0 ||  SC.i != 0.0) 
-	    {
-	      if (nsp_spmaxpcolmatrix_resize_col(Sum,0,1) == FAIL) return NULLSPMAXPCOL;
-	      Sum->D[0]->C[0] = SC;
-	      Sum->D[0]->J[0] = 0;
-	    }
+	  if (nsp_spmaxpcolmatrix_resize_col(Sum,0,1) == FAIL) goto fail;
+	  Sum->D[0]->R[0] = S;
+	  Sum->D[0]->J[0] = 0;
 	}
       break;
 
     case 2:   /* sum of the rows */
 
-      if ((Sum =nsp_spmaxpcolmatrix_create(NVOID,A->rc_type,A->m,1)) == NULLSPMAXPCOL) return NULLSPMAXPCOL;
-      if (nsp_spmaxpcolmatrix_resize_col(Sum,0,A->m)== FAIL) return NULLSPMAXPCOL;
-      for ( k=0 ; k < Sum->D[0]->size ; k++) 
+      if ((Sum =nsp_spmaxpcolmatrix_create(NVOID,'r',A->m,1)) == NULLSPMAXPCOL)
+	return NULLSPMAXPCOL;
+      if (nsp_spmaxpcolmatrix_resize_col(Sum,0,A->m)== FAIL) goto fail;
+      for ( k=0 ; k < A->m ; k++) 
 	{
 	  Sum->D[0]->J[k]=k;
-	  if ( A->rc_type == 'r' ) 
-	    Sum->D[0]->R[k]=0.0;
-	  else
-	    Sum->D[0]->C[k].r = Sum->D[0]->C[k].i = 0.0;
+	  Sum->D[0]->R[k]=-HUGE_VAL;
 	}
       for ( i = 0 ; i < A->n ; i++) 
-	{
-	  for ( k = 0 ; k < A->D[i]->size ; k++) 
-	    {
-	      switch ( A->rc_type ) 
-		{
-		case 'r' :  Sum->D[0]->R[A->D[i]->J[k]] += A->D[i]->R[k];break;
-		case 'c' :  Sum->D[0]->C[A->D[i]->J[k]].r += A->D[i]->C[k].r ;
-		  Sum->D[0]->C[A->D[i]->J[k]].i += A->D[i]->C[k].i ;break;
-		}
-	    }
-	}
-      count =0;
-      switch ( A->rc_type ) 
-	{
-	case 'r' : 
-	  for ( k=0 ; k < Sum->D[0]->size ; k++) 
-	    {
-	      if ( Sum->D[0]->R[k] == 0.0 ) { count=1; Sum->D[0]->J[k]=-1;}
-	    }
-	  break;
-	case 'c' : 
-	  for ( k=0 ; k < Sum->D[0]->size ; k++) 
-	    {
-	      if ( Sum->D[0]->C[k].r == 0.0 && Sum->D[0]->C[k].i == 0.0 ) 
-		{ count=1; Sum->D[0]->J[k]=-1;}
-	    }
-	  break;
-	}
-      if ( count != 0 ) 
-	{
-	  int ndel =nsp_spmaxpcolmatrix_compress_col_simple(Sum,0);
-	  if (nsp_spmaxpcolmatrix_resize_col(Sum,0,A->m-ndel ) == FAIL) return NULLSPMAXPCOL;
-	}
+	for ( k = 0 ; k < A->D[i]->size ; k++) 
+	  if ( A->D[i]->R[k] > Sum->D[0]->R[A->D[i]->J[k]] )
+	    Sum->D[0]->R[A->D[i]->J[k]] = A->D[i]->R[k];
+      for ( k=0 ; k < A->m ; k++) 
+	if ( Sum->D[0]->R[k] == -HUGE_VAL ) Sum->D[0]->J[k]=-1;
+      ndel = nsp_spmaxpcolmatrix_compress_col_simple(Sum,0);
+      if (nsp_spmaxpcolmatrix_resize_col(Sum,0,A->m-ndel) == FAIL) goto fail;
       break;
-
 
     case 1:    /* sum of the cols */
   
-      if ((Sum =nsp_spmaxpcolmatrix_create(NVOID,A->rc_type,1,A->n)) == NULLSPMAXPCOL) return NULLSPMAXPCOL;
-      switch ( A->rc_type) 
+      if ((Sum =nsp_spmaxpcolmatrix_create(NVOID,'r',1,A->n)) == NULLSPMAXPCOL) 
+	return NULLSPMAXPCOL;
+      for ( i = 0 ; i < A->n ; i++) 
 	{
-	case 'r' : 
-	  for ( i = 0 ; i < A->n ; i++) 
+	  S = -HUGE_VAL;
+	  for ( k = 0 ; k < A->D[i]->size ; k++) 
+	    if ( A->D[i]->R[k] > S ) S = A->D[i]->R[k];
+	  if ( S != -HUGE_VAL ) 
 	    {
-	      double S;
-	      S =nsp_dsum(&A->D[i]->size,A->D[i]->R,&inc); 
-	      if ( S != 0.0 ) 
-		{
-		  if (nsp_spmaxpcolmatrix_resize_col(Sum,i,1)== FAIL) return NULLSPMAXPCOL;
-		  Sum->D[i]->R[0] = S;
-		  Sum->D[i]->J[0] = 0;
-		}
+	      if (nsp_spmaxpcolmatrix_resize_col(Sum,i,1)== FAIL) goto fail;
+	      Sum->D[i]->R[0] = S;
+	      Sum->D[i]->J[0] = 0;
 	    }
-	  break ;
-	case 'c' :  
-	  for ( i = 0 ; i < A->n ; i++) 
-	    {
-	      nsp_zsum(&C,&A->D[i]->size,A->D[i]->C,&inc); 
-	      if ( C.r  != 0.0 || C.i != 0.0 ) 
-		{
-		  if (nsp_spmaxpcolmatrix_resize_col(Sum,i,1)== FAIL) return NULLSPMAXPCOL;
-		  Sum->D[i]->C[0] = C;
-		  Sum->D[i]->J[0] = 0;
-		}
-	    }
-	  break;
 	}
       break;
     }
   return Sum;
+
+ fail:
+  nsp_spmaxpcolmatrix_destroy(Sum);
+  return NULLSPMAXPCOL;
 }
 
 /* * Prod =nsp_mat_prod(A ,B])
