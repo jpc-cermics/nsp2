@@ -33,8 +33,8 @@ void create_nsp_about(void)
   
   const gchar *authors[] = {
     "J.-Ph. Chancelier, B. Pinçon",
-    "and many more for",
-    "all libraries and interfaced tools",
+    "and many more for libraries, interfaces and macros,",
+    "especially F. Delebecque",
     NULL
   };
 
