@@ -41,6 +41,10 @@ TESTS= \
 	sorting.dia \
 	sp.dia \
 	spmult.dia \
+	sparse_compress.dia \
+	spmaxp_sum.dia \
+	spmaxp_mult.dia \
+	spmaxp_ops.dia \
 	sprow.dia \
 	strings.dia \
 	svd.dia \
