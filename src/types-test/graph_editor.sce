@@ -12,190 +12,19 @@
 // Delete key  : delete the selected node (with its arcs) or arc
 //
 // G being a graph:
-//   graph_layout(win,engine)  automatic placement with graphviz
+//   graph_layout(G,engine)  automatic placement with graphviz
 //   G.set_positions[x,y]
 //   G.set_node[i,value=[...],color=c,size=s]  (s: factor of the default size)
 //   G.set_arc[k,value=[...],color=c,thickness=t]
 //   [node_values,arc_values] = G.get_values[]  (one column per node or arc)
 //   [node_colors,arc_colors,arc_thickness,node_sizes] = G.get_style[]
 
-function w=find_drawing(widget)
-// the drawing widget (GtkDrawingArea or GtkGLArea) of a graphic window
-  w=[];
-  if is(widget,%types.GtkDrawingArea) || is(widget,%types.GtkGLArea) then
-    w=widget;return;
-  end
-  L=widget.get_children[];
-  for i=1:length(L)
-    w=find_drawing(L(i));
-    if type(w,'short')<>'m' then return;end
-  end
-endfunction
-
-function popup_action(action,parameter,args)
-// an entry of a popup menu is activated: args=list(kind,fargs)
-// kind=1: objet_menuitem_response, kind=2: menuitem_response
-  select args(1)
-   case 1 then objet_menuitem_response(action,args(2));
-   case 2 then menuitem_response(action,args(2));
-  end
-endfunction
-
-function popup_menu(items,win,xc,yc)
-// (xc,yc): pixel position of the pointer in the drawing area, as given
-// to the event handler.
-// gtk4: GtkMenu does not exist anymore, the popup menu is a
-// GtkPopoverMenu built from a GMenu. items is a list of
-// list(label,sensitive,kind,fargs), an empty label gives a separator
-// (a new section).
-  global('popup_current');
-  F=get_figure(win);
-  drawing=find_drawing(nsp_graphic_widget(win));
-  if type(drawing,'short')=='m' then return;end
-  // remove the previous popup if any
-  if exists('popup_current','global') && ~isempty(popup_current) then
-    popup_current.unparent[];
-    popup_current=[];
-  end
-  menu = g_menu_new();
-  section = g_menu_new();
-  group = g_simple_action_group_new();
-  for i=1:length(items)
-    it=items(i);
-    if it(1)=='' then
-      menu.append_section["",section];
-      section = g_menu_new();
-      continue;
-    end
-    name='a'+string(i);
-    group.add_action_entries[[name,"",""]];
-    action = group.lookup_action[name];
-    action.set_enabled[it(2)];
-    action.connect["activate",popup_action,list(it(3),it(4))];
-    section.append_item[g_menu_item_new(it(1),'dm.'+name)];
-  end
-  menu.append_section["",section];
-  popover = gtk_popover_menu_new_from_model(menu);
-  popover.set_parent[drawing];
-  popover.set_has_arrow[%f];
-  popover.set_pointing_to[gdk_rectangle_new(xc,yc,1,1)];
-  popover.insert_action_group["dm",group];
-  popup_current=popover;
-  popover.popup[];
-endfunction
-
-function graph_menu(win,x,y)
-  G=graph_of(win);
-  G.hilite_near_pt[[x,y]];
-  kind=G.check_pointer[[x,y]];
-  items=list();
-  select kind
-   case 'node' then
-    items($+1)=list('New arc from node',%t,1,list(2,x,y,win));
-    items($+1)=list('Values...',%t,1,list(10,x,y,win));
-    items($+1)=list('Color...',%t,1,list(11,x,y,win));
-    items($+1)=list('Size...',%t,1,list(13,x,y,win));
-    items($+1)=list('Delete node',%t,1,list(3,x,y,win));
-   case 'arc' then
-    items($+1)=list('Add control point',%t,1,list(4,x,y,win));
-    items($+1)=list('Remove control point',%t,1,list(5,x,y,win));
-    items($+1)=list('Values...',%t,1,list(10,x,y,win));
-    items($+1)=list('Color...',%t,1,list(11,x,y,win));
-    items($+1)=list('Thickness...',%t,1,list(12,x,y,win));
-    items($+1)=list('Delete arc',%t,1,list(3,x,y,win));
-   else
-    items($+1)=list('New node',%t,1,list(1,x,y,win));
-    items($+1)=list('New arc',%t,1,list(6,x,y,win));
-    items($+1)=list('',%t,1,list());
-    items($+1)=list('Layout...',%t,1,list(14,x,y,win));
-    items($+1)=list('Print graph',%t,1,list(7,x,y,win));
-    items($+1)=list('Save as...',%t,1,list(8,x,y,win));
-    items($+1)=list('Open...',%t,1,list(9,x,y,win));
-    items($+1)=list('',%t,1,list());
-    items($+1)=list('Quit',%t,1,list(15,x,y,win));
-  end
-  popup_menu(items,win,x,y);
-endfunction
-
-// entries activated through popup_action of the popup menu
-function objet_menuitem_response(w,args)
-  x=args(2);y=args(3);win=args(4);
-  G=graph_of(win);
-  xset('window',win);
-  select args(1)
-   case 1 then G.new_node[[x,y]];
-   case 2 then G.new_arc[[x,y]];
-   case 3 then G.delete_hilited[];
-   case 4 then G.add_control[[x,y]];
-   case 5 then G.remove_control[[x,y]];
-   case 6 then G.new_arc[];
-   case 7 then
-    [n,tail,head,xn,yn]=G.get_graph[];
-    print(n);print(tail);print(head);print(xn);print(yn);
-   case 8 then
-    fname=xgetfile();
-    if fname <> "" then save(fname,graph=G);end
-   case 9 then
-    fname=xgetfile();
-    if fname <> "" then
-      load(fname);
-      if exists('graph','local') then
-        graph_attach(win,graph);
-      end
-    end
-   case 10 then
-    str=x_dialog('Values (empty to remove)','');
-    // cancel gives an empty matrix
-    if type(str,'short')=='s' then
-      str=catenate(str,sep=' ');
-      ok=execstr('v=['+str+']',errcatch=%t);
-      if ok then G.set_selected[value=v];
-      else lasterror(); x_message('Invalid values');end
-    end
-   case 11 then
-    colors=['black';'blue';'green';'cyan';'red';'magenta';'yellow'];
-    c=x_choose(colors,'Color');
-    if c>0 then G.set_selected[color=c];end
-   case 12 then
-    c=x_choose(string((1:8)'),'Thickness');
-    if c>0 then G.set_selected[thickness=c];end
-   case 13 then
-    sizes=['0.5';'0.75';'1';'1.5';'2';'3'];
-    c=x_choose(sizes,'Size (factor of the default size)');
-    if c>0 then G.set_selected[size=evstr(sizes(c))];end
-   case 14 then
-    engines=['dot';'neato';'fdp';'circo';'twopi'];
-    c=x_choose(engines,'Graphviz layout');
-    if c>0 then graph_layout(win,engines(c));end
-   case 15 then xdel(win);
-  end
-endfunction
-
-// the graph displayed in window win
-function G=graph_of(win)
-  if nargin < 1 then win=xget('window');end
-  F=get_figure(win);
-  A=F.children(1);
-  G=A.children(1);
-endfunction
-
-function graph_attach(win,G)
-  F=get_figure(win);
-  A=F.children(1);
-  A.children(1)=G;
-  // kept with the window: graph_editor returns it when the window is closed
-  w=nsp_graphic_widget(win);
-  w.set_data[graph=G];
-  F.invalidate[];
-endfunction
-
-// automatic placement of the nodes with graphviz. engine is one of
-// 'dot', 'neato', 'fdp', 'circo', 'twopi' (all but dot need the graphviz
-// neato_layout plugin, package libgvplugin-neato-layout8 on Ubuntu).
-function graph_layout(win,engine)
-  if nargin < 1 then win=xget('window');end
+// automatic placement of the nodes of G in the rectangle rect
+// [xmin,ymin,xmax,ymax] with graphviz. engine is one of 'dot', 'neato',
+// 'fdp', 'circo', 'twopi' (all but dot need the graphviz neato_layout
+// plugin, package libgvplugin-neato-layout8 on Ubuntu).
+function graph_layout(G,engine,rect=[0,0,100,100])
   if nargin < 2 then engine='dot';end
-  G=graph_of(win);
   [n,tail,head]=G.get_graph[];
   if n < 2 then return;end
   A=agraph_create(type='digraph');
@@ -222,8 +51,7 @@ function graph_layout(win,engine)
   end
   if count <> n then x_message('Graphviz failed with engine '+engine);return;end
   // fit in the drawing frame, keeping the aspect ratio
-  F=get_figure(win);
-  r=F.children(1).frect;
+  r=rect;
   w=[r(3)-r(1),r(4)-r(2)];
   dx=max(xn)-min(xn);dy=max(yn)-min(yn);
   sc=1.e10;
@@ -235,38 +63,220 @@ function graph_layout(win,engine)
   G.set_positions[xn,yn];
 endfunction
 
-function graph_eventhandler(win,x,y,ibut,imask)
-  // events received while a previous one is processed are ignored
-  persistent(busy=%f);
-  // the close event is received when the window does not exist anymore
-  if ibut == -1000 || busy then return;end
-  busy=%t;
-  // busy must be reset even if an error occurs
-  ok=execstr('graph_process_event(win,x,y,ibut,imask)',errcatch=%t);
-  busy=%f;
-  if ~ok then printf('%s\n',catenate(lasterror(),sep='\n'));end
-endfunction
-
-function graph_process_event(win,x,y,ibut,imask)
-  G=graph_of(win);
-  if ibut==-1 then
-    xinfo('Mouse position is ('+string(x)+','+string(y)+')');
-  elseif ibut==0 then
-    G.select_and_move[[x,y]];
-  elseif ibut==2 then
-    graph_menu(win,x,y);
-  elseif ibut == 65288 || ibut == 65535
-    G.delete_hilited[];
-  end
-endfunction
-
-function graph_quit(w,args)
-// the editor window is closed. "destroy" can not be used: with gtk4 it is
-// only emitted when nsp releases its reference on the window.
-  gtk_main_quit();
-endfunction
-
 function G=graph_editor(G,edit=%t)
+  // the functions of the editor are local to avoid name clashes. The
+  // event handler is found by its name because graph_editor is waiting.
+
+  function w=find_drawing(widget)
+  // the drawing widget (GtkDrawingArea or GtkGLArea) of a graphic window
+    w=[];
+    if is(widget,%types.GtkDrawingArea) || is(widget,%types.GtkGLArea) then
+      w=widget;return;
+    end
+    L=widget.get_children[];
+    for i=1:length(L)
+      w=find_drawing(L(i));
+      if type(w,'short')<>'m' then return;end
+    end
+  endfunction
+
+  function popup_menu(items,win,xc,yc)
+  // (xc,yc): pixel position of the pointer in the drawing area, as given
+  // to the event handler.
+  // gtk4: GtkMenu does not exist anymore, the popup menu is a
+  // GtkPopoverMenu built from a GMenu. items is a list of
+  // list(label,sensitive,fargs), an empty label gives a separator
+  // (a new section).
+    global('popup_current');
+    F=get_figure(win);
+    drawing=find_drawing(nsp_graphic_widget(win));
+    if type(drawing,'short')=='m' then return;end
+    // remove the previous popup if any
+    if exists('popup_current','global') && ~isempty(popup_current) then
+      popup_current.unparent[];
+      popup_current=[];
+    end
+    menu = g_menu_new();
+    section = g_menu_new();
+    group = g_simple_action_group_new();
+    for i=1:length(items)
+      it=items(i);
+      if it(1)=='' then
+        menu.append_section["",section];
+        section = g_menu_new();
+        continue;
+      end
+      name='a'+string(i);
+      group.add_action_entries[[name,"",""]];
+      action = group.lookup_action[name];
+      action.set_enabled[it(2)];
+      action.connect["activate",menu_action,it(3)];
+      section.append_item[g_menu_item_new(it(1),'dm.'+name)];
+    end
+    menu.append_section["",section];
+    popover = gtk_popover_menu_new_from_model(menu);
+    popover.set_parent[drawing];
+    popover.set_has_arrow[%f];
+    popover.set_pointing_to[gdk_rectangle_new(xc,yc,1,1)];
+    popover.insert_action_group["dm",group];
+    popup_current=popover;
+    popover.popup[];
+  endfunction
+
+  function graph_menu(win,x,y)
+    G=graph_of(win);
+    G.hilite_near_pt[[x,y]];
+    kind=G.check_pointer[[x,y]];
+    items=list();
+    select kind
+     case 'node' then
+      items($+1)=list('New arc from node',%t,list(2,x,y,win));
+      items($+1)=list('Values...',%t,list(10,x,y,win));
+      items($+1)=list('Color...',%t,list(11,x,y,win));
+      items($+1)=list('Size...',%t,list(13,x,y,win));
+      items($+1)=list('Delete node',%t,list(3,x,y,win));
+     case 'arc' then
+      items($+1)=list('Add control point',%t,list(4,x,y,win));
+      items($+1)=list('Remove control point',%t,list(5,x,y,win));
+      items($+1)=list('Values...',%t,list(10,x,y,win));
+      items($+1)=list('Color...',%t,list(11,x,y,win));
+      items($+1)=list('Thickness...',%t,list(12,x,y,win));
+      items($+1)=list('Delete arc',%t,list(3,x,y,win));
+     else
+      items($+1)=list('New node',%t,list(1,x,y,win));
+      items($+1)=list('New arc',%t,list(6,x,y,win));
+      items($+1)=list('',%t,list());
+      items($+1)=list('Layout...',%t,list(14,x,y,win));
+      items($+1)=list('Print graph',%t,list(7,x,y,win));
+      items($+1)=list('Save as...',%t,list(8,x,y,win));
+      items($+1)=list('Open...',%t,list(9,x,y,win));
+      items($+1)=list('',%t,list());
+      items($+1)=list('Quit',%t,list(15,x,y,win));
+    end
+    popup_menu(items,win,x,y);
+  endfunction
+
+  // an entry of the popup menu is activated: args=list(kind,x,y,win)
+  function menu_action(action,parameter,args)
+    x=args(2);y=args(3);win=args(4);
+    G=graph_of(win);
+    xset('window',win);
+    select args(1)
+     case 1 then G.new_node[[x,y]];
+     case 2 then G.new_arc[[x,y]];
+     case 3 then G.delete_hilited[];
+     case 4 then G.add_control[[x,y]];
+     case 5 then G.remove_control[[x,y]];
+     case 6 then G.new_arc[];
+     case 7 then
+      [n,tail,head,xn,yn]=G.get_graph[];
+      print(n);print(tail);print(head);print(xn);print(yn);
+     case 8 then
+      fname=xgetfile();
+      if fname <> "" then save(fname,graph=G);end
+     case 9 then
+      fname=xgetfile();
+      if fname <> "" then
+        load(fname);
+        if exists('graph','local') then
+          graph_attach(win,graph);
+        end
+      end
+     case 10 then
+      str=x_dialog('Values (empty to remove)','');
+      // cancel gives an empty matrix
+      if type(str,'short')=='s' then
+        str=catenate(str,sep=' ');
+        ok=execstr('v=['+str+']',errcatch=%t);
+        if ok then G.set_selected[value=v];
+        else lasterror(); x_message('Invalid values');end
+      end
+     case 11 then
+      colors=['black';'blue';'green';'cyan';'red';'magenta';'yellow'];
+      c=x_choose(colors,'Color');
+      if c>0 then G.set_selected[color=c];end
+     case 12 then
+      c=x_choose(string((1:8)'),'Thickness');
+      if c>0 then G.set_selected[thickness=c];end
+     case 13 then
+      sizes=['0.5';'0.75';'1';'1.5';'2';'3'];
+      c=x_choose(sizes,'Size (factor of the default size)');
+      if c>0 then G.set_selected[size=evstr(sizes(c))];end
+     case 14 then
+      engines=['dot';'neato';'fdp';'circo';'twopi'];
+      c=x_choose(engines,'Graphviz layout');
+      if c>0 then A=get_figure(win).children(1);
+        graph_layout(G,engines(c),rect=A.frect);end
+     case 15 then xdel(win);
+    end
+  endfunction
+
+  // the graph displayed in window win
+  function G=graph_of(win)
+    if nargin < 1 then win=xget('window');end
+    F=get_figure(win);
+    A=F.children(1);
+    G=A.children(1);
+  endfunction
+
+  function graph_attach(win,G)
+    F=get_figure(win);
+    A=F.children(1);
+    A.children(1)=G;
+    // kept with the window: graph_editor returns it when the window is closed
+    w=nsp_graphic_widget(win);
+    w.set_data[graph=G];
+    F.invalidate[];
+  endfunction
+
+  function graph_eventhandler(win,x,y,ibut,imask)
+    // events received while a previous one is processed are ignored
+    persistent(busy=%f);
+    // the close event is received when the window does not exist anymore
+    if ibut == -1000 || busy then return;end
+    busy=%t;
+    // busy must be reset even if an error occurs
+    ok=execstr('graph_process_event(win,x,y,ibut,imask)',errcatch=%t);
+    busy=%f;
+    if ~ok then printf('%s\n',catenate(lasterror(),sep='\n'));end
+  endfunction
+
+  function graph_process_event(win,x,y,ibut,imask)
+    G=graph_of(win);
+    if ibut==-1 then
+      xinfo('Mouse position is ('+string(x)+','+string(y)+')');
+    elseif ibut==0 then
+      G.select_and_move[[x,y]];
+    elseif ibut==2 then
+      graph_menu(win,x,y);
+    end
+  endfunction
+
+  // the event handler does not receive the Delete and BackSpace keys: they
+  // are obtained from the gtk window
+  function graph_key(win,keyval)
+    if keyval == 65535 || keyval == 65288 then
+      G=graph_of(win);
+      G.delete_hilited[];
+    end
+  endfunction
+
+  function y=graph_key_gtk4(controller,keyval,keycode,state,args)
+    graph_key(args(1),keyval);
+    y=%f;
+  endfunction
+
+  function y=graph_key_gtk3(w,event,args)
+    graph_key(args(1),event.keyval);
+    y=%f;
+  endfunction
+
+  function graph_quit(w,args)
+  // the editor window is closed. "destroy" can not be used: with gtk4 it is
+  // only emitted when nsp releases its reference on the window.
+    gtk_main_quit();
+  endfunction
+
   if nargin < 1 then G=graph_create();end
   if edit then title='Graph editor'; else title='Graph viewer';end
   xinit(name=title,cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
@@ -288,6 +298,13 @@ function G=graph_editor(G,edit=%t)
   // wait until the window is closed
   w=nsp_graphic_widget(win);
   w.connect["unrealize",graph_quit];
+  if gtk_get_major_version() >= 4 then
+    key=gtk_event_controller_key_new();
+    key.connect["key-pressed",graph_key_gtk4,list(win)];
+    w.add_controller[key];
+  else
+    w.connect["key_press_event",graph_key_gtk3,list(win)];
+  end
   gtk_main();
   // the edited graph, it can differ from the initial one (Open...)
   G=w.get_data['graph'];
