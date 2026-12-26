@@ -5998,12 +5998,6 @@ C
       DO 110 I=1,LENPD
 110      WM(I)=0.0D0
 
-c     for mixed-model's Jacobian we need to pass some parameters
-      WM(NEQ*NEQ+1)=H
-      WM(NEQ*NEQ+2)=SQRT(UROUND)
-      DO 120 I=1,NEQ 
- 120     Wm(NEQ*NEQ+2+I)=EWT(I)
-
       CALL JACD(X,Y,YPRIME,WM,CJ,RPAR,IPAR)
       GO TO 230
 C

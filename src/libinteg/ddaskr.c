@@ -8770,16 +8770,6 @@ nsp_ode_dmatd (int *neq, double *x, double *y, double *yprime,
       /* L110: */
       wm[i__] = 0.;
     }
-  /*    for mixed-model's Jacobian we need to pass some parameters 
-   */
-  wm[*neq * *neq + 1] = *h__;
-  wm[*neq * *neq + 2] = sqrt (*uround);
-  i__1 = *neq;
-  for (i__ = 1; i__ <= i__1; ++i__)
-    {
-      /* L120: */
-      wm[*neq * *neq + 2 + i__] = ewt[i__];
-    }
   (*jacd) (x, &y[1], &yprime[1], &wm[1], cj, &rpar[1], &ipar[1]);
   goto L230;
   /* 
