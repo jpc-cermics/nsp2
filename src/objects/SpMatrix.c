@@ -707,11 +707,9 @@ int nsp_sprowmatrix_set_row(NspSpRowMatrix *A, NspObject *Inds, NspSpRowMatrix *
  * @A: 
  * @i: 
  * 
- * compress the #SpRow structure of the @i-th column of sparse Matrix @A 
- * by moving elements (eliminating the -1 values). the row indices 
- * stored in A->D[i]->J are also changed during the compression assuming 
- * that each -1 implies that the row indice is decreased by 1.
- * [1,2,-1,4,5,6,-1,11]--> [1,2,3,4,5,9].
+ * compress the #SpRow structure of the @i-th row of sparse Matrix @A 
+ * by moving elements (eliminating the -1 values). the column indices 
+ * of the remaining elements are not changed.
  * The #SpRow structure is not reallocated
  * 
  * 
@@ -720,7 +718,7 @@ int nsp_sprowmatrix_set_row(NspSpRowMatrix *A, NspObject *Inds, NspSpRowMatrix *
 
 int nsp_sprowmatrix_compress_row(NspSpRowMatrix *A, int i)
 {
-  return nsp_spcolmatrix_compress_col((NspSpColMatrix *)A,i);
+  return nsp_spcolmatrix_compress_col_simple((NspSpColMatrix *)A,i);
 }
 
 /**

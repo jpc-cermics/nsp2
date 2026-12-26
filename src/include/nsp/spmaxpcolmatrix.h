@@ -105,7 +105,6 @@ extern NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_redim(NspSpMaxpColMatrix *A, int 
  extern int nsp_spmaxpcolmatrix_set_rowcol(NspSpMaxpColMatrix *A, NspObject *Rows, NspObject *Cols, NspSpMaxpColMatrix *B); 
  extern int nsp_spmaxpcolmatrix_set_row(NspSpMaxpColMatrix *A, NspObject *Inds, NspSpMaxpColMatrix *B); 
  extern int nsp_spmaxpcolmatrix_delete_cols(NspSpMaxpColMatrix *A, NspObject *Cols); 
- extern int nsp_spmaxpcolmatrix_compress_col(NspSpMaxpColMatrix *A, int i); 
  extern int nsp_spmaxpcolmatrix_compress_col_simple(NspSpMaxpColMatrix *A, int i);
  extern int nsp_spmaxpcolmatrix_delete_rows(NspSpMaxpColMatrix *A, NspObject *Rows); 
  extern NspSpMaxpColMatrix *nsp_spmaxpcolmatrix_extract(NspSpMaxpColMatrix *A, NspObject *Rows, NspObject *Cols); 

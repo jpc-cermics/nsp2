@@ -2008,59 +2008,6 @@ int nsp_spcolmatrix_delete_rows(NspSpColMatrix *A, NspObject *Rows)
 
 
 /**
- * nsp_spcolmatrix_compress_col:
- * @A: a #NspSpColMatrix
- * @i: an integer 
- * 
- * compress the #SpCol structure of the @i-th column of sparse Matrix @A 
- * by moving elements (eliminating the -1 values). the row indices 
- * stored in A->D[i]->J are also changed during the compression assuming 
- * that each -1 implies that the row indice is decreased by 1.
- * [1,2,-1,4,5,6,-1,11]--> [1,2,3,4,5,9].
- * The #SpCol structure is not reallocated
- * 
- * 
- * Return value: the number of deleted elements in the column @i.
- **/
-
-int nsp_spcolmatrix_compress_col(NspSpColMatrix *A, int i)
-{
-  int first = -1,next=-1,ioff=1,j,k;
-  SpCol *R = A->D[i];
-  for ( j = 0 ; j < R->size ; j++ )
-    {
-      if ( R->J[j] == -1 ) 
-	{ first = j ; break;}
-    }
-  if (first == -1 ) return 0;
-  while (1) 
-    {
-      /* find next -1 **/
-      for ( j = first + 1; j < R->size ; j++ ) 
-	{
-	  if ( R->J[j] == -1 ) { next = j ; break;}
-	}
-      if ( next == -1 ) { next = R->size ;} 
-      /* move left  **/
-      for ( k = first + 1 ; k < next ; k++) 
-	{
-	  R->J[k-ioff]=R->J[k]-ioff;
-	  switch ( A->rc_type ) 
-	    {
-	    case 'r' : R->R[k-ioff] = R->R[k];break;
-	    case 'c' : R->C[k-ioff] = R->C[k];break;
-	    }
-	}
-      if ( next == R->size ) return ioff;
-      /* update **/
-      first = next;
-      next = -1;
-      ioff++;
-    }
-  return ioff;
-}
-
-/**
  * nsp_spcolmatrix_compress_col_simple:
  * @A: a #NspSpColMatrix
  * @i: an integer
@@ -6217,7 +6164,7 @@ NspSpColMatrix *nsp_spcolmatrix_sum(NspSpColMatrix *A, int dim)
 	}
       if ( count != 0 ) 
 	{
-	  int ndel =nsp_spcolmatrix_compress_col(Sum,0);
+	  int ndel =nsp_spcolmatrix_compress_col_simple(Sum,0);
 	  if (nsp_spcolmatrix_resize_col(Sum,0,A->m-ndel ) == FAIL) return NULLSPCOL;
 	}
       break;
@@ -7124,7 +7071,7 @@ static void  SpColUnary(NspSpColMatrix *A, Func1 F1, Func2 F2)
 	    }
 	  if ( compress == 1) 
 	    {
-	      ndel =nsp_spcolmatrix_compress_col(A,i);
+	      ndel =nsp_spcolmatrix_compress_col_simple(A,i);
 	      nsp_spcolmatrix_resize_col(A,i,A->D[i]->size-ndel);
 	    }
 	}
@@ -7145,7 +7092,7 @@ static void  SpColUnary(NspSpColMatrix *A, Func1 F1, Func2 F2)
 	    }
 	  if ( compress == 1) 
 	    {
-	      ndel =nsp_spcolmatrix_compress_col(A,i);
+	      ndel =nsp_spcolmatrix_compress_col_simple(A,i);
 	      nsp_spcolmatrix_resize_col(A,i,A->D[i]->size-ndel);
 	    }
 	}
@@ -8266,7 +8213,7 @@ static NspSpColMatrix *nsp_spcolmatrix_isnan_gen(NspSpColMatrix *A,int flag, Fis
 	}
       if ( count != 0 ) 
 	{
-	  int ndel =nsp_spcolmatrix_compress_col(Res,0);
+	  int ndel =nsp_spcolmatrix_compress_col_simple(Res,0);
 	  if (nsp_spcolmatrix_resize_col(Res,0,Res->D[0]->size-ndel ) == FAIL) return NULLSPCOL;
 	}
       break;

@@ -120,7 +120,6 @@ extern NspSpColMatrix *nsp_spcolmatrix_redim(NspSpColMatrix *A, int m, int n, Bo
  extern int nsp_spcolmatrix_set_rowcol(NspSpColMatrix *A, NspObject *Rows, NspObject *Cols, NspSpColMatrix *B); 
  extern int nsp_spcolmatrix_set_row(NspSpColMatrix *A, NspObject *Inds, NspSpColMatrix *B); 
  extern int nsp_spcolmatrix_delete_cols(NspSpColMatrix *A, NspObject *Cols); 
- extern int nsp_spcolmatrix_compress_col(NspSpColMatrix *A, int i); 
  extern int nsp_spcolmatrix_compress_col_simple(NspSpColMatrix *A, int i);
  extern int nsp_spcolmatrix_delete_rows(NspSpColMatrix *A, NspObject *Rows); 
  extern NspSpColMatrix *nsp_spcolmatrix_extract(NspSpColMatrix *A, NspObject *Rows, NspObject *Cols); 
