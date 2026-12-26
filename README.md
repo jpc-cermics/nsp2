@@ -1,3 +1,9 @@
+# The git was moved to the organisation nsp-project 
+
+You must update your git clone with 
+
+git remote set-url origin git@github.com:nsp-project/nsp2.git
+
 # Nsp is a Scientific Software Package. 
 
 * It is based on a complete new rewrite of ScilabGtk
