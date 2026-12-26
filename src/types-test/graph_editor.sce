@@ -288,7 +288,9 @@ function graph_render(G,fname,engine='nop2')
   A.render[words($),fname];
 endfunction
 
-function G=graph_editor(G,edit=%t)
+function G=graph_editor(G,edit=%t,dim=[1000,1000],popup_dim=[600,400])
+  // dim: size in pixels of the drawing, popup_dim: initial size of its visible
+  // part, the rest is reached with the scrollbars.
   // the functions of the editor are local to avoid name clashes. The
   // event handler is found by its name because graph_editor is waiting.
 
@@ -537,7 +539,7 @@ function G=graph_editor(G,edit=%t)
 
   if nargin < 1 then G=graph_create();end
   if edit then title='Graph editor'; else title='Graph viewer';end
-  xinit(name=title,cairo=%t,opengl=%f,dim=[1000,1000],popup_dim=[600,400]);
+  xinit(name=title,cairo=%t,opengl=%f,dim=dim,popup_dim=popup_dim);
   // the drawing frame contains [0,100]x[0,100] and all the nodes
   frect=[0,0,100,100];
   [n,tail,head,x,y]=G.get_graph[];

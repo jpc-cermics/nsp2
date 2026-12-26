@@ -8,7 +8,7 @@
 \begin{verbatim}
   exec('NSP/src/types-test/graph_editor.sce');
   G=graph_create();
-  G=graph_editor(G,edit=%t)
+  G=graph_editor(G,edit=%t,dim=[1000,1000],popup_dim=[600,400])
   graph_layout(G,engine,rect=[0,0,100,100])
   G=graph_import_dot(fname)
   graph_export_dot(G,fname)
@@ -21,6 +21,8 @@
     \vname{G}: a \verb!Graph! object. An empty one is used when
     \verb!graph_editor! has no argument.
     \vname{edit}: boolean, \verb!%f! to only show the graph.
+    \vname{dim}, \vname{popup_dim}: \verb![width,height]! in pixels of the drawing
+    and of its visible part when the window is opened.
     \vname{engine}: a Graphviz layout engine, \verb!'dot'!, \verb!'neato'!,
     \verb!'fdp'!, \verb!'circo'! or \verb!'twopi'!.
     \vname{rect}: \verb![xmin,ymin,xmax,ymax]!, rectangle which must contain the nodes.
