@@ -1,6 +1,6 @@
 // a small example for graph_editor.sce
 
-exec(getenv('NSP')+'/src/types-test/graph_editor.sce');
+exec('NSP/src/types-test/graph_editor.sce');
 
 G=graph_create();
 i1=G.add_node[[15,50]];
