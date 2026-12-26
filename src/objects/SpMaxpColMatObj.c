@@ -2003,36 +2003,49 @@ static int int_spmaxpcolmatrix_multt_sp_m(Stack stack, int rhs, int opt, int lhs
 
 int int_spmaxpcolmatrix_div_el(Stack stack, int rhs, int opt, int lhs)
 {
-  NspSpMaxpColMatrix *HMat1,*HMat2,*HMat3;
+  /* max-plus A./B: the greatest x such that x + B(i,j) <= A(i,j). It is +Inf
+   * where B has no element, so it is computed on full matrices.
+   */
+  NspSpMaxpColMatrix *A,*B,*R,*Res;
+  NspMaxpMatrix *Af=NULL,*Bf=NULL,*C=NULL;
+  int i;
   CheckRhs(2,2);
   CheckLhs(1,1);
-  if ((HMat1 = GetSpMaxpCol(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
-  if ((HMat2 = GetSpMaxpCol(stack,2)) == NULLSPMAXPCOL) return RET_BUG;
-  if ( HMat2->m == 1 && HMat2->n == 1 ) 
+  if ((A = GetSpMaxpCol(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
+  if ((B = GetSpMaxpCol(stack,2)) == NULLSPMAXPCOL) return RET_BUG;
+  if ( A->rc_type != 'r' || B->rc_type != 'r' ) 
     {
-      if ( HMat2->D[0]->size == 0 ) 
-	{
-	  if ((HMat3 = nsp_spmaxpcolmatrix_div_zero_tt(HMat1)) == NULLSPMAXPCOL) return RET_BUG;
-	  MoveObj(stack,1,(NspObject *) HMat3);
-	}
-      else 
-	{
-	  if ((HMat1 = GetSpMaxpColCopy(stack,1)) == NULLSPMAXPCOL) return RET_BUG;
-	  if (nsp_spmaxpcolmatrix_div_scal_tt(HMat1,HMat2) != OK) return RET_BUG;
-	  NSP_OBJECT(HMat1)->ret_pos = 1;
-	}
+      Scierror("Error: division of complex sparse max-plus matrices is not supported\n");
+      return RET_BUG;
     }
-  else if ( HMat1->m == 1 && HMat1->n == 1 ) 
-    {
-      if ((HMat3 =nsp_spmaxpcolmatrix_scal_div_tt(HMat1,HMat2))  == NULLSPMAXPCOL) return RET_BUG;
-      MoveObj(stack,1,(NspObject *) HMat3);
-    }
+  if ( SameDim(A,B) || (B->m == 1 && B->n == 1) ) R = A;
+  else if ( A->m == 1 && A->n == 1 ) R = B;
   else 
     {
-      if ((HMat3 = nsp_spmaxpcolmatrix_divel(HMat1,HMat2)) == NULLSPMAXPCOL) return RET_BUG;
-      MoveObj(stack,1,(NspObject *) HMat3);
+      Scierror("Error: incompatible dimensions\n");
+      return RET_BUG;
     }
+  if ((Af = nsp_spmaxpcolmatrix_to_mpmat(A)) == NULLMAXPMAT) goto err;
+  if ((Bf = nsp_spmaxpcolmatrix_to_mpmat(B)) == NULLMAXPMAT) goto err;
+  if ((C = nsp_mpmatrix_create(NVOID,'r',R->m,R->n)) == NULLMAXPMAT) goto err;
+  for ( i = 0 ; i < C->mn ; i++ ) 
+    {
+      double a = Af->R[(Af->mn == 1) ? 0 : i], b = Bf->R[(Bf->mn == 1) ? 0 : i];
+      if ( a == HUGE_VAL || b == -HUGE_VAL ) C->R[i] = HUGE_VAL;
+      else if ( a == -HUGE_VAL || b == HUGE_VAL ) C->R[i] = -HUGE_VAL;
+      else C->R[i] = a - b;
+    }
+  if ((Res = nsp_spmaxpcolmatrix_from_mat((NspMatrix *) C)) == NULLSPMAXPCOL) goto err;
+  nsp_mpmatrix_destroy(Af);
+  nsp_mpmatrix_destroy(Bf);
+  nsp_mpmatrix_destroy(C);
+  MoveObj(stack,1,(NspObject *) Res);
   return 1;
+ err:
+  if ( Af != NULL ) nsp_mpmatrix_destroy(Af);
+  if ( Bf != NULL ) nsp_mpmatrix_destroy(Bf);
+  if ( C != NULL ) nsp_mpmatrix_destroy(C);
+  return RET_BUG;
 }
 
 /* A ./ As 

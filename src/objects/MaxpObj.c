@@ -2091,12 +2091,102 @@ static int int_mppowel(Stack stack, int rhs, int opt, int lhs)
 
 
 
+/* max-plus division of two numbers: the greatest x such that x + b <= a, 
+ * -Inf being absorbing for the sum.
+ */
+
+static double mp_residual(double a, double b)
+{
+  if ( a == HUGE_VAL || b == -HUGE_VAL ) return HUGE_VAL;
+  if ( a == -HUGE_VAL || b == HUGE_VAL ) return -HUGE_VAL;
+  return a - b;
+}
+
+/* elementwise division A./B (back == FALSE) or A.\B = B./A (back == TRUE),
+ * one of the operands can be a scalar. For real matrices.
+ */
+
+static int int_mp_residual_el(Stack stack, int rhs, int opt, int lhs, int back)
+{
+  NspMaxpMatrix *A,*B,*C,*R;
+  int i;
+  CheckRhs(2,2);
+  CheckLhs(1,1);
+  if ((A = GetMpMat(stack,1)) == NULLMAXPMAT) return RET_BUG;
+  if ((B = GetMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
+  if ( A->mn == 0 || ( B->mn != 0 && SameDim(A,B)) || B->mn == 1 ) R = A;
+  else if ( B->mn == 0 || A->mn == 1 ) R = B;
+  else 
+    {
+      Scierror("Error: incompatible dimensions\n");
+      return RET_BUG;
+    }
+  if ((C = nsp_mpmatrix_create(NVOID,'r',R->m,R->n)) == NULLMAXPMAT) return RET_BUG;
+  for ( i = 0 ; i < C->mn ; i++ ) 
+    {
+      double a = A->R[(A->mn == 1) ? 0 : i], b = B->R[(B->mn == 1) ? 0 : i];
+      C->R[i] = back ? mp_residual(b,a) : mp_residual(a,b);
+    }
+  MoveObj(stack,1,(NspObject *) C);
+  return 1;
+}
+
+/* matrix divisions: A/B is the greatest X such that X*B <= A (back == FALSE),
+ * A\B the greatest X such that A*X <= B (back == TRUE). For real matrices.
+ */
+
+static int int_mp_residual_mat(Stack stack, int rhs, int opt, int lhs, int back)
+{
+  NspMaxpMatrix *A,*B,*C;
+  int i,j,k,m,n,inner;
+  if ((A = GetMpMat(stack,1)) == NULLMAXPMAT) return RET_BUG;
+  if ((B = GetMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
+  /* division by a scalar */
+  if ( (back ? A->mn : B->mn) == 1 ) return int_mp_residual_el(stack,rhs,opt,lhs,back);
+  if ( back ? (A->m != B->m) : (A->n != B->n) ) 
+    {
+      Scierror("Error: incompatible dimensions\n");
+      return RET_BUG;
+    }
+  m = back ? A->n : A->m;
+  n = back ? B->n : B->m;
+  inner = back ? A->m : A->n;
+  if ((C = nsp_mpmatrix_create(NVOID,'r',m,n)) == NULLMAXPMAT) return RET_BUG;
+  for ( j = 0 ; j < n ; j++ ) 
+    for ( i = 0 ; i < m ; i++ ) 
+      {
+	double x = HUGE_VAL;
+	for ( k = 0 ; k < inner ; k++ ) 
+	  {
+	    double v = back ? mp_residual(B->R[k+B->m*j],A->R[k+A->m*i])
+	      : mp_residual(A->R[i+A->m*k],B->R[j+B->m*k]);
+	    if ( v < x ) x = v;
+	  }
+	C->R[i+m*j] = x;
+      }
+  MoveObj(stack,1,(NspObject *) C);
+  return 1;
+}
+
+/* TRUE if the two first arguments are non empty real max-plus matrices */
+
+static int mp_real_args(Stack stack)
+{
+  NspMaxpMatrix *A,*B;
+  if ((A = GetMpMat(stack,1)) == NULLMAXPMAT) return FALSE;
+  if ((B = GetMpMat(stack,2)) == NULLMAXPMAT) return FALSE;
+  return A->rc_type == 'r' && B->rc_type == 'r';
+}
+
 /*
  * A=DivEl(A,B),  A ./ B 
  */
 
 static int int_mpdivel(Stack stack, int rhs, int opt, int lhs)
 {
+  if ( rhs == 2 && mp_real_args(stack) ) 
+    return int_mp_residual_el(stack,rhs,opt,lhs,FALSE);
+  /* complex matrices */
   return int_mp_mopscal(stack,rhs,opt,lhs,
 			nsp_mat_div_scalar,nsp_mat_div_el,nsp_mat_bdiv_scalar,MpMatNoOp,1);
 }
@@ -2108,6 +2198,9 @@ static int int_mpdivel(Stack stack, int rhs, int opt, int lhs)
 
 static int int_mpbackdivel(Stack stack, int rhs, int opt, int lhs)
 {
+  if ( rhs == 2 && mp_real_args(stack) ) 
+    return int_mp_residual_el(stack,rhs,opt,lhs,TRUE);
+  /* complex matrices */
   return int_mp_mopscal(stack,rhs,opt,lhs,
 			nsp_mat_bdiv_scalar,nsp_mat_bdiv_el,nsp_mat_div_scalar,MpMatNoOp,1);
 }
@@ -2196,6 +2289,9 @@ static int int_mpdiv(Stack stack, int rhs, int opt, int lhs)
   CheckLhs(1,1);
   if ((HMat1 = GetMpMat(stack,1)) == NULLMAXPMAT) return RET_BUG;
   if ((HMat2 = GetMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
+  if ( HMat1->mn != 0 && HMat2->mn != 0 
+       && HMat1->rc_type == 'r' && HMat2->rc_type == 'r' ) 
+    return int_mp_residual_mat(stack,rhs,opt,lhs,FALSE);
   if ( HMat2->mn == 1 )
     {
       NspMaxpMatrix *Res,*B;
@@ -2236,6 +2332,9 @@ static int int_mpbdiv(Stack stack, int rhs, int opt, int lhs)
   CheckLhs(1,1);
   if ((HMat1 = GetMpMat(stack,1)) == NULLMAXPMAT) return RET_BUG;
   if ((HMat2 = GetMpMat(stack,2)) == NULLMAXPMAT) return RET_BUG;
+  if ( HMat1->mn != 0 && HMat2->mn != 0 
+       && HMat1->rc_type == 'r' && HMat2->rc_type == 'r' ) 
+    return int_mp_residual_mat(stack,rhs,opt,lhs,TRUE);
   if ( HMat1->mn == 1 )
     {
       NspMaxpMatrix *Res,*A;

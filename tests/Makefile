@@ -45,6 +45,7 @@ TESTS= \
 	spmaxp_sum.dia \
 	spmaxp_mult.dia \
 	spmaxp_ops.dia \
+	mp_div.dia \
 	sprow.dia \
 	strings.dia \
 	svd.dia \
