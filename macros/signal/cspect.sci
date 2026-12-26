@@ -73,14 +73,14 @@ function [sm,cwp]=cspect(nlags,ntp,wtype,x,y,wpar)
          for k=1:nsects,
             xk=getx(xlen,1+(k-1)*xlen);
             yk=gety(xlen,1+(k-1)*xlen);
-            ss=corr('update',xk,yk,ss);
+            ss=corr('updt',xk,yk,ss);
          end
          re=ifft(ss)/x;
          re=[re(nlags:-1:1) re(2:nlags)];
       else
          for k=1:nsects,
             xk=getx(xlen,1+(k-1)*xlen);
-            ss=corr('update',xk,ss);
+            ss=corr('updt',xk,ss);
          end
          re=ifft(ss)/x;
          re=[re(nlags:-1:1) re(2:nlags)];

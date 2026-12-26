@@ -452,9 +452,14 @@ int int_corr_updt(Stack stack, int rhs, int opt, int lhs)
   NspMatrix *X = NULL, *Y = NULL, *Xu = NULL, *W = NULL;
   int err = 0, ichaud = 0, iMode = 0, nbx=0;
   
+  CheckRhs(3,5);
   if ((X = GetRealMatCopy (stack, 2)) == NULLMAT) return RET_BUG;
   if ((Y = GetMatCopy (stack, 3)) == NULLMAT) return RET_BUG;
-  if (X->mn == Y->mn) iMode = 1;
+  /* auto : ('updt',x1,w0 [,xu]), cross : ('updt',x1,y1,w0 [,xu])
+   * with 4 arguments it is cross if the third one can be y1,
+   * i.e a real vector with the same size as x1 (w is complex).
+   */
+  if ( rhs == 5 || (rhs == 4 && Y->rc_type == 'r' && Y->mn == X->mn)) iMode = 1;
   
   if (iMode == 0)
     {
@@ -492,6 +497,11 @@ int int_corr_updt(Stack stack, int rhs, int opt, int lhs)
       if ( Y->rc_type != 'r')
 	{
 	  Scierror("Error: second argument should be real\n");
+	  return RET_BUG;
+	}
+      if ( Y->mn != X->mn )
+	{
+	  Scierror("Error: x1 and y1 should have the same size\n");
 	  return RET_BUG;
 	}
       if ((W = GetMatCopy (stack, 4)) == NULLMAT) return RET_BUG;
